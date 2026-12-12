@@ -1402,8 +1402,8 @@ in6p_block_unblock_source(struct inpcb *inp, struct sockopt *sopt)
 	doblock = 0;
 
 	memset(&gsr, 0, sizeof(struct group_source_req));
-	gsa = (sockunion_t *)&gsr.gsr_group;
-	ssa = (sockunion_t *)&gsr.gsr_source;
+	gsa = (sockunion_t *)(void *)&gsr.gsr_group;
+	ssa = (sockunion_t *)(void *)&gsr.gsr_source;
 
 	switch (sopt->sopt_name) {
 	case MCAST_BLOCK_SOURCE:
@@ -1648,7 +1648,7 @@ in6p_get_source_filters(struct inpcb *inp, struct sockopt *sopt)
 	    msfr.msfr_group.ss_len != sizeof(struct sockaddr_in6))
 		return (EINVAL);
 
-	gsa = (sockunion_t *)&msfr.msfr_group;
+	gsa = (sockunion_t *)(void *)&msfr.msfr_group;
 	if (!IN6_IS_ADDR_MULTICAST(&gsa->sin6.sin6_addr))
 		return (EINVAL);
 
@@ -1948,9 +1948,9 @@ in6p_join_group(struct inpcb *inp, struct sockopt *sopt)
 	is_new = 0;
 
 	memset(&gsr, 0, sizeof(struct group_source_req));
-	gsa = (sockunion_t *)&gsr.gsr_group;
+	gsa = (sockunion_t *)(void *)&gsr.gsr_group;
 	gsa->ss.ss_family = AF_UNSPEC;
-	ssa = (sockunion_t *)&gsr.gsr_source;
+	ssa = (sockunion_t *)(void *)&gsr.gsr_source;
 	ssa->ss.ss_family = AF_UNSPEC;
 
 	/*
@@ -2292,9 +2292,9 @@ in6p_leave_group(struct inpcb *inp, struct sockopt *sopt)
 	is_final = 1;
 
 	memset(&gsr, 0, sizeof(struct group_source_req));
-	gsa = (sockunion_t *)&gsr.gsr_group;
+	gsa = (sockunion_t *)(void *)&gsr.gsr_group;
 	gsa->ss.ss_family = AF_UNSPEC;
-	ssa = (sockunion_t *)&gsr.gsr_source;
+	ssa = (sockunion_t *)(void *)&gsr.gsr_source;
 	ssa->ss.ss_family = AF_UNSPEC;
 
 	/*
@@ -2646,7 +2646,7 @@ in6p_set_source_filters(struct inpcb *inp, struct sockopt *sopt)
 	    msfr.msfr_group.ss_len != sizeof(struct sockaddr_in6))
 		return (EINVAL);
 
-	gsa = (sockunion_t *)&msfr.msfr_group;
+	gsa = (sockunion_t *)(void *)&msfr.msfr_group;
 	if (!IN6_IS_ADDR_MULTICAST(&gsa->sin6.sin6_addr))
 		return (EINVAL);
 

@@ -222,6 +222,14 @@ void __cxa_pure_virtual( void )    { panic("%s", __FUNCTION__); }
 void __pure_virtual( void )        { panic("%s", __FUNCTION__); }
 #endif
 
+int __cxa_atexit(
+    void (*func)(void *) __unused,
+    void *arg __unused,
+    void *dso __unused)
+{
+    return 0;
+}
+
 typedef void (*structor_t)(void);
 
 /*********************************************************************

@@ -179,8 +179,8 @@ L_64bit_dispatch:
 	/*
 	 * Save segment regs - for completeness since theyre not used.
 	 */
-	movl	%fs, R64_FS(%rsp)
-	movl	%gs, R64_GS(%rsp)
+	movw	%fs, R64_FS(%rsp)
+	movw	%gs, R64_GS(%rsp)
 
 	/* Save general-purpose registers */
 	mov	%rax, R64_RAX(%rsp)
@@ -238,10 +238,10 @@ L_32bit_dispatch: /* 32-bit user task */
 	/*
 	 * Save segment regs
 	 */
-	movl	%ds, R32_DS(%rsp)
-	movl	%es, R32_ES(%rsp)
-	movl	%fs, R32_FS(%rsp)
-	movl	%gs, R32_GS(%rsp)
+	movw	%ds, R32_DS(%rsp)
+	movw	%es, R32_ES(%rsp)
+	movw	%fs, R32_FS(%rsp)
+	movw	%gs, R32_GS(%rsp)
 
 	/*
 	 * Save general 32-bit registers
@@ -429,13 +429,13 @@ L_32bit_return:
 	 */
 	swapgs
 EXT(ret32_set_ds):	
-	movl	R32_DS(%rsp), %ds
+	movw	R32_DS(%rsp), %ds
 EXT(ret32_set_es):
-	movl	R32_ES(%rsp), %es
+	movw	R32_ES(%rsp), %es
 EXT(ret32_set_fs):
-	movl	R32_FS(%rsp), %fs
+	movw	R32_FS(%rsp), %fs
 EXT(ret32_set_gs):
-	movl	R32_GS(%rsp), %gs
+	movw	R32_GS(%rsp), %gs
 
 	/* pop compat frame + trapno, trapfn and error */	
 	add	$(ISC32_OFFSET)+8+8+8, %rsp

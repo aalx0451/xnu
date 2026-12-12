@@ -1447,8 +1447,8 @@ inp_block_unblock_source(struct inpcb *inp, struct sockopt *sopt)
 	doblock = 0;
 
 	memset(&gsr, 0, sizeof(struct group_source_req));
-	gsa = (sockunion_t *)&gsr.gsr_group;
-	ssa = (sockunion_t *)&gsr.gsr_source;
+	gsa = (sockunion_t *)(void *)&gsr.gsr_group;
+	ssa = (sockunion_t *)(void *)&gsr.gsr_source;
 
 	switch (sopt->sopt_name) {
 	case IP_BLOCK_SOURCE:
@@ -1739,7 +1739,7 @@ inp_get_source_filters(struct inpcb *inp, struct sockopt *sopt)
 	/*
 	 * Lookup group on the socket.
 	 */
-	gsa = (sockunion_t *)&msfr.msfr_group;
+	gsa = (sockunion_t *)(void *)&msfr.msfr_group;
 	idx = imo_match_group(imo, ifp, &gsa->sa);
 	if (idx == (size_t)-1 || imo->imo_mfilters == NULL) {
 		IMO_UNLOCK(imo);
@@ -2060,9 +2060,9 @@ inp_join_group(struct inpcb *inp, struct sockopt *sopt)
 	is_new = 0;
 
 	memset(&gsr, 0, sizeof(struct group_source_req));
-	gsa = (sockunion_t *)&gsr.gsr_group;
+	gsa = (sockunion_t *)(void *)&gsr.gsr_group;
 	gsa->ss.ss_family = AF_UNSPEC;
-	ssa = (sockunion_t *)&gsr.gsr_source;
+	ssa = (sockunion_t *)(void *)&gsr.gsr_source;
 	ssa->ss.ss_family = AF_UNSPEC;
 
 	switch (sopt->sopt_name) {
@@ -2365,9 +2365,9 @@ inp_leave_group(struct inpcb *inp, struct sockopt *sopt)
 	is_final = 1;
 
 	memset(&gsr, 0, sizeof(struct group_source_req));
-	gsa = (sockunion_t *)&gsr.gsr_group;
+	gsa = (sockunion_t *)(void *)&gsr.gsr_group;
 	gsa->ss.ss_family = AF_UNSPEC;
-	ssa = (sockunion_t *)&gsr.gsr_source;
+	ssa = (sockunion_t *)(void *)&gsr.gsr_source;
 	ssa->ss.ss_family = AF_UNSPEC;
 
 	switch (sopt->sopt_name) {
@@ -2709,7 +2709,7 @@ inp_set_source_filters(struct inpcb *inp, struct sockopt *sopt)
 	    msfr.msfr_group.ss_len != sizeof(struct sockaddr_in))
 		return (EINVAL);
 
-	gsa = (sockunion_t *)&msfr.msfr_group;
+	gsa = (sockunion_t *)(void *)&msfr.msfr_group;
 	if (!IN_MULTICAST(ntohl(gsa->sin.sin_addr.s_addr)))
 		return (EINVAL);
 

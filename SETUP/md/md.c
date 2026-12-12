@@ -72,9 +72,12 @@
  *                                                                          *
 \* ************************************************************************ */
 
+#define _POSIX_C_SOURCE 200809L
 
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -88,71 +91,79 @@
 #define OLDSALUTATION "# DO NOT DELETE THIS LINE"
 #define OLDSALUTATIONLEN (sizeof OLDSALUTATION - 1)
 
-char file_array[IObuffer];      /* read file and store crunched names */
-char dep_line[LINESIZE];        /* line being processed */
-char dot_o[LINESIZE];           /* <foo.o>: prefix */
-char *path_component[100];      /* stores components for a path while being
-                                   crunched */
+static char file_array[IObuffer];      /* read file and store crunched names */
+static char dep_line[LINESIZE];        /* line being processed */
+static char dot_o[LINESIZE];           /* <foo.o>: prefix */
+static char *path_component[100];      /* stores components for a path while being
+                                           crunched */
 
 struct dep {                    /* stores paths that a file depends on */
         int len;
         char *str;
 } dep_files[1000];
-int dep_file_index;
+static int dep_file_index;
 
-qsort_strcmp(a, b)
-struct dep *a, *b;
+static int qsort_strcmp(const void *a, const void *b)
 {
-extern int strcmp();
-        return strcmp(a->str, b->str);
+        const struct dep *da = (const struct dep *)a;
+        const struct dep *db = (const struct dep *)b;
+        return strcmp(da->str, db->str);
 }
 
-char *outfile = (char *) 0;     /* generate dependency file */
-FILE *out;
+static char *outfile = (char *) 0;     /* generate dependency file */
+static FILE *out;
 
-char *makefile = (char *) 0;    /* user supplied makefile name */
-char *real_mak_name;            /* actual makefile name (if not supplied) */
-char shadow_mak_name[LINESIZE]; /* changes done here then renamed */
-FILE *mak;                      /* for reading makefile */
-FILE *makout;                   /* for writing shadow */
-char makbuf[LINESIZE];          /* one line buffer for makefile */
-struct stat makstat;            /* stat of makefile for time comparisons */
-int mak_eof = 0;                        /* eof seen on makefile */
-FILE *find_mak(), *temp_mak();
+static char *makefile = (char *) 0;    /* user supplied makefile name */
+static char *real_mak_name;            /* actual makefile name (if not supplied) */
+static char shadow_mak_name[LINESIZE]; /* changes done here then renamed */
+static FILE *mak;                      /* for reading makefile */
+static FILE *makout;                   /* for writing shadow */
+static char makbuf[LINESIZE];          /* one line buffer for makefile */
+static struct stat makstat;            /* stat of makefile for time comparisons */
+static int mak_eof = 0;                /* eof seen on makefile */
 
-int delete = 0;                 /* -d delete dependency file */
-int debug = 0;
-int     D_contents = 0;         /* print file contents */
-int     D_depend = 0;           /* print dependency processing info */
-int     D_make = 0;             /* print makefile processing info */
-int     D_open = 0;             /* print after succesful open */
-int     D_time = 0;             /* print time comparison info */
-int force = 1;                  /* always update dependency info */
-int update = 0;                 /* it's ok if the -m file does not exist */
-int verbose = 0;                /* tell me something */
-int expunge = 0;                /* first flush dependency stuff from makefile */
+static int delete = 0;                 /* -d delete dependency file */
+static int debug = 0;
+static int D_contents = 0;             /* print file contents */
+static int D_depend = 0;               /* print dependency processing info */
+static int D_make = 0;                 /* print makefile processing info */
+static int D_open = 0;                 /* print after succesful open */
+static int D_time = 0;                 /* print time comparison info */
+static int force = 1;                  /* always update dependency info */
+static int update = 0;                 /* it's ok if the -m file does not exist */
+static int verbose = 0;                /* tell me something */
+static int expunge = 0;                /* first flush dependency stuff from makefile */
 
+static char *name;
 
-char *name;
-
+static int read_dep(char *file);
+static void save_dot_o(void);
+static void parse_dep(void);
+static void output_dep(FILE *out);
+static FILE *find_mak(char *file);
+static FILE *temp_mak(void);
+static void skip_mak(FILE *makin, FILE *makout);
+static void expunge_mak(FILE *makin, FILE *makout);
 static void scan_mak(FILE *, FILE *, char *);
 static void finish_mak(FILE *, FILE *);
 
-main(argc,argv)
-register char **argv;
+int main(int argc, char **argv)
 {
-int size;
+        int size;
 
         name = *argv;
-        {register char *cp =name;
+        {
+                char *cp = name;
                 while (*cp) if (*cp++ == '/') name = cp;
         }
 
-        for ( argv++ ; --argc ; argv++ ) { register char *token = *argv;
+        for ( argv++ ; --argc ; argv++ ) {
+                char *token = *argv;
                 if (*token++ != '-' || !*token)
                         break;
-                else { register int flag;
-                        for ( ; flag = *token++ ; ) {
+                else {
+                        int flag;
+                        for ( ; (flag = *token++) ; ) {
                                 switch (flag) {
                                 case 'd':
                                         delete++;
@@ -162,6 +173,7 @@ int size;
                                         break;
                                 case 'u':
                                         update++;
+                                        /* fallthrough */
                                 case 'm':
                                         makefile = *++argv;
                                         if (--argc < 0) goto usage;
@@ -177,7 +189,7 @@ int size;
                                         expunge++;
                                         break;
                                 case 'D':
-                                        for ( ; flag = *token++ ; )
+                                        for ( ; (flag = *token++) ; )
                                                 switch (flag) {
                                                 case 'c':
                                                         D_contents++;
@@ -211,10 +223,10 @@ newtoken: ;
         }
 
         if (!expunge && argc < 1) goto usage;
-        if ((int) outfile && (int) makefile)    /* not both */
+        if (outfile && makefile)    /* not both */
                 goto usage;
 
-        if ((int) outfile) {
+        if (outfile) {
                 /*
                  * NeXT_MOD, For SGS stuff, in case still linked to master version
                  */
@@ -227,7 +239,7 @@ newtoken: ;
                         exit(1);
                 } else if (D_open)
                         printf("%s: opened outfile \"%s\"\n", name, outfile);
-        } else if (mak = find_mak(makefile)) {
+        } else if ((mak = find_mak(makefile)) != NULL) {
                 makout = temp_mak();
                 out = makout;
                 if (expunge)
@@ -235,7 +247,7 @@ newtoken: ;
                 else
                         skip_mak(mak, makout);
         } else if (mak_eof &&  /* non existent file == mt file */
-                   (int)(makout = temp_mak())) { /* but we need to be able */
+                   (makout = temp_mak()) != NULL) { /* but we need to be able */
                 out = makout;                    /* to write here */
         } else if (makefile) {
                 fprintf(stderr, "%s: makefile \"%s\" can not be opened or stat'ed\n",
@@ -246,7 +258,7 @@ newtoken: ;
         for (; argc--; argv++) {
                 dep_file_index = 0;
 
-                if (size = read_dep(*argv)) {
+                if ((size = read_dep(*argv))) {
 
                         save_dot_o();
                         if (D_depend) printf("%s: dot_o = \"%s\"\n", name, dot_o);
@@ -268,15 +280,13 @@ usage:
         exit(1);
 }
 
-
-read_dep(file)
-register char *file;
+static int read_dep(char *file)
 {
-register int fd;
-register int size;
-struct stat statbuf;
+        int fd;
+        ssize_t size;
+        struct stat statbuf;
 
-        if ((fd = open(file, 0)) < 0) {
+        if ((fd = open(file, O_RDONLY)) < 0) {
                 fprintf(stderr, "%s: file = \"%s\" ", name, file);
                 perror("open");
                 fflush(stdout), fflush(stderr);
@@ -294,7 +304,7 @@ struct stat statbuf;
         switch(statbuf.st_mode & S_IFMT) {
         case S_IFREG:
                 if (D_time)
-                        printf("%s: file time = %d\n", name, statbuf.st_mtime);
+                        printf("%s: file time = %ld\n", name, (long)statbuf.st_mtime);
 
                 if (statbuf.st_size > IObuffer) {
                         fprintf(stderr, "%s: file \"%s\" tooo big for IObuffer\n",
@@ -302,10 +312,10 @@ struct stat statbuf;
                         goto out;
                 } else if (force)
                         break;
-                else if ((int) mak && statbuf.st_mtime < makstat.st_mtime) {
+                else if (mak && statbuf.st_mtime < makstat.st_mtime) {
                         if (verbose || D_time)
-                                fprintf(stderr, "%s: skipping \"%s\" %d < %d \"%s\"\n",
-                                        name, file, statbuf.st_mtime, makstat.st_mtime,
+                                fprintf(stderr, "%s: skipping \"%s\" %ld < %ld \"%s\"\n",
+                                        name, file, (long)statbuf.st_mtime, (long)makstat.st_mtime,
                                         real_mak_name);
                         goto out;
                 } else /* >=   =>ok */
@@ -317,12 +327,12 @@ struct stat statbuf;
         case S_IFSOCK:
         default:
                 fprintf(stderr, "%s: bad mode: 0%o on \"%s\"\n",
-                        name, statbuf.st_mode, file);
+                        name, (unsigned int)statbuf.st_mode, file);
                 fflush(stdout), fflush(stderr);
                 goto out;
         }
 
-        if ((size = read(fd, file_array, sizeof (file_array))) < 0) {
+        if ((size = read(fd, file_array, sizeof (file_array) - 1)) < 0) {
                 fprintf(stderr, "%s: file = \"%s\" ", name, file);
                 perror("read");
                 fflush(stdout), fflush(stderr);
@@ -339,33 +349,34 @@ struct stat statbuf;
 
         if (D_depend && D_contents)
                 printf("file_array: \"%s\"\n", file_array);
-        return size;
+        return (int)size;
 out: ;
         close(fd);
         return 0;
 }
 
-save_dot_o()
+static void save_dot_o(void)
 {
-register char *cp = file_array;
-register char *svp = dot_o;
-register int c;
+        char *cp = file_array;
+        char *svp = dot_o;
+        int c;
 
         while ((*svp++ = (c = *cp++)) && c != ':');
         *svp = 0;
 }
 
-parse_dep()
+static void parse_dep(void)
 {
-register char *lp = file_array;
-register int c;
+        char *lp = file_array;
+        int c;
 
-        while (*lp) {register char *tlp = lp;
-                     register char *cp = dep_line;
-                     register int i = 0;
-                     int abspath = 0;
-                     char oldc;
-                     char *oldcp;
+        while (*lp) {
+                char *tlp = lp;
+                char *cp = dep_line;
+                int i = 0;
+                int abspath = 0;
+                char oldc;
+                char *oldcp;
 
                         /* get a line to process */
                 while ((c = *lp++) && c != '\n')
@@ -381,7 +392,9 @@ register int c;
                 cp = dep_line;
                 lp[-1] = 0;
                         /* skip .o file name */
-                while ((c = *cp++) && c != ':'); if (!c) continue;
+                while ((c = *cp++) && c != ':')
+                    ; 
+                if (!c) continue;
 next_filename:
                 i = 0;
                 abspath = 0;
@@ -414,19 +427,20 @@ next_filename:
                 cp = tlp;               /* overwrite line in buffer */
                 if (abspath)
                         *cp++ = '/';
-                for (c=0; c<i; c++) {register char *ccp = path_component[c];
-                        while (*cp++ = *ccp++);
+                for (c=0; c<i; c++) {
+                        char *ccp = path_component[c];
+                        while ((*cp++ = *ccp++));
                         *--cp = '/';
                         cp++;
                 }
                 *--cp = 0;
 
-                c=dep_file_index++;
+                c = dep_file_index++;
                 dep_files[c].str = tlp;
                 dep_files[c].len = cp - tlp;
                 if (D_depend)
                         printf("%s: dep_file[%d] = \"%s\" Len %d\n",
-                                name, dep_file_index - 1, tlp, cp - tlp);
+                                name, dep_file_index - 1, tlp, (int)(cp - tlp));
                 tlp = cp + 1;
                 if (oldc)
                   {
@@ -436,14 +450,13 @@ next_filename:
         }
 }
 
-output_dep(out)
-FILE *out;
+static void output_dep(FILE *out)
 {
-register int j;
-register int size = 1000;
-register int dot_o_len = strlen(dot_o);
-register struct dep *dp = dep_files;
-int written = 0;
+        int j;
+        int size = 1000;
+        int dot_o_len = strlen(dot_o);
+        struct dep *dp = dep_files;
+        int written = 0;
 
         if (D_depend && debug)
                 for(j = 0; j < dep_file_index; j++) {
@@ -459,8 +472,9 @@ int written = 0;
 
         fprintf(out, "%s %s", SALUTATION, dot_o);
         for(j = 0; j < dep_file_index; j++, dp++)
-                                        {register int len = dp->len;
-                                         register char *str = dp->str;
+                                        {
+                                         int len = dp->len;
+                                         char *str = dp->str;
                 if (j && len == (dp-1)->len && !strcmp(str, (dp-1)->str))
                         continue;
                 written++;
@@ -478,13 +492,12 @@ int written = 0;
 }
 
                 /* process makefile */
-FILE *
-find_mak(file)
-char *file;
+static FILE *
+find_mak(char *file)
 {
-FILE *mak;
+        FILE *mak;
 
-        if ((int) file) {
+        if (file) {
                 if ((mak = fopen(file, "r")) != NULL) {
                         real_mak_name = file;
                 } else if (update) {
@@ -509,20 +522,21 @@ FILE *mak;
                 fprintf(stderr, "%s: file = \"%s\" ", name, real_mak_name);
                 perror("stat");
                 fflush(stdout), fflush(stderr);
+                fclose(mak);
                 return NULL;
         }
         if (D_open)
                 printf("%s: opened makefile \"%s\"\n", name, real_mak_name);
         if (D_time)
-                printf("%s: makefile time = %d\n", name, makstat.st_mtime);
+                printf("%s: makefile time = %ld\n", name, (long)makstat.st_mtime);
 
         return mak;
 }
 
-FILE *
-temp_mak()
+static FILE *
+temp_mak(void)
 {
-FILE *mak;
+        FILE *mak;
 
         strcpy(shadow_mak_name, real_mak_name);
         strcat(shadow_mak_name, ".md");
@@ -543,10 +557,9 @@ FILE *mak;
         return mak;
 }
 
-skip_mak(makin, makout)
-register FILE *makin, *makout;
+static void skip_mak(FILE *makin, FILE *makout)
 {
-register int len = SALUTATIONLEN;
+        int len = SALUTATIONLEN;
 
         if (D_make)
                 printf("skipping in \"%s\"  ", real_mak_name);
@@ -566,11 +579,10 @@ register int len = SALUTATIONLEN;
                 printf("eof = %d str = \"%s\"", mak_eof, makbuf);
 }
 
-expunge_mak(makin, makout)
-register FILE *makin, *makout;
+static void expunge_mak(FILE *makin, FILE *makout)
 {
-register int len = SALUTATIONLEN;
-register int oldlen = OLDSALUTATIONLEN;
+        int len = SALUTATIONLEN;
+        int oldlen = OLDSALUTATIONLEN;
 
         if (D_make)
                 printf("expunging in \"%s\"  ", real_mak_name);
@@ -594,9 +606,9 @@ register int oldlen = OLDSALUTATIONLEN;
 static void
 scan_mak(FILE *makin, FILE *makout, char *file)
 {
-register char *cp = &makbuf[SALUTATIONLEN+1];
-register int len = strlen(file);
-register int ret;
+        char *cp = &makbuf[SALUTATIONLEN+1];
+        int len = strlen(file);
+        int ret;
 
         if (D_make)
                 printf("scanning in \"%s\" for \"%s\"\n", real_mak_name, file);

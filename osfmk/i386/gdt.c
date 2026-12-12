@@ -61,6 +61,7 @@
  * Global descriptor table.
  */
 #include <i386/seg.h>
+#include <sys/mcache.h> // CPU_CACHE_SIZE
 
 struct real_descriptor master_gdt[GDTSZ]
 #if __x86_64__

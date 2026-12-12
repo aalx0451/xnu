@@ -34,7 +34,9 @@
 extern "C" {
 #endif
 
+#ifndef MACH_KERNEL_PRIVATE
 #include <sys/types.h>
+#endif
 #include <sys/queue.h>
 #include <mach/boolean.h>
 #include <kern/locks.h>

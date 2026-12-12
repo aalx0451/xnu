@@ -63,9 +63,12 @@ typedef	unsigned short	u_short;	/* unsigned short */
 typedef	unsigned int	u_int;		/* unsigned int */
 typedef	unsigned long	u_long;		/* unsigned long */
 
+#ifndef _OSFMK_QUAD_T
+#define _OSFMK_QUAD_T
 typedef struct _quad_ {
 	unsigned int	val[2];		/* 2 32-bit values make... */
 } quad;					/* an 8-byte item */
+#endif
 
 typedef	char *		caddr_t;	/* address of a (signed) char */
 
