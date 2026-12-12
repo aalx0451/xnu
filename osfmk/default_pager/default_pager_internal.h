@@ -60,89 +60,93 @@
  */
 
 #ifndef _DEFAULT_PAGER_INTERNAL_H_
-    #define _DEFAULT_PAGER_INTERNAL_H_
+#define _DEFAULT_PAGER_INTERNAL_H_
 
-    #include <default_pager/diag.h>
-    #include <default_pager/default_pager_types.h>
-    #include <mach/mach_types.h>
-    #include <ipc/ipc_port.h>
-    #include <ipc/ipc_types.h>
-    #include <ipc/ipc_space.h>
-    #include <kern/lock.h>
-    #include <kern/kalloc.h>
-    #include <kern/thread.h>
-    #include <vm/vm_kern.h>
-    #include <device/device_types.h>
+#include <default_pager/diag.h>
+#include <default_pager/default_pager_types.h>
+#include <mach/mach_types.h>
+#include <ipc/ipc_port.h>
+#include <ipc/ipc_types.h>
+#include <ipc/ipc_space.h>
+#include <kern/lock.h>
+#include <kern/kalloc.h>
+#include <kern/thread.h>
+#include <vm/vm_kern.h>
+#include <device/device_types.h>
 
-    /*
+/*
  * Default option settings.
  */
-    #ifndef PARALLEL
-        #define PARALLEL 1
-    #endif
+#ifndef PARALLEL
+    #define PARALLEL 1
+#endif
 
-    #ifndef CHECKSUM
-        #define CHECKSUM 0
-    #endif
+#ifndef CHECKSUM
+    #define CHECKSUM 0
+#endif
 
-    #define MACH_PORT_FACE mach_port_t
+#define MACH_PORT_FACE mach_port_t
 
-    #if CONFIG_FREEZE
-        #define RECLAIM_SWAP 1
-    #else
-        #define RECLAIM_SWAP 0
-    #endif
+#if CONFIG_FREEZE
+    #define RECLAIM_SWAP 1
+#else
+    #define RECLAIM_SWAP 0
+#endif
 
-    #define USE_PRECIOUS 0
+#define USE_PRECIOUS 0
 
-    #ifdef USER_PAGER
-        #define UP(stuff) stuff
-    #else /* USER_PAGER */
-        #define UP(stuff)
-    #endif /* USER_PAGER */
+#ifdef USER_PAGER
+    #define UP(stuff) stuff
+#else /* USER_PAGER */
+    #define UP(stuff)
+#endif /* USER_PAGER */
 
-    #define dprintf(args)                    \
-        do {                                 \
-            printf("%s[KERNEL]: ", my_name); \
-            printf args;                     \
-        } while (0)
+#define dprintf(args)                    \
+    do {                                 \
+        printf("%s[KERNEL]: ", my_name); \
+        printf args;                     \
+    } while (0)
 
 /*
  * Debug.
  */
 __private_extern__ char my_name[];
 
-    #define DEFAULT_PAGER_DEBUG 0
+#define DEFAULT_PAGER_DEBUG 0
 
-    #if DEFAULT_PAGER_DEBUG
+#if DEFAULT_PAGER_DEBUG
 
 extern int debug_mask;
-        #define DEBUG_MSG_EXTERNAL 0x00000001
-        #define DEBUG_MSG_INTERNAL 0x00000002
-        #define DEBUG_MO_EXTERNAL 0x00000100
-        #define DEBUG_MO_INTERNAL 0x00000200
-        #define DEBUG_VS_EXTERNAL 0x00010000
-        #define DEBUG_VS_INTERNAL 0x00020000
-        #define DEBUG_BS_EXTERNAL 0x01000000
-        #define DEBUG_BS_INTERNAL 0x02000000
+    #define DEBUG_MSG_EXTERNAL 0x00000001
+    #define DEBUG_MSG_INTERNAL 0x00000002
+    #define DEBUG_MO_EXTERNAL 0x00000100
+    #define DEBUG_MO_INTERNAL 0x00000200
+    #define DEBUG_VS_EXTERNAL 0x00010000
+    #define DEBUG_VS_INTERNAL 0x00020000
+    #define DEBUG_BS_EXTERNAL 0x01000000
+    #define DEBUG_BS_INTERNAL 0x02000000
 
-        #define DP_DEBUG(level, args)     \
-            do {                          \
-                if (debug_mask & (level)) \
-                    dprintf(args);        \
+    #define DP_DEBUG(level, args)     \
+        do {                          \
+            if (debug_mask & (level)) \
+                dprintf(args);        \
+        } while (0)
+
+    #ifndef MACH_KERNEL
+        #define ASSERT(expr)                                                                       \
+            do {                                                                                   \
+                if (!(expr))                                                                       \
+                    panic("%s[%d]%s: assertion failed in %s line %d: %s", my_name, dp_thread_id(), \
+                          here, __FILE__, __LINE__, #expr);                                        \
             } while (0)
-
-        #define ASSERT(expr) \
-            do {             \
-                if (!(expr)) \
-            #ifndef MACH_KERNEL
-panic("%s[%d]%s: assertion failed in %s line %d: %s", my_name, dp_thread_id(), here, __FILE__,
-      __LINE__, #expr);
-    #else panic("%s[KERNEL]: assertion failed in %s line %d: %s", my_name, __FILE__, __LINE__, \
-                #expr);
+    #else
+        #define ASSERT(expr)                                                                   \
+            do {                                                                               \
+                if (!(expr))                                                                   \
+                    panic("%s[KERNEL]: assertion failed in %s line %d: %s", my_name, __FILE__, \
+                          __LINE__, #expr);                                                    \
+            } while (0)
     #endif
-}
-while (0)
 
 #else /* DEFAULT_PAGER_DEBUG */
 
@@ -156,7 +160,7 @@ while (0)
 #endif /* DEFAULT_PAGER_DEBUG */
 
 #ifndef MACH_KERNEL
-    extern char *mach_error_string(kern_return_t);
+extern char *mach_error_string(kern_return_t);
 #endif
 
 #define PAGER_SUCCESS 0
