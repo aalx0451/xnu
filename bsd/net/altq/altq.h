@@ -55,21 +55,21 @@
  * SUCH DAMAGE.
  */
 #ifndef _ALTQ_ALTQ_H_
-#define	_ALTQ_ALTQ_H_
+#define _ALTQ_ALTQ_H_
 
 #ifdef PRIVATE
-#include <net/pktsched/pktsched.h>
+    #include <net/pktsched/pktsched.h>
 
-/* altq discipline type */
-#define	ALTQT_NONE	PKTSCHEDT_NONE	/* reserved */
-#define	ALTQT_CBQ	PKTSCHEDT_CBQ	/* cbq */
-#define	ALTQT_HFSC	PKTSCHEDT_HFSC	/* hfsc */
-#define	ALTQT_PRIQ	PKTSCHEDT_PRIQ	/* priority queue */
-#define ALTQT_FAIRQ	PKTSCHEDT_FAIRQ	/* fairq */
-#define ALTQT_QFQ	PKTSCHEDT_QFQ	/* quick fair queueing */
-#define	ALTQT_MAX	PKTSCHEDT_MAX	/* should be max disc type + 1 */
-#endif /* PRIVATE */
+    /* altq discipline type */
+    #define ALTQT_NONE PKTSCHEDT_NONE   /* reserved */
+    #define ALTQT_CBQ PKTSCHEDT_CBQ     /* cbq */
+    #define ALTQT_HFSC PKTSCHEDT_HFSC   /* hfsc */
+    #define ALTQT_PRIQ PKTSCHEDT_PRIQ   /* priority queue */
+    #define ALTQT_FAIRQ PKTSCHEDT_FAIRQ /* fairq */
+    #define ALTQT_QFQ PKTSCHEDT_QFQ     /* quick fair queueing */
+    #define ALTQT_MAX PKTSCHEDT_MAX     /* should be max disc type + 1 */
+#endif                                  /* PRIVATE */
 #ifdef BSD_KERNEL_PRIVATE
-#include <net/altq/altq_var.h>
+    #include <net/altq/altq_var.h>
 #endif /* BSD_KERNEL_PRIVATE */
 #endif /* _ALTQ_ALTQ_H_ */

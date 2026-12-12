@@ -30,9 +30,9 @@
 
 #ifdef XNU_KERNEL_PRIVATE
 
-#define PUSHF pushf
-#define POPF  popf
-#define CLI   cli
+    #define PUSHF pushf
+    #define POPF popf
+    #define CLI cli
 
 #endif /* XNU_KERNEL_PRIVATE */
 

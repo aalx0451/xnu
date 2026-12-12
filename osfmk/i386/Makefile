@@ -3,15 +3,14 @@ export MakeInc_def=${SRCROOT}/makedefs/MakeInc.def
 export MakeInc_rule=${SRCROOT}/makedefs/MakeInc.rule
 export MakeInc_dir=${SRCROOT}/makedefs/MakeInc.dir
 
-
 include $(MakeInc_cmd)
 include $(MakeInc_def)
 
-EXPORT_ONLY_FILES = 	\
+EXPORT_ONLY_FILES = \
 		    apic.h \
 		    asm.h \
 		    cpu_number.h \
-		    cpu_capabilities.h	\
+		    cpu_capabilities.h \
 		    cpu_data.h \
 		    cpu_topology.h \
 		    cpuid.h \
@@ -56,5 +55,3 @@ EXPORT_MD_DIR = i386
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)
-
-

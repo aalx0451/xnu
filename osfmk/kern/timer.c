@@ -75,90 +75,72 @@ int precise_user_kernel_time = 1;
 /*
  *	timer_init initializes a timer.
  */
-void
-timer_init(
-	timer_t		timer)
+void timer_init(timer_t timer)
 {
-	timer->tstamp = 0;
-#if	defined(__LP64__)
-	timer->all_bits = 0;
+    timer->tstamp = 0;
+#if defined(__LP64__)
+    timer->all_bits = 0;
 #else
-	timer->low_bits = 0;
-	timer->high_bits = 0;
-	timer->high_bits_check = 0;
-#endif	/* defined(__LP64__) */
+    timer->low_bits = 0;
+    timer->high_bits = 0;
+    timer->high_bits_check = 0;
+#endif /* defined(__LP64__) */
 }
 
 /*
  *	Calculate the difference between a timer
  *	and saved value, and update the saved value.
  */
-uint64_t
-timer_delta(
-	timer_t		timer,
-	uint64_t	*save)
+uint64_t timer_delta(timer_t timer, uint64_t *save)
 {
-	uint64_t	new, old = *save;
+    uint64_t new, old = *save;
 
-	*save = new = timer_grab(timer);
+    *save = new = timer_grab(timer);
 
-	return (new - old);
+    return (new - old);
 }
 
-void
-timer_advance(
-	timer_t		timer,
-	uint64_t	delta)
+void timer_advance(timer_t timer, uint64_t delta)
 {
-#if	defined(__LP64__)
-	timer->all_bits += delta;
+#if defined(__LP64__)
+    timer->all_bits += delta;
 #else
-	uint64_t	low;
+    uint64_t low;
 
-	low = delta + timer->low_bits;
-	if (low >> 32)
-		timer_update(timer, (uint32_t)(timer->high_bits + (low >> 32)), (uint32_t)low);
-	else
-		timer->low_bits = (uint32_t)low;
-#endif 	/* defined(__LP64__) */
+    low = delta + timer->low_bits;
+    if (low >> 32)
+        timer_update(timer, (uint32_t)(timer->high_bits + (low >> 32)), (uint32_t)low);
+    else
+        timer->low_bits = (uint32_t)low;
+#endif /* defined(__LP64__) */
 }
 
-void
-timer_start(
-	timer_t		timer,
-	uint64_t	tstamp)
+void timer_start(timer_t timer, uint64_t tstamp)
 {
-	timer->tstamp = tstamp;
+    timer->tstamp = tstamp;
 }
 
-void
-timer_stop(
-	timer_t		timer,
-	uint64_t	tstamp)
+void timer_stop(timer_t timer, uint64_t tstamp)
 {
-	timer_advance(timer, tstamp - timer->tstamp);
+    timer_advance(timer, tstamp - timer->tstamp);
 }
 
 /*
  *	Update the timer and start a new one.
  */
-void
-timer_switch(
-	timer_t			timer,
-	uint64_t		tstamp,
-	timer_t			new_timer)
+void timer_switch(timer_t timer, uint64_t tstamp, timer_t new_timer)
 {
-	timer_advance(timer, tstamp - timer->tstamp);
-	new_timer->tstamp = tstamp;
+    timer_advance(timer, tstamp - timer->tstamp);
+    new_timer->tstamp = tstamp;
 }
 
-#if	MACHINE_TIMER_ROUTINES
+#if MACHINE_TIMER_ROUTINES
 
 /*
  *	Machine-dependent code implements the timer event routine.
  */
 
-#else	/* MACHINE_TIMER_ROUTINES */
+#else /* MACHINE_TIMER_ROUTINES */
 
 /*
  *	Update the current thread timer and
@@ -167,25 +149,22 @@ timer_switch(
  *
  *	Called with interrupts disabled.
  */
-void
-thread_timer_event(
-	uint64_t		tstamp,
-	timer_t			new_timer)
+void thread_timer_event(uint64_t tstamp, timer_t new_timer)
 {
-	processor_t		processor = current_processor();
-	timer_t			timer;
+    processor_t processor = current_processor();
+    timer_t timer;
 
-	/*
+    /*
 	 *	Update current timer.
 	 */
-	timer = PROCESSOR_DATA(processor, thread_timer);
-	timer_advance(timer, tstamp - timer->tstamp);
+    timer = PROCESSOR_DATA(processor, thread_timer);
+    timer_advance(timer, tstamp - timer->tstamp);
 
-	/*
+    /*
 	 *	Start new timer.
 	 */
-	PROCESSOR_DATA(processor, thread_timer) = new_timer;
-	new_timer->tstamp = tstamp;
+    PROCESSOR_DATA(processor, thread_timer) = new_timer;
+    new_timer->tstamp = tstamp;
 }
 
-#endif	/* MACHINE_TIMER_ROUTINES */
+#endif /* MACHINE_TIMER_ROUTINES */

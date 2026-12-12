@@ -76,51 +76,42 @@
  *	Just set xprenable false so the buffer isn't overwritten.
  */
 
-decl_simple_lock_data(,xprlock)
-boolean_t xprenable = TRUE;	/* Enable xpr tracing */
-int nxprbufs = 0;	/* Number of contiguous xprbufs allocated */
-int xprflags = 0;	/* Bit mask of xpr flags enabled */
-struct xprbuf *xprbase;	/* Pointer to circular buffer nxprbufs*sizeof(xprbuf)*/
-struct xprbuf *xprptr;	/* Currently allocated xprbuf */
-struct xprbuf *xprlast;	/* Pointer to end of circular buffer */
+decl_simple_lock_data(, xprlock) boolean_t xprenable = TRUE; /* Enable xpr tracing */
+int nxprbufs = 0;       /* Number of contiguous xprbufs allocated */
+int xprflags = 0;       /* Bit mask of xpr flags enabled */
+struct xprbuf *xprbase; /* Pointer to circular buffer nxprbufs*sizeof(xprbuf)*/
+struct xprbuf *xprptr;  /* Currently allocated xprbuf */
+struct xprbuf *xprlast; /* Pointer to end of circular buffer */
 
-void
-xpr(
-	const char	*msg,
-	long		arg1,
-	long		arg2,
-	long		arg3,
-	long		arg4,
-	long		arg5)
+void xpr(const char *msg, long arg1, long arg2, long arg3, long arg4, long arg5)
 {
-	spl_t s;
-	register struct xprbuf *x;
+    spl_t s;
+    register struct xprbuf *x;
 
-	/* If we aren't initialized, ignore trace request */
-	if (!xprenable || (xprptr == 0))
-		return;
-	/* Guard against all interrupts and allocate next buffer. */
+    /* If we aren't initialized, ignore trace request */
+    if (!xprenable || (xprptr == 0))
+        return;
+    /* Guard against all interrupts and allocate next buffer. */
 
-	s = splhigh();
-	simple_lock(&xprlock);
-	x = xprptr++;
-	if (xprptr >= xprlast) {
-		/* wrap around */
-		xprptr = xprbase;
-	}
-	/* Save xprptr in allocated memory. */
-	*(struct xprbuf **)xprlast = xprptr;
-	simple_unlock(&xprlock);
-	x->timestamp = XPR_TIMESTAMP;
-	splx(s);
-	x->msg = msg;
-	x->arg1 = arg1;
-	x->arg2 = arg2;
-	x->arg3 = arg3;
-	x->arg4 = arg4;
-	x->arg5 = arg5;
-	mp_disable_preemption();
-	x->cpuinfo = cpu_number();
-	mp_enable_preemption();
+    s = splhigh();
+    simple_lock(&xprlock);
+    x = xprptr++;
+    if (xprptr >= xprlast) {
+        /* wrap around */
+        xprptr = xprbase;
+    }
+    /* Save xprptr in allocated memory. */
+    *(struct xprbuf **)xprlast = xprptr;
+    simple_unlock(&xprlock);
+    x->timestamp = XPR_TIMESTAMP;
+    splx(s);
+    x->msg = msg;
+    x->arg1 = arg1;
+    x->arg2 = arg2;
+    x->arg3 = arg3;
+    x->arg4 = arg4;
+    x->arg5 = arg5;
+    mp_disable_preemption();
+    x->cpuinfo = cpu_number();
+    mp_enable_preemption();
 }
-

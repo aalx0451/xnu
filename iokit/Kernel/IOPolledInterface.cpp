@@ -52,11 +52,10 @@ OSMetaClassDefineReservedUnused(IOPolledInterface, 15);
 
 #if !HIBERNATION
 /* KPI stub if hibernate is configured off */
-IOReturn
-IOPolledInterface::checkAllForWork(void)
+IOReturn IOPolledInterface::checkAllForWork(void)
 {
-  IOReturn	err = kIOReturnNotReady;
+    IOReturn err = kIOReturnNotReady;
 
-  return err;
+    return err;
 }
 #endif /* !HIBERNATION */

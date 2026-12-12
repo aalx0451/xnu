@@ -36,65 +36,55 @@
 
 #include "libmicro.h"
 
-
 #ifdef __sun
-static void
-nop()
-{
-}
+static void nop() {}
 #else
-static void
-nop(int sig)
-{
-}
+static void nop(int sig) {}
 #endif
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	lm_tsdsize = 0;
+    lm_tsdsize = 0;
 
-	(void) sprintf(lm_usage, "notes: measures signal()\n");
+    (void)sprintf(lm_usage, "notes: measures signal()\n");
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
-	struct sigaction act;
+    struct sigaction act;
 
-	act.sa_handler = nop;
-	act.sa_flags = 0;
+    act.sa_handler = nop;
+    act.sa_flags = 0;
 
-	(void) sigemptyset(&act.sa_mask);
-	(void) sigaction(SIGUSR1, &act, NULL);
+    (void)sigemptyset(&act.sa_mask);
+    (void)sigaction(SIGUSR1, &act, NULL);
 
-	return (0);
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int			i;
-	int			pid;
+    int i;
+    int pid;
 
-	pid = getpid();
+    pid = getpid();
 
-	for (i = 0; i < lm_optB; i += 10) {
-		(void) kill(pid, SIGUSR1);
-		(void) kill(pid, SIGUSR1);
-		(void) kill(pid, SIGUSR1);
-		(void) kill(pid, SIGUSR1);
-		(void) kill(pid, SIGUSR1);
-		(void) kill(pid, SIGUSR1);
-		(void) kill(pid, SIGUSR1);
-		(void) kill(pid, SIGUSR1);
-		(void) kill(pid, SIGUSR1);
-		(void) kill(pid, SIGUSR1);
-	}
-	res->re_count += i;
+    for (i = 0; i < lm_optB; i += 10) {
+        (void)kill(pid, SIGUSR1);
+        (void)kill(pid, SIGUSR1);
+        (void)kill(pid, SIGUSR1);
+        (void)kill(pid, SIGUSR1);
+        (void)kill(pid, SIGUSR1);
+        (void)kill(pid, SIGUSR1);
+        (void)kill(pid, SIGUSR1);
+        (void)kill(pid, SIGUSR1);
+        (void)kill(pid, SIGUSR1);
+        (void)kill(pid, SIGUSR1);
+    }
+    res->re_count += i;
 
-	return (0);
+    return (0);
 }

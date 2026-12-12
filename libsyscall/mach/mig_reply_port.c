@@ -39,12 +39,11 @@ extern void _mig_set_reply_port(mach_port_t port);
  * Called by mach_init with 0 before cthread_init is
  * called and again with 1 at the end of cthread_init.
  */
-void
-_mig_init(int init_done)
+void _mig_init(int init_done)
 {
-	if (init_done == 0) {
-		_task_reply_port = mach_reply_port();
-	}
+    if (init_done == 0) {
+        _task_reply_port = mach_reply_port();
+    }
 }
 
 /*
@@ -53,35 +52,33 @@ _mig_init(int init_done)
  * can result in a call to malloc() which eventually reenters
  * mig_get_reply_port() and deadlocks.
  */
-mach_port_t
-mig_get_reply_port(void)
+mach_port_t mig_get_reply_port(void)
 {
-	register mach_port_t port = _mig_get_reply_port();
-	if (port == MACH_PORT_NULL) {
-		port = mach_reply_port();
-		_mig_set_reply_port(port);
-	}
-	return port;
+    register mach_port_t port = _mig_get_reply_port();
+    if (port == MACH_PORT_NULL) {
+        port = mach_reply_port();
+        _mig_set_reply_port(port);
+    }
+    return port;
 }
 
 /*
  * Called by mig interface code after a timeout on the reply port.
  * May also be called by user. The new mig calls with port passed in.
  */
-void
-mig_dealloc_reply_port(mach_port_t migport)
+void mig_dealloc_reply_port(mach_port_t migport)
 {
-	register mach_port_t port;
-	
-	port = _mig_get_reply_port();
-	if (port != MACH_PORT_NULL && port != _task_reply_port) {
-		_mig_set_reply_port(_task_reply_port);
-		(void) mach_port_mod_refs(mach_task_self(), port, MACH_PORT_RIGHT_RECEIVE, -1);
-		if (migport != port) {
-			(void) mach_port_deallocate(mach_task_self(), migport);
-		}
-		_mig_set_reply_port(MACH_PORT_NULL);
-	}
+    register mach_port_t port;
+
+    port = _mig_get_reply_port();
+    if (port != MACH_PORT_NULL && port != _task_reply_port) {
+        _mig_set_reply_port(_task_reply_port);
+        (void)mach_port_mod_refs(mach_task_self(), port, MACH_PORT_RIGHT_RECEIVE, -1);
+        if (migport != port) {
+            (void)mach_port_deallocate(mach_task_self(), migport);
+        }
+        _mig_set_reply_port(MACH_PORT_NULL);
+    }
 }
 
 /*************************************************************
@@ -89,7 +86,4 @@ mig_dealloc_reply_port(mach_port_t migport)
  *  Could be called by user.
  ***********************************************************/
 
-void
-mig_put_reply_port(mach_port_t reply_port)
-{
-}
+void mig_put_reply_port(mach_port_t reply_port) {}

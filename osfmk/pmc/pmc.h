@@ -58,13 +58,13 @@ extern "C" {
  */
 
 // IOPerformanceMonitor instances
-typedef void * perf_monitor_object_t;
+typedef void *perf_monitor_object_t;
 
 // IOPerformanceCounter instances
-typedef void * pmc_object_t;
+typedef void *pmc_object_t;
 
 // IOPerformanceCounterConfig instances
-typedef void * pmc_config_object_t;
+typedef void *pmc_config_object_t;
 
 // END Kext-implemented objects
 
@@ -85,7 +85,8 @@ typedef struct pmc_config *pmc_config_t;
  * to the IORegistry (this way only usable PMCs and Perf Monitors will be shown.)
  ****************************************************************************/
 
-typedef kern_return_t (*perfmon_get_accessible_cores_method_t)(pmc_object_t pmc, uint32_t **cores, size_t *coreCt);
+typedef kern_return_t (*perfmon_get_accessible_cores_method_t)(pmc_object_t pmc, uint32_t **cores,
+                                                               size_t *coreCt);
 
 /*!typedef
  * @abstract A pointer to a method that enables a set of counters.
@@ -94,7 +95,8 @@ typedef kern_return_t (*perfmon_get_accessible_cores_method_t)(pmc_object_t pmc,
  * @param pmcCount The number of elements in the @pmcs array.
  * @result KERN_SUCCESS upon successful global enable of the given counters (may return IOKit error codes).
  */
-typedef kern_return_t (*perfmon_enable_counters_method_t)(perf_monitor_object_t pm, pmc_object_t *pmcs, uint32_t pmcCount);
+typedef kern_return_t (*perfmon_enable_counters_method_t)(perf_monitor_object_t pm,
+                                                          pmc_object_t *pmcs, uint32_t pmcCount);
 
 /*!typedef
  * @abstract A pointer to a method that disables a set of counters.
@@ -102,16 +104,17 @@ typedef kern_return_t (*perfmon_enable_counters_method_t)(perf_monitor_object_t 
  * See <link>perfmon_enable_counters_method_t</link>
  * @result See <link>perfmon_enable_counters_method_t</link>
  */
-typedef kern_return_t (*perfmon_disable_counters_method_t)(perf_monitor_object_t pm, pmc_object_t *pmcs, uint32_t pmcCount);
+typedef kern_return_t (*perfmon_disable_counters_method_t)(perf_monitor_object_t pm,
+                                                           pmc_object_t *pmcs, uint32_t pmcCount);
 
 typedef void (*perfmon_on_idle_method_t)(perf_monitor_object_t pm);
 typedef void (*perfmon_on_idle_exit_method_t)(perf_monitor_object_t pm);
 
 #define MACH_PERFMON_METHODS_VERSION 1
 
-#define PERFMON_FLAG_SUPPORTS_CONTEXT_SWITCHING     0x1
-#define PERFMON_FLAG_REQUIRES_IDLE_NOTIFICATIONS    0x2
-#define PERFMON_FLAG_ALWAYS_ACTIVE                  0x4
+#define PERFMON_FLAG_SUPPORTS_CONTEXT_SWITCHING 0x1
+#define PERFMON_FLAG_REQUIRES_IDLE_NOTIFICATIONS 0x2
+#define PERFMON_FLAG_ALWAYS_ACTIVE 0x4
 
 /*!struct perf_monitor_methods
  * @abstract A set of method pointers to be used when interacting with a performance monitor object
@@ -119,16 +122,17 @@ typedef void (*perfmon_on_idle_exit_method_t)(perf_monitor_object_t pm);
  * interacting with a new performance monitor from the kernel.
  */
 typedef struct perf_monitor_methods {
-	uint32_t perf_monitor_methods_version;	// Always set to MACH_PERFMON_METHODS_VERSION when writing driver kexts
-	
-	uint32_t flags;
+    uint32_t
+        perf_monitor_methods_version; // Always set to MACH_PERFMON_METHODS_VERSION when writing driver kexts
 
-	perfmon_get_accessible_cores_method_t accessible_cores;
+    uint32_t flags;
 
-	perfmon_enable_counters_method_t enable_counters;
-	perfmon_disable_counters_method_t disable_counters;
+    perfmon_get_accessible_cores_method_t accessible_cores;
 
-	perfmon_on_idle_method_t on_idle;
+    perfmon_enable_counters_method_t enable_counters;
+    perfmon_disable_counters_method_t disable_counters;
+
+    perfmon_on_idle_method_t on_idle;
     perfmon_on_idle_exit_method_t on_idle_exit;
 } perf_monitor_methods_t;
 
@@ -169,7 +173,8 @@ typedef void (*pmc_free_config_method_t)(pmc_object_t pmc, pmc_config_object_t c
  * @param value 64-bit integer value (interpretted by the driver).
  * @result KERN_SUCCESS on success, KERN_FAILURE on bad value, KERN_INVALID_ARGUMENT on bad id
  */
-typedef kern_return_t (*pmc_config_set_value_method_t)(pmc_config_object_t config, uint8_t id, uint64_t value);
+typedef kern_return_t (*pmc_config_set_value_method_t)(pmc_config_object_t config, uint8_t id,
+                                                       uint64_t value);
 
 /*!typedef
  * @abstract A pointer to a method that will be called when a Performance Counter causes a PMI interrupt
@@ -185,7 +190,8 @@ typedef void (*pmc_interrupt_method_t)(void *target, void *refCon);
  * @param threshold The number of events after which to cause an interrupt
  * callback.
  */
-typedef kern_return_t (*pmc_config_set_interrupt_threshold_method_t)(pmc_config_object_t config, uint64_t threshold);
+typedef kern_return_t (*pmc_config_set_interrupt_threshold_method_t)(pmc_config_object_t config,
+                                                                     uint64_t threshold);
 
 /*!typedef
  * @abstract A pointer to a method that will set the method to be called when the counter threshold is reached.
@@ -194,7 +200,8 @@ typedef kern_return_t (*pmc_config_set_interrupt_threshold_method_t)(pmc_config_
  * @param method A pointer to the method to be called.
  * @param refCon A reference pointer to be used as the second argument to the callback method (may be NULL).
  */
-typedef kern_return_t (*pmc_config_set_interrupt_threshold_handler_method_t)(pmc_config_object_t config, void *target, pmc_interrupt_method_t method, void *refCon);
+typedef kern_return_t (*pmc_config_set_interrupt_threshold_handler_method_t)(
+    pmc_config_object_t config, void *target, pmc_interrupt_method_t method, void *refCon);
 
 /*!typedef
  * @abstract A pointer to a method that will configure a pmc's control registers according to the given configuration object.
@@ -247,7 +254,8 @@ typedef boolean_t (*pmc_is_accessible_from_logical_core_method_t)(pmc_object_t p
  * @param coreCt A value-return count of the number of entries in the @cores array.
  * @result KERN_SUCCESS on success, KERN_FAILURE otherwise.
  */
-typedef kern_return_t (*pmc_get_accessible_cores_method_t)(pmc_object_t pmc, uint32_t **cores, size_t *coreCt);
+typedef kern_return_t (*pmc_get_accessible_cores_method_t)(pmc_object_t pmc, uint32_t **cores,
+                                                           size_t *coreCt);
 
 /*!typedef
  * @abstract A pointer to a method that attempts to read the count from the given counter hardware. 
@@ -263,7 +271,6 @@ typedef kern_return_t (*pmc_get_count_method_t)(pmc_object_t pmc, uint64_t *valu
  * @param value The value to write to the hardware.
  */
 typedef kern_return_t (*pmc_set_count_method_t)(pmc_object_t pmc, uint64_t value);
-
 
 /*!typedef
  * @abstract A pointer to a method that disables the counter hardware for a given PMC.
@@ -287,7 +294,7 @@ typedef kern_return_t (*pmc_enable_method_t)(pmc_object_t pmc);
 typedef kern_return_t (*pmc_open_method_t)(pmc_object_t pmc, void *object);
 typedef kern_return_t (*pmc_close_method_t)(pmc_object_t pmc, void *object);
 
-#define MACH_PMC_METHODS_VERSION	0
+#define MACH_PMC_METHODS_VERSION 0
 
 /*!
  * @struct pmc_methods
@@ -298,26 +305,26 @@ typedef kern_return_t (*pmc_close_method_t)(pmc_object_t pmc, void *object);
  * its own set of callback methods.
  */
 typedef struct pmc_methods {
-	uint32_t pmc_methods_version;		// Always set to MACH_PMC_METHODS_VERSION in your driver.
+    uint32_t pmc_methods_version; // Always set to MACH_PMC_METHODS_VERSION in your driver.
 
-	// All methods are required.
-	pmc_create_config_method_t create_config;
-	pmc_free_config_method_t free_config;
-	pmc_config_set_value_method_t config_set_value;
-	pmc_config_set_interrupt_threshold_method_t config_set_threshold;
-	pmc_config_set_interrupt_threshold_handler_method_t config_set_handler;
-	pmc_set_config_method_t set_config;
+    // All methods are required.
+    pmc_create_config_method_t create_config;
+    pmc_free_config_method_t free_config;
+    pmc_config_set_value_method_t config_set_value;
+    pmc_config_set_interrupt_threshold_method_t config_set_threshold;
+    pmc_config_set_interrupt_threshold_handler_method_t config_set_handler;
+    pmc_set_config_method_t set_config;
 
-	pmc_get_monitor_method_t get_monitor;
-	pmc_get_name_method_t get_name;
-	pmc_is_accessible_from_logical_core_method_t accessible_from_core;
-	pmc_get_accessible_cores_method_t accessible_cores;
-	pmc_get_count_method_t get_count;
-	pmc_set_count_method_t set_count;
-	pmc_disable_method_t disable;
-	pmc_enable_method_t enable;
-	pmc_open_method_t open;
-	pmc_close_method_t close;
+    pmc_get_monitor_method_t get_monitor;
+    pmc_get_name_method_t get_name;
+    pmc_is_accessible_from_logical_core_method_t accessible_from_core;
+    pmc_get_accessible_cores_method_t accessible_cores;
+    pmc_get_count_method_t get_count;
+    pmc_set_count_method_t set_count;
+    pmc_disable_method_t disable;
+    pmc_enable_method_t enable;
+    pmc_open_method_t open;
+    pmc_close_method_t close;
 } pmc_methods_t;
 
 /*
@@ -349,7 +356,7 @@ typedef struct pmc_methods {
 /* Prevent older AppleProfileFamily kexts from loading on newer kernels.
  * Alas, C doesn't necessarily have a cleaner way to do the version number concatenation
  */
-#define PERF_REG_NAME1(a, b) a ## b
+#define PERF_REG_NAME1(a, b) a##b
 #define PERF_REG_NAME(a, b) PERF_REG_NAME1(a, b)
 #define perf_monitor_register PERF_REG_NAME(perf_monitor_register_, VERSION_MAJOR)
 
@@ -380,8 +387,8 @@ kern_return_t perf_monitor_unregister(perf_monitor_object_t monitor);
  * KERN_RESOURCE_SHORTAGE if the kernel lacks the resources to register another performance counter
  * instance, KERN_INVALID_ARGUMENT if any of the arguments is null
  */
-kern_return_t pmc_register(perf_monitor_object_t monitor, pmc_object_t pmc, 
-	pmc_methods_t *methods, void *object);
+kern_return_t pmc_register(perf_monitor_object_t monitor, pmc_object_t pmc, pmc_methods_t *methods,
+                           void *object);
 
 /*!fn
  * @abstract Unregisters a Performance Counter
@@ -408,72 +415,69 @@ kern_return_t pmc_unregister(perf_monitor_object_t monitor, pmc_object_t pmc);
  * @abstract In-kernel object to track a driver-implemented performance monitor.
  */
 typedef struct perf_monitor {
-	/*
+    /*
 	 * A reference-pointer used as the first argument to all callback methods
 	 * (to seamlessly work with C++ objects). This is the same value that was 
 	 * used in the perf_monitor_register() method.
 	 */
-	perf_monitor_object_t object;
+    perf_monitor_object_t object;
 
-	// Copy of the pointers used to interact with the above instance
-	perf_monitor_methods_t methods;
-	
-	// reference counted
-	uint32_t useCount;
-	
-	uint32_t reservedCounters;
-    
-	// A value of -1 here indicates independence from a particular core
-	int cpu;
-	
-	// links to other perf monitors
-	queue_chain_t link;
-	queue_chain_t cpu_link;
-}*perf_monitor_t;
+    // Copy of the pointers used to interact with the above instance
+    perf_monitor_methods_t methods;
+
+    // reference counted
+    uint32_t useCount;
+
+    uint32_t reservedCounters;
+
+    // A value of -1 here indicates independence from a particular core
+    int cpu;
+
+    // links to other perf monitors
+    queue_chain_t link;
+    queue_chain_t cpu_link;
+} *perf_monitor_t;
 
 /*!struct pmc
  * @abstract In-kernel object to track an individual driver-implemented performance counter
  */
 typedef struct pmc {
-	/*
+    /*
 	 * A reference-pointer used as the first argument to all callback methods
 	 * (to seamlessly work with C++ objects). This is the same value that was
 	 * used in the pmc_register() method.
 	 */
-	pmc_object_t object;
-	
-	/* Copy of the pointers used to interact with the above instance */
-	pmc_methods_t methods;
+    pmc_object_t object;
 
-	/* Object to be used during open/close methods */
-	void *open_object;
+    /* Copy of the pointers used to interact with the above instance */
+    pmc_methods_t methods;
 
-	/* reference counted */
-	uint32_t useCount;
-	
-	/* link to parent */
-	perf_monitor_t monitor;
+    /* Object to be used during open/close methods */
+    void *open_object;
 
-	/* link to other PMCs */
-	queue_chain_t link;
-}*pmc_t;
+    /* reference counted */
+    uint32_t useCount;
+
+    /* link to parent */
+    perf_monitor_t monitor;
+
+    /* link to other PMCs */
+    queue_chain_t link;
+} *pmc_t;
 
 // Scope flags (highest order bits)
-#define PMC_FLAG_SCOPE_SYSTEM	0x80000000U
-#define PMC_FLAG_SCOPE_TASK		0x40000000U
-#define PMC_FLAG_SCOPE_THREAD	0x20000000U
-#define PMC_SCOPE_MASK			0xE0000000U
+#define PMC_FLAG_SCOPE_SYSTEM 0x80000000U
+#define PMC_FLAG_SCOPE_TASK 0x40000000U
+#define PMC_FLAG_SCOPE_THREAD 0x20000000U
+#define PMC_SCOPE_MASK 0xE0000000U
 
-#define PMC_FLAG_IS_SYSTEM_SCOPE(x)	\
-		((x & PMC_FLAG_SCOPE_SYSTEM) == PMC_FLAG_SCOPE_SYSTEM)
+#define PMC_FLAG_IS_SYSTEM_SCOPE(x) ((x & PMC_FLAG_SCOPE_SYSTEM) == PMC_FLAG_SCOPE_SYSTEM)
 
-#define PMC_FLAG_IS_TASK_SCOPE(x)	\
-		((x & PMC_FLAG_SCOPE_TASK) == PMC_FLAG_SCOPE_TASK)
+#define PMC_FLAG_IS_TASK_SCOPE(x) ((x & PMC_FLAG_SCOPE_TASK) == PMC_FLAG_SCOPE_TASK)
 
-#define PMC_FLAG_IS_THREAD_SCOPE(x)	\
-		((x & PMC_FLAG_SCOPE_THREAD) == PMC_FLAG_SCOPE_THREAD)
+#define PMC_FLAG_IS_THREAD_SCOPE(x) ((x & PMC_FLAG_SCOPE_THREAD) == PMC_FLAG_SCOPE_THREAD)
 
-#define PMC_FLAG_SCOPE(x)		(x & PMC_SCOPE_MASK)
+#define PMC_FLAG_SCOPE(x) (x & PMC_SCOPE_MASK)
 
 /*
  * Reservation state
@@ -485,67 +489,73 @@ typedef struct pmc {
  */
 
 typedef uint32_t pmc_state_t;
-	
-#define PMC_STATE_STATE_INVALID			0x00000000U
-#define	PMC_STATE_STATE_STOP			0x10000000U
-#define PMC_STATE_STATE_CAN_RUN			0x20000000U
-#define PMC_STATE_STATE_LOAD			0x30000000U
-#define PMC_STATE_STATE_RUN				0x40000000U
-#define PMC_STATE_STATE_STORE			0x50000000U
-#define PMC_STATE_STATE_INTERRUPT		0x60000000U
-#define PMC_STATE_STATE_DEALLOC			0x70000000U
 
-#define PMC_STATE_STATE_MASK			0xF0000000U
+#define PMC_STATE_STATE_INVALID 0x00000000U
+#define PMC_STATE_STATE_STOP 0x10000000U
+#define PMC_STATE_STATE_CAN_RUN 0x20000000U
+#define PMC_STATE_STATE_LOAD 0x30000000U
+#define PMC_STATE_STATE_RUN 0x40000000U
+#define PMC_STATE_STATE_STORE 0x50000000U
+#define PMC_STATE_STATE_INTERRUPT 0x60000000U
+#define PMC_STATE_STATE_DEALLOC 0x70000000U
 
-#define PMC_STATE_STATE(x)				((x) & PMC_STATE_STATE_MASK)
-#define PMC_STATE_STATE_SET(x, state)	(((x) & ~(PMC_STATE_STATE_MASK)) | state)
-	
-#define PMC_STATE_FLAGS_STOPPING		0x08000000U
-#define PMC_STATE_FLAGS_DEALLOCING		0x04000000U
-#define PMC_STATE_FLAGS_INTERRUPTING	0x02000000U
-	
-#define PMC_STATE_FLAGS_MASK			0x0F000000U
+#define PMC_STATE_STATE_MASK 0xF0000000U
 
-#define PMC_STATE_FLAGS(x)				((x) & PMC_STATE_FLAGS_MASK)
-#define PMC_STATE_FLAGS_MODIFY(x, set, clear)	(((x) & ~(clear)) | set)	
-	
-#define PMC_STATE_CONTEXT_COUNT_MASK	0x0000FFFFU
+#define PMC_STATE_STATE(x) ((x) & PMC_STATE_STATE_MASK)
+#define PMC_STATE_STATE_SET(x, state) (((x) & ~(PMC_STATE_STATE_MASK)) | state)
 
-#define PMC_STATE_CONTEXT_COUNT(x)				((x) & PMC_STATE_CONTEXT_COUNT_MASK)
-#define PMC_STATE_CONTEXT_COUNT_MODIFY(x, mod) 	(((PMC_STATE_CONTEXT_COUNT(x) + (mod)) < PMC_STATE_CONTEXT_COUNT_MASK) ? (x) + (mod) : PMC_STATE_CONTEXT_COUNT_MASK)
-	
-#define PMC_STATE(state, context_count, flags)	(PMC_STATE_STATE(state) | PMC_STATE_FLAGS(flags) | PMC_STATE_CONTEXT_COUNT(context_count))
-#define PMC_STATE_MODIFY(x, context_count_mod, flags_set, flags_clear)	(PMC_STATE_FLAGS_MODIFY(PMC_STATE_CONTEXT_COUNT_MODIFY(x, context_count_mod), flags_set, flags_clear))
-#define PMC_STATE_MOVE(x, state, context_count_mod, flags_set, flags_clear) (PMC_STATE_STATE_SET(PMC_STATE_MODIFY(x, context_count_mod, flags_set, flags_clear), state))
+#define PMC_STATE_FLAGS_STOPPING 0x08000000U
+#define PMC_STATE_FLAGS_DEALLOCING 0x04000000U
+#define PMC_STATE_FLAGS_INTERRUPTING 0x02000000U
 
-#define PMC_STATE_INVALID				PMC_STATE(PMC_STATE_STATE_INVALID, 0, 0)
-	
+#define PMC_STATE_FLAGS_MASK 0x0F000000U
+
+#define PMC_STATE_FLAGS(x) ((x) & PMC_STATE_FLAGS_MASK)
+#define PMC_STATE_FLAGS_MODIFY(x, set, clear) (((x) & ~(clear)) | set)
+
+#define PMC_STATE_CONTEXT_COUNT_MASK 0x0000FFFFU
+
+#define PMC_STATE_CONTEXT_COUNT(x) ((x) & PMC_STATE_CONTEXT_COUNT_MASK)
+#define PMC_STATE_CONTEXT_COUNT_MODIFY(x, mod)                             \
+    (((PMC_STATE_CONTEXT_COUNT(x) + (mod)) < PMC_STATE_CONTEXT_COUNT_MASK) \
+         ? (x) + (mod)                                                     \
+         : PMC_STATE_CONTEXT_COUNT_MASK)
+
+#define PMC_STATE(state, context_count, flags) \
+    (PMC_STATE_STATE(state) | PMC_STATE_FLAGS(flags) | PMC_STATE_CONTEXT_COUNT(context_count))
+#define PMC_STATE_MODIFY(x, context_count_mod, flags_set, flags_clear)                       \
+    (PMC_STATE_FLAGS_MODIFY(PMC_STATE_CONTEXT_COUNT_MODIFY(x, context_count_mod), flags_set, \
+                            flags_clear))
+#define PMC_STATE_MOVE(x, state, context_count_mod, flags_set, flags_clear) \
+    (PMC_STATE_STATE_SET(PMC_STATE_MODIFY(x, context_count_mod, flags_set, flags_clear), state))
+
+#define PMC_STATE_INVALID PMC_STATE(PMC_STATE_STATE_INVALID, 0, 0)
+
 /*!struct pmc_reservation
  * @abstract In-kernel object to track an individual reservation
  */
 struct pmc_reservation {
-	pmc_t pmc;						// Pointer to in-kernel pmc which is reserved
-	pmc_config_t config;			// counter configuration
+    pmc_t pmc;           // Pointer to in-kernel pmc which is reserved
+    pmc_config_t config; // counter configuration
 
-	// stored counter value
-	uint64_t value;
+    // stored counter value
+    uint64_t value;
 
-	// TODO: Add mach-port (user-export object?)
+    // TODO: Add mach-port (user-export object?)
 
-	volatile uint32_t flags __attribute__((aligned(4)));
-	volatile pmc_state_t state __attribute__((aligned(4)));
-	volatile uint32_t active_last_context_in __attribute__((aligned(4)));
+    volatile uint32_t flags __attribute__((aligned(4)));
+    volatile pmc_state_t state __attribute__((aligned(4)));
+    volatile uint32_t active_last_context_in __attribute__((aligned(4)));
 
-	union {
-		task_t task;		// not retained
-		thread_t thread;	// not retained
-	};
+    union {
+        task_t task;     // not retained
+        thread_t thread; // not retained
+    };
 
-	queue_chain_t link;
+    queue_chain_t link;
 };
 
 // END Kernel-objects
-
 
 // Methods exported to kernel (and kext) consumers
 
@@ -579,7 +589,8 @@ kern_return_t pmc_config_set_value(pmc_t pmc, pmc_config_t config, uint8_t id, u
  * called after the interrupt occurs, along with a reference context. PMC Threshold handler methods will have the pmc that generated the interrupt as 
  * the first argument when the interrupt handler is invoked, and the given  @refCon (which may be NULL) as the second. This method is not interrupt safe.
  */
-kern_return_t pmc_config_set_interrupt_threshold(pmc_t pmc, pmc_config_t config, uint64_t threshold, pmc_interrupt_method_t method, void *refCon);
+kern_return_t pmc_config_set_interrupt_threshold(pmc_t pmc, pmc_config_t config, uint64_t threshold,
+                                                 pmc_interrupt_method_t method, void *refCon);
 
 /*!fn 
  * @abstract Returns an allocated list of all pmc_t's known to the kernel.
@@ -622,7 +633,8 @@ const char *pmc_get_name(pmc_t pmc);
  * @param logicalCores Storage for the pointer to the list.
  * @param logicalCoreCt Value-return number of elements in the returned list.  0 indicates all cores can read/write the given pmc.
  */
-kern_return_t pmc_get_accessible_core_list(pmc_t pmc, uint32_t **logicalCores, size_t *logicalCoreCt);
+kern_return_t pmc_get_accessible_core_list(pmc_t pmc, uint32_t **logicalCores,
+                                           size_t *logicalCoreCt);
 
 /* 
  * BEGIN PMC Reservations
@@ -647,7 +659,6 @@ kern_return_t pmc_get_accessible_core_list(pmc_t pmc, uint32_t **logicalCores, s
  */
 kern_return_t pmc_reserve(pmc_t pmc, pmc_config_t config, pmc_reservation_t *reservation);
 
-
 /*!fn
  * @abstract Reserve a PMC for task-wide counting.
  * @discussion This method will attempt to reserve the given pmc for task-wide counting. The resulting reservation will only count when the task is running 
@@ -658,7 +669,8 @@ kern_return_t pmc_reserve(pmc_t pmc, pmc_config_t config, pmc_reservation_t *res
  * @param reservation A value-return reservation object.
  * @result See <link>pmc_reserve</link>
  */
-kern_return_t pmc_reserve_task(pmc_t pmc, pmc_config_t config, task_t task, pmc_reservation_t *reservation);
+kern_return_t pmc_reserve_task(pmc_t pmc, pmc_config_t config, task_t task,
+                               pmc_reservation_t *reservation);
 
 /*!fn
  * @abstract Reserve a PMC for thread-wide counting.
@@ -670,7 +682,8 @@ kern_return_t pmc_reserve_task(pmc_t pmc, pmc_config_t config, task_t task, pmc_
  * @param reservation A value-return reservation object.
  * @result See <link>pmc_reserve</link>
  */
-kern_return_t pmc_reserve_thread(pmc_t pmc, pmc_config_t config, thread_t thread, pmc_reservation_t *reservation);
+kern_return_t pmc_reserve_thread(pmc_t pmc, pmc_config_t config, thread_t thread,
+                                 pmc_reservation_t *reservation);
 
 /*!fn
  * @abstract Start counting
@@ -748,7 +761,7 @@ boolean_t pmc_idle(void);
  */
 boolean_t pmc_idle_exit(void);
 
-#if defined(THREAD_PMC_FLAG)
+    #if defined(THREAD_PMC_FLAG)
 /* Allow inclusion from outside of MACH_KERNEL_PRIVATE scope. */
 
 /*!fn
@@ -756,17 +769,17 @@ boolean_t pmc_idle_exit(void);
  * @discussion Task-level reservations are propagated to child threads via thread_create_internal. Any mutation of task reservations forces a recalculate 
  * of t_chud (for the pmc flag) for all threads in that task. Consequently, we can simply check the current thread's flag against THREAD_PMC_FLAG.
  */
-static inline boolean_t pmc_thread_eligible(thread_t t) {
-	return (t != NULL) ? ((t->t_chud & THREAD_PMC_FLAG) ? TRUE : FALSE) : FALSE;
+static inline boolean_t pmc_thread_eligible(thread_t t)
+{
+    return (t != NULL) ? ((t->t_chud & THREAD_PMC_FLAG) ? TRUE : FALSE) : FALSE;
 }
 
-#endif /* THREAD_PMC_FLAG*/
+    #endif /* THREAD_PMC_FLAG*/
 
-#endif	// XNU_KERNEL_PRIVATE
+#endif // XNU_KERNEL_PRIVATE
 
 #ifdef __cplusplus
 };
 #endif
 
 #endif // _MACH_PMC_H_
-

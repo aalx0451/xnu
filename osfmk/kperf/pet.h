@@ -26,7 +26,6 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-
 /* create the pet thread */
 extern int kperf_pet_init(void);
 
@@ -37,4 +36,4 @@ extern void kperf_pet_thread_go(void);
 extern void kperf_pet_thread_wait(void);
 
 /* tell pet the timer parameters */
-extern void kperf_pet_timer_config( unsigned timerid, unsigned actionid );
+extern void kperf_pet_timer_config(unsigned timerid, unsigned actionid);

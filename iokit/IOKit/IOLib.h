@@ -36,7 +36,7 @@
 #define __IOKIT_IOLIB_H
 
 #ifndef KERNEL
-#error IOLib.h is for kernel use only
+    #error IOLib.h is for kernel use only
 #endif
 
 #include <stdarg.h>
@@ -61,8 +61,8 @@ __BEGIN_DECLS
  * min/max macros.
  */
 
-#define min(a,b) ((a) < (b) ? (a) : (b))
-#define max(a,b) ((a) > (b) ? (a) : (b))
+#define min(a, b) ((a) < (b) ? (a) : (b))
+#define max(a, b) ((a) > (b) ? (a) : (b))
 
 /*
  * These are opaque to the user.
@@ -80,7 +80,7 @@ typedef void (*IOThreadFunc)(void *argument);
     @param size Size of the memory requested.
     @result Pointer to the allocated memory, or zero on failure. */
 
-void * IOMalloc(vm_size_t size);
+void *IOMalloc(vm_size_t size);
 
 /*! @function IOFree
     @abstract Frees memory allocated with IOMalloc.
@@ -90,7 +90,7 @@ void * IOMalloc(vm_size_t size);
     @param size Size of the memory allocated. Must be identical to size of
     @the corresponding IOMalloc */
 
-void   IOFree(void * address, vm_size_t size);
+void IOFree(void *address, vm_size_t size);
 
 /*! @function IOMallocAligned
     @abstract Allocates wired memory in the kernel map, with an alignment restriction.
@@ -99,7 +99,7 @@ void   IOFree(void * address, vm_size_t size);
     @param alignment Byte count of the alignment for the memory. For example, pass 256 to get memory allocated at an address with bit 0-7 zero.
     @result Pointer to the allocated memory, or zero on failure. */
 
-void * IOMallocAligned(vm_size_t size, vm_offset_t alignment);
+void *IOMallocAligned(vm_size_t size, vm_offset_t alignment);
 
 /*! @function IOFreeAligned
     @abstract Frees memory allocated with IOMallocAligned.
@@ -107,7 +107,7 @@ void * IOMallocAligned(vm_size_t size, vm_offset_t alignment);
     @param address Pointer to the allocated memory.
     @param size Size of the memory allocated. */
 
-void   IOFreeAligned(void * address, vm_size_t size);
+void IOFreeAligned(void *address, vm_size_t size);
 
 /*! @function IOMallocContiguous
     @abstract Deprecated - use IOBufferMemoryDescriptor. Allocates wired memory in the kernel map, with an alignment restriction and physically contiguous.
@@ -117,8 +117,8 @@ void   IOFreeAligned(void * address, vm_size_t size);
     @param physicalAddress IOMallocContiguous returns the physical address of the allocated memory here, if physicalAddress is a non-zero pointer. The physicalAddress argument is deprecated and should be passed as NULL. To obtain the physical address for a memory buffer, use the IODMACommand class in conjunction with the IOMemoryDescriptor or IOBufferMemoryDescriptor classes.
     @result Virtual address of the allocated memory, or zero on failure. */
 
-void * IOMallocContiguous(vm_size_t size, vm_size_t alignment,
-			   IOPhysicalAddress * physicalAddress) __attribute__((deprecated));
+void *IOMallocContiguous(vm_size_t size, vm_size_t alignment, IOPhysicalAddress *physicalAddress)
+    __attribute__((deprecated));
 
 /*! @function IOFreeContiguous
     @abstract Deprecated - use IOBufferMemoryDescriptor. Frees memory allocated with IOMallocContiguous.
@@ -126,8 +126,7 @@ void * IOMallocContiguous(vm_size_t size, vm_size_t alignment,
     @param address Virtual address of the allocated memory.
     @param size Size of the memory allocated. */
 
-void   IOFreeContiguous(void * address, vm_size_t size) __attribute__((deprecated));
-
+void IOFreeContiguous(void *address, vm_size_t size) __attribute__((deprecated));
 
 /*! @function IOMallocPageable
     @abstract Allocates pageable memory in the kernel map.
@@ -136,7 +135,7 @@ void   IOFreeContiguous(void * address, vm_size_t size) __attribute__((deprecate
     @param alignment Byte count of the alignment for the memory. For example, pass 256 to get memory allocated at an address with bits 0-7 zero.
     @result Pointer to the allocated memory, or zero on failure. */
 
-void * IOMallocPageable(vm_size_t size, vm_size_t alignment);
+void *IOMallocPageable(vm_size_t size, vm_size_t alignment);
 
 /*! @function IOFreePageable
     @abstract Frees memory allocated with IOMallocPageable.
@@ -144,13 +143,13 @@ void * IOMallocPageable(vm_size_t size, vm_size_t alignment);
     @param address Virtual address of the allocated memory.
     @param size Size of the memory allocated. */
 
-void IOFreePageable(void * address, vm_size_t size);
+void IOFreePageable(void *address, vm_size_t size);
 
 /*
  * Typed memory allocation macros. Both may block.
  */
-#define IONew(type,number)        (type*)IOMalloc(sizeof(type) * (number) )
-#define IODelete(ptr,type,number) IOFree( (ptr) , sizeof(type) * (number) )
+#define IONew(type, number) (type *)IOMalloc(sizeof(type) * (number))
+#define IODelete(ptr, type, number) IOFree((ptr), sizeof(type) * (number))
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -226,8 +225,8 @@ void IOMappedWrite64(IOPhysicalAddress address, UInt64 value);
 
 /* This function is deprecated. Cache settings may be set for allocated memory with the IOBufferMemoryDescriptor api. */
 
-IOReturn IOSetProcessorCacheMode( task_t task, IOVirtualAddress address,
-				  IOByteCount length, IOOptionBits cacheMode ) __attribute__((deprecated));
+IOReturn IOSetProcessorCacheMode(task_t task, IOVirtualAddress address, IOByteCount length,
+                                 IOOptionBits cacheMode) __attribute__((deprecated));
 
 /*! @function IOFlushProcessorCache
     @abstract Flushes the processor cache for mapped memory.
@@ -237,8 +236,7 @@ IOReturn IOSetProcessorCacheMode( task_t task, IOVirtualAddress address,
     @param length Length of the range to set.
     @result An IOReturn code. */
 
-IOReturn IOFlushProcessorCache( task_t task, IOVirtualAddress address,
-				  IOByteCount length );
+IOReturn IOFlushProcessorCache(task_t task, IOVirtualAddress address, IOByteCount length);
 
 /*! @function IOThreadSelf
     @abstract Returns the osfmk identifier for the currently running thread.
@@ -288,8 +286,7 @@ void IOPause(unsigned nanoseconds);
     @param format A printf() style format string (see printf(3) documentation).
     @param other arguments described by the format string. */
 
-void IOLog(const char *format, ...)
-__attribute__((format(printf, 1, 2)));
+void IOLog(const char *format, ...) __attribute__((format(printf, 1, 2)));
 
 /*! @function IOLogv
     @abstract Log a message to console in text mode, and /var/log/system.log.
@@ -300,36 +297,34 @@ __attribute__((format(printf, 1, 2)));
 void IOLogv(const char *format, va_list ap);
 
 #ifndef _FN_KPRINTF
-#define	_FN_KPRINTF
+    #define _FN_KPRINTF
 void kprintf(const char *format, ...);
 #endif
 #ifndef _FN_KPRINTF_DECLARED
-#define	_FN_KPRINTF_DECLARED
+    #define _FN_KPRINTF_DECLARED
 #endif
 
 /*
  * Convert a integer constant (typically a #define or enum) to a string
  * via an array of IONamedValue.
  */
-const char *IOFindNameForValue(int value, 
-	const IONamedValue *namedValueArray);
+const char *IOFindNameForValue(int value, const IONamedValue *namedValueArray);
 
 /*
  * Convert a string to an int via an array of IONamedValue. Returns
  * kIOReturnSuccess of string found, else returns kIOReturnBadArgument.
  */
-IOReturn IOFindValueForName(const char *string, 
-	const IONamedValue *regValueArray,
-	int *value);				/* RETURNED */
+IOReturn IOFindValueForName(const char *string, const IONamedValue *regValueArray,
+                            int *value); /* RETURNED */
 
 /*! @function Debugger
     @abstract Enter the kernel debugger.
     @discussion This function freezes the kernel and enters the builtin debugger. It may not be possible to exit the debugger without a second machine.
     @param reason A C-string to describe why the debugger is being entered. */
- 
-void Debugger(const char * reason);
+
+void Debugger(const char *reason);
 #if __LP64__
-#define IOPanic(reason) panic("%s", reason)
+    #define IOPanic(reason) panic("%s", reason)
 #else
 void IOPanic(const char *reason) __attribute__((deprecated));
 #endif
@@ -343,14 +338,14 @@ OSDictionary *
 #else
 struct OSDictionary *
 #endif
-IOBSDNameMatching( const char * name );
+IOBSDNameMatching(const char *name);
 
 #ifdef __cplusplus
 OSDictionary *
 #else
 struct OSDictionary *
 #endif
-IOOFPathMatching( const char * path, char * buf, int maxLen ) __attribute__((deprecated));
+IOOFPathMatching(const char *path, char *buf, int maxLen) __attribute__((deprecated));
 
 /*
  * Convert between size and a power-of-two alignment.
@@ -364,24 +359,21 @@ unsigned int IOAlignmentToSize(IOAlignment align);
 
 static inline IOFixed IOFixedMultiply(IOFixed a, IOFixed b)
 {
-    return (IOFixed)((((SInt64) a) * ((SInt64) b)) >> 16);
+    return (IOFixed)((((SInt64)a) * ((SInt64)b)) >> 16);
 }
 
 static inline IOFixed IOFixedDivide(IOFixed a, IOFixed b)
 {
-    return (IOFixed)((((SInt64) a) << 16) / ((SInt64) b));
+    return (IOFixed)((((SInt64)a) << 16) / ((SInt64)b));
 }
 
 /*
  * IORound and IOTrunc convenience functions, in the spirit
  * of vm's round_page() and trunc_page().
  */
-#define IORound(value,multiple) \
-        ((((value) + (multiple) - 1) / (multiple)) * (multiple))
+#define IORound(value, multiple) ((((value) + (multiple) - 1) / (multiple)) * (multiple))
 
-#define IOTrunc(value,multiple) \
-        (((value) / (multiple)) * (multiple));
-
+#define IOTrunc(value, multiple) (((value) / (multiple)) * (multiple));
 
 #if defined(__APPLE_API_OBSOLETE)
 
@@ -390,17 +382,16 @@ static inline IOFixed IOFixedDivide(IOFixed a, IOFixed b)
 /* The API exported by kern/clock.h
    should be used for high resolution timing. */
 
-void IOGetTime( mach_timespec_t * clock_time) __attribute__((deprecated));
+void IOGetTime(mach_timespec_t *clock_time) __attribute__((deprecated));
 
-#if !defined(__LP64__)
+    #if !defined(__LP64__)
 
-#undef eieio
-#define eieio() \
-    OSSynchronizeIO()
+        #undef eieio
+        #define eieio() OSSynchronizeIO()
 
 extern mach_timespec_t IOZeroTvalspec;
 
-#endif /* !defined(__LP64__) */
+    #endif /* !defined(__LP64__) */
 
 #endif /* __APPLE_API_OBSOLETE */
 

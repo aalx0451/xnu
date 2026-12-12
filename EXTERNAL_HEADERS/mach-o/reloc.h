@@ -62,16 +62,16 @@
  * Also the last 4 bits have had the r_type tag added to them.
  */
 struct relocation_info {
-   int32_t	r_address;	/* offset in the section to what is being
+    int32_t r_address;         /* offset in the section to what is being
 				   relocated */
-   uint32_t     r_symbolnum:24,	/* symbol index if r_extern == 1 or section
+    uint32_t r_symbolnum : 24, /* symbol index if r_extern == 1 or section
 				   ordinal if r_extern == 0 */
-		r_pcrel:1, 	/* was relocated pc relative already */
-		r_length:2,	/* 0=byte, 1=word, 2=long, 3=quad */
-		r_extern:1,	/* does not include value of sym referenced */
-		r_type:4;	/* if not 0, machine specific relocation type */
+        r_pcrel : 1,           /* was relocated pc relative already */
+        r_length : 2,          /* 0=byte, 1=word, 2=long, 3=quad */
+        r_extern : 1,          /* does not include value of sym referenced */
+        r_type : 4;            /* if not 0, machine specific relocation type */
 };
-#define	R_ABS	0		/* absolute relocation type for Mach-O files */
+#define R_ABS 0 /* absolute relocation type for Mach-O files */
 
 /*
  * The r_address is not really the address as it's name indicates but an offset.
@@ -144,32 +144,32 @@ struct relocation_info {
  * mask can be applied can check the same bit each time (r_scattered).
  */
 #endif /* defined(__BIG_ENDIAN__) || defined(__LITTLE_ENDIAN__) */
-#define R_SCATTERED 0x80000000	/* mask to be applied to the r_address field 
+#define R_SCATTERED \
+    0x80000000 /* mask to be applied to the r_address field 
 				   of a relocation_info structure to tell that
 				   is is really a scattered_relocation_info
 				   stucture */
 struct scattered_relocation_info {
 #ifdef __BIG_ENDIAN__
-   uint32_t	r_scattered:1,	/* 1=scattered, 0=non-scattered (see above) */
-		r_pcrel:1, 	/* was relocated pc relative already */
-		r_length:2,	/* 0=byte, 1=word, 2=long, 3=quad */
-		r_type:4,	/* if not 0, machine specific relocation type */
-   		r_address:24;	/* offset in the section to what is being
+    uint32_t r_scattered : 1, /* 1=scattered, 0=non-scattered (see above) */
+        r_pcrel : 1,          /* was relocated pc relative already */
+        r_length : 2,         /* 0=byte, 1=word, 2=long, 3=quad */
+        r_type : 4,           /* if not 0, machine specific relocation type */
+        r_address : 24;       /* offset in the section to what is being
 				   relocated */
-   int32_t	r_value;	/* the value the item to be relocated is
+    int32_t r_value;          /* the value the item to be relocated is
 				   refering to (without any offset added) */
-#endif /* __BIG_ENDIAN__ */
+#endif                        /* __BIG_ENDIAN__ */
 #ifdef __LITTLE_ENDIAN__
-   uint32_t
-   		r_address:24,	/* offset in the section to what is being
+    uint32_t r_address : 24, /* offset in the section to what is being
 				   relocated */
-		r_type:4,	/* if not 0, machine specific relocation type */
-		r_length:2,	/* 0=byte, 1=word, 2=long, 3=quad */
-		r_pcrel:1, 	/* was relocated pc relative already */
-		r_scattered:1;	/* 1=scattered, 0=non-scattered (see above) */
-   int32_t	r_value;	/* the value the item to be relocated is
+        r_type : 4,          /* if not 0, machine specific relocation type */
+        r_length : 2,        /* 0=byte, 1=word, 2=long, 3=quad */
+        r_pcrel : 1,         /* was relocated pc relative already */
+        r_scattered : 1;     /* 1=scattered, 0=non-scattered (see above) */
+    int32_t r_value;         /* the value the item to be relocated is
 				   refering to (without any offset added) */
-#endif /* __LITTLE_ENDIAN__ */
+#endif                       /* __LITTLE_ENDIAN__ */
 };
 
 /*
@@ -190,14 +190,13 @@ struct scattered_relocation_info {
  * using the GENERIC_RELOC_PB_LA_PTR r_type.  This is a scattered relocation
  * entry where the r_value feild is the value of the lazy pointer not prebound.
  */
-enum reloc_type_generic
-{
-    GENERIC_RELOC_VANILLA,	/* generic relocation as discribed above */
-    GENERIC_RELOC_PAIR,		/* Only follows a GENERIC_RELOC_SECTDIFF */
+enum reloc_type_generic {
+    GENERIC_RELOC_VANILLA, /* generic relocation as discribed above */
+    GENERIC_RELOC_PAIR,    /* Only follows a GENERIC_RELOC_SECTDIFF */
     GENERIC_RELOC_SECTDIFF,
-    GENERIC_RELOC_PB_LA_PTR,	/* prebound lazy pointer */
+    GENERIC_RELOC_PB_LA_PTR, /* prebound lazy pointer */
     GENERIC_RELOC_LOCAL_SECTDIFF,
-    GENERIC_RELOC_TLV		/* thread local variables */
+    GENERIC_RELOC_TLV /* thread local variables */
 };
 
 #endif /* _MACHO_RELOC_H_ */

@@ -62,7 +62,7 @@
 #include <sys/kernel.h>
 #include <sys/proc_internal.h>
 #include <sys/kauth.h>
-#include <sys/malloc.h> 
+#include <sys/malloc.h>
 #include <sys/unistd.h>
 #include <sys/file_internal.h>
 #include <sys/fcntl.h>
@@ -95,7 +95,7 @@
 #include <mach/task.h>
 
 #if VM_PRESSURE_EVENTS
-#include <kern/vm_pressure.h>
+    #include <kern/vm_pressure.h>
 #endif
 
 MALLOC_DEFINE(M_KQUEUE, "kqueue", "memory for kqueue system");
@@ -105,90 +105,86 @@ MALLOC_DEFINE(M_KQUEUE, "kqueue", "memory for kqueue system");
 static inline void kqlock(struct kqueue *kq);
 static inline void kqunlock(struct kqueue *kq);
 
-static int	kqlock2knoteuse(struct kqueue *kq, struct knote *kn);
-static int	kqlock2knoteusewait(struct kqueue *kq, struct knote *kn);
-static int	kqlock2knotedrop(struct kqueue *kq, struct knote *kn);
-static int	knoteuse2kqlock(struct kqueue *kq, struct knote *kn);
+static int kqlock2knoteuse(struct kqueue *kq, struct knote *kn);
+static int kqlock2knoteusewait(struct kqueue *kq, struct knote *kn);
+static int kqlock2knotedrop(struct kqueue *kq, struct knote *kn);
+static int knoteuse2kqlock(struct kqueue *kq, struct knote *kn);
 
-static void 	kqueue_wakeup(struct kqueue *kq, int closed);
-static int 	kqueue_read(struct fileproc *fp, struct uio *uio,
-		    int flags, vfs_context_t ctx);
-static int	kqueue_write(struct fileproc *fp, struct uio *uio,
-		    int flags, vfs_context_t ctx);
-static int	kqueue_ioctl(struct fileproc *fp, u_long com, caddr_t data,
-		    vfs_context_t ctx);
-static int 	kqueue_select(struct fileproc *fp, int which, void *wql, 
-		    vfs_context_t ctx);
-static int 	kqueue_close(struct fileglob *fg, vfs_context_t ctx);
-static int 	kqueue_kqfilter(struct fileproc *fp, struct knote *kn, vfs_context_t ctx);
-static int 	kqueue_drain(struct fileproc *fp, vfs_context_t ctx);
-extern int	kqueue_stat(struct fileproc *fp, void  *ub, int isstat64, vfs_context_t ctx);
+static void kqueue_wakeup(struct kqueue *kq, int closed);
+static int kqueue_read(struct fileproc *fp, struct uio *uio, int flags, vfs_context_t ctx);
+static int kqueue_write(struct fileproc *fp, struct uio *uio, int flags, vfs_context_t ctx);
+static int kqueue_ioctl(struct fileproc *fp, u_long com, caddr_t data, vfs_context_t ctx);
+static int kqueue_select(struct fileproc *fp, int which, void *wql, vfs_context_t ctx);
+static int kqueue_close(struct fileglob *fg, vfs_context_t ctx);
+static int kqueue_kqfilter(struct fileproc *fp, struct knote *kn, vfs_context_t ctx);
+static int kqueue_drain(struct fileproc *fp, vfs_context_t ctx);
+extern int kqueue_stat(struct fileproc *fp, void *ub, int isstat64, vfs_context_t ctx);
 
 static struct fileops kqueueops = {
- 	.fo_read = kqueue_read,
- 	.fo_write = kqueue_write,
- 	.fo_ioctl = kqueue_ioctl,
- 	.fo_select = kqueue_select,
- 	.fo_close = kqueue_close,
- 	.fo_kqfilter = kqueue_kqfilter,
-	.fo_drain = kqueue_drain,
+    .fo_read = kqueue_read,
+    .fo_write = kqueue_write,
+    .fo_ioctl = kqueue_ioctl,
+    .fo_select = kqueue_select,
+    .fo_close = kqueue_close,
+    .fo_kqfilter = kqueue_kqfilter,
+    .fo_drain = kqueue_drain,
 };
 
-static int kevent_internal(struct proc *p, int iskev64, user_addr_t changelist,
-		int nchanges, user_addr_t eventlist, int nevents, int fd, 
-		user_addr_t utimeout, unsigned int flags, int32_t *retval);
+static int kevent_internal(struct proc *p, int iskev64, user_addr_t changelist, int nchanges,
+                           user_addr_t eventlist, int nevents, int fd, user_addr_t utimeout,
+                           unsigned int flags, int32_t *retval);
 static int kevent_copyin(user_addr_t *addrp, struct kevent64_s *kevp, struct proc *p, int iskev64);
 static int kevent_copyout(struct kevent64_s *kevp, user_addr_t *addrp, struct proc *p, int iskev64);
-char * kevent_description(struct kevent64_s *kevp, char *s, size_t n);
+char *kevent_description(struct kevent64_s *kevp, char *s, size_t n);
 
-static int	kevent_callback(struct kqueue *kq, struct kevent64_s *kevp, void *data);
-static void	kevent_continue(struct kqueue *kq, void *data, int error);
-static void	kqueue_scan_continue(void *contp, wait_result_t wait_result);
-static int	kqueue_process(struct kqueue *kq, kevent_callback_t callback,
-			       void *data, int *countp, struct proc *p);
-static int	kqueue_begin_processing(struct kqueue *kq);
-static void	kqueue_end_processing(struct kqueue *kq);
-static int	knote_process(struct knote *kn, kevent_callback_t callback,
-			      void *data, struct kqtailq *inprocessp, struct proc *p);
-static void	knote_put(struct knote *kn);
-static int 	knote_fdpattach(struct knote *kn, struct filedesc *fdp, struct proc *p);
-static void 	knote_drop(struct knote *kn, struct proc *p);
-static void	knote_activate(struct knote *kn, int);
-static void	knote_deactivate(struct knote *kn);
-static void 	knote_enqueue(struct knote *kn);
-static void 	knote_dequeue(struct knote *kn);
-static struct 	knote *knote_alloc(void);
-static void 	knote_free(struct knote *kn);
+static int kevent_callback(struct kqueue *kq, struct kevent64_s *kevp, void *data);
+static void kevent_continue(struct kqueue *kq, void *data, int error);
+static void kqueue_scan_continue(void *contp, wait_result_t wait_result);
+static int kqueue_process(struct kqueue *kq, kevent_callback_t callback, void *data, int *countp,
+                          struct proc *p);
+static int kqueue_begin_processing(struct kqueue *kq);
+static void kqueue_end_processing(struct kqueue *kq);
+static int knote_process(struct knote *kn, kevent_callback_t callback, void *data,
+                         struct kqtailq *inprocessp, struct proc *p);
+static void knote_put(struct knote *kn);
+static int knote_fdpattach(struct knote *kn, struct filedesc *fdp, struct proc *p);
+static void knote_drop(struct knote *kn, struct proc *p);
+static void knote_activate(struct knote *kn, int);
+static void knote_deactivate(struct knote *kn);
+static void knote_enqueue(struct knote *kn);
+static void knote_dequeue(struct knote *kn);
+static struct knote *knote_alloc(void);
+static void knote_free(struct knote *kn);
 
-static int	filt_fileattach(struct knote *kn);
+static int filt_fileattach(struct knote *kn);
 static struct filterops file_filtops = {
-        .f_isfd = 1,
-        .f_attach = filt_fileattach,
+    .f_isfd = 1,
+    .f_attach = filt_fileattach,
 };
 
-static void	filt_kqdetach(struct knote *kn);
-static int	filt_kqueue(struct knote *kn, long hint);
+static void filt_kqdetach(struct knote *kn);
+static int filt_kqueue(struct knote *kn, long hint);
 static struct filterops kqread_filtops = {
-        .f_isfd = 1,
-        .f_detach = filt_kqdetach,
-        .f_event = filt_kqueue,
+    .f_isfd = 1,
+    .f_detach = filt_kqdetach,
+    .f_event = filt_kqueue,
 };
 
 /*
  * placeholder for not-yet-implemented filters
- */ 
-static int	filt_badattach(struct knote *kn);
+ */
+static int filt_badattach(struct knote *kn);
 static struct filterops bad_filtops = {
-        .f_attach = filt_badattach,
+    .f_attach = filt_badattach,
 };
 
-static int	filt_procattach(struct knote *kn);
-static void	filt_procdetach(struct knote *kn);
-static int	filt_proc(struct knote *kn, long hint);
+static int filt_procattach(struct knote *kn);
+static void filt_procdetach(struct knote *kn);
+static int filt_proc(struct knote *kn, long hint);
 static struct filterops proc_filtops = {
-        .f_attach = filt_procattach,
-        .f_detach = filt_procdetach,
-        .f_event = filt_proc,
+    .f_attach = filt_procattach,
+    .f_detach = filt_procdetach,
+    .f_event = filt_proc,
 };
 
 #if VM_PRESSURE_EVENTS
@@ -196,9 +192,9 @@ static int filt_vmattach(struct knote *kn);
 static void filt_vmdetach(struct knote *kn);
 static int filt_vm(struct knote *kn, long hint);
 static struct filterops vm_filtops = {
-	.f_attach = filt_vmattach,
-	.f_detach = filt_vmdetach,
-	.f_event = filt_vm,
+    .f_attach = filt_vmattach,
+    .f_detach = filt_vmdetach,
+    .f_event = filt_vm,
 };
 #endif /* VM_PRESSURE_EVENTS */
 
@@ -207,35 +203,34 @@ extern struct filterops fs_filtops;
 extern struct filterops sig_filtops;
 
 /* Timer filter */
-static int	filt_timerattach(struct knote *kn);
-static void	filt_timerdetach(struct knote *kn);
-static int	filt_timer(struct knote *kn, long hint);
-static void     filt_timertouch(struct knote *kn, struct kevent64_s *kev, 
-		long type);
+static int filt_timerattach(struct knote *kn);
+static void filt_timerdetach(struct knote *kn);
+static int filt_timer(struct knote *kn, long hint);
+static void filt_timertouch(struct knote *kn, struct kevent64_s *kev, long type);
 static struct filterops timer_filtops = {
-        .f_attach = filt_timerattach,
-        .f_detach = filt_timerdetach,
-        .f_event = filt_timer,
-        .f_touch = filt_timertouch,
+    .f_attach = filt_timerattach,
+    .f_detach = filt_timerdetach,
+    .f_event = filt_timer,
+    .f_touch = filt_timertouch,
 };
 
 /* Helpers */
 
-static void	filt_timerexpire(void *knx, void *param1);
-static int	filt_timervalidate(struct knote *kn);
-static void	filt_timerupdate(struct knote *kn);
-static void	filt_timercancel(struct knote *kn);
+static void filt_timerexpire(void *knx, void *param1);
+static int filt_timervalidate(struct knote *kn);
+static void filt_timerupdate(struct knote *kn);
+static void filt_timercancel(struct knote *kn);
 
-#define TIMER_RUNNING		0x1
-#define TIMER_CANCELWAIT	0x2
+#define TIMER_RUNNING 0x1
+#define TIMER_CANCELWAIT 0x2
 
 static lck_mtx_t _filt_timerlock;
-static void	filt_timerlock(void);
-static void	filt_timerunlock(void);
+static void filt_timerlock(void);
+static void filt_timerunlock(void);
 
-static zone_t	knote_zone;
+static zone_t knote_zone;
 
-#define KN_HASH(val, mask)	(((val) ^ (val >> 8)) & (mask))
+#define KN_HASH(val, mask) (((val) ^ (val >> 8)) & (mask))
 
 #if 0
 extern struct filterops aio_filtops;
@@ -245,43 +240,42 @@ extern struct filterops aio_filtops;
 extern struct filterops machport_filtops;
 
 /* User filter */
-static int      filt_userattach(struct knote *kn);
-static void	filt_userdetach(struct knote *kn);
-static int	filt_user(struct knote *kn, long hint);
-static void     filt_usertouch(struct knote *kn, struct kevent64_s *kev, 
-		long type);
+static int filt_userattach(struct knote *kn);
+static void filt_userdetach(struct knote *kn);
+static int filt_user(struct knote *kn, long hint);
+static void filt_usertouch(struct knote *kn, struct kevent64_s *kev, long type);
 static struct filterops user_filtops = {
-        .f_attach = filt_userattach,
-        .f_detach = filt_userdetach,
-        .f_event = filt_user,
-        .f_touch = filt_usertouch,
+    .f_attach = filt_userattach,
+    .f_detach = filt_userdetach,
+    .f_event = filt_user,
+    .f_touch = filt_usertouch,
 };
 
 /*
  * Table for for all system-defined filters.
  */
 static struct filterops *sysfilt_ops[] = {
-	&file_filtops,			/* EVFILT_READ */
-	&file_filtops,			/* EVFILT_WRITE */
+    &file_filtops, /* EVFILT_READ */
+    &file_filtops, /* EVFILT_WRITE */
 #if 0
 	&aio_filtops,			/* EVFILT_AIO */
 #else
-	&bad_filtops,			/* EVFILT_AIO */
+    &bad_filtops, /* EVFILT_AIO */
 #endif
-	&file_filtops,			/* EVFILT_VNODE */
-	&proc_filtops,			/* EVFILT_PROC */
-	&sig_filtops,			/* EVFILT_SIGNAL */
-	&timer_filtops,			/* EVFILT_TIMER */
-	&machport_filtops,		/* EVFILT_MACHPORT */
-	&fs_filtops,			/* EVFILT_FS */
-	&user_filtops,			/* EVFILT_USER */
-	&bad_filtops,			/* unused */
+    &file_filtops,     /* EVFILT_VNODE */
+    &proc_filtops,     /* EVFILT_PROC */
+    &sig_filtops,      /* EVFILT_SIGNAL */
+    &timer_filtops,    /* EVFILT_TIMER */
+    &machport_filtops, /* EVFILT_MACHPORT */
+    &fs_filtops,       /* EVFILT_FS */
+    &user_filtops,     /* EVFILT_USER */
+    &bad_filtops,      /* unused */
 #if VM_PRESSURE_EVENTS
-	&vm_filtops,			/* EVFILT_VM */
+    &vm_filtops, /* EVFILT_VM */
 #else
-	&bad_filtops,			/* EVFILT_VM */
+    &bad_filtops, /* EVFILT_VM */
 #endif
-	&file_filtops,			/* EVFILT_SOCK */
+    &file_filtops, /* EVFILT_SOCK */
 };
 
 /*
@@ -291,20 +285,18 @@ static struct filterops *sysfilt_ops[] = {
  *	Most of the knote state is guarded by the object lock.
  *	the knote "inuse" count and status use the kqueue lock.
  */
-lck_grp_attr_t * kq_lck_grp_attr;
-lck_grp_t * kq_lck_grp;
-lck_attr_t * kq_lck_attr;
+lck_grp_attr_t *kq_lck_grp_attr;
+lck_grp_t *kq_lck_grp;
+lck_attr_t *kq_lck_attr;
 
-static inline void
-kqlock(struct kqueue *kq)
+static inline void kqlock(struct kqueue *kq)
 {
-	lck_spin_lock(&kq->kq_lock);
+    lck_spin_lock(&kq->kq_lock);
 }
 
-static inline void
-kqunlock(struct kqueue *kq)
+static inline void kqunlock(struct kqueue *kq)
 {
-	lck_spin_unlock(&kq->kq_lock);
+    lck_spin_unlock(&kq->kq_lock);
 }
 
 /* 
@@ -317,15 +309,14 @@ kqunlock(struct kqueue *kq)
  *	- kq locked at entry
  *	- unlock on exit if we get the use reference
  */
-static int
-kqlock2knoteuse(struct kqueue *kq, struct knote *kn)
+static int kqlock2knoteuse(struct kqueue *kq, struct knote *kn)
 {
-	if (kn->kn_status & KN_DROPPING)
-		return 0;
-	kn->kn_inuse++;
-	kqunlock(kq);
-	return 1;
- }
+    if (kn->kn_status & KN_DROPPING)
+        return 0;
+    kn->kn_inuse++;
+    kqunlock(kq);
+    return 1;
+}
 
 /* 
  * Convert a kq lock to a knote use referece,
@@ -338,21 +329,19 @@ kqlock2knoteuse(struct kqueue *kq, struct knote *kn)
  *	- kq locked at entry
  *	- kq always unlocked on exit
  */
-static int
-kqlock2knoteusewait(struct kqueue *kq, struct knote *kn)
+static int kqlock2knoteusewait(struct kqueue *kq, struct knote *kn)
 {
-	if ((kn->kn_status & (KN_DROPPING | KN_ATTACHING)) != 0) {
-		kn->kn_status |= KN_USEWAIT;
-		wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, &kn->kn_status, THREAD_UNINT, 0);
-		kqunlock(kq);
-		thread_block(THREAD_CONTINUE_NULL);
-		return 0;
-	}
-	kn->kn_inuse++;
-	kqunlock(kq);
-	return 1;
- }
-
+    if ((kn->kn_status & (KN_DROPPING | KN_ATTACHING)) != 0) {
+        kn->kn_status |= KN_USEWAIT;
+        wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, &kn->kn_status, THREAD_UNINT, 0);
+        kqunlock(kq);
+        thread_block(THREAD_CONTINUE_NULL);
+        return 0;
+    }
+    kn->kn_inuse++;
+    kqunlock(kq);
+    return 1;
+}
 
 /* 
  * Convert from a knote use reference back to kq lock.
@@ -364,21 +353,20 @@ kqlock2knoteusewait(struct kqueue *kq, struct knote *kn)
  *	still alive - but the kqueue lock is taken
  *	unconditionally.
  */
-static int
-knoteuse2kqlock(struct kqueue *kq, struct knote *kn)
+static int knoteuse2kqlock(struct kqueue *kq, struct knote *kn)
 {
-	kqlock(kq);
-	if (--kn->kn_inuse == 0) {
-		if ((kn->kn_status & KN_ATTACHING) != 0) {
-			kn->kn_status &= ~KN_ATTACHING;
-		}
-		if ((kn->kn_status & KN_USEWAIT) != 0) {
-			kn->kn_status &= ~KN_USEWAIT;
-			wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, &kn->kn_status, THREAD_AWAKENED);
-		}
-	}
-	return ((kn->kn_status & KN_DROPPING) == 0);
- }
+    kqlock(kq);
+    if (--kn->kn_inuse == 0) {
+        if ((kn->kn_status & KN_ATTACHING) != 0) {
+            kn->kn_status &= ~KN_ATTACHING;
+        }
+        if ((kn->kn_status & KN_USEWAIT) != 0) {
+            kn->kn_status &= ~KN_USEWAIT;
+            wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, &kn->kn_status, THREAD_AWAKENED);
+        }
+    }
+    return ((kn->kn_status & KN_DROPPING) == 0);
+}
 
 /* 
  * Convert a kq lock to a knote drop referece.
@@ -394,49 +382,46 @@ knoteuse2kqlock(struct kqueue *kq, struct knote *kn)
  *	- caller can't hold any locks that would prevent
  *	  the other dropper from completing.
  */
-static int
-kqlock2knotedrop(struct kqueue *kq, struct knote *kn)
+static int kqlock2knotedrop(struct kqueue *kq, struct knote *kn)
 {
-	int oktodrop;
+    int oktodrop;
 
-	oktodrop = ((kn->kn_status & (KN_DROPPING | KN_ATTACHING)) == 0);
-	kn->kn_status |= KN_DROPPING;
-	if (oktodrop) {
-		if (kn->kn_inuse == 0) {
-			kqunlock(kq);
-			return oktodrop;
-		}
-	}
-	kn->kn_status |= KN_USEWAIT;
-	wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, &kn->kn_status, THREAD_UNINT, 0);
-	kqunlock(kq);
-	thread_block(THREAD_CONTINUE_NULL);
-	return oktodrop;
+    oktodrop = ((kn->kn_status & (KN_DROPPING | KN_ATTACHING)) == 0);
+    kn->kn_status |= KN_DROPPING;
+    if (oktodrop) {
+        if (kn->kn_inuse == 0) {
+            kqunlock(kq);
+            return oktodrop;
+        }
+    }
+    kn->kn_status |= KN_USEWAIT;
+    wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, &kn->kn_status, THREAD_UNINT, 0);
+    kqunlock(kq);
+    thread_block(THREAD_CONTINUE_NULL);
+    return oktodrop;
 }
-		
+
 /* 
  * Release a knote use count reference.
  */
-static void
-knote_put(struct knote *kn)
+static void knote_put(struct knote *kn)
 {
-	struct kqueue *kq = kn->kn_kq;
+    struct kqueue *kq = kn->kn_kq;
 
-	kqlock(kq);
-	if (--kn->kn_inuse == 0) {
-		if ((kn->kn_status & KN_USEWAIT) != 0) {
-			kn->kn_status &= ~KN_USEWAIT;
-			wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, &kn->kn_status, THREAD_AWAKENED);
-		}
-	}
-	kqunlock(kq);
- }
+    kqlock(kq);
+    if (--kn->kn_inuse == 0) {
+        if ((kn->kn_status & KN_USEWAIT) != 0) {
+            kn->kn_status &= ~KN_USEWAIT;
+            wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, &kn->kn_status, THREAD_AWAKENED);
+        }
+    }
+    kqunlock(kq);
+}
 
-static int
-filt_fileattach(struct knote *kn)
+static int filt_fileattach(struct knote *kn)
 {
-	
-	return (fo_kqfilter(kn->kn_fp, kn, vfs_context_current()));
+
+    return (fo_kqfilter(kn->kn_fp, kn, vfs_context_current()));
 }
 
 #define f_flag f_fglob->fg_flag
@@ -447,70 +432,66 @@ filt_fileattach(struct knote *kn)
 #define f_offset f_fglob->fg_offset
 #define f_data f_fglob->fg_data
 
-static void
-filt_kqdetach(struct knote *kn)
+static void filt_kqdetach(struct knote *kn)
 {
-	struct kqueue *kq = (struct kqueue *)kn->kn_fp->f_data;
+    struct kqueue *kq = (struct kqueue *)kn->kn_fp->f_data;
 
-	kqlock(kq);
-	KNOTE_DETACH(&kq->kq_sel.si_note, kn);
-	kqunlock(kq);
+    kqlock(kq);
+    KNOTE_DETACH(&kq->kq_sel.si_note, kn);
+    kqunlock(kq);
 }
 
 /*ARGSUSED*/
-static int
-filt_kqueue(struct knote *kn, __unused long hint)
+static int filt_kqueue(struct knote *kn, __unused long hint)
 {
-	struct kqueue *kq = (struct kqueue *)kn->kn_fp->f_data;
+    struct kqueue *kq = (struct kqueue *)kn->kn_fp->f_data;
 
-	kn->kn_data = kq->kq_count;
-	return (kn->kn_data > 0);
+    kn->kn_data = kq->kq_count;
+    return (kn->kn_data > 0);
 }
 
-static int
-filt_procattach(struct knote *kn)
+static int filt_procattach(struct knote *kn)
 {
-	struct proc *p;
+    struct proc *p;
 
-	assert(PID_MAX < NOTE_PDATAMASK);
-	
-	if ((kn->kn_sfflags & (NOTE_TRACK | NOTE_TRACKERR | NOTE_CHILD)) != 0)
-		return(ENOTSUP);
+    assert(PID_MAX < NOTE_PDATAMASK);
 
-	p = proc_find(kn->kn_id);
-	if (p == NULL) {
-		return (ESRCH);
-	}
+    if ((kn->kn_sfflags & (NOTE_TRACK | NOTE_TRACKERR | NOTE_CHILD)) != 0)
+        return (ENOTSUP);
 
-	const int NoteExitStatusBits = NOTE_EXIT | NOTE_EXITSTATUS;
+    p = proc_find(kn->kn_id);
+    if (p == NULL) {
+        return (ESRCH);
+    }
 
-	if ((kn->kn_sfflags & NoteExitStatusBits) == NoteExitStatusBits)
-		do {
-			pid_t selfpid = proc_selfpid();
+    const int NoteExitStatusBits = NOTE_EXIT | NOTE_EXITSTATUS;
 
-			if (p->p_ppid == selfpid)
-				break;	/* parent => ok */
+    if ((kn->kn_sfflags & NoteExitStatusBits) == NoteExitStatusBits)
+        do {
+            pid_t selfpid = proc_selfpid();
 
-			if ((p->p_lflag & P_LTRACED) != 0 &&
-			    (p->p_oppid == selfpid))
-				break;	/* parent-in-waiting => ok */
+            if (p->p_ppid == selfpid)
+                break; /* parent => ok */
 
-			proc_rele(p);
-			return (EACCES);
-		} while (0);
+            if ((p->p_lflag & P_LTRACED) != 0 && (p->p_oppid == selfpid))
+                break; /* parent-in-waiting => ok */
 
-	proc_klist_lock();
+            proc_rele(p);
+            return (EACCES);
+        } while (0);
 
-	kn->kn_flags |= EV_CLEAR;	/* automatically set */
-	kn->kn_ptr.p_proc = p;		/* store the proc handle */
+    proc_klist_lock();
 
-	KNOTE_ATTACH(&p->p_klist, kn);
+    kn->kn_flags |= EV_CLEAR; /* automatically set */
+    kn->kn_ptr.p_proc = p;    /* store the proc handle */
 
-	proc_klist_unlock();
+    KNOTE_ATTACH(&p->p_klist, kn);
 
-	proc_rele(p);
+    proc_klist_unlock();
 
-	return (0);
+    proc_rele(p);
+
+    return (0);
 }
 
 /*
@@ -518,37 +499,35 @@ filt_procattach(struct knote *kn)
  * leaving nothing for the knote to be attached to.  In that case,
  * the pointer to the process will have already been nulled out.
  */
-static void
-filt_procdetach(struct knote *kn)
+static void filt_procdetach(struct knote *kn)
 {
-	struct proc *p;
+    struct proc *p;
 
-	proc_klist_lock();
-	
-	p = kn->kn_ptr.p_proc;
-	if (p != PROC_NULL) {
-		kn->kn_ptr.p_proc = PROC_NULL;
-		KNOTE_DETACH(&p->p_klist, kn);
-	}
+    proc_klist_lock();
 
-	proc_klist_unlock();
+    p = kn->kn_ptr.p_proc;
+    if (p != PROC_NULL) {
+        kn->kn_ptr.p_proc = PROC_NULL;
+        KNOTE_DETACH(&p->p_klist, kn);
+    }
+
+    proc_klist_unlock();
 }
 
-static int
-filt_proc(struct knote *kn, long hint)
+static int filt_proc(struct knote *kn, long hint)
 {
-	/* hint is 0 when called from above */
-	if (hint != 0) {
-		u_int event;
+    /* hint is 0 when called from above */
+    if (hint != 0) {
+        u_int event;
 
-		/* ALWAYS CALLED WITH proc_klist_lock when (hint != 0) */
+        /* ALWAYS CALLED WITH proc_klist_lock when (hint != 0) */
 
-		/*
+        /*
 		 * mask off extra data
 		 */
-		event = (u_int)hint & NOTE_PCTRLMASK;
+        event = (u_int)hint & NOTE_PCTRLMASK;
 
-		/*
+        /*
 		 * termination lifecycle events can happen while a debugger
 		 * has reparented a process, in which case notifications
 		 * should be quashed except to the tracing parent. When
@@ -556,45 +535,45 @@ filt_proc(struct knote *kn, long hint)
 		 * process exit), the child will be reparented to the original
 		 * parent and these knotes re-fired.
 		 */
-		if (event & NOTE_EXIT) {
-			if ((kn->kn_ptr.p_proc->p_oppid != 0)
-				&& (kn->kn_kq->kq_p->p_pid != kn->kn_ptr.p_proc->p_ppid)) {
-				/*
+        if (event & NOTE_EXIT) {
+            if ((kn->kn_ptr.p_proc->p_oppid != 0) &&
+                (kn->kn_kq->kq_p->p_pid != kn->kn_ptr.p_proc->p_ppid)) {
+                /*
 				 * This knote is not for the current ptrace(2) parent, ignore.
 				 */
-				return 0;
-			}
-		}					
+                return 0;
+            }
+        }
 
-		/*
+        /*
 		 * if the user is interested in this event, record it.
 		 */
-		if (kn->kn_sfflags & event)
-			kn->kn_fflags |= event;
+        if (kn->kn_sfflags & event)
+            kn->kn_fflags |= event;
 
-		if (event == NOTE_REAP || (event == NOTE_EXIT && !(kn->kn_sfflags & NOTE_REAP))) {
-			kn->kn_flags |= (EV_EOF | EV_ONESHOT);
-		}
-		if ((event == NOTE_EXIT) && ((kn->kn_sfflags & NOTE_EXITSTATUS) != 0)) {
-			kn->kn_fflags |= NOTE_EXITSTATUS;
-			kn->kn_data = (hint & NOTE_PDATAMASK);
-		}
-		if ((event == NOTE_RESOURCEEND) && ((kn->kn_sfflags & NOTE_RESOURCEEND) != 0)) {
-			kn->kn_fflags |= NOTE_RESOURCEEND;
-			kn->kn_data = (hint & NOTE_PDATAMASK);
-		}
+        if (event == NOTE_REAP || (event == NOTE_EXIT && !(kn->kn_sfflags & NOTE_REAP))) {
+            kn->kn_flags |= (EV_EOF | EV_ONESHOT);
+        }
+        if ((event == NOTE_EXIT) && ((kn->kn_sfflags & NOTE_EXITSTATUS) != 0)) {
+            kn->kn_fflags |= NOTE_EXITSTATUS;
+            kn->kn_data = (hint & NOTE_PDATAMASK);
+        }
+        if ((event == NOTE_RESOURCEEND) && ((kn->kn_sfflags & NOTE_RESOURCEEND) != 0)) {
+            kn->kn_fflags |= NOTE_RESOURCEEND;
+            kn->kn_data = (hint & NOTE_PDATAMASK);
+        }
 #if CONFIG_EMBEDDED
-		/* If the event is one of the APPSTATE events,remove the rest */
-		if (((event & NOTE_APPALLSTATES) != 0) && ((kn->kn_sfflags & NOTE_APPALLSTATES) != 0)) {
-			/* only one state at a time */
-			kn->kn_fflags &= ~NOTE_APPALLSTATES;
-			kn->kn_fflags |= event;
-		}
+        /* If the event is one of the APPSTATE events,remove the rest */
+        if (((event & NOTE_APPALLSTATES) != 0) && ((kn->kn_sfflags & NOTE_APPALLSTATES) != 0)) {
+            /* only one state at a time */
+            kn->kn_fflags &= ~NOTE_APPALLSTATES;
+            kn->kn_fflags |= event;
+        }
 #endif /* CONFIG_EMBEDDED */
-	}
+    }
 
-	/* atomic check, no locking need when called from above */
-	return (kn->kn_fflags != 0); 
+    /* atomic check, no locking need when called from above */
+    return (kn->kn_fflags != 0);
 }
 
 #if VM_PRESSURE_EVENTS
@@ -604,36 +583,33 @@ filt_proc(struct knote *kn, long hint)
  * author: Matt Jacobson [matthew_jacobson@apple.com]
  */
 
-static int
-filt_vmattach(struct knote *kn)
-{	
-	/* 
+static int filt_vmattach(struct knote *kn)
+{
+    /* 
 	 * The note will be cleared once the information has been flushed to the client. 
 	 * If there is still pressure, we will be re-alerted.
 	 */
-	kn->kn_flags |= EV_CLEAR; 
-	
-	return vm_knote_register(kn);
+    kn->kn_flags |= EV_CLEAR;
+
+    return vm_knote_register(kn);
 }
 
-static void
-filt_vmdetach(struct knote *kn)
+static void filt_vmdetach(struct knote *kn)
 {
-	vm_knote_unregister(kn);
+    vm_knote_unregister(kn);
 }
 
-static int
-filt_vm(struct knote *kn, long hint)
+static int filt_vm(struct knote *kn, long hint)
 {
-	/* hint == 0 means this is just an alive? check (always true) */
-	if (hint != 0) { 
-		const pid_t pid = (pid_t)hint;
-		if ((kn->kn_sfflags & NOTE_VM_PRESSURE) && (kn->kn_kq->kq_p->p_pid == pid)) {
-			kn->kn_fflags |= NOTE_VM_PRESSURE;
-		}
-	}
-	
-	return (kn->kn_fflags != 0);
+    /* hint == 0 means this is just an alive? check (always true) */
+    if (hint != 0) {
+        const pid_t pid = (pid_t)hint;
+        if ((kn->kn_sfflags & NOTE_VM_PRESSURE) && (kn->kn_kq->kq_p->p_pid == pid)) {
+            kn->kn_fflags |= NOTE_VM_PRESSURE;
+        }
+    }
+
+    return (kn->kn_fflags != 0);
 }
 #endif /* VM_PRESSURE_EVENTS */
 
@@ -656,56 +632,53 @@ filt_vm(struct knote *kn, long hint)
  *	Timer filter lock is held.
  *
  */
-static int
-filt_timervalidate(struct knote *kn)
+static int filt_timervalidate(struct knote *kn)
 {
-	uint64_t multiplier;
-	uint64_t raw;
+    uint64_t multiplier;
+    uint64_t raw;
 
-	switch (kn->kn_sfflags & (NOTE_SECONDS|NOTE_USECONDS|NOTE_NSECONDS)) {
-	case NOTE_SECONDS:
-		multiplier = NSEC_PER_SEC;
-		break;
-	case NOTE_USECONDS:
-		multiplier = NSEC_PER_USEC;
-		break;
-	case NOTE_NSECONDS:
-		multiplier = 1;
-		break;
-	case 0: /* milliseconds (default) */
-		multiplier = NSEC_PER_SEC / 1000;
-		break;
-	default:
-		return EINVAL;
-	}
+    switch (kn->kn_sfflags & (NOTE_SECONDS | NOTE_USECONDS | NOTE_NSECONDS)) {
+    case NOTE_SECONDS:
+        multiplier = NSEC_PER_SEC;
+        break;
+    case NOTE_USECONDS:
+        multiplier = NSEC_PER_USEC;
+        break;
+    case NOTE_NSECONDS:
+        multiplier = 1;
+        break;
+    case 0: /* milliseconds (default) */
+        multiplier = NSEC_PER_SEC / 1000;
+        break;
+    default:
+        return EINVAL;
+    }
 
-	nanoseconds_to_absolutetime((uint64_t)kn->kn_sdata * multiplier, &raw);
+    nanoseconds_to_absolutetime((uint64_t)kn->kn_sdata * multiplier, &raw);
 
-	kn->kn_ext[0] = 0;
-	kn->kn_sdata = 0;
+    kn->kn_ext[0] = 0;
+    kn->kn_sdata = 0;
 
-	if (kn->kn_sfflags & NOTE_ABSOLUTE) {
-		clock_sec_t seconds;
-		clock_nsec_t nanoseconds;
-		uint64_t now;
+    if (kn->kn_sfflags & NOTE_ABSOLUTE) {
+        clock_sec_t seconds;
+        clock_nsec_t nanoseconds;
+        uint64_t now;
 
-		clock_get_calendar_nanotime(&seconds, &nanoseconds);
-		nanoseconds_to_absolutetime((uint64_t)seconds * NSEC_PER_SEC + 
-				nanoseconds, &now);
+        clock_get_calendar_nanotime(&seconds, &nanoseconds);
+        nanoseconds_to_absolutetime((uint64_t)seconds * NSEC_PER_SEC + nanoseconds, &now);
 
-		if (raw < now) {
-			/* time has already passed */
-			kn->kn_ext[0] = 0;
-		} else {
-			raw -= now;
-			clock_absolutetime_interval_to_deadline(raw, 
-					&kn->kn_ext[0]);
-		}
-	} else {
-		kn->kn_sdata = raw;
-	}
+        if (raw < now) {
+            /* time has already passed */
+            kn->kn_ext[0] = 0;
+        } else {
+            raw -= now;
+            clock_absolutetime_interval_to_deadline(raw, &kn->kn_ext[0]);
+        }
+    } else {
+        kn->kn_sdata = raw;
+    }
 
-	return 0;
+    return 0;
 }
 
 /*
@@ -719,27 +692,25 @@ filt_timervalidate(struct knote *kn)
  *
  * 	Timer filter lock is held.
  */
-static void 
-filt_timerupdate(struct knote *kn)
+static void filt_timerupdate(struct knote *kn)
 {
-	/* if there's no interval, deadline is just in kn_ext[0] */
-	if (kn->kn_sdata == 0)
-		return;
+    /* if there's no interval, deadline is just in kn_ext[0] */
+    if (kn->kn_sdata == 0)
+        return;
 
-	/* if timer hasn't fired before, fire in interval nsecs */
-	if (kn->kn_ext[0] == 0) {
-		clock_absolutetime_interval_to_deadline(kn->kn_sdata,
-				&kn->kn_ext[0]);
-	} else {
-		/* 
+    /* if timer hasn't fired before, fire in interval nsecs */
+    if (kn->kn_ext[0] == 0) {
+        clock_absolutetime_interval_to_deadline(kn->kn_sdata, &kn->kn_ext[0]);
+    } else {
+        /* 
 		 * If timer has fired before, schedule the next pop 
 		 * relative to the last intended deadline. 
 		 *
 		 * We could check for whether the deadline has expired, 
 		 * but the thread call layer can handle that.
 		 */
-		kn->kn_ext[0] += kn->kn_sdata;
-	}
+        kn->kn_ext[0] += kn->kn_sdata;
+    }
 }
 
 /* 
@@ -751,157 +722,145 @@ filt_timerupdate(struct knote *kn)
  *	indicate this is a real event, not just a
  *	query from above.
  */
-static void
-filt_timerexpire(void *knx, __unused void *spare)
+static void filt_timerexpire(void *knx, __unused void *spare)
 {
-	struct klist timer_list;
-	struct knote *kn = knx;
+    struct klist timer_list;
+    struct knote *kn = knx;
 
-	filt_timerlock();
+    filt_timerlock();
 
-	kn->kn_hookid &= ~TIMER_RUNNING;
+    kn->kn_hookid &= ~TIMER_RUNNING;
 
-	/* no "object" for timers, so fake a list */
-	SLIST_INIT(&timer_list);
-	SLIST_INSERT_HEAD(&timer_list, kn, kn_selnext); 
-	KNOTE(&timer_list, 1);
+    /* no "object" for timers, so fake a list */
+    SLIST_INIT(&timer_list);
+    SLIST_INSERT_HEAD(&timer_list, kn, kn_selnext);
+    KNOTE(&timer_list, 1);
 
-	/* if someone is waiting for timer to pop */
-	if (kn->kn_hookid & TIMER_CANCELWAIT) {
-		struct kqueue *kq = kn->kn_kq;
-		wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, &kn->kn_hook, 
-				THREAD_AWAKENED);
-	}
+    /* if someone is waiting for timer to pop */
+    if (kn->kn_hookid & TIMER_CANCELWAIT) {
+        struct kqueue *kq = kn->kn_kq;
+        wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, &kn->kn_hook, THREAD_AWAKENED);
+    }
 
-	filt_timerunlock();
+    filt_timerunlock();
 }
 
 /*
  * Cancel a running timer (or wait for the pop).
  * Timer filter lock is held.
  */
-static void
-filt_timercancel(struct knote *kn)
+static void filt_timercancel(struct knote *kn)
 {
-	struct kqueue *kq = kn->kn_kq;
-	thread_call_t callout = kn->kn_hook;
-	boolean_t cancelled;
+    struct kqueue *kq = kn->kn_kq;
+    thread_call_t callout = kn->kn_hook;
+    boolean_t cancelled;
 
-	if (kn->kn_hookid & TIMER_RUNNING) {
-		/* cancel the callout if we can */
-		cancelled = thread_call_cancel(callout);
-		if (cancelled) {
-			kn->kn_hookid &= ~TIMER_RUNNING;
-		} else {
-			/* we have to wait for the expire routine.  */
-			kn->kn_hookid |= TIMER_CANCELWAIT;
-			wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, 
-					&kn->kn_hook, THREAD_UNINT, 0);
-			filt_timerunlock();
-			thread_block(THREAD_CONTINUE_NULL);
-			filt_timerlock();
-			assert((kn->kn_hookid & TIMER_RUNNING) == 0);
-		}
-	}
+    if (kn->kn_hookid & TIMER_RUNNING) {
+        /* cancel the callout if we can */
+        cancelled = thread_call_cancel(callout);
+        if (cancelled) {
+            kn->kn_hookid &= ~TIMER_RUNNING;
+        } else {
+            /* we have to wait for the expire routine.  */
+            kn->kn_hookid |= TIMER_CANCELWAIT;
+            wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, &kn->kn_hook, THREAD_UNINT, 0);
+            filt_timerunlock();
+            thread_block(THREAD_CONTINUE_NULL);
+            filt_timerlock();
+            assert((kn->kn_hookid & TIMER_RUNNING) == 0);
+        }
+    }
 }
 
 /*
  * Allocate a thread call for the knote's lifetime, and kick off the timer.
- */ 
-static int
-filt_timerattach(struct knote *kn)
+ */
+static int filt_timerattach(struct knote *kn)
 {
-	thread_call_t callout;
-	int error;
+    thread_call_t callout;
+    int error;
 
-	callout = thread_call_allocate(filt_timerexpire, kn);
-	if (NULL == callout)
-		return (ENOMEM);
+    callout = thread_call_allocate(filt_timerexpire, kn);
+    if (NULL == callout)
+        return (ENOMEM);
 
-	filt_timerlock();
-	error = filt_timervalidate(kn);
-	if (error) {
-		filt_timerunlock();
-		return (error);
-	}
+    filt_timerlock();
+    error = filt_timervalidate(kn);
+    if (error) {
+        filt_timerunlock();
+        return (error);
+    }
 
-	kn->kn_hook = (void*)callout;
-	kn->kn_hookid = 0;
+    kn->kn_hook = (void *)callout;
+    kn->kn_hookid = 0;
 
-	/* absolute=EV_ONESHOT */
-	if (kn->kn_sfflags & NOTE_ABSOLUTE)
-		kn->kn_flags |= EV_ONESHOT; 
+    /* absolute=EV_ONESHOT */
+    if (kn->kn_sfflags & NOTE_ABSOLUTE)
+        kn->kn_flags |= EV_ONESHOT;
 
-	filt_timerupdate(kn);
-	if (kn->kn_ext[0]) {
-		kn->kn_flags |= EV_CLEAR;
-		thread_call_enter_delayed(callout, kn->kn_ext[0]);
-		kn->kn_hookid |= TIMER_RUNNING;
-	} else {
-		/* fake immediate */
-		kn->kn_data = 1;
-	}
+    filt_timerupdate(kn);
+    if (kn->kn_ext[0]) {
+        kn->kn_flags |= EV_CLEAR;
+        thread_call_enter_delayed(callout, kn->kn_ext[0]);
+        kn->kn_hookid |= TIMER_RUNNING;
+    } else {
+        /* fake immediate */
+        kn->kn_data = 1;
+    }
 
-	filt_timerunlock();
-	return (0);
+    filt_timerunlock();
+    return (0);
 }
 
 /*
  * Shut down the timer if it's running, and free the callout.
  */
-static void
-filt_timerdetach(struct knote *kn)
+static void filt_timerdetach(struct knote *kn)
 {
-	thread_call_t callout;
+    thread_call_t callout;
 
-	filt_timerlock();
+    filt_timerlock();
 
-	callout = (thread_call_t)kn->kn_hook;
-	filt_timercancel(kn);
-	
-	filt_timerunlock(); 
+    callout = (thread_call_t)kn->kn_hook;
+    filt_timercancel(kn);
 
-	thread_call_free(callout);
+    filt_timerunlock();
+
+    thread_call_free(callout);
 }
 
-
-
-static int
-filt_timer(struct knote *kn, long hint)
+static int filt_timer(struct knote *kn, long hint)
 {
-	int result;
-	
-	if (hint) {
-		/* real timer pop -- timer lock held by filt_timerexpire */
+    int result;
 
-		kn->kn_data++;
+    if (hint) {
+        /* real timer pop -- timer lock held by filt_timerexpire */
 
-		if (((kn->kn_hookid & TIMER_CANCELWAIT) == 0) && 
-				((kn->kn_flags & EV_ONESHOT) == 0)) {
+        kn->kn_data++;
 
-			/* evaluate next time to fire */
-			filt_timerupdate(kn);
+        if (((kn->kn_hookid & TIMER_CANCELWAIT) == 0) && ((kn->kn_flags & EV_ONESHOT) == 0)) {
 
-			if (kn->kn_ext[0]) {
-				/* keep the callout and re-arm */
-				thread_call_enter_delayed(kn->kn_hook, 
-						kn->kn_ext[0]);
-				kn->kn_hookid |= TIMER_RUNNING;
-			}
-		}
+            /* evaluate next time to fire */
+            filt_timerupdate(kn);
 
-		return 1;
-	} 
+            if (kn->kn_ext[0]) {
+                /* keep the callout and re-arm */
+                thread_call_enter_delayed(kn->kn_hook, kn->kn_ext[0]);
+                kn->kn_hookid |= TIMER_RUNNING;
+            }
+        }
 
-	/* user-query */
-	filt_timerlock();
+        return 1;
+    }
 
-	result = (kn->kn_data != 0);
+    /* user-query */
+    filt_timerlock();
 
-	filt_timerunlock();
-	return result;
+    result = (kn->kn_data != 0);
+
+    filt_timerunlock();
+    return result;
 }
-
 
 /*
  * filt_timertouch - update knote with new user input
@@ -910,179 +869,168 @@ filt_timer(struct knote *kn, long hint)
  * 	the user picks up a knote, clear the count of how many timer
  * 	pops have gone off (in kn_data).
  */
-static void     
-filt_timertouch(struct knote *kn, struct kevent64_s *kev, long type)
+static void filt_timertouch(struct knote *kn, struct kevent64_s *kev, long type)
 {
-	int error;
-	filt_timerlock();
+    int error;
+    filt_timerlock();
 
-	switch (type) {
-	case EVENT_REGISTER:
-		/* cancel current call */
-		filt_timercancel(kn);
+    switch (type) {
+    case EVENT_REGISTER:
+        /* cancel current call */
+        filt_timercancel(kn);
 
-		/* recalculate deadline */
-		kn->kn_sdata = kev->data;
-		kn->kn_sfflags = kev->fflags;
+        /* recalculate deadline */
+        kn->kn_sdata = kev->data;
+        kn->kn_sfflags = kev->fflags;
 
-		error = filt_timervalidate(kn);
-		if (error) {
-			/* no way to report error, so mark it in the knote */
-			kn->kn_flags |= EV_ERROR;
-			kn->kn_data = error;
-			break;
-		} 
-
-		/* start timer if necessary */
-		filt_timerupdate(kn);
-		if (kn->kn_ext[0]) {
-			thread_call_enter_delayed(kn->kn_hook, kn->kn_ext[0]);
-			kn->kn_hookid |= TIMER_RUNNING;
-		} else {
-			/* pretend the timer has fired */
-			kn->kn_data = 1;
-		}
-
-		break;
-
-	case EVENT_PROCESS:
-		/* reset the timer pop count in kn_data */
-		*kev = kn->kn_kevent;
-		kev->ext[0] = 0;
-		kn->kn_data = 0;
-		if (kn->kn_flags & EV_CLEAR)
-			kn->kn_fflags = 0;
-		break;
-	default:
-		panic("filt_timertouch() - invalid type (%ld)", type);
-		break;
-	}
-
-	filt_timerunlock();
-}
-
-static void
-filt_timerlock(void)
-{
-	lck_mtx_lock(&_filt_timerlock);
-}
-
-static void
-filt_timerunlock(void)
-{
-	lck_mtx_unlock(&_filt_timerlock);
-}
-
-static int
-filt_userattach(struct knote *kn)
-{
-        /* EVFILT_USER knotes are not attached to anything in the kernel */
-        kn->kn_hook = NULL;
-	if (kn->kn_fflags & NOTE_TRIGGER) {
-		kn->kn_hookid = 1;
-	} else {
-		kn->kn_hookid = 0;
-	}
-        return 0;
-}
-
-static void
-filt_userdetach(__unused struct knote *kn)
-{
-        /* EVFILT_USER knotes are not attached to anything in the kernel */
-}
-
-static int
-filt_user(struct knote *kn, __unused long hint)
-{
-        return kn->kn_hookid;
-}
-
-static void
-filt_usertouch(struct knote *kn, struct kevent64_s *kev, long type)
-{
-        uint32_t ffctrl;
-        switch (type) {
-        case EVENT_REGISTER:
-                if (kev->fflags & NOTE_TRIGGER) {
-                        kn->kn_hookid = 1;
-                }
-
-                ffctrl = kev->fflags & NOTE_FFCTRLMASK;
-                kev->fflags &= NOTE_FFLAGSMASK;
-                switch (ffctrl) {
-                case NOTE_FFNOP:
-                        break;
-                case NOTE_FFAND:
-                        OSBitAndAtomic(kev->fflags, &kn->kn_sfflags);
-                        break;
-                case NOTE_FFOR:
-                        OSBitOrAtomic(kev->fflags, &kn->kn_sfflags);
-                        break;
-                case NOTE_FFCOPY:
-                        kn->kn_sfflags = kev->fflags;
-                        break;
-                }
-                kn->kn_sdata = kev->data;
-                break;
-        case EVENT_PROCESS:
-                *kev = kn->kn_kevent;
-                kev->fflags = (volatile UInt32)kn->kn_sfflags;
-                kev->data = kn->kn_sdata;
-                if (kn->kn_flags & EV_CLEAR) {
-			kn->kn_hookid = 0;
-			kn->kn_data = 0;
-			kn->kn_fflags = 0;
-		}
-                break;
-        default:
-                panic("filt_usertouch() - invalid type (%ld)", type);
-                break;
+        error = filt_timervalidate(kn);
+        if (error) {
+            /* no way to report error, so mark it in the knote */
+            kn->kn_flags |= EV_ERROR;
+            kn->kn_data = error;
+            break;
         }
+
+        /* start timer if necessary */
+        filt_timerupdate(kn);
+        if (kn->kn_ext[0]) {
+            thread_call_enter_delayed(kn->kn_hook, kn->kn_ext[0]);
+            kn->kn_hookid |= TIMER_RUNNING;
+        } else {
+            /* pretend the timer has fired */
+            kn->kn_data = 1;
+        }
+
+        break;
+
+    case EVENT_PROCESS:
+        /* reset the timer pop count in kn_data */
+        *kev = kn->kn_kevent;
+        kev->ext[0] = 0;
+        kn->kn_data = 0;
+        if (kn->kn_flags & EV_CLEAR)
+            kn->kn_fflags = 0;
+        break;
+    default:
+        panic("filt_timertouch() - invalid type (%ld)", type);
+        break;
+    }
+
+    filt_timerunlock();
+}
+
+static void filt_timerlock(void)
+{
+    lck_mtx_lock(&_filt_timerlock);
+}
+
+static void filt_timerunlock(void)
+{
+    lck_mtx_unlock(&_filt_timerlock);
+}
+
+static int filt_userattach(struct knote *kn)
+{
+    /* EVFILT_USER knotes are not attached to anything in the kernel */
+    kn->kn_hook = NULL;
+    if (kn->kn_fflags & NOTE_TRIGGER) {
+        kn->kn_hookid = 1;
+    } else {
+        kn->kn_hookid = 0;
+    }
+    return 0;
+}
+
+static void filt_userdetach(__unused struct knote *kn)
+{
+    /* EVFILT_USER knotes are not attached to anything in the kernel */
+}
+
+static int filt_user(struct knote *kn, __unused long hint)
+{
+    return kn->kn_hookid;
+}
+
+static void filt_usertouch(struct knote *kn, struct kevent64_s *kev, long type)
+{
+    uint32_t ffctrl;
+    switch (type) {
+    case EVENT_REGISTER:
+        if (kev->fflags & NOTE_TRIGGER) {
+            kn->kn_hookid = 1;
+        }
+
+        ffctrl = kev->fflags & NOTE_FFCTRLMASK;
+        kev->fflags &= NOTE_FFLAGSMASK;
+        switch (ffctrl) {
+        case NOTE_FFNOP:
+            break;
+        case NOTE_FFAND:
+            OSBitAndAtomic(kev->fflags, &kn->kn_sfflags);
+            break;
+        case NOTE_FFOR:
+            OSBitOrAtomic(kev->fflags, &kn->kn_sfflags);
+            break;
+        case NOTE_FFCOPY:
+            kn->kn_sfflags = kev->fflags;
+            break;
+        }
+        kn->kn_sdata = kev->data;
+        break;
+    case EVENT_PROCESS:
+        *kev = kn->kn_kevent;
+        kev->fflags = (volatile UInt32)kn->kn_sfflags;
+        kev->data = kn->kn_sdata;
+        if (kn->kn_flags & EV_CLEAR) {
+            kn->kn_hookid = 0;
+            kn->kn_data = 0;
+            kn->kn_fflags = 0;
+        }
+        break;
+    default:
+        panic("filt_usertouch() - invalid type (%ld)", type);
+        break;
+    }
 }
 
 /*
  * JMM - placeholder for not-yet-implemented filters
- */ 
-static int
-filt_badattach(__unused struct knote *kn)
+ */
+static int filt_badattach(__unused struct knote *kn)
 {
-	return(ENOTSUP);
+    return (ENOTSUP);
 }
 
-
-struct kqueue *
-kqueue_alloc(struct proc *p)
+struct kqueue *kqueue_alloc(struct proc *p)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct kqueue *kq;
+    struct filedesc *fdp = p->p_fd;
+    struct kqueue *kq;
 
-	MALLOC_ZONE(kq, struct kqueue *, sizeof(struct kqueue), M_KQUEUE, M_WAITOK);
-	if (kq != NULL) {
-		wait_queue_set_t wqs;
+    MALLOC_ZONE(kq, struct kqueue *, sizeof(struct kqueue), M_KQUEUE, M_WAITOK);
+    if (kq != NULL) {
+        wait_queue_set_t wqs;
 
-		wqs = wait_queue_set_alloc(SYNC_POLICY_FIFO | SYNC_POLICY_PREPOST);
-		if (wqs != NULL) {
-			bzero(kq, sizeof(struct kqueue));
-			lck_spin_init(&kq->kq_lock, kq_lck_grp, kq_lck_attr);
-			TAILQ_INIT(&kq->kq_head);
-			kq->kq_wqs = wqs;
-			kq->kq_p = p;
-		} else {
-			FREE_ZONE(kq, sizeof(struct kqueue), M_KQUEUE);
-		}
-	}
+        wqs = wait_queue_set_alloc(SYNC_POLICY_FIFO | SYNC_POLICY_PREPOST);
+        if (wqs != NULL) {
+            bzero(kq, sizeof(struct kqueue));
+            lck_spin_init(&kq->kq_lock, kq_lck_grp, kq_lck_attr);
+            TAILQ_INIT(&kq->kq_head);
+            kq->kq_wqs = wqs;
+            kq->kq_p = p;
+        } else {
+            FREE_ZONE(kq, sizeof(struct kqueue), M_KQUEUE);
+        }
+    }
 
-	if (fdp->fd_knlistsize < 0) {
-		proc_fdlock(p);
-		if (fdp->fd_knlistsize < 0)
-			fdp->fd_knlistsize = 0;		/* this process has had a kq */
-		proc_fdunlock(p);
-	}
+    if (fdp->fd_knlistsize < 0) {
+        proc_fdlock(p);
+        if (fdp->fd_knlistsize < 0)
+            fdp->fd_knlistsize = 0; /* this process has had a kq */
+        proc_fdunlock(p);
+    }
 
-	return kq;
+    return kq;
 }
-
 
 /*
  * kqueue_dealloc - detach all knotes from a kqueue and free it
@@ -1098,183 +1046,178 @@ kqueue_alloc(struct proc *p)
  *	Assumes no new events are being added to the kqueue.
  *	Nothing locked on entry or exit.
  */
-void
-kqueue_dealloc(struct kqueue *kq)
+void kqueue_dealloc(struct kqueue *kq)
 {
-	struct proc *p = kq->kq_p;
-	struct filedesc *fdp = p->p_fd;
-	struct knote *kn;
-	int i;
+    struct proc *p = kq->kq_p;
+    struct filedesc *fdp = p->p_fd;
+    struct knote *kn;
+    int i;
 
-	proc_fdlock(p);
-	for (i = 0; i < fdp->fd_knlistsize; i++) {
-		kn = SLIST_FIRST(&fdp->fd_knlist[i]);
-		while (kn != NULL) {
-			if (kq == kn->kn_kq) {
-				kqlock(kq);
-				proc_fdunlock(p);
-				/* drop it ourselves or wait */
-				if (kqlock2knotedrop(kq, kn)) {
-					kn->kn_fop->f_detach(kn);
-					knote_drop(kn, p);
-				}
-				proc_fdlock(p);
-				/* start over at beginning of list */
-				kn = SLIST_FIRST(&fdp->fd_knlist[i]);
-				continue;
-			}
-			kn = SLIST_NEXT(kn, kn_link);
-		}
-	}
-	if (fdp->fd_knhashmask != 0) {
-		for (i = 0; i < (int)fdp->fd_knhashmask + 1; i++) {
-			kn = SLIST_FIRST(&fdp->fd_knhash[i]);
-			while (kn != NULL) {
-				if (kq == kn->kn_kq) {
-					kqlock(kq);
-					proc_fdunlock(p);
-					/* drop it ourselves or wait */
-					if (kqlock2knotedrop(kq, kn)) {
-						kn->kn_fop->f_detach(kn);
-						knote_drop(kn, p);
-					}
-					proc_fdlock(p);
-					/* start over at beginning of list */
-					kn = SLIST_FIRST(&fdp->fd_knhash[i]);
-					continue;
-				}
-				kn = SLIST_NEXT(kn, kn_link);
-			}
-		}
-	}
-	proc_fdunlock(p);
+    proc_fdlock(p);
+    for (i = 0; i < fdp->fd_knlistsize; i++) {
+        kn = SLIST_FIRST(&fdp->fd_knlist[i]);
+        while (kn != NULL) {
+            if (kq == kn->kn_kq) {
+                kqlock(kq);
+                proc_fdunlock(p);
+                /* drop it ourselves or wait */
+                if (kqlock2knotedrop(kq, kn)) {
+                    kn->kn_fop->f_detach(kn);
+                    knote_drop(kn, p);
+                }
+                proc_fdlock(p);
+                /* start over at beginning of list */
+                kn = SLIST_FIRST(&fdp->fd_knlist[i]);
+                continue;
+            }
+            kn = SLIST_NEXT(kn, kn_link);
+        }
+    }
+    if (fdp->fd_knhashmask != 0) {
+        for (i = 0; i < (int)fdp->fd_knhashmask + 1; i++) {
+            kn = SLIST_FIRST(&fdp->fd_knhash[i]);
+            while (kn != NULL) {
+                if (kq == kn->kn_kq) {
+                    kqlock(kq);
+                    proc_fdunlock(p);
+                    /* drop it ourselves or wait */
+                    if (kqlock2knotedrop(kq, kn)) {
+                        kn->kn_fop->f_detach(kn);
+                        knote_drop(kn, p);
+                    }
+                    proc_fdlock(p);
+                    /* start over at beginning of list */
+                    kn = SLIST_FIRST(&fdp->fd_knhash[i]);
+                    continue;
+                }
+                kn = SLIST_NEXT(kn, kn_link);
+            }
+        }
+    }
+    proc_fdunlock(p);
 
-	/* 
+    /* 
 	 * before freeing the wait queue set for this kqueue,
 	 * make sure it is unlinked from all its containing (select) sets.
 	 */
-	wait_queue_unlink_all((wait_queue_t)kq->kq_wqs);
-	wait_queue_set_free(kq->kq_wqs);
-	lck_spin_destroy(&kq->kq_lock, kq_lck_grp);
-	FREE_ZONE(kq, sizeof(struct kqueue), M_KQUEUE);
+    wait_queue_unlink_all((wait_queue_t)kq->kq_wqs);
+    wait_queue_set_free(kq->kq_wqs);
+    lck_spin_destroy(&kq->kq_lock, kq_lck_grp);
+    FREE_ZONE(kq, sizeof(struct kqueue), M_KQUEUE);
 }
 
-int
-kqueue(struct proc *p, __unused struct kqueue_args *uap, int32_t *retval)
+int kqueue(struct proc *p, __unused struct kqueue_args *uap, int32_t *retval)
 {
-	struct kqueue *kq;
-	struct fileproc *fp;
-	int fd, error;
+    struct kqueue *kq;
+    struct fileproc *fp;
+    int fd, error;
 
-	error = falloc(p, &fp, &fd, vfs_context_current());
-	if (error) {
-		return (error);
-	}
+    error = falloc(p, &fp, &fd, vfs_context_current());
+    if (error) {
+        return (error);
+    }
 
-	kq = kqueue_alloc(p);
-	if (kq == NULL) {
-		fp_free(p, fd, fp);
-		return (ENOMEM);
-	}
+    kq = kqueue_alloc(p);
+    if (kq == NULL) {
+        fp_free(p, fd, fp);
+        return (ENOMEM);
+    }
 
-	fp->f_flag = FREAD | FWRITE;
-	fp->f_type = DTYPE_KQUEUE;
-	fp->f_ops = &kqueueops;
-	fp->f_data = (caddr_t)kq;
+    fp->f_flag = FREAD | FWRITE;
+    fp->f_type = DTYPE_KQUEUE;
+    fp->f_ops = &kqueueops;
+    fp->f_data = (caddr_t)kq;
 
-	proc_fdlock(p);
-	procfdtbl_releasefd(p, fd, NULL);
-	fp_drop(p, fd, fp, 1);
-	proc_fdunlock(p);
+    proc_fdlock(p);
+    procfdtbl_releasefd(p, fd, NULL);
+    fp_drop(p, fd, fp, 1);
+    proc_fdunlock(p);
 
-	*retval = fd;
-	return (error);
+    *retval = fd;
+    return (error);
 }
 
-static int
-kevent_copyin(user_addr_t *addrp, struct kevent64_s *kevp, struct proc *p, int iskev64)
+static int kevent_copyin(user_addr_t *addrp, struct kevent64_s *kevp, struct proc *p, int iskev64)
 {
-	int advance;
-	int error;
+    int advance;
+    int error;
 
-	if (iskev64) {
-		advance = sizeof(struct kevent64_s);
-		error = copyin(*addrp, (caddr_t)kevp, advance);
-	} else if (IS_64BIT_PROCESS(p)) {
-		struct user64_kevent kev64;
-		bzero(kevp, sizeof(struct kevent64_s));
+    if (iskev64) {
+        advance = sizeof(struct kevent64_s);
+        error = copyin(*addrp, (caddr_t)kevp, advance);
+    } else if (IS_64BIT_PROCESS(p)) {
+        struct user64_kevent kev64;
+        bzero(kevp, sizeof(struct kevent64_s));
 
-		advance = sizeof(kev64);
-		error = copyin(*addrp, (caddr_t)&kev64, advance);
-		if (error)
-			return error;
-		kevp->ident = kev64.ident;
-		kevp->filter = kev64.filter;
-		kevp->flags = kev64.flags;
-		kevp->fflags = kev64.fflags;
-		kevp->data = kev64.data;
-		kevp->udata = kev64.udata;
-	} else {
-		struct user32_kevent kev32;
-		bzero(kevp, sizeof(struct kevent64_s));
+        advance = sizeof(kev64);
+        error = copyin(*addrp, (caddr_t)&kev64, advance);
+        if (error)
+            return error;
+        kevp->ident = kev64.ident;
+        kevp->filter = kev64.filter;
+        kevp->flags = kev64.flags;
+        kevp->fflags = kev64.fflags;
+        kevp->data = kev64.data;
+        kevp->udata = kev64.udata;
+    } else {
+        struct user32_kevent kev32;
+        bzero(kevp, sizeof(struct kevent64_s));
 
-		advance = sizeof(kev32);
-		error = copyin(*addrp, (caddr_t)&kev32, advance);
-		if (error)
-			return error;
-		kevp->ident = (uintptr_t)kev32.ident;
-		kevp->filter = kev32.filter;
-		kevp->flags = kev32.flags;
-		kevp->fflags = kev32.fflags;
-		kevp->data = (intptr_t)kev32.data;
-		kevp->udata = CAST_USER_ADDR_T(kev32.udata);
-	}
-	if (!error)
-		*addrp += advance;
-	return error;
+        advance = sizeof(kev32);
+        error = copyin(*addrp, (caddr_t)&kev32, advance);
+        if (error)
+            return error;
+        kevp->ident = (uintptr_t)kev32.ident;
+        kevp->filter = kev32.filter;
+        kevp->flags = kev32.flags;
+        kevp->fflags = kev32.fflags;
+        kevp->data = (intptr_t)kev32.data;
+        kevp->udata = CAST_USER_ADDR_T(kev32.udata);
+    }
+    if (!error)
+        *addrp += advance;
+    return error;
 }
 
-static int
-kevent_copyout(struct kevent64_s *kevp, user_addr_t *addrp, struct proc *p, int iskev64)
+static int kevent_copyout(struct kevent64_s *kevp, user_addr_t *addrp, struct proc *p, int iskev64)
 {
-	int advance;
-	int error;
+    int advance;
+    int error;
 
-	if (iskev64) {
-		advance = sizeof(struct kevent64_s);
-		error = copyout((caddr_t)kevp, *addrp, advance);
-	} else if (IS_64BIT_PROCESS(p)) {
-		struct user64_kevent kev64;
+    if (iskev64) {
+        advance = sizeof(struct kevent64_s);
+        error = copyout((caddr_t)kevp, *addrp, advance);
+    } else if (IS_64BIT_PROCESS(p)) {
+        struct user64_kevent kev64;
 
-		/*
+        /*
 		 * deal with the special case of a user-supplied
 		 * value of (uintptr_t)-1.
 		 */
-		kev64.ident = (kevp->ident == (uintptr_t)-1) ?
-			   (uint64_t)-1LL : (uint64_t)kevp->ident;
+        kev64.ident = (kevp->ident == (uintptr_t)-1) ? (uint64_t)-1LL : (uint64_t)kevp->ident;
 
-		kev64.filter = kevp->filter;
-		kev64.flags = kevp->flags;
-		kev64.fflags = kevp->fflags;
-		kev64.data = (int64_t) kevp->data;
-		kev64.udata = kevp->udata;
-		advance = sizeof(kev64);
-		error = copyout((caddr_t)&kev64, *addrp, advance);
-	} else {
-		struct user32_kevent kev32;
+        kev64.filter = kevp->filter;
+        kev64.flags = kevp->flags;
+        kev64.fflags = kevp->fflags;
+        kev64.data = (int64_t)kevp->data;
+        kev64.udata = kevp->udata;
+        advance = sizeof(kev64);
+        error = copyout((caddr_t)&kev64, *addrp, advance);
+    } else {
+        struct user32_kevent kev32;
 
-		kev32.ident = (uint32_t)kevp->ident;
-		kev32.filter = kevp->filter;
-		kev32.flags = kevp->flags;
-		kev32.fflags = kevp->fflags;
-		kev32.data = (int32_t)kevp->data;
-		kev32.udata = kevp->udata;
-		advance = sizeof(kev32);
-		error = copyout((caddr_t)&kev32, *addrp, advance);
-	}
-	if (!error)
-		*addrp += advance;
-	return error;
+        kev32.ident = (uint32_t)kevp->ident;
+        kev32.filter = kevp->filter;
+        kev32.flags = kevp->flags;
+        kev32.fflags = kevp->fflags;
+        kev32.data = (int32_t)kevp->data;
+        kev32.udata = kevp->udata;
+        advance = sizeof(kev32);
+        error = copyout((caddr_t)&kev32, *addrp, advance);
+    }
+    if (!error)
+        *addrp += advance;
+    return error;
 }
 
 /*
@@ -1283,169 +1226,145 @@ kevent_copyout(struct kevent64_s *kevp, user_addr_t *addrp, struct proc *p, int 
  *	assume we inherit a use count on the kq fileglob.
  */
 
-static void
-kevent_continue(__unused struct kqueue *kq, void *data, int error)
+static void kevent_continue(__unused struct kqueue *kq, void *data, int error)
 {
-	struct _kevent *cont_args;
-	struct fileproc *fp;
-	int32_t *retval;
-	int noutputs;
-	int fd;
-	struct proc *p = current_proc();
+    struct _kevent *cont_args;
+    struct fileproc *fp;
+    int32_t *retval;
+    int noutputs;
+    int fd;
+    struct proc *p = current_proc();
 
-	cont_args = (struct _kevent *)data;
-	noutputs = cont_args->eventout;
-	retval = cont_args->retval;
-	fd = cont_args->fd;
-	fp = cont_args->fp;
+    cont_args = (struct _kevent *)data;
+    noutputs = cont_args->eventout;
+    retval = cont_args->retval;
+    fd = cont_args->fd;
+    fp = cont_args->fp;
 
-	fp_drop(p, fd, fp, 0);
+    fp_drop(p, fd, fp, 0);
 
-	/* don't restart after signals... */
-	if (error == ERESTART)
-		error = EINTR;
-	else if (error == EWOULDBLOCK)
-		error = 0;
-	if (error == 0)
-		*retval = noutputs;
-	unix_syscall_return(error);
+    /* don't restart after signals... */
+    if (error == ERESTART)
+        error = EINTR;
+    else if (error == EWOULDBLOCK)
+        error = 0;
+    if (error == 0)
+        *retval = noutputs;
+    unix_syscall_return(error);
 }
 
 /*
  * kevent - [syscall] register and wait for kernel events
  *
  */
-int
-kevent(struct proc *p, struct kevent_args *uap, int32_t *retval)
+int kevent(struct proc *p, struct kevent_args *uap, int32_t *retval)
 {
-	return kevent_internal(p, 
-			0, 
-			uap->changelist,
-			uap->nchanges,
-			uap->eventlist,
-			uap->nevents,
-			uap->fd,
-			uap->timeout,
-			0, /* no flags from old kevent() call */
-			retval);
-}
-  
-int
-kevent64(struct proc *p, struct kevent64_args *uap, int32_t *retval)
-{
-	return kevent_internal(p, 
-			1, 
-			uap->changelist,
-			uap->nchanges,
-			uap->eventlist,
-			uap->nevents,
-			uap->fd,
-			uap->timeout,
-			uap->flags,
-			retval);
+    return kevent_internal(p, 0, uap->changelist, uap->nchanges, uap->eventlist, uap->nevents,
+                           uap->fd, uap->timeout, 0, /* no flags from old kevent() call */
+                           retval);
 }
 
-static int
-kevent_internal(struct proc *p, int iskev64, user_addr_t changelist, 
-		int nchanges, user_addr_t ueventlist, int nevents, int fd, 
-		user_addr_t utimeout, __unused unsigned int flags, 
-		int32_t *retval)
+int kevent64(struct proc *p, struct kevent64_args *uap, int32_t *retval)
 {
-	struct _kevent *cont_args;
-	uthread_t ut;
-	struct kqueue *kq;
-	struct fileproc *fp;
-	struct kevent64_s kev;
-	int error, noutputs;
-	struct timeval atv;
+    return kevent_internal(p, 1, uap->changelist, uap->nchanges, uap->eventlist, uap->nevents,
+                           uap->fd, uap->timeout, uap->flags, retval);
+}
 
-	/* convert timeout to absolute - if we have one */
-	if (utimeout != USER_ADDR_NULL) {
-		struct timeval rtv;
-		if (IS_64BIT_PROCESS(p)) {
-			struct user64_timespec ts;
-			error = copyin(utimeout, &ts, sizeof(ts));
-			if ((ts.tv_sec & 0xFFFFFFFF00000000ull) != 0)
-				error = EINVAL;
-			else
-				TIMESPEC_TO_TIMEVAL(&rtv, &ts);
-		} else {
-			struct user32_timespec ts;
-			error = copyin(utimeout, &ts, sizeof(ts));
-			TIMESPEC_TO_TIMEVAL(&rtv, &ts);
-		}
-		if (error)
-			return error;
-		if (itimerfix(&rtv))
-			return EINVAL;
-		getmicrouptime(&atv);
-		timevaladd(&atv, &rtv);
-	} else {
-		atv.tv_sec = 0;
-		atv.tv_usec = 0;
-	}
+static int kevent_internal(struct proc *p, int iskev64, user_addr_t changelist, int nchanges,
+                           user_addr_t ueventlist, int nevents, int fd, user_addr_t utimeout,
+                           __unused unsigned int flags, int32_t *retval)
+{
+    struct _kevent *cont_args;
+    uthread_t ut;
+    struct kqueue *kq;
+    struct fileproc *fp;
+    struct kevent64_s kev;
+    int error, noutputs;
+    struct timeval atv;
 
-	/* get a usecount for the kq itself */
-	if ((error = fp_getfkq(p, fd, &fp, &kq)) != 0)
-		return(error);
-	
-	/* each kq should only be used for events of one type */
-	kqlock(kq);
-	if (kq->kq_state & (KQ_KEV32 | KQ_KEV64)) {
-		if (((iskev64 && (kq->kq_state & KQ_KEV32)) ||
-			(!iskev64 && (kq->kq_state & KQ_KEV64)))) {
-			error = EINVAL;
-			kqunlock(kq);
-			goto errorout;
-		}
-	} else {
-		kq->kq_state |= (iskev64 ? KQ_KEV64 : KQ_KEV32);
-	}
-	kqunlock(kq);
+    /* convert timeout to absolute - if we have one */
+    if (utimeout != USER_ADDR_NULL) {
+        struct timeval rtv;
+        if (IS_64BIT_PROCESS(p)) {
+            struct user64_timespec ts;
+            error = copyin(utimeout, &ts, sizeof(ts));
+            if ((ts.tv_sec & 0xFFFFFFFF00000000ull) != 0)
+                error = EINVAL;
+            else
+                TIMESPEC_TO_TIMEVAL(&rtv, &ts);
+        } else {
+            struct user32_timespec ts;
+            error = copyin(utimeout, &ts, sizeof(ts));
+            TIMESPEC_TO_TIMEVAL(&rtv, &ts);
+        }
+        if (error)
+            return error;
+        if (itimerfix(&rtv))
+            return EINVAL;
+        getmicrouptime(&atv);
+        timevaladd(&atv, &rtv);
+    } else {
+        atv.tv_sec = 0;
+        atv.tv_usec = 0;
+    }
 
-	/* register all the change requests the user provided... */
-	noutputs = 0;
-	while (nchanges > 0 && error == 0) {
-		error = kevent_copyin(&changelist, &kev, p, iskev64);
-		if (error)
-			break;
-				
-		kev.flags &= ~EV_SYSFLAGS;
-		error = kevent_register(kq, &kev, p);
-		if ((error || (kev.flags & EV_RECEIPT)) && nevents > 0) {
-			kev.flags = EV_ERROR;
-			kev.data = error;
-			error = kevent_copyout(&kev, &ueventlist, p, iskev64);
-			if (error == 0) {
-				nevents--;
-				noutputs++;
-			}
-		}
-		nchanges--;
-	}
+    /* get a usecount for the kq itself */
+    if ((error = fp_getfkq(p, fd, &fp, &kq)) != 0)
+        return (error);
 
-	/* store the continuation/completion data in the uthread */
-	ut = (uthread_t)get_bsdthread_info(current_thread());
-	cont_args = &ut->uu_kevent.ss_kevent;
-	cont_args->fp = fp;
-	cont_args->fd = fd;
-	cont_args->retval = retval;
-	cont_args->eventlist = ueventlist;
-	cont_args->eventcount = nevents;
-	cont_args->eventout = noutputs;
-	cont_args->eventsize = iskev64;
+    /* each kq should only be used for events of one type */
+    kqlock(kq);
+    if (kq->kq_state & (KQ_KEV32 | KQ_KEV64)) {
+        if (((iskev64 && (kq->kq_state & KQ_KEV32)) || (!iskev64 && (kq->kq_state & KQ_KEV64)))) {
+            error = EINVAL;
+            kqunlock(kq);
+            goto errorout;
+        }
+    } else {
+        kq->kq_state |= (iskev64 ? KQ_KEV64 : KQ_KEV32);
+    }
+    kqunlock(kq);
 
-	if (nevents > 0 && noutputs == 0 && error == 0)
-		error = kqueue_scan(kq, kevent_callback,
-				    kevent_continue, cont_args,
-				    &atv, p);
-	kevent_continue(kq, cont_args, error);
+    /* register all the change requests the user provided... */
+    noutputs = 0;
+    while (nchanges > 0 && error == 0) {
+        error = kevent_copyin(&changelist, &kev, p, iskev64);
+        if (error)
+            break;
+
+        kev.flags &= ~EV_SYSFLAGS;
+        error = kevent_register(kq, &kev, p);
+        if ((error || (kev.flags & EV_RECEIPT)) && nevents > 0) {
+            kev.flags = EV_ERROR;
+            kev.data = error;
+            error = kevent_copyout(&kev, &ueventlist, p, iskev64);
+            if (error == 0) {
+                nevents--;
+                noutputs++;
+            }
+        }
+        nchanges--;
+    }
+
+    /* store the continuation/completion data in the uthread */
+    ut = (uthread_t)get_bsdthread_info(current_thread());
+    cont_args = &ut->uu_kevent.ss_kevent;
+    cont_args->fp = fp;
+    cont_args->fd = fd;
+    cont_args->retval = retval;
+    cont_args->eventlist = ueventlist;
+    cont_args->eventcount = nevents;
+    cont_args->eventout = noutputs;
+    cont_args->eventsize = iskev64;
+
+    if (nevents > 0 && noutputs == 0 && error == 0)
+        error = kqueue_scan(kq, kevent_callback, kevent_continue, cont_args, &atv, p);
+    kevent_continue(kq, cont_args, error);
 
 errorout:
-	fp_drop(p, fd, fp, 0);
-	return error;
+    fp_drop(p, fd, fp, 0);
+    return error;
 }
-
 
 /*
  * kevent_callback - callback for each individual event
@@ -1454,31 +1373,29 @@ errorout:
  *	caller holds a reference on the kqueue
  */
 
-static int
-kevent_callback(__unused struct kqueue *kq, struct kevent64_s *kevp, 
-		void *data)
+static int kevent_callback(__unused struct kqueue *kq, struct kevent64_s *kevp, void *data)
 {
-	struct _kevent *cont_args;
-	int error;
-	int iskev64;
+    struct _kevent *cont_args;
+    int error;
+    int iskev64;
 
-	cont_args = (struct _kevent *)data;
-	assert(cont_args->eventout < cont_args->eventcount);
+    cont_args = (struct _kevent *)data;
+    assert(cont_args->eventout < cont_args->eventcount);
 
-	iskev64 = cont_args->eventsize;
+    iskev64 = cont_args->eventsize;
 
-	/*
+    /*
 	 * Copy out the appropriate amount of event data for this user.
 	 */
-	error = kevent_copyout(kevp, &cont_args->eventlist, current_proc(), iskev64);
+    error = kevent_copyout(kevp, &cont_args->eventlist, current_proc(), iskev64);
 
-	/*
+    /*
 	 * If there isn't space for additional events, return
 	 * a harmless error to stop the processing here
 	 */
-	if (error == 0 && ++cont_args->eventout == cont_args->eventcount)
-			error = EWOULDBLOCK;
-	return error;
+    if (error == 0 && ++cont_args->eventout == cont_args->eventcount)
+        error = EWOULDBLOCK;
+    return error;
 }
 
 /*
@@ -1487,21 +1404,15 @@ kevent_callback(__unused struct kqueue *kq, struct kevent64_s *kevp,
  *      called with a 128-byte string buffer
  */
 
-char *
-kevent_description(struct kevent64_s *kevp, char *s, size_t n)
+char *kevent_description(struct kevent64_s *kevp, char *s, size_t n)
 {
-        snprintf(s, n,
-                 "kevent="
-                 "{.ident=%#llx, .filter=%d, .flags=%#x, .fflags=%#x, .data=%#llx, .udata=%#llx, .ext[0]=%#llx, .ext[1]=%#llx}",
-                 kevp->ident,
-                 kevp->filter,
-                 kevp->flags,
-                 kevp->fflags,
-                 kevp->data,
-                 kevp->udata,
-		 kevp->ext[0],
-		 kevp->ext[1]);
-        return s;
+    snprintf(s, n,
+             "kevent="
+             "{.ident=%#llx, .filter=%d, .flags=%#x, .fflags=%#x, .data=%#llx, .udata=%#llx, "
+             ".ext[0]=%#llx, .ext[1]=%#llx}",
+             kevp->ident, kevp->filter, kevp->flags, kevp->fflags, kevp->data, kevp->udata,
+             kevp->ext[0], kevp->ext[1]);
+    return s;
 }
 
 /*
@@ -1518,171 +1429,166 @@ kevent_description(struct kevent64_s *kevp, char *s, size_t n)
  *	caller holds a reference on the kqueue
  */
 
-int
-kevent_register(struct kqueue *kq, struct kevent64_s *kev, __unused struct proc *ctxp)
+int kevent_register(struct kqueue *kq, struct kevent64_s *kev, __unused struct proc *ctxp)
 {
-	struct proc *p = kq->kq_p;
-	struct filedesc *fdp = p->p_fd;
-	struct filterops *fops;
-	struct fileproc *fp = NULL;
-	struct knote *kn = NULL;
-	int error = 0;
+    struct proc *p = kq->kq_p;
+    struct filedesc *fdp = p->p_fd;
+    struct filterops *fops;
+    struct fileproc *fp = NULL;
+    struct knote *kn = NULL;
+    int error = 0;
 
-	if (kev->filter < 0) {
-		if (kev->filter + EVFILT_SYSCOUNT < 0)
-			return (EINVAL);
-		fops = sysfilt_ops[~kev->filter];	/* to 0-base index */
-	} else {
-		/*
+    if (kev->filter < 0) {
+        if (kev->filter + EVFILT_SYSCOUNT < 0)
+            return (EINVAL);
+        fops = sysfilt_ops[~kev->filter]; /* to 0-base index */
+    } else {
+        /*
 		 * XXX
 		 * filter attach routine is responsible for insuring that
 		 * the identifier can be attached to it.
 		 */
-		printf("unknown filter: %d\n", kev->filter);
-		return (EINVAL);
-	}
+        printf("unknown filter: %d\n", kev->filter);
+        return (EINVAL);
+    }
 
- restart:
-	/* this iocount needs to be dropped if it is not registered */
-	proc_fdlock(p);
-	if (fops->f_isfd && (error = fp_lookup(p, kev->ident, &fp, 1)) != 0) {
-		proc_fdunlock(p);
-		return(error);
-	}
+restart:
+    /* this iocount needs to be dropped if it is not registered */
+    proc_fdlock(p);
+    if (fops->f_isfd && (error = fp_lookup(p, kev->ident, &fp, 1)) != 0) {
+        proc_fdunlock(p);
+        return (error);
+    }
 
-	if (fops->f_isfd) {
-		/* fd-based knotes are linked off the fd table */
-		if (kev->ident < (u_int)fdp->fd_knlistsize) {
-			SLIST_FOREACH(kn, &fdp->fd_knlist[kev->ident], kn_link)
-				if (kq == kn->kn_kq &&
-				    kev->filter == kn->kn_filter)
-					break;
-		}
-	} else {
-		/* hash non-fd knotes here too */
-		if (fdp->fd_knhashmask != 0) {
-			struct klist *list;
-			
-			list = &fdp->fd_knhash[
-			    KN_HASH((u_long)kev->ident, fdp->fd_knhashmask)];
-			SLIST_FOREACH(kn, list, kn_link)
-				if (kev->ident == kn->kn_id &&
-				    kq == kn->kn_kq &&
-				    kev->filter == kn->kn_filter)
-					break;
-		}
-	}
+    if (fops->f_isfd) {
+        /* fd-based knotes are linked off the fd table */
+        if (kev->ident < (u_int)fdp->fd_knlistsize) {
+            SLIST_FOREACH (kn, &fdp->fd_knlist[kev->ident], kn_link)
+                if (kq == kn->kn_kq && kev->filter == kn->kn_filter)
+                    break;
+        }
+    } else {
+        /* hash non-fd knotes here too */
+        if (fdp->fd_knhashmask != 0) {
+            struct klist *list;
 
-	/*
+            list = &fdp->fd_knhash[KN_HASH((u_long)kev->ident, fdp->fd_knhashmask)];
+            SLIST_FOREACH (kn, list, kn_link)
+                if (kev->ident == kn->kn_id && kq == kn->kn_kq && kev->filter == kn->kn_filter)
+                    break;
+        }
+    }
+
+    /*
 	 * kn now contains the matching knote, or NULL if no match
 	 */
-	if (kn == NULL) {
-		if ((kev->flags & (EV_ADD|EV_DELETE)) == EV_ADD) {
-			kn = knote_alloc();
-			if (kn == NULL) {
-				proc_fdunlock(p);
-				error = ENOMEM;
-				goto done;
-			}
-			kn->kn_fp = fp;
-			kn->kn_kq = kq;
-			kn->kn_tq = &kq->kq_head;
-			kn->kn_fop = fops;
-			kn->kn_sfflags = kev->fflags;
-			kn->kn_sdata = kev->data;
-			kev->fflags = 0;
-			kev->data = 0;
-			kn->kn_kevent = *kev;
-			kn->kn_inuse = 1;  /* for f_attach() */
-			kn->kn_status = KN_ATTACHING;
+    if (kn == NULL) {
+        if ((kev->flags & (EV_ADD | EV_DELETE)) == EV_ADD) {
+            kn = knote_alloc();
+            if (kn == NULL) {
+                proc_fdunlock(p);
+                error = ENOMEM;
+                goto done;
+            }
+            kn->kn_fp = fp;
+            kn->kn_kq = kq;
+            kn->kn_tq = &kq->kq_head;
+            kn->kn_fop = fops;
+            kn->kn_sfflags = kev->fflags;
+            kn->kn_sdata = kev->data;
+            kev->fflags = 0;
+            kev->data = 0;
+            kn->kn_kevent = *kev;
+            kn->kn_inuse = 1; /* for f_attach() */
+            kn->kn_status = KN_ATTACHING;
 
-			/* before anyone can find it */
-			if (kev->flags & EV_DISABLE)
-				kn->kn_status |= KN_DISABLED;
+            /* before anyone can find it */
+            if (kev->flags & EV_DISABLE)
+                kn->kn_status |= KN_DISABLED;
 
-			error = knote_fdpattach(kn, fdp, p);
-			proc_fdunlock(p);
+            error = knote_fdpattach(kn, fdp, p);
+            proc_fdunlock(p);
 
-			if (error) {
-				knote_free(kn);
-				goto done;
-			}
+            if (error) {
+                knote_free(kn);
+                goto done;
+            }
 
-			/*
+            /*
 			 * apply reference count to knote structure, and
 			 * do not release it at the end of this routine.
 			 */
-			fp = NULL;
+            fp = NULL;
 
-			error = fops->f_attach(kn);
+            error = fops->f_attach(kn);
 
-			kqlock(kq);
+            kqlock(kq);
 
-			if (error != 0) {
-				/*
+            if (error != 0) {
+                /*
 				 * Failed to attach correctly, so drop.
 				 * All other possible users/droppers
 				 * have deferred to us.
 				 */
-				kn->kn_status |= KN_DROPPING;
-				kqunlock(kq);
-				knote_drop(kn, p);
-				goto done;
-			} else if (kn->kn_status & KN_DROPPING) {
-				/*
+                kn->kn_status |= KN_DROPPING;
+                kqunlock(kq);
+                knote_drop(kn, p);
+                goto done;
+            } else if (kn->kn_status & KN_DROPPING) {
+                /*
 				 * Attach succeeded, but someone else
 				 * deferred their drop - now we have
 				 * to do it for them (after detaching).
 				 */
-				kqunlock(kq);
-				kn->kn_fop->f_detach(kn);
-				knote_drop(kn, p);
-				goto done;
-			}
-			kn->kn_status &= ~KN_ATTACHING;
-			kqunlock(kq);
-		} else {
-			proc_fdunlock(p);
-			error = ENOENT;
-			goto done;
-		}
-	} else {
-		/* existing knote - get kqueue lock */
-		kqlock(kq);
-		proc_fdunlock(p);
-		
-		if (kev->flags & EV_DELETE) {
-			knote_dequeue(kn);
-			kn->kn_status |= KN_DISABLED;
-			if (kqlock2knotedrop(kq, kn)) {
-				kn->kn_fop->f_detach(kn);
-				knote_drop(kn, p);
-			}
-			goto done;
-		}
-			
-		/* update status flags for existing knote */
-		if (kev->flags & EV_DISABLE) {
-			knote_dequeue(kn);
-			kn->kn_status |= KN_DISABLED;
-		} else if (kev->flags & EV_ENABLE) {
-			kn->kn_status &= ~KN_DISABLED;
-			if (kn->kn_status & KN_ACTIVE)
-				knote_enqueue(kn);
-		}
+                kqunlock(kq);
+                kn->kn_fop->f_detach(kn);
+                knote_drop(kn, p);
+                goto done;
+            }
+            kn->kn_status &= ~KN_ATTACHING;
+            kqunlock(kq);
+        } else {
+            proc_fdunlock(p);
+            error = ENOENT;
+            goto done;
+        }
+    } else {
+        /* existing knote - get kqueue lock */
+        kqlock(kq);
+        proc_fdunlock(p);
 
-		/*
+        if (kev->flags & EV_DELETE) {
+            knote_dequeue(kn);
+            kn->kn_status |= KN_DISABLED;
+            if (kqlock2knotedrop(kq, kn)) {
+                kn->kn_fop->f_detach(kn);
+                knote_drop(kn, p);
+            }
+            goto done;
+        }
+
+        /* update status flags for existing knote */
+        if (kev->flags & EV_DISABLE) {
+            knote_dequeue(kn);
+            kn->kn_status |= KN_DISABLED;
+        } else if (kev->flags & EV_ENABLE) {
+            kn->kn_status &= ~KN_DISABLED;
+            if (kn->kn_status & KN_ACTIVE)
+                knote_enqueue(kn);
+        }
+
+        /*
 		 * The user may change some filter values after the
 		 * initial EV_ADD, but doing so will not reset any 
 		 * filter which have already been triggered.
 		 */
-		kn->kn_kevent.udata = kev->udata;
-		if (fops->f_isfd || fops->f_touch == NULL) {
-	        	kn->kn_sfflags = kev->fflags;
-        		kn->kn_sdata = kev->data;
-		}
+        kn->kn_kevent.udata = kev->udata;
+        if (fops->f_isfd || fops->f_touch == NULL) {
+            kn->kn_sfflags = kev->fflags;
+            kn->kn_sdata = kev->data;
+        }
 
-		/*
+        /*
 		 * If somebody is in the middle of dropping this
 		 * knote - go find/insert a new one.  But we have
 		 * wait for this one to go away first. Attaches
@@ -1690,39 +1596,38 @@ kevent_register(struct kqueue *kq, struct kevent64_s *kev, __unused struct proc 
 		 * knote.  Wait for those to complete as well and
 		 * then start over if we encounter one.
 		 */
-		if (!kqlock2knoteusewait(kq, kn)) {
-			/* kqueue, proc_fdlock both unlocked */
-			goto restart;
-		}
+        if (!kqlock2knoteusewait(kq, kn)) {
+            /* kqueue, proc_fdlock both unlocked */
+            goto restart;
+        }
 
-		/*
+        /*
 		 * Call touch routine to notify filter of changes
 		 * in filter values.
 		 */
-		if (!fops->f_isfd && fops->f_touch != NULL)
-		        fops->f_touch(kn, kev, EVENT_REGISTER);
-	}
-	/* still have use ref on knote */
+        if (!fops->f_isfd && fops->f_touch != NULL)
+            fops->f_touch(kn, kev, EVENT_REGISTER);
+    }
+    /* still have use ref on knote */
 
-	/*
+    /*
 	 * If the knote is not marked to always stay enqueued,
 	 * invoke the filter routine to see if it should be
 	 * enqueued now.
 	 */
-	if ((kn->kn_status & KN_STAYQUEUED) == 0 && kn->kn_fop->f_event(kn, 0)) {
-		if (knoteuse2kqlock(kq, kn))
-			knote_activate(kn, 1);
-		kqunlock(kq);
-	} else {
-		knote_put(kn);
-	}
+    if ((kn->kn_status & KN_STAYQUEUED) == 0 && kn->kn_fop->f_event(kn, 0)) {
+        if (knoteuse2kqlock(kq, kn))
+            knote_activate(kn, 1);
+        kqunlock(kq);
+    } else {
+        knote_put(kn);
+    }
 
 done:
-	if (fp != NULL)
-		fp_drop(p, kev->ident, fp, 0);
-	return (error);
+    if (fp != NULL)
+        fp_drop(p, kev->ident, fp, 0);
+    return (error);
 }
-
 
 /*
  * knote_process - process a triggered event
@@ -1737,20 +1642,16 @@ done:
  *	caller holds a reference on the kqueue.
  *	kqueue locked on entry and exit - but may be dropped
  */
-static int
-knote_process(struct knote 	*kn,
-	      kevent_callback_t callback,
-	      void		*data, 
-	      struct kqtailq	*inprocessp, 
-	      struct proc 	*p)
+static int knote_process(struct knote *kn, kevent_callback_t callback, void *data,
+                         struct kqtailq *inprocessp, struct proc *p)
 {
-	struct kqueue *kq = kn->kn_kq;
-	struct kevent64_s kev;
-	int touch;
-	int result;
-	int error;
+    struct kqueue *kq = kn->kn_kq;
+    struct kevent64_s kev;
+    int touch;
+    int result;
+    int error;
 
-	/*
+    /*
 	 * Determine the kevent state we want to return.
 	 *
 	 * Some event states need to be revalidated before returning
@@ -1763,67 +1664,66 @@ knote_process(struct knote 	*kn,
 	 * Convert our lock to a use-count and call the event's
 	 * filter routine(s) to update.
 	 */
-	if ((kn->kn_status & KN_DISABLED) != 0) {
-		result = 0;
-		touch = 0;
-	} else {
-		int revalidate;
+    if ((kn->kn_status & KN_DISABLED) != 0) {
+        result = 0;
+        touch = 0;
+    } else {
+        int revalidate;
 
-		result = 1;
-		revalidate = ((kn->kn_status & KN_STAYQUEUED) != 0 ||
-			      (kn->kn_flags & EV_ONESHOT) == 0);
-		touch =	(!kn->kn_fop->f_isfd && kn->kn_fop->f_touch != NULL);
+        result = 1;
+        revalidate = ((kn->kn_status & KN_STAYQUEUED) != 0 || (kn->kn_flags & EV_ONESHOT) == 0);
+        touch = (!kn->kn_fop->f_isfd && kn->kn_fop->f_touch != NULL);
 
-		if (revalidate || touch) {
-			if (revalidate)
-				knote_deactivate(kn);
-			
-			/* call the filter/touch routines with just a ref */
-			if (kqlock2knoteuse(kq, kn)) {
-			
-				/* if we have to revalidate, call the filter */
-				if (revalidate) {
-					result = kn->kn_fop->f_event(kn, 0);
-				}
+        if (revalidate || touch) {
+            if (revalidate)
+                knote_deactivate(kn);
 
-				/* capture the kevent data - using touch if specified */
-				if (result && touch) {
-					kn->kn_fop->f_touch(kn, &kev, EVENT_PROCESS);
-				}
+            /* call the filter/touch routines with just a ref */
+            if (kqlock2knoteuse(kq, kn)) {
 
-				/* convert back to a kqlock - bail if the knote went away */
-				if (!knoteuse2kqlock(kq, kn)) {
-					return EJUSTRETURN;
-				} else if (result) {
-					/* if revalidated as alive, make sure it's active */
-					if (!(kn->kn_status & KN_ACTIVE)) {
-						knote_activate(kn, 0);
-					}
+                /* if we have to revalidate, call the filter */
+                if (revalidate) {
+                    result = kn->kn_fop->f_event(kn, 0);
+                }
 
-					/* capture all events that occurred during filter */
-					if (!touch) {
-						kev = kn->kn_kevent;
-					}
+                /* capture the kevent data - using touch if specified */
+                if (result && touch) {
+                    kn->kn_fop->f_touch(kn, &kev, EVENT_PROCESS);
+                }
 
-				} else if ((kn->kn_status & KN_STAYQUEUED) == 0) {
-					/* was already dequeued, so just bail on this one */
-					return EJUSTRETURN;
-				}
-			} else {
-				return EJUSTRETURN;
-			}
-		} else {
-			kev = kn->kn_kevent;
-		}
-	}
-		
-	/* move knote onto inprocess queue */
-	assert(kn->kn_tq == &kq->kq_head);
-	TAILQ_REMOVE(&kq->kq_head, kn, kn_tqe);
-	kn->kn_tq = inprocessp;
-	TAILQ_INSERT_TAIL(inprocessp, kn, kn_tqe);
+                /* convert back to a kqlock - bail if the knote went away */
+                if (!knoteuse2kqlock(kq, kn)) {
+                    return EJUSTRETURN;
+                } else if (result) {
+                    /* if revalidated as alive, make sure it's active */
+                    if (!(kn->kn_status & KN_ACTIVE)) {
+                        knote_activate(kn, 0);
+                    }
 
-	/*
+                    /* capture all events that occurred during filter */
+                    if (!touch) {
+                        kev = kn->kn_kevent;
+                    }
+
+                } else if ((kn->kn_status & KN_STAYQUEUED) == 0) {
+                    /* was already dequeued, so just bail on this one */
+                    return EJUSTRETURN;
+                }
+            } else {
+                return EJUSTRETURN;
+            }
+        } else {
+            kev = kn->kn_kevent;
+        }
+    }
+
+    /* move knote onto inprocess queue */
+    assert(kn->kn_tq == &kq->kq_head);
+    TAILQ_REMOVE(&kq->kq_head, kn, kn_tqe);
+    kn->kn_tq = inprocessp;
+    TAILQ_INSERT_TAIL(inprocessp, kn, kn_tqe);
+
+    /*
 	 * Determine how to dispatch the knote for future event handling.
 	 * not-fired: just return (do not callout).
 	 * One-shot: deactivate it.
@@ -1832,44 +1732,44 @@ knote_process(struct knote 	*kn,
 	 * All others: just leave where they are.
 	 */
 
-	if (result == 0) {
-		return EJUSTRETURN;
-	} else if ((kn->kn_flags & EV_ONESHOT) != 0) {
-		knote_deactivate(kn);
-		if (kqlock2knotedrop(kq, kn)) {
-			kn->kn_fop->f_detach(kn);
-			knote_drop(kn, p);
-		}
-	} else if ((kn->kn_flags & (EV_CLEAR | EV_DISPATCH)) != 0) {
-		if ((kn->kn_flags & EV_DISPATCH) != 0) {
-			/* deactivate and disable all dispatch knotes */
-			knote_deactivate(kn);
-			kn->kn_status |= KN_DISABLED;
-		} else if (!touch || kn->kn_fflags == 0) {
-			/* only deactivate if nothing since the touch */
-			knote_deactivate(kn);
-		}
-		if (!touch && (kn->kn_flags & EV_CLEAR) != 0) {
-			/* manually clear non-touch knotes */
-			kn->kn_data = 0;
-			kn->kn_fflags = 0;
-		}
-		kqunlock(kq);
-	} else {
-		/*
+    if (result == 0) {
+        return EJUSTRETURN;
+    } else if ((kn->kn_flags & EV_ONESHOT) != 0) {
+        knote_deactivate(kn);
+        if (kqlock2knotedrop(kq, kn)) {
+            kn->kn_fop->f_detach(kn);
+            knote_drop(kn, p);
+        }
+    } else if ((kn->kn_flags & (EV_CLEAR | EV_DISPATCH)) != 0) {
+        if ((kn->kn_flags & EV_DISPATCH) != 0) {
+            /* deactivate and disable all dispatch knotes */
+            knote_deactivate(kn);
+            kn->kn_status |= KN_DISABLED;
+        } else if (!touch || kn->kn_fflags == 0) {
+            /* only deactivate if nothing since the touch */
+            knote_deactivate(kn);
+        }
+        if (!touch && (kn->kn_flags & EV_CLEAR) != 0) {
+            /* manually clear non-touch knotes */
+            kn->kn_data = 0;
+            kn->kn_fflags = 0;
+        }
+        kqunlock(kq);
+    } else {
+        /*
 		 * leave on inprocess queue.  We'll
 		 * move all the remaining ones back
 		 * the kq queue and wakeup any
 		 * waiters when we are done.
 		 */
-		kqunlock(kq);
-	}
+        kqunlock(kq);
+    }
 
-	/* callback to handle each event as we find it */
-	error = (callback)(kq, &kev, data);
-	
-	kqlock(kq);
-	return error;
+    /* callback to handle each event as we find it */
+    error = (callback)(kq, &kev, data);
+
+    kqlock(kq);
+    return error;
 }
 
 /*
@@ -1879,39 +1779,37 @@ knote_process(struct knote 	*kn,
  * Called with kqueue locked and returns the same way,
  * but may drop lock temporarily.
  */
-static int
-kqueue_begin_processing(struct kqueue *kq)
+static int kqueue_begin_processing(struct kqueue *kq)
 {
-	for (;;) {
-		if (kq->kq_count == 0) {
-			return -1;
-		}
+    for (;;) {
+        if (kq->kq_count == 0) {
+            return -1;
+        }
 
-		/* if someone else is processing the queue, wait */
-		if (kq->kq_nprocess != 0) {
-			wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, &kq->kq_nprocess, THREAD_UNINT, 0);
-			kq->kq_state |= KQ_PROCWAIT;
-			kqunlock(kq);
-			thread_block(THREAD_CONTINUE_NULL);
-			kqlock(kq);
-		} else {
-			kq->kq_nprocess = 1;
-			return 0;
-		}
-	}
+        /* if someone else is processing the queue, wait */
+        if (kq->kq_nprocess != 0) {
+            wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, &kq->kq_nprocess, THREAD_UNINT, 0);
+            kq->kq_state |= KQ_PROCWAIT;
+            kqunlock(kq);
+            thread_block(THREAD_CONTINUE_NULL);
+            kqlock(kq);
+        } else {
+            kq->kq_nprocess = 1;
+            return 0;
+        }
+    }
 }
 
 /*
  * Called with kqueue lock held.
  */
-static void
-kqueue_end_processing(struct kqueue *kq)
+static void kqueue_end_processing(struct kqueue *kq)
 {
-	kq->kq_nprocess = 0;
-	if (kq->kq_state & KQ_PROCWAIT) {
-		kq->kq_state &= ~KQ_PROCWAIT;
-		wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, &kq->kq_nprocess, THREAD_AWAKENED);
-	}
+    kq->kq_nprocess = 0;
+    if (kq->kq_state & KQ_PROCWAIT) {
+        kq->kq_state &= ~KQ_PROCWAIT;
+        wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, &kq->kq_nprocess, THREAD_AWAKENED);
+    }
 }
 
 /*
@@ -1929,109 +1827,101 @@ kqueue_end_processing(struct kqueue *kq)
  *	kqueue list locked (held for duration of call)
  */
 
-static int
-kqueue_process(struct kqueue *kq,
-	       kevent_callback_t callback,
-	       void *data, 
-	       int *countp,
-	       struct proc *p)
+static int kqueue_process(struct kqueue *kq, kevent_callback_t callback, void *data, int *countp,
+                          struct proc *p)
 {
-        struct kqtailq inprocess;
-	struct knote *kn;
-	int nevents;
-	int error;
+    struct kqtailq inprocess;
+    struct knote *kn;
+    int nevents;
+    int error;
 
-        TAILQ_INIT(&inprocess);
+    TAILQ_INIT(&inprocess);
 
-	if (kqueue_begin_processing(kq) == -1) {
-		*countp = 0;
-		/* Nothing to process */
-		return 0;
-	}
+    if (kqueue_begin_processing(kq) == -1) {
+        *countp = 0;
+        /* Nothing to process */
+        return 0;
+    }
 
-	/*
+    /*
 	 * Clear any pre-posted status from previous runs, so we only
 	 * detect events that occur during this run.
 	 */
-	wait_queue_sub_clearrefs(kq->kq_wqs);
+    wait_queue_sub_clearrefs(kq->kq_wqs);
 
-	/*
+    /*
 	 * loop through the enqueued knotes, processing each one and
 	 * revalidating those that need it. As they are processed,
 	 * they get moved to the inprocess queue (so the loop can end).
 	 */
-	error = 0;
-	nevents = 0;
+    error = 0;
+    nevents = 0;
 
-	while (error == 0 &&
-	       (kn = TAILQ_FIRST(&kq->kq_head)) != NULL) {
-		error = knote_process(kn, callback, data, &inprocess, p);
-		if (error == EJUSTRETURN)
-			error = 0;
-		else
-			nevents++;
-	}
+    while (error == 0 && (kn = TAILQ_FIRST(&kq->kq_head)) != NULL) {
+        error = knote_process(kn, callback, data, &inprocess, p);
+        if (error == EJUSTRETURN)
+            error = 0;
+        else
+            nevents++;
+    }
 
-	/*
+    /*
 	 * With the kqueue still locked, move any knotes
 	 * remaining on the inprocess queue back to the
 	 * kq's queue and wake up any waiters.
 	 */
-	while ((kn = TAILQ_FIRST(&inprocess)) != NULL) {
-		assert(kn->kn_tq == &inprocess);
-		TAILQ_REMOVE(&inprocess, kn, kn_tqe);
-		kn->kn_tq = &kq->kq_head;
-		TAILQ_INSERT_TAIL(&kq->kq_head, kn, kn_tqe);
-	}
+    while ((kn = TAILQ_FIRST(&inprocess)) != NULL) {
+        assert(kn->kn_tq == &inprocess);
+        TAILQ_REMOVE(&inprocess, kn, kn_tqe);
+        kn->kn_tq = &kq->kq_head;
+        TAILQ_INSERT_TAIL(&kq->kq_head, kn, kn_tqe);
+    }
 
-	kqueue_end_processing(kq);
+    kqueue_end_processing(kq);
 
-	*countp = nevents;
-	return error;
+    *countp = nevents;
+    return error;
 }
 
-
-static void
-kqueue_scan_continue(void *data, wait_result_t wait_result)
+static void kqueue_scan_continue(void *data, wait_result_t wait_result)
 {
-	thread_t self = current_thread();
-	uthread_t ut = (uthread_t)get_bsdthread_info(self);
-	struct _kqueue_scan * cont_args = &ut->uu_kevent.ss_kqueue_scan;
-	struct kqueue *kq = (struct kqueue *)data;
-	int error;
-	int count;
+    thread_t self = current_thread();
+    uthread_t ut = (uthread_t)get_bsdthread_info(self);
+    struct _kqueue_scan *cont_args = &ut->uu_kevent.ss_kqueue_scan;
+    struct kqueue *kq = (struct kqueue *)data;
+    int error;
+    int count;
 
-	/* convert the (previous) wait_result to a proper error */
-	switch (wait_result) {
-	case THREAD_AWAKENED:
-		kqlock(kq);
-		error = kqueue_process(kq, cont_args->call, cont_args, &count, current_proc());
-		if (error == 0 && count == 0) {
-			wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, KQ_EVENT, 
-					       THREAD_ABORTSAFE, cont_args->deadline); 
-			kq->kq_state |= KQ_SLEEP;
-			kqunlock(kq);
-			thread_block_parameter(kqueue_scan_continue, kq);
-			/* NOTREACHED */
-		}
-		kqunlock(kq);
-		break;
-	case THREAD_TIMED_OUT:
-		error = EWOULDBLOCK; 
-		break;
-	case THREAD_INTERRUPTED:
-		error = EINTR;
-		break;
-	default:
-		panic("kevent_scan_cont() - invalid wait_result (%d)", wait_result);
-		error = 0;
-	}
-	
-	/* call the continuation with the results */
-	assert(cont_args->cont != NULL);
-	(cont_args->cont)(kq, cont_args->data, error);
+    /* convert the (previous) wait_result to a proper error */
+    switch (wait_result) {
+    case THREAD_AWAKENED:
+        kqlock(kq);
+        error = kqueue_process(kq, cont_args->call, cont_args, &count, current_proc());
+        if (error == 0 && count == 0) {
+            wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, KQ_EVENT, THREAD_ABORTSAFE,
+                                   cont_args->deadline);
+            kq->kq_state |= KQ_SLEEP;
+            kqunlock(kq);
+            thread_block_parameter(kqueue_scan_continue, kq);
+            /* NOTREACHED */
+        }
+        kqunlock(kq);
+        break;
+    case THREAD_TIMED_OUT:
+        error = EWOULDBLOCK;
+        break;
+    case THREAD_INTERRUPTED:
+        error = EINTR;
+        break;
+    default:
+        panic("kevent_scan_cont() - invalid wait_result (%d)", wait_result);
+        error = 0;
+    }
+
+    /* call the continuation with the results */
+    assert(cont_args->cont != NULL);
+    (cont_args->cont)(kq, cont_args->data, error);
 }
-
 
 /*
  * kqueue_scan - scan and wait for events in a kqueue
@@ -2047,144 +1937,127 @@ kqueue_scan_continue(void *data, wait_result_t wait_result)
  *	The caller must hold a use-count reference on the kq.
  */
 
-int
-kqueue_scan(struct kqueue *kq, 
-	    kevent_callback_t callback,
-	    kqueue_continue_t continuation,
-	    void *data,
-	    struct timeval *atvp,
-	    struct proc *p)
+int kqueue_scan(struct kqueue *kq, kevent_callback_t callback, kqueue_continue_t continuation,
+                void *data, struct timeval *atvp, struct proc *p)
 {
-	thread_continue_t cont = THREAD_CONTINUE_NULL;
-	uint64_t deadline;
-	int error;
-	int first;
+    thread_continue_t cont = THREAD_CONTINUE_NULL;
+    uint64_t deadline;
+    int error;
+    int first;
 
-	assert(callback != NULL);
+    assert(callback != NULL);
 
-	first = 1;
-	for (;;) {
-		wait_result_t wait_result;
-		int count;
+    first = 1;
+    for (;;) {
+        wait_result_t wait_result;
+        int count;
 
-		/*
+        /*
 		 * Make a pass through the kq to find events already
 		 * triggered.  
 		 */
-		kqlock(kq);
-		error = kqueue_process(kq, callback, data, &count, p);
-		if (error || count)
-			break; /* lock still held */
+        kqlock(kq);
+        error = kqueue_process(kq, callback, data, &count, p);
+        if (error || count)
+            break; /* lock still held */
 
-		/* looks like we have to consider blocking */
-		if (first) {
-			first = 0;
-			/* convert the timeout to a deadline once */
-			if (atvp->tv_sec || atvp->tv_usec) {
-				uint64_t now;
-				
-				clock_get_uptime(&now);
-				nanoseconds_to_absolutetime((uint64_t)atvp->tv_sec * NSEC_PER_SEC +
-							    atvp->tv_usec * NSEC_PER_USEC,
-							    &deadline);
-				if (now >= deadline) {
-					/* non-blocking call */
-					error = EWOULDBLOCK;
-					break; /* lock still held */
-				}
-				deadline -= now;
-				clock_absolutetime_interval_to_deadline(deadline, &deadline);
-			} else {
-				deadline = 0; 	/* block forever */
-			}
+        /* looks like we have to consider blocking */
+        if (first) {
+            first = 0;
+            /* convert the timeout to a deadline once */
+            if (atvp->tv_sec || atvp->tv_usec) {
+                uint64_t now;
 
-			if (continuation) {
-				uthread_t ut = (uthread_t)get_bsdthread_info(current_thread());
-				struct _kqueue_scan *cont_args = &ut->uu_kevent.ss_kqueue_scan;
-				
-				cont_args->call = callback;
-				cont_args->cont = continuation;
-				cont_args->deadline = deadline;
-				cont_args->data = data;
-				cont = kqueue_scan_continue;
-			}
-		}
+                clock_get_uptime(&now);
+                nanoseconds_to_absolutetime((uint64_t)atvp->tv_sec * NSEC_PER_SEC +
+                                                atvp->tv_usec * NSEC_PER_USEC,
+                                            &deadline);
+                if (now >= deadline) {
+                    /* non-blocking call */
+                    error = EWOULDBLOCK;
+                    break; /* lock still held */
+                }
+                deadline -= now;
+                clock_absolutetime_interval_to_deadline(deadline, &deadline);
+            } else {
+                deadline = 0; /* block forever */
+            }
 
-		/* go ahead and wait */
-		wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, KQ_EVENT, THREAD_ABORTSAFE, deadline);
-		kq->kq_state |= KQ_SLEEP;
-		kqunlock(kq);
-		wait_result = thread_block_parameter(cont, kq);
-		/* NOTREACHED if (continuation != NULL) */
+            if (continuation) {
+                uthread_t ut = (uthread_t)get_bsdthread_info(current_thread());
+                struct _kqueue_scan *cont_args = &ut->uu_kevent.ss_kqueue_scan;
 
-		switch (wait_result) {
-		case THREAD_AWAKENED:
-			continue;
-		case THREAD_TIMED_OUT:
-			return EWOULDBLOCK; 
-		case THREAD_INTERRUPTED:
-			return EINTR;
-		default:
-			panic("kevent_scan - bad wait_result (%d)",
-			      wait_result);
-			error = 0;
-		}
-	}
-	kqunlock(kq);
-	return error;
+                cont_args->call = callback;
+                cont_args->cont = continuation;
+                cont_args->deadline = deadline;
+                cont_args->data = data;
+                cont = kqueue_scan_continue;
+            }
+        }
+
+        /* go ahead and wait */
+        wait_queue_assert_wait((wait_queue_t)kq->kq_wqs, KQ_EVENT, THREAD_ABORTSAFE, deadline);
+        kq->kq_state |= KQ_SLEEP;
+        kqunlock(kq);
+        wait_result = thread_block_parameter(cont, kq);
+        /* NOTREACHED if (continuation != NULL) */
+
+        switch (wait_result) {
+        case THREAD_AWAKENED:
+            continue;
+        case THREAD_TIMED_OUT:
+            return EWOULDBLOCK;
+        case THREAD_INTERRUPTED:
+            return EINTR;
+        default:
+            panic("kevent_scan - bad wait_result (%d)", wait_result);
+            error = 0;
+        }
+    }
+    kqunlock(kq);
+    return error;
 }
-
 
 /*
  * XXX
  * This could be expanded to call kqueue_scan, if desired.
  */
 /*ARGSUSED*/
-static int
-kqueue_read(__unused struct fileproc *fp, 
-			__unused struct uio *uio, 
-			__unused int flags, 
-			__unused vfs_context_t ctx)
+static int kqueue_read(__unused struct fileproc *fp, __unused struct uio *uio, __unused int flags,
+                       __unused vfs_context_t ctx)
 {
-	return (ENXIO);
+    return (ENXIO);
 }
 
 /*ARGSUSED*/
-static int
-kqueue_write(__unused struct fileproc *fp, 
-			 __unused struct uio *uio, 
-	 		 __unused int flags, 
-	 		 __unused vfs_context_t ctx)
+static int kqueue_write(__unused struct fileproc *fp, __unused struct uio *uio, __unused int flags,
+                        __unused vfs_context_t ctx)
 {
-	return (ENXIO);
+    return (ENXIO);
 }
 
 /*ARGSUSED*/
-static int
-kqueue_ioctl(__unused struct fileproc *fp, 
-			 __unused u_long com, 
-			 __unused caddr_t data, 
-			 __unused vfs_context_t ctx)
+static int kqueue_ioctl(__unused struct fileproc *fp, __unused u_long com, __unused caddr_t data,
+                        __unused vfs_context_t ctx)
 {
-	return (ENOTTY);
+    return (ENOTTY);
 }
 
 /*ARGSUSED*/
-static int
-kqueue_select(struct fileproc *fp, int which, void *wql, __unused vfs_context_t ctx)
+static int kqueue_select(struct fileproc *fp, int which, void *wql, __unused vfs_context_t ctx)
 {
-	struct kqueue *kq = (struct kqueue *)fp->f_data;
-	struct knote *kn;
-	struct kqtailq inprocessq;
-	int retnum = 0;
-	
-	if (which != FREAD)
-		return 0;
+    struct kqueue *kq = (struct kqueue *)fp->f_data;
+    struct knote *kn;
+    struct kqtailq inprocessq;
+    int retnum = 0;
 
-	TAILQ_INIT(&inprocessq);
+    if (which != FREAD)
+        return 0;
 
-	kqlock(kq);
-	/* 
+    TAILQ_INIT(&inprocessq);
+
+    kqlock(kq);
+    /* 
 	 * If this is the first pass, link the wait queue associated with the
 	 * the kqueue onto the wait queue set for the select().  Normally we
 	 * use selrecord() for this, but it uses the wait queue within the
@@ -2192,78 +2065,76 @@ kqueue_select(struct fileproc *fp, int which, void *wql, __unused vfs_context_t 
 	 * catch events from KN_STAYQUEUED sources. So we do the linkage manually.
 	 * (The select() call will unlink them when it ends).
 	 */
-	if (wql != NULL) {
-		thread_t	cur_act = current_thread();
-		struct uthread * ut = get_bsdthread_info(cur_act);
+    if (wql != NULL) {
+        thread_t cur_act = current_thread();
+        struct uthread *ut = get_bsdthread_info(cur_act);
 
-		kq->kq_state |= KQ_SEL;
-		wait_queue_link_noalloc((wait_queue_t)kq->kq_wqs, ut->uu_wqset,
-					(wait_queue_link_t)wql);
-	}
+        kq->kq_state |= KQ_SEL;
+        wait_queue_link_noalloc((wait_queue_t)kq->kq_wqs, ut->uu_wqset, (wait_queue_link_t)wql);
+    }
 
-	if (kqueue_begin_processing(kq) == -1) {
-		kqunlock(kq);
-		return 0;
-	}
+    if (kqueue_begin_processing(kq) == -1) {
+        kqunlock(kq);
+        return 0;
+    }
 
-	if (kq->kq_count != 0) {
-		/*
+    if (kq->kq_count != 0) {
+        /*
 		 * there is something queued - but it might be a
 		 * KN_STAYQUEUED knote, which may or may not have
 		 * any events pending.  So, we have to walk the
 		 * list of knotes to see, and peek at the stay-
 		 * queued ones to be really sure.
 		 */
-		while ((kn = (struct knote*)TAILQ_FIRST(&kq->kq_head)) != NULL) {
-			if ((kn->kn_status & KN_STAYQUEUED) == 0) {
-				retnum = 1;
-				goto out;
-			}
+        while ((kn = (struct knote *)TAILQ_FIRST(&kq->kq_head)) != NULL) {
+            if ((kn->kn_status & KN_STAYQUEUED) == 0) {
+                retnum = 1;
+                goto out;
+            }
 
-			TAILQ_REMOVE(&kq->kq_head, kn, kn_tqe);
-			TAILQ_INSERT_TAIL(&inprocessq, kn, kn_tqe);
+            TAILQ_REMOVE(&kq->kq_head, kn, kn_tqe);
+            TAILQ_INSERT_TAIL(&inprocessq, kn, kn_tqe);
 
-			if (kqlock2knoteuse(kq, kn)) {
-				unsigned peek;
+            if (kqlock2knoteuse(kq, kn)) {
+                unsigned peek;
 
-				peek = kn->kn_fop->f_peek(kn);
-				if (knoteuse2kqlock(kq, kn)) {
-					if (peek > 0) {
-						retnum = 1;
-						goto out;
-					}
-				} else {
-					retnum = 0;
-				}
-			} 
-		}
-	}
+                peek = kn->kn_fop->f_peek(kn);
+                if (knoteuse2kqlock(kq, kn)) {
+                    if (peek > 0) {
+                        retnum = 1;
+                        goto out;
+                    }
+                } else {
+                    retnum = 0;
+                }
+            }
+        }
+    }
 
 out:
-	/* Return knotes to active queue */
-	while ((kn = TAILQ_FIRST(&inprocessq)) != NULL) {
-		TAILQ_REMOVE(&inprocessq, kn, kn_tqe);
-		kn->kn_tq = &kq->kq_head;
-		TAILQ_INSERT_TAIL(&kq->kq_head, kn, kn_tqe);
-	}
+    /* Return knotes to active queue */
+    while ((kn = TAILQ_FIRST(&inprocessq)) != NULL) {
+        TAILQ_REMOVE(&inprocessq, kn, kn_tqe);
+        kn->kn_tq = &kq->kq_head;
+        TAILQ_INSERT_TAIL(&kq->kq_head, kn, kn_tqe);
+    }
 
-	kqueue_end_processing(kq);
-	kqunlock(kq);
-	return retnum;
+    kqueue_end_processing(kq);
+    kqunlock(kq);
+    return retnum;
 }
 
 /*
  * kqueue_close -
  */
 /*ARGSUSED*/
-static int
-kqueue_close(struct fileglob *fg, __unused vfs_context_t ctx)
+static int kqueue_close(struct fileglob *fg, __unused vfs_context_t ctx)
 {
-	struct kqueue *kq = (struct kqueue *)fg->fg_data;
+    struct kqueue *kq = (struct kqueue *)fg->fg_data;
 
-	kqueue_dealloc(kq);
-	fg->fg_data = NULL;
-	return (0);
+    kqueue_dealloc(kq);
+    fg->fg_data = NULL;
+    return (0);
 }
 
 /*ARGSUSED*/
@@ -2272,17 +2143,16 @@ kqueue_close(struct fileglob *fg, __unused vfs_context_t ctx)
  * to the kqueue we are being added to.  This keeps the kqueue from closing until
  * that relationship is torn down.
  */
-static int
-kqueue_kqfilter(__unused struct fileproc *fp, struct knote *kn, __unused vfs_context_t ctx)
+static int kqueue_kqfilter(__unused struct fileproc *fp, struct knote *kn,
+                           __unused vfs_context_t ctx)
 {
-	struct kqueue *kq = (struct kqueue *)kn->kn_fp->f_data;
-	struct kqueue *parentkq = kn->kn_kq;
+    struct kqueue *kq = (struct kqueue *)kn->kn_fp->f_data;
+    struct kqueue *parentkq = kn->kn_kq;
 
-	if (parentkq == kq ||
-	    kn->kn_filter != EVFILT_READ)
-		return (1);
+    if (parentkq == kq || kn->kn_filter != EVFILT_READ)
+        return (1);
 
-	/*
+    /*
 	 * We have to avoid creating a cycle when nesting kqueues
 	 * inside another.  Rather than trying to walk the whole
 	 * potential DAG of nested kqueues, we just use a simple
@@ -2293,95 +2163,88 @@ kqueue_kqfilter(__unused struct fileproc *fp, struct knote *kn, __unused vfs_con
 	 * passes, we just mark the nesting levels accordingly.
 	 */
 
-	kqlock(parentkq);
-	if (parentkq->kq_level > 0 && 
-	    parentkq->kq_level < kq->kq_level)
-	{
-		kqunlock(parentkq);
-		return (1);
-	} else {
-		/* set parent level appropriately */
-		if (parentkq->kq_level == 0)
-			parentkq->kq_level = 2;
-		if (parentkq->kq_level < kq->kq_level + 1)
-			parentkq->kq_level = kq->kq_level + 1;
-		kqunlock(parentkq);
+    kqlock(parentkq);
+    if (parentkq->kq_level > 0 && parentkq->kq_level < kq->kq_level) {
+        kqunlock(parentkq);
+        return (1);
+    } else {
+        /* set parent level appropriately */
+        if (parentkq->kq_level == 0)
+            parentkq->kq_level = 2;
+        if (parentkq->kq_level < kq->kq_level + 1)
+            parentkq->kq_level = kq->kq_level + 1;
+        kqunlock(parentkq);
 
-		kn->kn_fop = &kqread_filtops;
-		kqlock(kq);
-		KNOTE_ATTACH(&kq->kq_sel.si_note, kn);
-		/* indicate nesting in child, if needed */
-		if (kq->kq_level == 0)
-			kq->kq_level = 1;
-		kqunlock(kq);
-		return (0);
-	}
+        kn->kn_fop = &kqread_filtops;
+        kqlock(kq);
+        KNOTE_ATTACH(&kq->kq_sel.si_note, kn);
+        /* indicate nesting in child, if needed */
+        if (kq->kq_level == 0)
+            kq->kq_level = 1;
+        kqunlock(kq);
+        return (0);
+    }
 }
 
 /*
  * kqueue_drain - called when kq is closed
  */
 /*ARGSUSED*/
-static int
-kqueue_drain(struct fileproc *fp, __unused vfs_context_t ctx)
+static int kqueue_drain(struct fileproc *fp, __unused vfs_context_t ctx)
 {
-	struct kqueue *kq = (struct kqueue *)fp->f_fglob->fg_data;
-	kqlock(kq);
-	kqueue_wakeup(kq, 1);
-	kqunlock(kq);
-	return 0;
+    struct kqueue *kq = (struct kqueue *)fp->f_fglob->fg_data;
+    kqlock(kq);
+    kqueue_wakeup(kq, 1);
+    kqunlock(kq);
+    return 0;
 }
 
 /*ARGSUSED*/
-int
-kqueue_stat(struct fileproc *fp, void *ub, int isstat64,  __unused vfs_context_t ctx)
+int kqueue_stat(struct fileproc *fp, void *ub, int isstat64, __unused vfs_context_t ctx)
 {
 
-	struct kqueue *kq = (struct kqueue *)fp->f_data;
-	if (isstat64 != 0) {
-		struct stat64 *sb64 = (struct stat64 *)ub;
+    struct kqueue *kq = (struct kqueue *)fp->f_data;
+    if (isstat64 != 0) {
+        struct stat64 *sb64 = (struct stat64 *)ub;
 
-		bzero((void *)sb64, sizeof(*sb64));
-		sb64->st_size = kq->kq_count;
-		if (kq->kq_state & KQ_KEV64)
-			sb64->st_blksize = sizeof(struct kevent64_s);
-		else
-			sb64->st_blksize = sizeof(struct kevent);
-		sb64->st_mode = S_IFIFO;
-	} else {
-		struct stat *sb = (struct stat *)ub;
+        bzero((void *)sb64, sizeof(*sb64));
+        sb64->st_size = kq->kq_count;
+        if (kq->kq_state & KQ_KEV64)
+            sb64->st_blksize = sizeof(struct kevent64_s);
+        else
+            sb64->st_blksize = sizeof(struct kevent);
+        sb64->st_mode = S_IFIFO;
+    } else {
+        struct stat *sb = (struct stat *)ub;
 
-		bzero((void *)sb, sizeof(*sb));
-		sb->st_size = kq->kq_count;
-		if (kq->kq_state & KQ_KEV64)
-			sb->st_blksize = sizeof(struct kevent64_s);
-		else
-			sb->st_blksize = sizeof(struct kevent);
-		sb->st_mode = S_IFIFO;
-	}
+        bzero((void *)sb, sizeof(*sb));
+        sb->st_size = kq->kq_count;
+        if (kq->kq_state & KQ_KEV64)
+            sb->st_blksize = sizeof(struct kevent64_s);
+        else
+            sb->st_blksize = sizeof(struct kevent);
+        sb->st_mode = S_IFIFO;
+    }
 
-	return (0);
+    return (0);
 }
 
 /*
  * Called with the kqueue locked
  */
-static void
-kqueue_wakeup(struct kqueue *kq, int closed)
+static void kqueue_wakeup(struct kqueue *kq, int closed)
 {
-	if ((kq->kq_state & (KQ_SLEEP | KQ_SEL)) != 0 || kq->kq_nprocess > 0) {
-		kq->kq_state &= ~(KQ_SLEEP | KQ_SEL);
-		wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, KQ_EVENT, 
-				      (closed) ? THREAD_INTERRUPTED : THREAD_AWAKENED);
-	}
+    if ((kq->kq_state & (KQ_SLEEP | KQ_SEL)) != 0 || kq->kq_nprocess > 0) {
+        kq->kq_state &= ~(KQ_SLEEP | KQ_SEL);
+        wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, KQ_EVENT,
+                              (closed) ? THREAD_INTERRUPTED : THREAD_AWAKENED);
+    }
 }
 
-void
-klist_init(struct klist *list)
+void klist_init(struct klist *list)
 {
-	SLIST_INIT(list);
+    SLIST_INIT(list);
 }
-
 
 /*
  * Query/Post each knote in the object's list
@@ -2395,51 +2258,48 @@ klist_init(struct klist *list)
  *	detach/drop operations.  But we'll prevent it here
  *	too - just in case.
  */
-void
-knote(struct klist *list, long hint)
+void knote(struct klist *list, long hint)
 {
-	struct knote *kn;
+    struct knote *kn;
 
-	SLIST_FOREACH(kn, list, kn_selnext) {
-		struct kqueue *kq = kn->kn_kq;
+    SLIST_FOREACH (kn, list, kn_selnext) {
+        struct kqueue *kq = kn->kn_kq;
 
-		kqlock(kq);
-		if (kqlock2knoteuse(kq, kn)) {
-			int result;
+        kqlock(kq);
+        if (kqlock2knoteuse(kq, kn)) {
+            int result;
 
-			/* call the event with only a use count */
-			result = kn->kn_fop->f_event(kn, hint);
+            /* call the event with only a use count */
+            result = kn->kn_fop->f_event(kn, hint);
 
-			/* if its not going away and triggered */
-			if (knoteuse2kqlock(kq, kn) && result)
-				knote_activate(kn, 1);
-			/* lock held again */
-		}
-		kqunlock(kq);
-	}
+            /* if its not going away and triggered */
+            if (knoteuse2kqlock(kq, kn) && result)
+                knote_activate(kn, 1);
+            /* lock held again */
+        }
+        kqunlock(kq);
+    }
 }
 
 /*
  * attach a knote to the specified list.  Return true if this is the first entry.
  * The list is protected by whatever lock the object it is associated with uses.
  */
-int
-knote_attach(struct klist *list, struct knote *kn)
+int knote_attach(struct klist *list, struct knote *kn)
 {
-	int ret = SLIST_EMPTY(list);
-	SLIST_INSERT_HEAD(list, kn, kn_selnext);
-	return ret;
+    int ret = SLIST_EMPTY(list);
+    SLIST_INSERT_HEAD(list, kn, kn_selnext);
+    return ret;
 }
 
 /*
  * detach a knote from the specified list.  Return true if that was the last entry.
  * The list is protected by whatever lock the object it is associated with uses.
  */
-int
-knote_detach(struct klist *list, struct knote *kn)
+int knote_detach(struct klist *list, struct knote *kn)
 {
-	SLIST_REMOVE(list, kn, knote, kn_selnext);
-	return SLIST_EMPTY(list);
+    SLIST_REMOVE(list, kn, knote, kn_selnext);
+    return SLIST_EMPTY(list);
 }
 
 /*
@@ -2452,19 +2312,18 @@ knote_detach(struct klist *list, struct knote *kn)
  *
  * caller provides the wait queue link structure.
  */
-int
-knote_link_wait_queue(struct knote *kn, struct wait_queue *wq, wait_queue_link_t wql)
+int knote_link_wait_queue(struct knote *kn, struct wait_queue *wq, wait_queue_link_t wql)
 {
-	struct kqueue *kq = kn->kn_kq;
-	kern_return_t kr;
+    struct kqueue *kq = kn->kn_kq;
+    kern_return_t kr;
 
-	kr = wait_queue_link_noalloc(wq, kq->kq_wqs, wql);
-	if (kr == KERN_SUCCESS) {
-		knote_markstayqueued(kn);
-		return 0;
-	} else {
-		return EINVAL;
-	}
+    kr = wait_queue_link_noalloc(wq, kq->kq_wqs, wql);
+    if (kr == KERN_SUCCESS) {
+        knote_markstayqueued(kn);
+        return 0;
+    } else {
+        return EINVAL;
+    }
 }
 
 /*
@@ -2476,18 +2335,17 @@ knote_link_wait_queue(struct knote *kn, struct wait_queue *wq, wait_queue_link_t
  *
  * On success, caller is responsible for the link structure
  */
-int
-knote_unlink_wait_queue(struct knote *kn, struct wait_queue *wq, wait_queue_link_t *wqlp)
+int knote_unlink_wait_queue(struct knote *kn, struct wait_queue *wq, wait_queue_link_t *wqlp)
 {
-	struct kqueue *kq = kn->kn_kq;
-	kern_return_t kr;
+    struct kqueue *kq = kn->kn_kq;
+    kern_return_t kr;
 
-	kr = wait_queue_unlink_nofree(wq, kq->kq_wqs, wqlp);
-	kqlock(kq);
-	kn->kn_status &= ~KN_STAYQUEUED;
-	knote_dequeue(kn);
-	kqunlock(kq);
-	return (kr != KERN_SUCCESS) ? EINVAL : 0;
+    kr = wait_queue_unlink_nofree(wq, kq->kq_wqs, wqlp);
+    kqlock(kq);
+    kn->kn_status &= ~KN_STAYQUEUED;
+    knote_dequeue(kn);
+    kqunlock(kq);
+    return (kr != KERN_SUCCESS) ? EINVAL : 0;
 }
 
 /*
@@ -2499,251 +2357,246 @@ knote_unlink_wait_queue(struct knote *kn, struct wait_queue *wq, wait_queue_link
  * Entered with the proc_fd lock already held.
  * It returns the same way, but may drop it temporarily.
  */
-void
-knote_fdclose(struct proc *p, int fd)
+void knote_fdclose(struct proc *p, int fd)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct klist *list;
-	struct knote *kn;
+    struct filedesc *fdp = p->p_fd;
+    struct klist *list;
+    struct knote *kn;
 
-	list = &fdp->fd_knlist[fd];
-	while ((kn = SLIST_FIRST(list)) != NULL) {
-		struct kqueue *kq = kn->kn_kq;
+    list = &fdp->fd_knlist[fd];
+    while ((kn = SLIST_FIRST(list)) != NULL) {
+        struct kqueue *kq = kn->kn_kq;
 
-		if (kq->kq_p != p)
-			panic("knote_fdclose: proc mismatch (kq->kq_p=%p != p=%p)", kq->kq_p, p);
+        if (kq->kq_p != p)
+            panic("knote_fdclose: proc mismatch (kq->kq_p=%p != p=%p)", kq->kq_p, p);
 
-		kqlock(kq);
-		proc_fdunlock(p);
+        kqlock(kq);
+        proc_fdunlock(p);
 
-		/*
+        /*
 		 * Convert the lock to a drop ref.
 		 * If we get it, go ahead and drop it.
 		 * Otherwise, we waited for it to
 		 * be dropped by the other guy, so
 		 * it is safe to move on in the list.
 		 */
-		if (kqlock2knotedrop(kq, kn)) {
-			kn->kn_fop->f_detach(kn);
-			knote_drop(kn, p);
-		}
-			
-		proc_fdlock(p);
+        if (kqlock2knotedrop(kq, kn)) {
+            kn->kn_fop->f_detach(kn);
+            knote_drop(kn, p);
+        }
 
-		/* the fd tables may have changed - start over */
-		list = &fdp->fd_knlist[fd];
-	}
+        proc_fdlock(p);
+
+        /* the fd tables may have changed - start over */
+        list = &fdp->fd_knlist[fd];
+    }
 }
 
 /* proc_fdlock held on entry (and exit) */
-static int
-knote_fdpattach(struct knote *kn, struct filedesc *fdp, struct proc *p)
+static int knote_fdpattach(struct knote *kn, struct filedesc *fdp, struct proc *p)
 {
-	struct klist *list = NULL;
+    struct klist *list = NULL;
 
-	if (! kn->kn_fop->f_isfd) {
-		if (fdp->fd_knhashmask == 0)
-			fdp->fd_knhash = hashinit(CONFIG_KN_HASHSIZE, M_KQUEUE,
-			    &fdp->fd_knhashmask);
-		list = &fdp->fd_knhash[KN_HASH(kn->kn_id, fdp->fd_knhashmask)];
-	} else {
-		if ((u_int)fdp->fd_knlistsize <= kn->kn_id) {
-			u_int size = 0;
+    if (!kn->kn_fop->f_isfd) {
+        if (fdp->fd_knhashmask == 0)
+            fdp->fd_knhash = hashinit(CONFIG_KN_HASHSIZE, M_KQUEUE, &fdp->fd_knhashmask);
+        list = &fdp->fd_knhash[KN_HASH(kn->kn_id, fdp->fd_knhashmask)];
+    } else {
+        if ((u_int)fdp->fd_knlistsize <= kn->kn_id) {
+            u_int size = 0;
 
-			if (kn->kn_id >= (uint64_t)p->p_rlimit[RLIMIT_NOFILE].rlim_cur 
-			    || kn->kn_id >= (uint64_t)maxfiles)
-				return (EINVAL);
-		
-			/* have to grow the fd_knlist */
-			size = fdp->fd_knlistsize;
-			while (size <= kn->kn_id)
-				size += KQEXTENT;
+            if (kn->kn_id >= (uint64_t)p->p_rlimit[RLIMIT_NOFILE].rlim_cur ||
+                kn->kn_id >= (uint64_t)maxfiles)
+                return (EINVAL);
 
-			if (size >= (UINT_MAX/sizeof(struct klist *)))
-				return (EINVAL);
+            /* have to grow the fd_knlist */
+            size = fdp->fd_knlistsize;
+            while (size <= kn->kn_id)
+                size += KQEXTENT;
 
-			MALLOC(list, struct klist *,
-			       size * sizeof(struct klist *), M_KQUEUE, M_WAITOK);
-			if (list == NULL)
-				return (ENOMEM);
-			
-			bcopy((caddr_t)fdp->fd_knlist, (caddr_t)list,
-			      fdp->fd_knlistsize * sizeof(struct klist *));
-			bzero((caddr_t)list +
-			      fdp->fd_knlistsize * sizeof(struct klist *),
-			      (size - fdp->fd_knlistsize) * sizeof(struct klist *));
-			FREE(fdp->fd_knlist, M_KQUEUE);
-			fdp->fd_knlist = list;
-			fdp->fd_knlistsize = size;
-		}
-		list = &fdp->fd_knlist[kn->kn_id];
-	}
-	SLIST_INSERT_HEAD(list, kn, kn_link);
-	return (0);
+            if (size >= (UINT_MAX / sizeof(struct klist *)))
+                return (EINVAL);
+
+            MALLOC(list, struct klist *, size * sizeof(struct klist *), M_KQUEUE, M_WAITOK);
+            if (list == NULL)
+                return (ENOMEM);
+
+            bcopy((caddr_t)fdp->fd_knlist, (caddr_t)list,
+                  fdp->fd_knlistsize * sizeof(struct klist *));
+            bzero((caddr_t)list + fdp->fd_knlistsize * sizeof(struct klist *),
+                  (size - fdp->fd_knlistsize) * sizeof(struct klist *));
+            FREE(fdp->fd_knlist, M_KQUEUE);
+            fdp->fd_knlist = list;
+            fdp->fd_knlistsize = size;
+        }
+        list = &fdp->fd_knlist[kn->kn_id];
+    }
+    SLIST_INSERT_HEAD(list, kn, kn_link);
+    return (0);
 }
-
-
 
 /*
  * should be called at spl == 0, since we don't want to hold spl
  * while calling fdrop and free.
  */
-static void
-knote_drop(struct knote *kn, __unused struct proc *ctxp)
+static void knote_drop(struct knote *kn, __unused struct proc *ctxp)
 {
-	struct kqueue *kq = kn->kn_kq;
-	struct proc *p = kq->kq_p;
-        struct filedesc *fdp = p->p_fd;
-	struct klist *list;
-	int needswakeup;
+    struct kqueue *kq = kn->kn_kq;
+    struct proc *p = kq->kq_p;
+    struct filedesc *fdp = p->p_fd;
+    struct klist *list;
+    int needswakeup;
 
-	proc_fdlock(p);
-	if (kn->kn_fop->f_isfd)
-		list = &fdp->fd_knlist[kn->kn_id];
-	else
-		list = &fdp->fd_knhash[KN_HASH(kn->kn_id, fdp->fd_knhashmask)];
+    proc_fdlock(p);
+    if (kn->kn_fop->f_isfd)
+        list = &fdp->fd_knlist[kn->kn_id];
+    else
+        list = &fdp->fd_knhash[KN_HASH(kn->kn_id, fdp->fd_knhashmask)];
 
-	SLIST_REMOVE(list, kn, knote, kn_link);
-	kqlock(kq);
-	knote_dequeue(kn);
-	needswakeup = (kn->kn_status & KN_USEWAIT);
-	kqunlock(kq);
-	proc_fdunlock(p);
+    SLIST_REMOVE(list, kn, knote, kn_link);
+    kqlock(kq);
+    knote_dequeue(kn);
+    needswakeup = (kn->kn_status & KN_USEWAIT);
+    kqunlock(kq);
+    proc_fdunlock(p);
 
-	if (needswakeup)
-		wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, &kn->kn_status, THREAD_AWAKENED);
+    if (needswakeup)
+        wait_queue_wakeup_all((wait_queue_t)kq->kq_wqs, &kn->kn_status, THREAD_AWAKENED);
 
-	if (kn->kn_fop->f_isfd)
-		fp_drop(p, kn->kn_id, kn->kn_fp, 0);
+    if (kn->kn_fop->f_isfd)
+        fp_drop(p, kn->kn_id, kn->kn_fp, 0);
 
-	knote_free(kn);
+    knote_free(kn);
 }
 
 /* called with kqueue lock held */
-static void
-knote_activate(struct knote *kn, int propagate)
+static void knote_activate(struct knote *kn, int propagate)
 {
-	struct kqueue *kq = kn->kn_kq;
+    struct kqueue *kq = kn->kn_kq;
 
-	kn->kn_status |= KN_ACTIVE;
-	knote_enqueue(kn);
-	kqueue_wakeup(kq, 0);
+    kn->kn_status |= KN_ACTIVE;
+    knote_enqueue(kn);
+    kqueue_wakeup(kq, 0);
 
-	/* this is a real event: wake up the parent kq, too */
-	if (propagate)
-		KNOTE(&kq->kq_sel.si_note, 0);
+    /* this is a real event: wake up the parent kq, too */
+    if (propagate)
+        KNOTE(&kq->kq_sel.si_note, 0);
 }
 
 /* called with kqueue lock held */
-static void
-knote_deactivate(struct knote *kn)
-{	
-	kn->kn_status &= ~KN_ACTIVE;
-	knote_dequeue(kn);
+static void knote_deactivate(struct knote *kn)
+{
+    kn->kn_status &= ~KN_ACTIVE;
+    knote_dequeue(kn);
 }
 
 /* called with kqueue lock held */
-static void
-knote_enqueue(struct knote *kn)
+static void knote_enqueue(struct knote *kn)
 {
-	if ((kn->kn_status & (KN_QUEUED | KN_STAYQUEUED)) == KN_STAYQUEUED ||
-	    (kn->kn_status & (KN_QUEUED | KN_STAYQUEUED | KN_DISABLED)) == 0) {
-		struct kqtailq *tq = kn->kn_tq;
-		struct kqueue *kq = kn->kn_kq;
+    if ((kn->kn_status & (KN_QUEUED | KN_STAYQUEUED)) == KN_STAYQUEUED ||
+        (kn->kn_status & (KN_QUEUED | KN_STAYQUEUED | KN_DISABLED)) == 0) {
+        struct kqtailq *tq = kn->kn_tq;
+        struct kqueue *kq = kn->kn_kq;
 
-		TAILQ_INSERT_TAIL(tq, kn, kn_tqe); 
-		kn->kn_status |= KN_QUEUED;
-		kq->kq_count++;
-	}
+        TAILQ_INSERT_TAIL(tq, kn, kn_tqe);
+        kn->kn_status |= KN_QUEUED;
+        kq->kq_count++;
+    }
 }
 
 /* called with kqueue lock held */
-static void
-knote_dequeue(struct knote *kn)
+static void knote_dequeue(struct knote *kn)
 {
-	struct kqueue *kq = kn->kn_kq;
+    struct kqueue *kq = kn->kn_kq;
 
-	if ((kn->kn_status & (KN_QUEUED | KN_STAYQUEUED)) == KN_QUEUED) {
-		struct kqtailq *tq = kn->kn_tq;
+    if ((kn->kn_status & (KN_QUEUED | KN_STAYQUEUED)) == KN_QUEUED) {
+        struct kqtailq *tq = kn->kn_tq;
 
-		TAILQ_REMOVE(tq, kn, kn_tqe); 
-		kn->kn_tq = &kq->kq_head;
-		kn->kn_status &= ~KN_QUEUED;
-		kq->kq_count--;
-	}
+        TAILQ_REMOVE(tq, kn, kn_tqe);
+        kn->kn_tq = &kq->kq_head;
+        kn->kn_status &= ~KN_QUEUED;
+        kq->kq_count--;
+    }
 }
 
-void
-knote_init(void)
+void knote_init(void)
 {
-	knote_zone = zinit(sizeof(struct knote), 8192*sizeof(struct knote), 8192, "knote zone");
+    knote_zone = zinit(sizeof(struct knote), 8192 * sizeof(struct knote), 8192, "knote zone");
 
-	/* allocate kq lock group attribute and group */
-	kq_lck_grp_attr= lck_grp_attr_alloc_init();
+    /* allocate kq lock group attribute and group */
+    kq_lck_grp_attr = lck_grp_attr_alloc_init();
 
-	kq_lck_grp = lck_grp_alloc_init("kqueue",  kq_lck_grp_attr);
+    kq_lck_grp = lck_grp_alloc_init("kqueue", kq_lck_grp_attr);
 
-	/* Allocate kq lock attribute */
-	kq_lck_attr = lck_attr_alloc_init();
+    /* Allocate kq lock attribute */
+    kq_lck_attr = lck_attr_alloc_init();
 
-	/* Initialize the timer filter lock */
-	lck_mtx_init(&_filt_timerlock, kq_lck_grp, kq_lck_attr);
-	
+    /* Initialize the timer filter lock */
+    lck_mtx_init(&_filt_timerlock, kq_lck_grp, kq_lck_attr);
+
 #if VM_PRESSURE_EVENTS
-	/* Initialize the vm pressure list lock */
-	vm_pressure_init(kq_lck_grp, kq_lck_attr);
+    /* Initialize the vm pressure list lock */
+    vm_pressure_init(kq_lck_grp, kq_lck_attr);
 #endif
 }
 SYSINIT(knote, SI_SUB_PSEUDO, SI_ORDER_ANY, knote_init, NULL)
 
-static struct knote *
-knote_alloc(void)
+static struct knote *knote_alloc(void)
 {
-	return ((struct knote *)zalloc(knote_zone));
+    return ((struct knote *)zalloc(knote_zone));
 }
 
-static void
-knote_free(struct knote *kn)
+static void knote_free(struct knote *kn)
 {
-	zfree(knote_zone, kn);
+    zfree(knote_zone, kn);
 }
 
 #if SOCKETS
-#include <sys/param.h>
-#include <sys/socket.h>
-#include <sys/protosw.h>
-#include <sys/domain.h>
-#include <sys/mbuf.h>
-#include <sys/kern_event.h>
-#include <sys/malloc.h>
-#include <sys/sys_domain.h>
-#include <sys/syslog.h>
-
+    #include <sys/param.h>
+    #include <sys/socket.h>
+    #include <sys/protosw.h>
+    #include <sys/domain.h>
+    #include <sys/mbuf.h>
+    #include <sys/kern_event.h>
+    #include <sys/malloc.h>
+    #include <sys/sys_domain.h>
+    #include <sys/syslog.h>
 
 static int kev_attach(struct socket *so, int proto, struct proc *p);
 static int kev_detach(struct socket *so);
-static int kev_control(struct socket *so, u_long cmd, caddr_t data, struct ifnet *ifp, struct proc *p);
+static int kev_control(struct socket *so, u_long cmd, caddr_t data, struct ifnet *ifp,
+                       struct proc *p);
 
-struct pr_usrreqs event_usrreqs = {
-     pru_abort_notsupp, pru_accept_notsupp, kev_attach, pru_bind_notsupp, pru_connect_notsupp,
-     pru_connect2_notsupp, kev_control, kev_detach, pru_disconnect_notsupp,
-     pru_listen_notsupp, pru_peeraddr_notsupp, pru_rcvd_notsupp, pru_rcvoob_notsupp,
-     pru_send_notsupp, pru_sense_null, pru_shutdown_notsupp, pru_sockaddr_notsupp,
-     pru_sosend_notsupp, soreceive, pru_sopoll_notsupp
-};
+struct pr_usrreqs event_usrreqs = {pru_abort_notsupp,
+                                   pru_accept_notsupp,
+                                   kev_attach,
+                                   pru_bind_notsupp,
+                                   pru_connect_notsupp,
+                                   pru_connect2_notsupp,
+                                   kev_control,
+                                   kev_detach,
+                                   pru_disconnect_notsupp,
+                                   pru_listen_notsupp,
+                                   pru_peeraddr_notsupp,
+                                   pru_rcvd_notsupp,
+                                   pru_rcvoob_notsupp,
+                                   pru_send_notsupp,
+                                   pru_sense_null,
+                                   pru_shutdown_notsupp,
+                                   pru_sockaddr_notsupp,
+                                   pru_sosend_notsupp,
+                                   soreceive,
+                                   pru_sopoll_notsupp};
 
-struct protosw eventsw[] = {
-     {
-	  .pr_type = SOCK_RAW,
-	  .pr_domain = &systemdomain,
-	  .pr_protocol = SYSPROTO_EVENT,
-	  .pr_flags = PR_ATOMIC,
-	  .pr_usrreqs = &event_usrreqs,
-     }
-};
+struct protosw eventsw[] = {{
+    .pr_type = SOCK_RAW,
+    .pr_domain = &systemdomain,
+    .pr_protocol = SYSPROTO_EVENT,
+    .pr_flags = PR_ATOMIC,
+    .pr_usrreqs = &event_usrreqs,
+}};
 
-static
-struct kern_event_head kern_event_head;
+static struct kern_event_head kern_event_head;
 
 static u_int32_t static_event_id = 0;
 struct domain *sysdom = &systemdomain;
@@ -2753,63 +2606,59 @@ static lck_mtx_t *sys_mtx;
  * Install the protosw's for the NKE manager.  Invoked at
  *  extension load time
  */
-int
-kern_event_init(void)
+int kern_event_init(void)
 {
     int retval;
 
     if ((retval = net_add_proto(eventsw, &systemdomain)) != 0) {
-    	    log(LOG_WARNING, "Can't install kernel events protocol (%d)\n", retval);
-            return(retval);
-	}
-   
+        log(LOG_WARNING, "Can't install kernel events protocol (%d)\n", retval);
+        return (retval);
+    }
+
     /*
      * Use the domain mutex for all system event sockets
-     */ 
+     */
     sys_mtx = sysdom->dom_mtx;
-	
-    return(KERN_SUCCESS);
+
+    return (KERN_SUCCESS);
 }
 
-static int
-kev_attach(struct socket *so, __unused int proto, __unused struct proc *p)
+static int kev_attach(struct socket *so, __unused int proto, __unused struct proc *p)
 {
-     int error;
-     struct kern_event_pcb  *ev_pcb;
+    int error;
+    struct kern_event_pcb *ev_pcb;
 
-     error = soreserve(so, KEV_SNDSPACE, KEV_RECVSPACE);
-     if (error)
-          return error;
+    error = soreserve(so, KEV_SNDSPACE, KEV_RECVSPACE);
+    if (error)
+        return error;
 
-     MALLOC(ev_pcb, struct kern_event_pcb *, sizeof(struct kern_event_pcb), M_PCB, M_WAITOK);
-     if (ev_pcb == 0)
-	  return ENOBUFS;
+    MALLOC(ev_pcb, struct kern_event_pcb *, sizeof(struct kern_event_pcb), M_PCB, M_WAITOK);
+    if (ev_pcb == 0)
+        return ENOBUFS;
 
-     ev_pcb->ev_socket = so;
-     ev_pcb->vendor_code_filter = 0xffffffff;
+    ev_pcb->ev_socket = so;
+    ev_pcb->vendor_code_filter = 0xffffffff;
 
-     so->so_pcb = (caddr_t) ev_pcb;
-     lck_mtx_lock(sys_mtx);
-     LIST_INSERT_HEAD(&kern_event_head, ev_pcb, ev_link);
-     lck_mtx_unlock(sys_mtx);
+    so->so_pcb = (caddr_t)ev_pcb;
+    lck_mtx_lock(sys_mtx);
+    LIST_INSERT_HEAD(&kern_event_head, ev_pcb, ev_link);
+    lck_mtx_unlock(sys_mtx);
 
-     return 0;
+    return 0;
 }
 
-
-static int
-kev_detach(struct socket *so)
+static int kev_detach(struct socket *so)
 {
-     struct kern_event_pcb *ev_pcb = (struct kern_event_pcb *) so->so_pcb;
+    struct kern_event_pcb *ev_pcb = (struct kern_event_pcb *)so->so_pcb;
 
-     if (ev_pcb != 0) {
-		LIST_REMOVE(ev_pcb, ev_link);
-		FREE(ev_pcb, M_PCB);
-		so->so_pcb = 0;
-		so->so_flags |= SOF_PCBCLEARING;
-     }
+    if (ev_pcb != 0) {
+        LIST_REMOVE(ev_pcb, ev_link);
+        FREE(ev_pcb, M_PCB);
+        so->so_pcb = 0;
+        so->so_flags |= SOF_PCBCLEARING;
+    }
 
-     return 0;
+    return 0;
 }
 
 /*
@@ -2817,200 +2666,183 @@ kev_detach(struct socket *so)
  * mechanism.
  */
 
-errno_t kev_vendor_code_find(
-	const char	*string,
-	u_int32_t 	*out_vendor_code)
+errno_t kev_vendor_code_find(const char *string, u_int32_t *out_vendor_code)
 {
-	if (strlen(string) >= KEV_VENDOR_CODE_MAX_STR_LEN) {
-		return EINVAL;
-	}
-	return net_str_id_find_internal(string, out_vendor_code, NSI_VENDOR_CODE, 1);
+    if (strlen(string) >= KEV_VENDOR_CODE_MAX_STR_LEN) {
+        return EINVAL;
+    }
+    return net_str_id_find_internal(string, out_vendor_code, NSI_VENDOR_CODE, 1);
 }
 
-errno_t  kev_msg_post(struct kev_msg *event_msg)
+errno_t kev_msg_post(struct kev_msg *event_msg)
 {
-	mbuf_tag_id_t	min_vendor, max_vendor;
-	
-	net_str_id_first_last(&min_vendor, &max_vendor, NSI_VENDOR_CODE);
-	
-	if (event_msg == NULL)
-		return EINVAL;
-	
-	/* Limit third parties to posting events for registered vendor codes only */
-	if (event_msg->vendor_code < min_vendor ||
-		event_msg->vendor_code > max_vendor)
-	{
-		return EINVAL;
-	}
-	
-	return kev_post_msg(event_msg);
-}
-	
+    mbuf_tag_id_t min_vendor, max_vendor;
 
-int  kev_post_msg(struct kev_msg *event_msg)
-{
-     struct mbuf *m, *m2;
-     struct kern_event_pcb  *ev_pcb;
-     struct kern_event_msg  *ev;
-     char              *tmp;
-     u_int32_t     total_size;
-     int               i;
+    net_str_id_first_last(&min_vendor, &max_vendor, NSI_VENDOR_CODE);
 
-	/* Verify the message is small enough to fit in one mbuf w/o cluster */
-	total_size = KEV_MSG_HEADER_SIZE;
-	
-	for (i = 0; i < 5; i++) {
-		if (event_msg->dv[i].data_length == 0)
-			break;
-		total_size += event_msg->dv[i].data_length;
-	}
-	
-	if (total_size > MLEN) {
-		return EMSGSIZE;
-	}
+    if (event_msg == NULL)
+        return EINVAL;
 
-     m = m_get(M_DONTWAIT, MT_DATA);
-     if (m == 0)
-	  return ENOBUFS;
+    /* Limit third parties to posting events for registered vendor codes only */
+    if (event_msg->vendor_code < min_vendor || event_msg->vendor_code > max_vendor) {
+        return EINVAL;
+    }
 
-     ev = mtod(m, struct kern_event_msg *);
-     total_size = KEV_MSG_HEADER_SIZE;
-
-     tmp = (char *) &ev->event_data[0];
-     for (i = 0; i < 5; i++) {
-	  if (event_msg->dv[i].data_length == 0)
-	       break;
-
-	  total_size += event_msg->dv[i].data_length;
-	  bcopy(event_msg->dv[i].data_ptr, tmp, 
-		event_msg->dv[i].data_length);
-	  tmp += event_msg->dv[i].data_length;
-     }
-
-     ev->id = ++static_event_id;
-     ev->total_size   = total_size;
-     ev->vendor_code  = event_msg->vendor_code;
-     ev->kev_class    = event_msg->kev_class;
-     ev->kev_subclass = event_msg->kev_subclass;
-     ev->event_code   = event_msg->event_code;
-
-     m->m_len = total_size;
-     lck_mtx_lock(sys_mtx);
-     for (ev_pcb = LIST_FIRST(&kern_event_head); 
-	  ev_pcb; 
-	  ev_pcb = LIST_NEXT(ev_pcb, ev_link)) {
-
-	  if (ev_pcb->vendor_code_filter != KEV_ANY_VENDOR) {
-	       if (ev_pcb->vendor_code_filter != ev->vendor_code)
-		    continue;
-
-	       if (ev_pcb->class_filter != KEV_ANY_CLASS) {
-		    if (ev_pcb->class_filter != ev->kev_class)
-			 continue;
-
-		    if ((ev_pcb->subclass_filter != KEV_ANY_SUBCLASS) &&
-			(ev_pcb->subclass_filter != ev->kev_subclass))
-			 continue;
-	       }
-	  }
-
-	  m2 = m_copym(m, 0, m->m_len, M_NOWAIT);
-	  if (m2 == 0) {
-	       m_free(m);
-	 	   lck_mtx_unlock(sys_mtx);
-	       return ENOBUFS;
-	  }
-	  /* the socket is already locked because we hold the sys_mtx here */
-	  if (sbappendrecord(&ev_pcb->ev_socket->so_rcv, m2))
-		  sorwakeup(ev_pcb->ev_socket);
-     }
-
-     m_free(m);
-     lck_mtx_unlock(sys_mtx);
-     return 0;
+    return kev_post_msg(event_msg);
 }
 
-static int
-kev_control(struct socket *so, 
-			u_long cmd, 
-			caddr_t data, 
-			__unused struct ifnet *ifp, 
-			__unused struct proc *p)
+int kev_post_msg(struct kev_msg *event_msg)
 {
-	struct kev_request *kev_req = (struct kev_request *) data;
-	struct kern_event_pcb  *ev_pcb;
-	struct kev_vendor_code *kev_vendor;
-	u_int32_t  *id_value = (u_int32_t *) data;
-	
-	
-	switch (cmd) {
-		
-		case SIOCGKEVID:
-			*id_value = static_event_id;
-			break;
-		
-		case SIOCSKEVFILT:
-			ev_pcb = (struct kern_event_pcb *) so->so_pcb;
-			ev_pcb->vendor_code_filter = kev_req->vendor_code;
-			ev_pcb->class_filter     = kev_req->kev_class;
-			ev_pcb->subclass_filter  = kev_req->kev_subclass;
-			break;
-		
-		case SIOCGKEVFILT:
-			ev_pcb = (struct kern_event_pcb *) so->so_pcb;
-			kev_req->vendor_code = ev_pcb->vendor_code_filter;
-			kev_req->kev_class   = ev_pcb->class_filter;
-			kev_req->kev_subclass = ev_pcb->subclass_filter;
-			break;
-		
-		case SIOCGKEVVENDOR:
-			kev_vendor = (struct kev_vendor_code*)data;
-			
-			/* Make sure string is NULL terminated */
-			kev_vendor->vendor_string[KEV_VENDOR_CODE_MAX_STR_LEN-1] = 0;
-		
-			return net_str_id_find_internal(kev_vendor->vendor_string, 
-					&kev_vendor->vendor_code, NSI_VENDOR_CODE, 0);
-		
-		default:
-			return ENOTSUP;
-	}
-	
-	return 0;
+    struct mbuf *m, *m2;
+    struct kern_event_pcb *ev_pcb;
+    struct kern_event_msg *ev;
+    char *tmp;
+    u_int32_t total_size;
+    int i;
+
+    /* Verify the message is small enough to fit in one mbuf w/o cluster */
+    total_size = KEV_MSG_HEADER_SIZE;
+
+    for (i = 0; i < 5; i++) {
+        if (event_msg->dv[i].data_length == 0)
+            break;
+        total_size += event_msg->dv[i].data_length;
+    }
+
+    if (total_size > MLEN) {
+        return EMSGSIZE;
+    }
+
+    m = m_get(M_DONTWAIT, MT_DATA);
+    if (m == 0)
+        return ENOBUFS;
+
+    ev = mtod(m, struct kern_event_msg *);
+    total_size = KEV_MSG_HEADER_SIZE;
+
+    tmp = (char *)&ev->event_data[0];
+    for (i = 0; i < 5; i++) {
+        if (event_msg->dv[i].data_length == 0)
+            break;
+
+        total_size += event_msg->dv[i].data_length;
+        bcopy(event_msg->dv[i].data_ptr, tmp, event_msg->dv[i].data_length);
+        tmp += event_msg->dv[i].data_length;
+    }
+
+    ev->id = ++static_event_id;
+    ev->total_size = total_size;
+    ev->vendor_code = event_msg->vendor_code;
+    ev->kev_class = event_msg->kev_class;
+    ev->kev_subclass = event_msg->kev_subclass;
+    ev->event_code = event_msg->event_code;
+
+    m->m_len = total_size;
+    lck_mtx_lock(sys_mtx);
+    for (ev_pcb = LIST_FIRST(&kern_event_head); ev_pcb; ev_pcb = LIST_NEXT(ev_pcb, ev_link)) {
+
+        if (ev_pcb->vendor_code_filter != KEV_ANY_VENDOR) {
+            if (ev_pcb->vendor_code_filter != ev->vendor_code)
+                continue;
+
+            if (ev_pcb->class_filter != KEV_ANY_CLASS) {
+                if (ev_pcb->class_filter != ev->kev_class)
+                    continue;
+
+                if ((ev_pcb->subclass_filter != KEV_ANY_SUBCLASS) &&
+                    (ev_pcb->subclass_filter != ev->kev_subclass))
+                    continue;
+            }
+        }
+
+        m2 = m_copym(m, 0, m->m_len, M_NOWAIT);
+        if (m2 == 0) {
+            m_free(m);
+            lck_mtx_unlock(sys_mtx);
+            return ENOBUFS;
+        }
+        /* the socket is already locked because we hold the sys_mtx here */
+        if (sbappendrecord(&ev_pcb->ev_socket->so_rcv, m2))
+            sorwakeup(ev_pcb->ev_socket);
+    }
+
+    m_free(m);
+    lck_mtx_unlock(sys_mtx);
+    return 0;
+}
+
+static int kev_control(struct socket *so, u_long cmd, caddr_t data, __unused struct ifnet *ifp,
+                       __unused struct proc *p)
+{
+    struct kev_request *kev_req = (struct kev_request *)data;
+    struct kern_event_pcb *ev_pcb;
+    struct kev_vendor_code *kev_vendor;
+    u_int32_t *id_value = (u_int32_t *)data;
+
+    switch (cmd) {
+
+    case SIOCGKEVID:
+        *id_value = static_event_id;
+        break;
+
+    case SIOCSKEVFILT:
+        ev_pcb = (struct kern_event_pcb *)so->so_pcb;
+        ev_pcb->vendor_code_filter = kev_req->vendor_code;
+        ev_pcb->class_filter = kev_req->kev_class;
+        ev_pcb->subclass_filter = kev_req->kev_subclass;
+        break;
+
+    case SIOCGKEVFILT:
+        ev_pcb = (struct kern_event_pcb *)so->so_pcb;
+        kev_req->vendor_code = ev_pcb->vendor_code_filter;
+        kev_req->kev_class = ev_pcb->class_filter;
+        kev_req->kev_subclass = ev_pcb->subclass_filter;
+        break;
+
+    case SIOCGKEVVENDOR:
+        kev_vendor = (struct kev_vendor_code *)data;
+
+        /* Make sure string is NULL terminated */
+        kev_vendor->vendor_string[KEV_VENDOR_CODE_MAX_STR_LEN - 1] = 0;
+
+        return net_str_id_find_internal(kev_vendor->vendor_string, &kev_vendor->vendor_code,
+                                        NSI_VENDOR_CODE, 0);
+
+    default:
+        return ENOTSUP;
+    }
+
+    return 0;
 }
 
 #endif /* SOCKETS */
 
-
-int
-fill_kqueueinfo(struct kqueue *kq, struct kqueue_info * kinfo)
+int fill_kqueueinfo(struct kqueue *kq, struct kqueue_info *kinfo)
 {
-	struct vinfo_stat * st;
+    struct vinfo_stat *st;
 
-	/* No need for the funnel as fd is kept alive */
-	
-	st = &kinfo->kq_stat;
+    /* No need for the funnel as fd is kept alive */
 
-	st->vst_size = kq->kq_count;
-	if (kq->kq_state & KQ_KEV64)
-		st->vst_blksize = sizeof(struct kevent64_s);
-	else
-		st->vst_blksize = sizeof(struct kevent);
-	st->vst_mode = S_IFIFO;
-	if (kq->kq_state & KQ_SEL)
-		kinfo->kq_state |=  PROC_KQUEUE_SELECT;
-	if (kq->kq_state & KQ_SLEEP)
-		kinfo->kq_state |= PROC_KQUEUE_SLEEP;
+    st = &kinfo->kq_stat;
 
-	return(0);
+    st->vst_size = kq->kq_count;
+    if (kq->kq_state & KQ_KEV64)
+        st->vst_blksize = sizeof(struct kevent64_s);
+    else
+        st->vst_blksize = sizeof(struct kevent);
+    st->vst_mode = S_IFIFO;
+    if (kq->kq_state & KQ_SEL)
+        kinfo->kq_state |= PROC_KQUEUE_SELECT;
+    if (kq->kq_state & KQ_SLEEP)
+        kinfo->kq_state |= PROC_KQUEUE_SLEEP;
+
+    return (0);
 }
 
-
-void
-knote_markstayqueued(struct knote *kn)
+void knote_markstayqueued(struct knote *kn)
 {
-	kqlock(kn->kn_kq);
-	kn->kn_status |= KN_STAYQUEUED;
-	knote_enqueue(kn);
-	kqunlock(kn->kn_kq);
+    kqlock(kn->kn_kq);
+    kn->kn_status |= KN_STAYQUEUED;
+    knote_enqueue(kn);
+    kqunlock(kn->kn_kq);
 }

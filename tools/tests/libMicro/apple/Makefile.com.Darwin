@@ -32,30 +32,30 @@
 
 include ../Makefile.benchmarks
 
-EXTRA_CFILES= \
-		exec_bin.c 	\
-		elided.c	\
+EXTRA_CFILES = \
+		exec_bin.c \
+		elided.c \
 		tattle.c
 
 #
 # some definitions to make getting compiler versions possible - avoid quotes
 #
-COMPILER_VERSION_CMD_cc=cc -V 2>&1 | egrep Sun
-COMPILER_VERSION_CMD_gcc=gcc -dumpversion
-COMPILER_VERSION_CMD=$(COMPILER_VERSION_CMD_$(CC))
+COMPILER_VERSION_CMD_cc  = cc -V 2>&1 | egrep Sun
+COMPILER_VERSION_CMD_gcc = gcc -dumpversion
+COMPILER_VERSION_CMD     = $(COMPILER_VERSION_CMD_$(CC))
 
 default: $(ALL)
 
-%.o:	../%.c
-	$(CC) -c $(CFLAGS) $(CPPFLAGS) $< -o $@	
+%.o: ../%.c
+	$(CC) -c $(CFLAGS) $(CPPFLAGS) $< -o $@
 
-%: %.o 
-	$(CC) -o $(@) $(@).o $($(@)_EXTRA_DEPS) $(CFLAGS) ../../bin-$(ARCH)/libmicro.a $($(@)_EXTRA_LIBS) $(EXTRA_LIBS) -lpthread -lm; cp $@ ../../bin-$(ARCH)/ 
+%: %.o
+	$(CC) -o $(@) $(@).o $($(@)_EXTRA_DEPS) $(CFLAGS) ../../bin-$(ARCH)/libmicro.a $($(@)_EXTRA_LIBS) $(EXTRA_LIBS) -lpthread -lm; cp $@ ../../bin-$(ARCH)/
 
-posix_spawn:    posix_spawn_bin
+posix_spawn: posix_spawn_bin
 
-posix_spawn_bin:        posix_spawn_bin.o
+posix_spawn_bin: posix_spawn_bin.o
 	$(CC) -o posix_spawn_bin $(CFLAGS) posix_spawn_bin.o
 
-od_query_create_with_node:  od_query_create_with_node.o
-	$(CC) -o $(@) $(@).o $($(@)_EXTRA_DEPS) $(CFLAGS) ../../bin-$(ARCH)/libmicro.a $($(@)_EXTRA_LIBS) $(EXTRA_LIBS) -lpthread -lm -framework CoreFoundation -framework OpenDirectory; cp $@ ../../bin-$(ARCH)/ 
+od_query_create_with_node: od_query_create_with_node.o
+	$(CC) -o $(@) $(@).o $($(@)_EXTRA_DEPS) $(CFLAGS) ../../bin-$(ARCH)/libmicro.a $($(@)_EXTRA_LIBS) $(EXTRA_LIBS) -lpthread -lm -framework CoreFoundation -framework OpenDirectory; cp $@ ../../bin-$(ARCH)/

@@ -26,8 +26,8 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-#ifndef	_SYS_KAS_INFO_H_
-#define	_SYS_KAS_INFO_H_
+#ifndef _SYS_KAS_INFO_H_
+#define _SYS_KAS_INFO_H_
 
 #include <sys/cdefs.h>
 #include <Availability.h>
@@ -41,15 +41,16 @@
 __BEGIN_DECLS
 
 /* The slide of the main kernel compared to its static link address */
-#define	KAS_INFO_KERNEL_TEXT_SLIDE_SELECTOR	(0)	/* returns uint64_t	*/
-#define	KAS_INFO_MAX_SELECTOR		(1)
+#define KAS_INFO_KERNEL_TEXT_SLIDE_SELECTOR (0) /* returns uint64_t	*/
+#define KAS_INFO_MAX_SELECTOR (1)
 
 #ifndef KERNEL
 
-int kas_info(int selector, void *value, size_t *size) __OSX_AVAILABLE_STARTING(__MAC_10_8, __IPHONE_NA);
+int kas_info(int selector, void *value, size_t *size)
+    __OSX_AVAILABLE_STARTING(__MAC_10_8, __IPHONE_NA);
 
 #endif /* KERNEL */
 
 __END_DECLS
 
-#endif	/* !_SYS_KAS_INFO_H_ */
+#endif /* !_SYS_KAS_INFO_H_ */

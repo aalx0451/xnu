@@ -30,15 +30,14 @@
 
 #ifdef PEXPERT_KERNEL_PRIVATE
 
+    #include <mach/mach_types.h>
+    #include <mach/vm_types.h>
+    #include <mach/boolean.h>
+    #include <stdarg.h>
+    #include <string.h>
+    #include <kern/assert.h>
 
-#include <mach/mach_types.h>
-#include <mach/vm_types.h>
-#include <mach/boolean.h>
-#include <stdarg.h>
-#include <string.h>
-#include <kern/assert.h>
-
-#include <pexpert/machine/protos.h>
+    #include <pexpert/machine/protos.h>
 
 //------------------------------------------------------------------------
 // from ppc/misc_protos.h
@@ -46,43 +45,37 @@ extern void printf(const char *fmt, ...);
 
 extern void interrupt_enable(void);
 extern void interrupt_disable(void);
-#define bcopy_nc bcopy
+    #define bcopy_nc bcopy
 
 //------------------------------------------------------------------------
 //from kern/misc_protos.h
-extern void    
-_doprnt(
-        register const char     *fmt,
-        va_list                 *argp,
-        void                    (*putc)(char),
-        int                     radix);
+extern void _doprnt(register const char *fmt, va_list *argp, void (*putc)(char), int radix);
 
-#include <machine/io_map_entries.h>
+    #include <machine/io_map_entries.h>
 
 //------------------------------------------------------------------------
 // ??
 //typedef int kern_return_t;
 void Debugger(const char *message);
 
-#include <kern/cpu_number.h>
-#include <kern/cpu_data.h>
+    #include <kern/cpu_number.h>
+    #include <kern/cpu_data.h>
 
-//------------------------------------------------------------------------
-// from kgdb/kgdb_defs.h
-#define kgdb_printf printf
+    //------------------------------------------------------------------------
+    // from kgdb/kgdb_defs.h
+    #define kgdb_printf printf
 
-#include <mach/machine/vm_types.h>
-#include <device/device_types.h>
-#include <kern/kalloc.h>
+    #include <mach/machine/vm_types.h>
+    #include <device/device_types.h>
+    #include <kern/kalloc.h>
 
 //------------------------------------------------------------------------
 
 // from iokit/IOStartIOKit.cpp
-extern int StartIOKit( void * p1, void * p2, void * p3, void * p4);
+extern int StartIOKit(void *p1, void *p2, void *p3, void *p4);
 
 // from iokit/Families/IOFramebuffer.cpp
-extern unsigned char appleClut8[ 256 * 3 ];
-
+extern unsigned char appleClut8[256 * 3];
 
 #endif /* PEXPERT_KERNEL_PRIVATE */
 

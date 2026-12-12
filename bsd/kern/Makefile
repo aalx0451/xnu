@@ -6,7 +6,7 @@ export MakeInc_dir=${SRCROOT}/makedefs/MakeInc.dir
 include $(MakeInc_cmd)
 include $(MakeInc_def)
 
-INSTALL_SHARE_MISC_LIST =	\
+INSTALL_SHARE_MISC_LIST = \
 	trace.codes
 
 include $(MakeInc_rule)
@@ -20,7 +20,7 @@ INSTALL_SHARE_MISC_FILES = \
 $(INSTALL_SHARE_MISC_FILES): $(DSTROOT)/$(SHARE_MISC_DIR)/% : %
 	@echo Installing $< in $(dir $@)
 	$(_v) $(MKDIR) $(DSTROOT)/$(SHARE_MISC_DIR);	\
-	$(RM) $(RMFLAGS) $@;				\
+	$(RM) $(RMFLAGS) $@; \
 	$(INSTALL) $(INSTALL_FLAGS) $< $(dir $@);
 
 do_build_install: $(INSTALL_SHARE_MISC_FILES)

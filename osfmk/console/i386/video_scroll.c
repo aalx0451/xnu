@@ -31,16 +31,15 @@
 
 extern void bcopy(const void *, void *, size_t);
 
-void video_scroll_up(void *start,
-                     void *end,
-                     void *dest)
+void video_scroll_up(void *start, void *end, void *dest)
 {
-    bcopy(start, dest, ((char*)end - (char*)start) << 2);;
+    bcopy(start, dest, ((char *)end - (char *)start) << 2);
+    ;
 }
 
-void video_scroll_down(void *start,  /* HIGH addr */
-                       void *end,    /* LOW addr */
-                       void *dest)   /* HIGH addr */
+void video_scroll_down(void *start, /* HIGH addr */
+                       void *end,   /* LOW addr */
+                       void *dest)  /* HIGH addr */
 {
-    bcopy(end, dest, ((char*)start - (char*)end) << 2);
+    bcopy(end, dest, ((char *)start - (char *)end) << 2);
 }

@@ -32,10 +32,10 @@
  *
  *	Header file for POSIX Asynchronous IO APIs
  *
- */ 
+ */
 
 #ifndef _SYS_AIO_H_
-#define	_SYS_AIO_H_
+#define _SYS_AIO_H_
 
 #include <sys/signal.h>
 #include <sys/_types.h>
@@ -49,19 +49,19 @@
  */
 #define __need_struct_timespec
 #ifdef KERNEL
-#define __need_struct_user64_timespec
-#define __need_struct_user32_timespec
+    #define __need_struct_user64_timespec
+    #define __need_struct_user32_timespec
 #endif /* KERNEL */
 #include <sys/_structs.h>
 
 #ifndef _OFF_T
-typedef __darwin_off_t	off_t;
-#define _OFF_T
+typedef __darwin_off_t off_t;
+    #define _OFF_T
 #endif
 
-#ifndef	_SSIZE_T
-#define	_SSIZE_T
-typedef	__darwin_ssize_t	ssize_t;
+#ifndef _SSIZE_T
+    #define _SSIZE_T
+typedef __darwin_ssize_t ssize_t;
 #endif
 
 /*
@@ -71,55 +71,54 @@ typedef	__darwin_ssize_t	ssize_t;
  *
  * [XSI] from <fcntl.h>
  */
-#ifndef O_SYNC		/* allow simultaneous inclusion of <fcntl.h> */
-#define	O_SYNC			0x0080		/* synch I/O file integrity */
+#ifndef O_SYNC            /* allow simultaneous inclusion of <fcntl.h> */
+    #define O_SYNC 0x0080 /* synch I/O file integrity */
 #endif
 
-#ifndef O_DSYNC		/* allow simultaneous inclusion of <fcntl.h> */
-#define	O_DSYNC			0x400000	/* synch I/O data integrity */
+#ifndef O_DSYNC              /* allow simultaneous inclusion of <fcntl.h> */
+    #define O_DSYNC 0x400000 /* synch I/O data integrity */
 #endif
-
 
 struct aiocb {
-	int		aio_fildes;		/* File descriptor */
-	off_t		aio_offset;		/* File offset */
-	volatile void	*aio_buf;		/* Location of buffer */
-	size_t		aio_nbytes;		/* Length of transfer */
-	int		aio_reqprio;		/* Request priority offset */
-	struct sigevent	aio_sigevent;		/* Signal number and value */
-	int		aio_lio_opcode;		/* Operation to be performed */
+    int aio_fildes;               /* File descriptor */
+    off_t aio_offset;             /* File offset */
+    volatile void *aio_buf;       /* Location of buffer */
+    size_t aio_nbytes;            /* Length of transfer */
+    int aio_reqprio;              /* Request priority offset */
+    struct sigevent aio_sigevent; /* Signal number and value */
+    int aio_lio_opcode;           /* Operation to be performed */
 };
 
 #ifdef KERNEL
 
 struct user_aiocb {
-	int		aio_fildes;		/* File descriptor */
-	off_t		aio_offset; /* File offset */
-	user_addr_t	aio_buf;		/* Location of buffer */
-	user_size_t	aio_nbytes;		/* Length of transfer */
-	int		aio_reqprio;	/* Request priority offset */
-	struct user_sigevent aio_sigevent;	/* Signal number and value */
-	int		aio_lio_opcode;		/* Operation to be performed */
+    int aio_fildes;                    /* File descriptor */
+    off_t aio_offset;                  /* File offset */
+    user_addr_t aio_buf;               /* Location of buffer */
+    user_size_t aio_nbytes;            /* Length of transfer */
+    int aio_reqprio;                   /* Request priority offset */
+    struct user_sigevent aio_sigevent; /* Signal number and value */
+    int aio_lio_opcode;                /* Operation to be performed */
 };
 
 struct user64_aiocb {
-	int		aio_fildes;		/* File descriptor */
-	user64_off_t		aio_offset; /* File offset */
-	user64_addr_t	aio_buf;		/* Location of buffer */
-	user64_size_t	aio_nbytes;		/* Length of transfer */
-	int		aio_reqprio;	/* Request priority offset */
-	struct user64_sigevent aio_sigevent;	/* Signal number and value */
-	int		aio_lio_opcode;		/* Operation to be performed */
+    int aio_fildes;                      /* File descriptor */
+    user64_off_t aio_offset;             /* File offset */
+    user64_addr_t aio_buf;               /* Location of buffer */
+    user64_size_t aio_nbytes;            /* Length of transfer */
+    int aio_reqprio;                     /* Request priority offset */
+    struct user64_sigevent aio_sigevent; /* Signal number and value */
+    int aio_lio_opcode;                  /* Operation to be performed */
 };
 
 struct user32_aiocb {
-	int		aio_fildes;		/* File descriptor */
-	user32_off_t		aio_offset;		/* File offset */
-	user32_addr_t	aio_buf;		/* Location of buffer */
-	user32_size_t	aio_nbytes;		/* Length of transfer */
-	int		aio_reqprio;		/* Request priority offset */
-	struct user32_sigevent	aio_sigevent;		/* Signal number and value */
-	int		aio_lio_opcode;		/* Operation to be performed */
+    int aio_fildes;                      /* File descriptor */
+    user32_off_t aio_offset;             /* File offset */
+    user32_addr_t aio_buf;               /* Location of buffer */
+    user32_size_t aio_nbytes;            /* Length of transfer */
+    int aio_reqprio;                     /* Request priority offset */
+    struct user32_sigevent aio_sigevent; /* Signal number and value */
+    int aio_lio_opcode;                  /* Operation to be performed */
 };
 
 #endif // KERNEL
@@ -132,25 +131,24 @@ struct user32_aiocb {
  * none of the requested operations could be canceled since they are
  * already complete.
  */
-#define	AIO_ALLDONE			0x1
+#define AIO_ALLDONE 0x1
 
 /* all requested operations have been canceled */
-#define	AIO_CANCELED		0x2
+#define AIO_CANCELED 0x2
 
 /*
  * some of the requested operations could not be canceled since
  * they are in progress
  */
-#define	AIO_NOTCANCELED		0x4
-
+#define AIO_NOTCANCELED 0x4
 
 /*
  * lio_listio operation options
  */
 
-#define	LIO_NOP			0x0 	/* option indicating that no transfer is requested */
-#define	LIO_READ		0x1		/* option requesting a read */
-#define	LIO_WRITE		0x2		/* option requesting a write */
+#define LIO_NOP 0x0   /* option indicating that no transfer is requested */
+#define LIO_READ 0x1  /* option requesting a read */
+#define LIO_WRITE 0x2 /* option requesting a write */
 
 /*
  * lio_listio() modes
@@ -162,20 +160,19 @@ struct user32_aiocb {
  * the lio_listio() operation is being performed, and no
  * notification is given when the operation is complete
  */
-#define	LIO_NOWAIT		0x1
+#define LIO_NOWAIT 0x1
 
 /*
  * A lio_listio() synchronization operation indicating
  * that the calling thread is to suspend until the
  * lio_listio() operation is complete.
  */
-#define	LIO_WAIT		0x2
+#define LIO_WAIT 0x2
 
 /*
  * Maximum number of operations in single lio_listio call
  */
-#define	AIO_LISTIO_MAX		16
-
+#define AIO_LISTIO_MAX 16
 
 #ifndef KERNEL
 /*
@@ -190,9 +187,8 @@ __BEGIN_DECLS
  * control block for a particular request to be canceled.  If aiocbp is NULL, then 
  * all outstanding cancelable asynchronous I/O requests against fd shall be canceled.
  */
-int		aio_cancel( int fd, 
-					struct aiocb * aiocbp );
-					
+int aio_cancel(int fd, struct aiocb *aiocbp);
+
 /*
  * Return the error status associated with the aiocb structure referenced by the 
  * aiocbp argument. The error status for an asynchronous I/O operation is the errno 
@@ -200,7 +196,7 @@ int		aio_cancel( int fd,
  * operation.  If the operation has not yet completed, then the error status shall 
  * be equal to [EINPROGRESS].
  */
-int		aio_error( const struct aiocb * aiocbp );
+int aio_error(const struct aiocb *aiocbp);
 
 /*
  * Asynchronously force all I/O operations associated with the file indicated by 
@@ -217,9 +213,8 @@ int		aio_error( const struct aiocb * aiocbp );
  * transferred, the error status shall be reset to reflect the success or failure 
  * of the operation.
  */
-int		aio_fsync( int op, 
-				   struct aiocb * aiocbp );
-				   
+int aio_fsync(int op, struct aiocb *aiocbp);
+
 /*
  * Read aiocbp->aio_nbytes from the file associated with aiocbp->aio_fildes into 
  * the buffer pointed to by aiocbp->aio_buf.  The function call shall return when 
@@ -234,7 +229,7 @@ int		aio_fsync( int op,
  * whence equal to SEEK_SET.  After a successful call to enqueue an asynchronous 
  * I/O operation, the value of the file offset for the file is unspecified.
  */
-int		aio_read( struct aiocb * aiocbp );
+int aio_read(struct aiocb *aiocbp);
 
 /*
  * Return the return status associated with the aiocb structure referenced by 
@@ -249,7 +244,7 @@ int		aio_read( struct aiocb * aiocbp );
  * asynchronous operation, then aio_return() may be successfully used to 
  * retrieve the return status of that operation.
  */
-ssize_t	aio_return( struct aiocb * aiocbp );
+ssize_t aio_return(struct aiocb *aiocbp);
 
 /*
  * Suspend the calling thread until at least one of the asynchronous I/O 
@@ -265,10 +260,9 @@ ssize_t	aio_return( struct aiocb * aiocbp );
  * asynchronous I/O request via aio_read(), aio_write(), or lio_listio(). This 
  * array may contain NULL pointers, which are ignored.
  */
-int		aio_suspend( const struct aiocb *const aiocblist[], 
-					 int nent,
-	 				 const struct timespec * timeoutp ) __DARWIN_ALIAS_C(aio_suspend);
-	 				 
+int aio_suspend(const struct aiocb *const aiocblist[], int nent, const struct timespec *timeoutp)
+    __DARWIN_ALIAS_C(aio_suspend);
+
 /*
  * Write aiocbp->aio_nbytes to the file associated with aiocbp->aio_fildes from 
  * the buffer pointed to by aiocbp->aio_buf.  The function shall return when the 
@@ -277,7 +271,7 @@ int		aio_suspend( const struct aiocb *const aiocblist[],
  * in order to determine the error status and return status, respectively, of the 
  * asynchronous operation while it is proceeding.
  */
-int		aio_write( struct aiocb * aiocbp );
+int aio_write(struct aiocb *aiocbp);
 
 /*
  * Initiate a list of I/O requests with a single function call.  The mode 
@@ -291,10 +285,7 @@ int		aio_write( struct aiocb * aiocbp );
  * the I/O operations complete.  If sig is NULL, then no asynchronous notification
  * shall occur.
  */
-int		lio_listio( int mode, 
-					struct aiocb *const aiocblist[],
-	 				int nent, 
-	 				struct sigevent *sigp );
+int lio_listio(int mode, struct aiocb *const aiocblist[], int nent, struct sigevent *sigp);
 __END_DECLS
 
 #endif /* KERNEL */

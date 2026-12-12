@@ -81,8 +81,8 @@ __BEGIN_DECLS
 		Anything Else - The caller will free the packet and stop
 			processing.
 */
-typedef	errno_t (*iff_input_func)(void *cookie, ifnet_t interface,
-    protocol_family_t protocol, mbuf_t *data, char **frame_ptr);
+typedef errno_t (*iff_input_func)(void *cookie, ifnet_t interface, protocol_family_t protocol,
+                                  mbuf_t *data, char **frame_ptr);
 
 /*!
 	@typedef iff_output_func
@@ -104,8 +104,8 @@ typedef	errno_t (*iff_input_func)(void *cookie, ifnet_t interface,
 		Anything Else - The caller will free the packet and stop
 			processing.
 */
-typedef	errno_t (*iff_output_func)(void *cookie, ifnet_t interface,
-    protocol_family_t protocol, mbuf_t *data);
+typedef errno_t (*iff_output_func)(void *cookie, ifnet_t interface, protocol_family_t protocol,
+                                   mbuf_t *data);
 
 /*!
 	@typedef iff_event_func
@@ -118,8 +118,8 @@ typedef	errno_t (*iff_output_func)(void *cookie, ifnet_t interface,
 	@param interface The interface the packet is being transmitted on.
 	@param event_msg The kernel event, may not be changed.
 */
-typedef	void (*iff_event_func)(void *cookie, ifnet_t interface,
-    protocol_family_t protocol, const struct kev_msg *event_msg);
+typedef void (*iff_event_func)(void *cookie, ifnet_t interface, protocol_family_t protocol,
+                               const struct kev_msg *event_msg);
 
 /*!
 	@typedef iff_ioctl_func
@@ -145,8 +145,8 @@ typedef	void (*iff_event_func)(void *cookie, ifnet_t interface,
 		Anything Else - Processing will stop, the error will be
 			returned.
 */
-typedef	errno_t (*iff_ioctl_func)(void *cookie, ifnet_t interface,
-    protocol_family_t protocol, unsigned long ioctl_cmd, void *ioctl_arg);
+typedef errno_t (*iff_ioctl_func)(void *cookie, ifnet_t interface, protocol_family_t protocol,
+                                  unsigned long ioctl_cmd, void *ioctl_arg);
 
 /*!
 	@typedef iff_detached_func
@@ -161,7 +161,7 @@ typedef	errno_t (*iff_ioctl_func)(void *cookie, ifnet_t interface,
 	@param cookie The cookie specified when this filter was attached.
 	@param interface The interface this filter was detached from.
 */
-typedef	void (*iff_detached_func)(void *cookie, ifnet_t interface);
+typedef void (*iff_detached_func)(void *cookie, ifnet_t interface);
 
 /*!
 	@struct iff_filter
@@ -186,14 +186,14 @@ typedef	void (*iff_detached_func)(void *cookie, ifnet_t interface);
 */
 
 struct iff_filter {
-	void			*iff_cookie;
-	const char		*iff_name;
-	protocol_family_t	iff_protocol;
-	iff_input_func		iff_input;
-	iff_output_func		iff_output;
-	iff_event_func		iff_event;
-	iff_ioctl_func		iff_ioctl;
-	iff_detached_func	iff_detached;
+    void *iff_cookie;
+    const char *iff_name;
+    protocol_family_t iff_protocol;
+    iff_input_func iff_input;
+    iff_output_func iff_output;
+    iff_event_func iff_event;
+    iff_ioctl_func iff_ioctl;
+    iff_detached_func iff_detached;
 };
 
 /*!
@@ -205,7 +205,7 @@ struct iff_filter {
 	@result 0 on success otherwise the errno error.
  */
 extern errno_t iflt_attach(ifnet_t interface, const struct iff_filter *filter,
-    interface_filter_t *filter_ref);
+                           interface_filter_t *filter_ref);
 
 /*!
 	@function iflt_detach

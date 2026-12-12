@@ -54,4 +54,4 @@ __END_DECLS
 
 #endif
 
-#endif    /* _OSCPPDEBUG_H */
+#endif /* _OSCPPDEBUG_H */

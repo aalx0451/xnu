@@ -32,55 +32,54 @@
 #include <IOKit/IOKitKeys.h>
 
 // properties found in the registry root
-#define kIOConsoleLockedKey                     "IOConsoleLocked"               /* value is OSBoolean */
-#define kIOConsoleUsersKey                      "IOConsoleUsers"                /* value is OSArray */
-#define kIOMaximumMappedIOByteCountKey          "IOMaximumMappedIOByteCount"    /* value is OSNumber */
+#define kIOConsoleLockedKey "IOConsoleLocked"                       /* value is OSBoolean */
+#define kIOConsoleUsersKey "IOConsoleUsers"                         /* value is OSArray */
+#define kIOMaximumMappedIOByteCountKey "IOMaximumMappedIOByteCount" /* value is OSNumber */
 
 // properties found in the console user dict
-#define kIOConsoleSessionAuditIDKey             "kCGSSessionAuditIDKey"        /* value is OSNumber */
+#define kIOConsoleSessionAuditIDKey "kCGSSessionAuditIDKey" /* value is OSNumber */
 
-#define kIOConsoleSessionUserNameKey            "kCGSSessionUserNameKey"       /* value is OSString */
-#define kIOConsoleSessionUIDKey                 "kCGSSessionUserIDKey"         /* value is OSNumber */
-#define kIOConsoleSessionConsoleSetKey          "kCGSSessionConsoleSetKey"     /* value is OSNumber */
-#define kIOConsoleSessionOnConsoleKey           "kCGSSessionOnConsoleKey"      /* value is OSBoolean */
-#define kIOConsoleSessionLoginDoneKey           "kCGSessionLoginDoneKey"       /* value is OSBoolean */
-#define kIOConsoleSessionSecureInputPIDKey      "kCGSSessionSecureInputPID"    /* value is OSNumber */
-#define kIOConsoleSessionScreenLockedTimeKey    "CGSSessionScreenLockedTime"   /* value is OSNumber, secs - 1970 */
+#define kIOConsoleSessionUserNameKey "kCGSSessionUserNameKey"          /* value is OSString */
+#define kIOConsoleSessionUIDKey "kCGSSessionUserIDKey"                 /* value is OSNumber */
+#define kIOConsoleSessionConsoleSetKey "kCGSSessionConsoleSetKey"      /* value is OSNumber */
+#define kIOConsoleSessionOnConsoleKey "kCGSSessionOnConsoleKey"        /* value is OSBoolean */
+#define kIOConsoleSessionLoginDoneKey "kCGSessionLoginDoneKey"         /* value is OSBoolean */
+#define kIOConsoleSessionSecureInputPIDKey "kCGSSessionSecureInputPID" /* value is OSNumber */
+#define kIOConsoleSessionScreenLockedTimeKey \
+    "CGSSessionScreenLockedTime" /* value is OSNumber, secs - 1970 */
 
 // IOResources property
-#define kIOConsoleUsersSeedKey                  "IOConsoleUsersSeed"           /* value is OSNumber */
+#define kIOConsoleUsersSeedKey "IOConsoleUsersSeed" /* value is OSNumber */
 
 // interest type
-#define kIOConsoleSecurityInterest		"IOConsoleSecurityInterest"
-
+#define kIOConsoleSecurityInterest "IOConsoleSecurityInterest"
 
 // private keys for clientHasPrivilege
-#define kIOClientPrivilegeConsoleUser           "console"
-#define kIOClientPrivilegeSecureConsoleProcess  "secureprocess"
-#define kIOClientPrivilegeConsoleSession        "consolesession"
+#define kIOClientPrivilegeConsoleUser "console"
+#define kIOClientPrivilegeSecureConsoleProcess "secureprocess"
+#define kIOClientPrivilegeConsoleSession "consolesession"
 
 // clientHasPrivilege security token for kIOClientPrivilegeSecureConsoleProcess
 typedef struct _IOUCProcessToken {
-    void *  token;
-    UInt32  pid;
+    void *token;
+    UInt32 pid;
 } IOUCProcessToken;
 
-#define kIOKernelHasSafeSleep        1
+#define kIOKernelHasSafeSleep 1
 
 enum { kIOPrepareToPhys32 = 0x04 };
 
-#define kIODirectionPrepareToPhys32 ((IODirection) kIOPrepareToPhys32)
+#define kIODirectionPrepareToPhys32 ((IODirection)kIOPrepareToPhys32)
 
-#define kIOPlatformSleepActionKey                    "IOPlatformSleepAction"        /* value is OSNumber (priority) */
-#define kIOPlatformWakeActionKey                     "IOPlatformWakeAction"        /* value is OSNumber (priority) */
-#define kIOPlatformQuiesceActionKey                  "IOPlatformQuiesceAction"    /* value is OSNumber (priority) */
-#define kIOPlatformActiveActionKey                   "IOPlatformActiveAction"    /* value is OSNumber (priority) */
+#define kIOPlatformSleepActionKey "IOPlatformSleepAction"     /* value is OSNumber (priority) */
+#define kIOPlatformWakeActionKey "IOPlatformWakeAction"       /* value is OSNumber (priority) */
+#define kIOPlatformQuiesceActionKey "IOPlatformQuiesceAction" /* value is OSNumber (priority) */
+#define kIOPlatformActiveActionKey "IOPlatformActiveAction"   /* value is OSNumber (priority) */
 
-#define kIOPlatformFunctionHandlerSet                "IOPlatformFunctionHandlerSet"
+#define kIOPlatformFunctionHandlerSet "IOPlatformFunctionHandlerSet"
 #if defined(__i386__) || defined(__x86_64__)
-#define kIOPlatformFunctionHandlerMaxBusDelay        "IOPlatformFunctionHandlerMaxBusDelay"
-#define kIOPlatformFunctionHandlerMaxInterruptDelay  "IOPlatformFunctionHandlerMaxInterruptDelay"
+    #define kIOPlatformFunctionHandlerMaxBusDelay "IOPlatformFunctionHandlerMaxBusDelay"
+    #define kIOPlatformFunctionHandlerMaxInterruptDelay "IOPlatformFunctionHandlerMaxInterruptDelay"
 #endif /* defined(__i386__) || defined(__x86_64__) */
-
 
 #endif /* ! _IOKIT_IOKITKEYSPRIVATE_H */

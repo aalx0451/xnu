@@ -29,7 +29,7 @@
 /* Collect kernel callstacks */
 
 #include <mach/mach_types.h>
-#include <machine/machine_routines.h>  /* XXX: remove me */
+#include <machine/machine_routines.h> /* XXX: remove me */
 #include <kern/thread.h>
 
 #include <chud/chud_xnu.h>
@@ -39,129 +39,102 @@
 #include <kperf/callstack.h>
 #include <kperf/ast.h>
 
-static void
-callstack_sample( struct callstack *cs, 
-                  struct kperf_context *context,
-                  uint32_t is_user )
+static void callstack_sample(struct callstack *cs, struct kperf_context *context, uint32_t is_user)
 {
-	kern_return_t kr;
-	mach_msg_type_number_t nframes; /* WTF with the type? */
-	uint32_t code;
+    kern_return_t kr;
+    mach_msg_type_number_t nframes; /* WTF with the type? */
+    uint32_t code;
 
-	if( is_user )
-		code = PERF_CS_USAMPLE;
-	else
-		code = PERF_CS_KSAMPLE;
+    if (is_user)
+        code = PERF_CS_USAMPLE;
+    else
+        code = PERF_CS_KSAMPLE;
 
-	BUF_INFO1( code, (uintptr_t)context->cur_thread );
+    BUF_INFO1(code, (uintptr_t)context->cur_thread);
 
-	/* fill out known flags */
-	cs->flags = 0;
-	if( !is_user )
-	{
-		cs->flags |= CALLSTACK_KERNEL;
+    /* fill out known flags */
+    cs->flags = 0;
+    if (!is_user) {
+        cs->flags |= CALLSTACK_KERNEL;
 #ifdef __LP64__
-		cs->flags |= CALLSTACK_64BIT;
+        cs->flags |= CALLSTACK_64BIT;
 #endif
-	}
-	else
-	{
-		/* FIXME: detect 32 vs 64-bit? */
-	}
+    } else {
+        /* FIXME: detect 32 vs 64-bit? */
+    }
 
-	/* collect the callstack */
-	nframes = MAX_CALLSTACK_FRAMES;
-	kr = chudxnu_thread_get_callstack64( context->cur_thread, 
-	                                     cs->frames, 
-	                                     &nframes,
-	                                     is_user );
+    /* collect the callstack */
+    nframes = MAX_CALLSTACK_FRAMES;
+    kr = chudxnu_thread_get_callstack64(context->cur_thread, cs->frames, &nframes, is_user);
 
-	/* check for overflow */
-	if( kr == KERN_SUCCESS )
-	{
-		cs->flags |= CALLSTACK_VALID;
-		cs->nframes = nframes;
-	}
-	else if( kr == KERN_RESOURCE_SHORTAGE )
-	{
-		/* FIXME: more here */
-		cs->flags |= CALLSTACK_TRUNCATED;
-		cs->flags |= CALLSTACK_VALID;
-		cs->nframes = nframes;
-	}
-	else
-	{
-		BUF_INFO2(PERF_PET_ERROR, ERR_GETSTACK, kr);
-		cs->nframes = 0;
-	}
+    /* check for overflow */
+    if (kr == KERN_SUCCESS) {
+        cs->flags |= CALLSTACK_VALID;
+        cs->nframes = nframes;
+    } else if (kr == KERN_RESOURCE_SHORTAGE) {
+        /* FIXME: more here */
+        cs->flags |= CALLSTACK_TRUNCATED;
+        cs->flags |= CALLSTACK_VALID;
+        cs->nframes = nframes;
+    } else {
+        BUF_INFO2(PERF_PET_ERROR, ERR_GETSTACK, kr);
+        cs->nframes = 0;
+    }
 
-	if( cs->nframes >= MAX_CALLSTACK_FRAMES )
-	{
-		/* necessary? */
-		BUF_INFO1(PERF_PET_ERROR, ERR_FRAMES);
-		cs->nframes = 0;
-	}
-
+    if (cs->nframes >= MAX_CALLSTACK_FRAMES) {
+        /* necessary? */
+        BUF_INFO1(PERF_PET_ERROR, ERR_FRAMES);
+        cs->nframes = 0;
+    }
 }
 
-void
-kperf_kcallstack_sample( struct callstack *cs, struct kperf_context *context )
+void kperf_kcallstack_sample(struct callstack *cs, struct kperf_context *context)
 {
-	callstack_sample( cs, context, 0 );
+    callstack_sample(cs, context, 0);
 }
 
-void
-kperf_ucallstack_sample( struct callstack *cs, struct kperf_context *context )
+void kperf_ucallstack_sample(struct callstack *cs, struct kperf_context *context)
 {
-	callstack_sample( cs, context, 1 );
+    callstack_sample(cs, context, 1);
 }
 
-static void
-callstack_log( struct callstack *cs, uint32_t code )
+static void callstack_log(struct callstack *cs, uint32_t code)
 {
-	unsigned int i, j, n, of = 4;
+    unsigned int i, j, n, of = 4;
 
-	/* Header on the stack */
-	BUF_DATA2( code, cs->flags, cs->nframes );
+    /* Header on the stack */
+    BUF_DATA2(code, cs->flags, cs->nframes);
 
-	/* look for how many batches of 4 */
-	n  = cs->nframes / 4;
-	of = cs->nframes % 4;
-	if( of != 0 )
-		n++;
+    /* look for how many batches of 4 */
+    n = cs->nframes / 4;
+    of = cs->nframes % 4;
+    if (of != 0)
+        n++;
 
-	/* print all the stack data, and zero the overflow */
-	for( i = 0; i < n; i++ )
-	{
-#define SCRUB_FRAME(x) (((x)<cs->nframes)?cs->frames[x]:0)
-		j = i * 4;
-		BUF_DATA ( code, 
-		           SCRUB_FRAME(j+0),
-		           SCRUB_FRAME(j+1),
-		           SCRUB_FRAME(j+2),
-		           SCRUB_FRAME(j+3) );
+    /* print all the stack data, and zero the overflow */
+    for (i = 0; i < n; i++) {
+#define SCRUB_FRAME(x) (((x) < cs->nframes) ? cs->frames[x] : 0)
+        j = i * 4;
+        BUF_DATA(code, SCRUB_FRAME(j + 0), SCRUB_FRAME(j + 1), SCRUB_FRAME(j + 2),
+                 SCRUB_FRAME(j + 3));
 #undef SCRUB_FRAME
-	}
+    }
 }
 
-void
-kperf_kcallstack_log( struct callstack *cs )
+void kperf_kcallstack_log(struct callstack *cs)
 {
-	callstack_log( cs, PERF_CS_KDATA );
+    callstack_log(cs, PERF_CS_KDATA);
 }
 
-void
-kperf_ucallstack_log( struct callstack *cs )
+void kperf_ucallstack_log(struct callstack *cs)
 {
-	callstack_log( cs, PERF_CS_UDATA );
+    callstack_log(cs, PERF_CS_UDATA);
 }
 
-int
-kperf_ucallstack_pend( struct kperf_context * context )
+int kperf_ucallstack_pend(struct kperf_context *context)
 {
-	return kperf_ast_pend( context->cur_thread, T_AST_CALLSTACK,
-	                       T_AST_CALLSTACK );
+    return kperf_ast_pend(context->cur_thread, T_AST_CALLSTACK, T_AST_CALLSTACK);
 }
 
-// 	kr = chudxnu_thread_get_callstack(context->generic->threadID, 
+// 	kr = chudxnu_thread_get_callstack(context->generic->threadID,
 //              (uint32_t*)frames, &frameCount, !collectingSupervisorStack);

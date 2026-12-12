@@ -62,7 +62,7 @@
  */
 
 #ifndef _SYS_FILE_H_
-#define	_SYS_FILE_H_
+#define _SYS_FILE_H_
 
 #include <sys/appleapiopts.h>
 #include <sys/types.h>
@@ -72,18 +72,18 @@
 #include <sys/cdefs.h>
 
 #ifdef KERNEL
-#include <sys/queue.h>
-#include <sys/kernel_types.h>
-#include <sys/uio.h>
+    #include <sys/queue.h>
+    #include <sys/kernel_types.h>
+    #include <sys/uio.h>
 #endif
 
 #ifndef _KAUTH_CRED_T
-#define	_KAUTH_CRED_T
+    #define _KAUTH_CRED_T
 struct ucred;
 typedef struct ucred *kauth_cred_t;
 struct posix_cred;
 typedef struct posix_cred *posix_cred_t;
-#endif	/* !_KAUTH_CRED_T */
+#endif /* !_KAUTH_CRED_T */
 
 __BEGIN_DECLS
 #ifdef KERNEL
@@ -95,8 +95,8 @@ int file_drop(int);
 #endif /* KERNEL */
 
 #ifdef KERNEL_PRIVATE
-int fd_rdwr(int fd, enum uio_rw, uint64_t base, int64_t len, enum uio_seg,
-	    off_t offset, int io_flg, int64_t *aresid);
-#endif	/* KERNEL_PRIVATE */
+int fd_rdwr(int fd, enum uio_rw, uint64_t base, int64_t len, enum uio_seg, off_t offset, int io_flg,
+            int64_t *aresid);
+#endif /* KERNEL_PRIVATE */
 __END_DECLS
 #endif /* !_SYS_FILE_H_ */

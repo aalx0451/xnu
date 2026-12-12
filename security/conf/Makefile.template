@@ -13,7 +13,7 @@ export IDENT
 #
 # INCFLAGS to include security prototypes
 #
-INCFLAGS_MAKEFILE= -I$(SOURCE) -I$(SOURCE)/..
+INCFLAGS_MAKEFILE = -I$(SOURCE) -I$(SOURCE)/..
 
 export MakeInc_cmd=${SRCROOT}/makedefs/MakeInc.cmd
 export MakeInc_def=${SRCROOT}/makedefs/MakeInc.def
@@ -26,22 +26,21 @@ include $(MakeInc_def)
 #
 # XXX: CFLAGS
 #
-CFLAGS+= -I. -include meta_features.h -DBSD_KERNEL_PRIVATE
+CFLAGS += -I. -include meta_features.h -DBSD_KERNEL_PRIVATE
 
 #
 # Directories for mig generated files
 #
 COMP_SUBDIRS =
 
-
 #  Make sure we don't remove this by accident if interrupted at the wrong
 #  time.
 #
 .PRECIOUS: Makefile
 
-VERSION_FILES= \
-	$(SOURCE_DIR)/$(COMPONENT)/conf/version.major  \
-	$(SOURCE_DIR)/$(COMPONENT)/conf/version.minor   \
+VERSION_FILES = \
+	$(SOURCE_DIR)/$(COMPONENT)/conf/version.major \
+	$(SOURCE_DIR)/$(COMPONENT)/conf/version.minor \
 	$(SOURCE_DIR)/$(COMPONENT)/conf/version.variant
 
 COPYRIGHT_FILES = \
@@ -75,7 +74,6 @@ COPYRIGHT_FILES = \
 #
 ${OBJS}: ${OBJSDEPS}
 
-
 %LOAD
 
 LDOBJS = $(OBJS)
@@ -87,18 +85,17 @@ $(COMPONENT).filelist: $(LDOBJS)
 	$(_v)${KCC} $(CFLAGS) $(INCLUDES) -c vers.c
 	@echo LDFILELIST $(COMPONENT)
 	$(_v)( for obj in ${LDOBJS} vers.o; do	\
-		 echo $(TARGET)$(COMP_OBJ_DIR)/$(KERNEL_CONFIG)/$${obj}; \
+	echo $(TARGET)$(COMP_OBJ_DIR)/$(KERNEL_CONFIG)/$${obj}; \
 	done; ) > $(COMPONENT).filelist
 
 do_all: $(COMPONENT).filelist
 
 do_depend: do_all
 	$(_v)${MD} -u Makedep -f -d `ls *.d`;
-	
+
 do_build_all: do_depend
 
-${SOBJS}: 
-
+${SOBJS}:
 
 %RULES
 

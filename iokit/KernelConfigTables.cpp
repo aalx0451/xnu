@@ -32,14 +32,13 @@
  * Version 2.0.
  */
 
-const char * gIOKernelConfigTables =
-"("
-"   {"
-"     'IOClass'         = IOPanicPlatform;"
-"     'IOProviderClass' = IOPlatformExpertDevice;"
-"     'IOProbeScore'    = 0:32;"
-"   }"
-")";
+const char *gIOKernelConfigTables = "("
+                                    "   {"
+                                    "     'IOClass'         = IOPanicPlatform;"
+                                    "     'IOProviderClass' = IOPlatformExpertDevice;"
+                                    "     'IOProbeScore'    = 0:32;"
+                                    "   }"
+                                    ")";
 
 /* This stuff is no longer used at all but was exported in prior
  * releases, so we'll keep them around for PPC/i386 only.
@@ -47,5 +46,5 @@ const char * gIOKernelConfigTables =
  * there for sanity.
  */
 #if __i386__
-const char * gIOKernelKmods = "";
+const char *gIOKernelKmods = "";
 #endif /* __i386__ */

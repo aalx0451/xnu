@@ -39,134 +39,128 @@
 
 #include "libmicro.h"
 
-#define	DEFS			8192
+#define DEFS 8192
 
-static long long		opts = DEFS;
-static int			opta = 0;
-static int			optu = 0;
+static long long opts = DEFS;
+static int opta = 0;
+static int optu = 0;
 
-static char 			*optas = "4k";
+static char *optas = "4k";
 
 typedef struct {
-	char 			*ts_buff;
-	int			ts_size;
-	int			ts_offset;
+    char *ts_buff;
+    int ts_size;
+    int ts_offset;
 } tsd_t;
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
 
-	(void) sprintf(lm_optstr, "a:us:");
+    (void)sprintf(lm_optstr, "a:us:");
 
-	(void) sprintf(lm_usage,
-	    "       [-s buffer-size (default %d)]\n"
-	    "       [-a alignment (force buffer alignment)]\n"
-	    "       [-u (try to always use uncached memory)]"
-	    "notes: measures memset()\n",
-	    DEFS);
+    (void)sprintf(lm_usage,
+                  "       [-s buffer-size (default %d)]\n"
+                  "       [-a alignment (force buffer alignment)]\n"
+                  "       [-u (try to always use uncached memory)]"
+                  "notes: measures memset()\n",
+                  DEFS);
 
-	(void) sprintf(lm_header, "%8s%16s", "size", "alignment");
+    (void)sprintf(lm_header, "%8s%16s", "size", "alignment");
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	switch (opt) {
-	case 'u':
-		optu = 1;
-		break;
-	case 's':
-		opts = sizetoll(optarg);
-		break;
-	case 'a':
-		opta = sizetoll(optarg);
-		if (opta > 4096)
-			opta = 0;
-		else
-			optas = optarg;
-		break;
-	default:
-		return (-1);
-	}
-	return (0);
+    switch (opt) {
+    case 'u':
+        optu = 1;
+        break;
+    case 's':
+        opts = sizetoll(optarg);
+        break;
+    case 'a':
+        opta = sizetoll(optarg);
+        if (opta > 4096)
+            opta = 0;
+        else
+            optas = optarg;
+        break;
+    default:
+        return (-1);
+    }
+    return (0);
 }
 
-int
-benchmark_initworker(void *tsd)
+int benchmark_initworker(void *tsd)
 {
-	tsd_t 			*ts = (tsd_t *)tsd;
-	int			errors = 0;
-	int i;
+    tsd_t *ts = (tsd_t *)tsd;
+    int errors = 0;
+    int i;
 
-	if (optu) {
-		ts->ts_size 	= 1024 * 1024 * 64;
-		ts->ts_offset 	= opta;
-	} else {
-		ts->ts_size 	= opta + opts;
-		ts->ts_offset 	= opta;
-	}
+    if (optu) {
+        ts->ts_size = 1024 * 1024 * 64;
+        ts->ts_offset = opta;
+    } else {
+        ts->ts_size = opta + opts;
+        ts->ts_offset = opta;
+    }
 
-	if ((ts->ts_buff = (char *)valloc(ts->ts_size)) == NULL)
-		errors++;
+    if ((ts->ts_buff = (char *)valloc(ts->ts_size)) == NULL)
+        errors++;
 
-	for (i = 0; i < ts->ts_size; i++)
-		ts->ts_buff[i] = 0;
-	return (errors);
+    for (i = 0; i < ts->ts_size; i++)
+        ts->ts_buff[i] = 0;
+    return (errors);
 }
 
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int			i;
-	tsd_t			*ts = (tsd_t *)tsd;
+    int i;
+    tsd_t *ts = (tsd_t *)tsd;
 
+    if (optu) {
+        char *buf = ts->ts_buff + ts->ts_offset;
+        char *end = ts->ts_buff + ts->ts_size;
+        int offset = ts->ts_offset;
 
-	if (optu) {
-		char *buf = ts->ts_buff + ts->ts_offset;
-		char *end = ts->ts_buff + ts->ts_size;
-		int offset = ts->ts_offset;
-		
-		unsigned long tmp;
+        unsigned long tmp;
 
-		for (i = 0; i < lm_optB; i ++) {
-			(void) memset(buf, 0, opts);
-			tmp = (((unsigned long)buf + opts + 4095) & ~4095) + offset;
-			buf = (char *) tmp;
-			if (buf + opts > end)
-				buf = ts->ts_buff + offset;
-		}
-	} else {
-		char *buf = ts->ts_buff + ts->ts_offset;
+        for (i = 0; i < lm_optB; i++) {
+            (void)memset(buf, 0, opts);
+            tmp = (((unsigned long)buf + opts + 4095) & ~4095) + offset;
+            buf = (char *)tmp;
+            if (buf + opts > end)
+                buf = ts->ts_buff + offset;
+        }
+    } else {
+        char *buf = ts->ts_buff + ts->ts_offset;
 
-		for (i = 0; i < lm_optB; i += 10) {
-			(void) memset(buf, 0, opts);
-			(void) memset(buf, 0, opts);
-			(void) memset(buf, 0, opts);
-			(void) memset(buf, 0, opts);
-			(void) memset(buf, 0, opts);
-			(void) memset(buf, 0, opts);
-			(void) memset(buf, 0, opts);
-			(void) memset(buf, 0, opts);
-			(void) memset(buf, 0, opts);
-			(void) memset(buf, 0, opts);
-		}
-	}
-	res->re_count = i;
+        for (i = 0; i < lm_optB; i += 10) {
+            (void)memset(buf, 0, opts);
+            (void)memset(buf, 0, opts);
+            (void)memset(buf, 0, opts);
+            (void)memset(buf, 0, opts);
+            (void)memset(buf, 0, opts);
+            (void)memset(buf, 0, opts);
+            (void)memset(buf, 0, opts);
+            (void)memset(buf, 0, opts);
+            (void)memset(buf, 0, opts);
+            (void)memset(buf, 0, opts);
+        }
+    }
+    res->re_count = i;
 
-	return (0);
+    return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-	static char		result[256];
+    static char result[256];
 
-	(void) sprintf(result, "%8lld%12s", opts, optas);
+    (void)sprintf(result, "%8lld%12s", opts, optas);
 
-	return (result);
+    return (result);
 }

@@ -90,8 +90,8 @@ typedef void (*sock_upcall)(socket_t so, void *cookie, int waitf);
 		socket for tracking the connection.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t sock_accept(socket_t so, struct sockaddr *from, int fromlen,
-    int flags, sock_upcall callback, void *cookie, socket_t *new_so);
+extern errno_t sock_accept(socket_t so, struct sockaddr *from, int fromlen, int flags,
+                           sock_upcall callback, void *cookie, socket_t *new_so);
 
 /*!
 	@function sock_bind
@@ -149,8 +149,7 @@ extern errno_t sock_connectwait(socket_t so, const struct timeval *tv);
 	@param peernamelen Length of storage for the peer name.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t sock_getpeername(socket_t so, struct sockaddr *peername,
-    int peernamelen);
+extern errno_t sock_getpeername(socket_t so, struct sockaddr *peername, int peernamelen);
 
 /*!
 	@function sock_getsockname
@@ -161,8 +160,7 @@ extern errno_t sock_getpeername(socket_t so, struct sockaddr *peername,
 	@param socknamelen Length of storage for the socket name.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t sock_getsockname(socket_t so, struct sockaddr *sockname,
-    int socknamelen);
+extern errno_t sock_getsockname(socket_t so, struct sockaddr *sockname, int socknamelen);
 
 /*!
 	@function sock_getsockopt
@@ -174,8 +172,7 @@ extern errno_t sock_getsockname(socket_t so, struct sockaddr *sockname,
 	@param optlen The length of optval, returns the actual length.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t sock_getsockopt(socket_t so, int level, int optname,
-    void *optval, int *optlen);
+extern errno_t sock_getsockopt(socket_t so, int level, int optname, void *optval, int *optlen);
 
 /*!
 	@function sock_ioctl
@@ -197,8 +194,7 @@ extern errno_t sock_ioctl(socket_t so, unsigned long request, void *argp);
 	@param optlen The length of optval.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t sock_setsockopt(socket_t so, int level, int optname,
-    const void *optval, int optlen);
+extern errno_t sock_setsockopt(socket_t so, int level, int optname, const void *optval, int optlen);
 
 #ifdef KERNEL_PRIVATE
 /*
@@ -215,7 +211,7 @@ extern errno_t sock_setsockopt(socket_t so, int level, int optname,
 	@param optlen The length of optval.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t sock_settclassopt(socket_t so, const void* optval, size_t optlen);
+extern errno_t sock_settclassopt(socket_t so, const void *optval, size_t optlen);
 
 /*
 	This function was added to support AFP getting the traffic class
@@ -230,18 +226,18 @@ extern errno_t sock_settclassopt(socket_t so, const void* optval, size_t optlen)
 	@param optlen The length of optval, returns the actual length.
 	@result 0 on success otherwise the errno error.
 */
-extern errno_t sock_gettclassopt(socket_t so, void* optval, size_t* optlen);
+extern errno_t sock_gettclassopt(socket_t so, void *optval, size_t *optlen);
 
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern void socket_set_traffic_mgt_flags_locked(socket_t so, u_int32_t flags);
 extern void socket_clear_traffic_mgt_flags_locked(socket_t so, u_int32_t flags);
-#endif /* XNU_KERNEL_PRIVATE */
-#ifdef BSD_KERNEL_PRIVATE
+    #endif /* XNU_KERNEL_PRIVATE */
+    #ifdef BSD_KERNEL_PRIVATE
 extern void socket_set_traffic_mgt_flags(socket_t so, u_int32_t flags);
 extern void socket_clear_traffic_mgt_flags(socket_t so, u_int32_t flags);
 extern errno_t socket_defunct(struct proc *, socket_t so, int);
-#endif /* BSD_KERNEL_PRIVATE */
-#endif /* KERNEL_PRIVATE */
+    #endif /* BSD_KERNEL_PRIVATE */
+#endif     /* KERNEL_PRIVATE */
 
 /*!
 	@function sock_listen
@@ -265,8 +261,7 @@ extern errno_t sock_listen(socket_t so, int backlog);
 	@result 0 on success, EWOULDBLOCK if non-blocking and operation
 		would cause the thread to block, otherwise the errno error.
  */
-extern errno_t sock_receive(socket_t so, struct msghdr *msg, int flags,
-    size_t *recvdlen);
+extern errno_t sock_receive(socket_t so, struct msghdr *msg, int flags, size_t *recvdlen);
 
 /*!
 	@function sock_receivembuf
@@ -286,8 +281,8 @@ extern errno_t sock_receive(socket_t so, struct msghdr *msg, int flags,
 	@result 0 on success, EWOULDBLOCK if non-blocking and operation
 		would cause the thread to block, otherwise the errno error.
  */
-extern errno_t sock_receivembuf(socket_t so, struct msghdr *msg, mbuf_t *data,
-    int flags, size_t *recvlen);
+extern errno_t sock_receivembuf(socket_t so, struct msghdr *msg, mbuf_t *data, int flags,
+                                size_t *recvlen);
 
 /*!
 	@function sock_send
@@ -301,8 +296,7 @@ extern errno_t sock_receivembuf(socket_t so, struct msghdr *msg, mbuf_t *data,
 	@result 0 on success, EWOULDBLOCK if non-blocking and operation
 		would cause the thread to block, otherwise the errno error.
  */
-extern errno_t sock_send(socket_t so, const struct msghdr *msg, int flags,
-    size_t *sentlen);
+extern errno_t sock_send(socket_t so, const struct msghdr *msg, int flags, size_t *sentlen);
 
 /*!
 	@function sock_sendmbuf
@@ -318,8 +312,8 @@ extern errno_t sock_send(socket_t so, const struct msghdr *msg, int flags,
 		would cause the thread to block, otherwise the errno error.
 		Regardless of return value, the mbuf chain 'data' will be freed.
  */
-extern errno_t sock_sendmbuf(socket_t so, const struct msghdr *msg, mbuf_t data,
-    int flags, size_t *sentlen);
+extern errno_t sock_sendmbuf(socket_t so, const struct msghdr *msg, mbuf_t data, int flags,
+                             size_t *sentlen);
 
 /*!
 	@function sock_shutdown
@@ -347,8 +341,8 @@ extern errno_t sock_shutdown(socket_t so, int how);
 	@param new_so Upon success, a reference to the new socket.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t sock_socket(int domain, int type, int protocol,
-    sock_upcall callback, void *cookie, socket_t *new_so);
+extern errno_t sock_socket(int domain, int type, int protocol, sock_upcall callback, void *cookie,
+                           socket_t *new_so);
 
 /*!
 	@function sock_close
@@ -474,8 +468,7 @@ extern socket_t sock_getlistener(socket_t so);
 	@param peername 0 for local address, and non-zero for peer address.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t sock_getaddr(socket_t so, struct sockaddr **psockname,
-    int peername);
+extern errno_t sock_getaddr(socket_t so, struct sockaddr **psockname, int peername);
 
 /*
 	@function sock_freeaddr
@@ -497,7 +490,7 @@ extern void sock_freeaddr(struct sockaddr *sockname);
 	@param callback The notifier function
 	@param context A cookie passed directly to the callback
 */
-extern errno_t sock_setupcall(socket_t sock, sock_upcall callback, void* context);
+extern errno_t sock_setupcall(socket_t sock, sock_upcall callback, void *context);
 
 #endif /* KERNEL_PRIVATE */
 

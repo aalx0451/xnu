@@ -25,13 +25,13 @@
  * 
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
-#ifndef	_MACHINE_UCONTEXT_H_
-#define	_MACHINE_UCONTEXT_H_
+#ifndef _MACHINE_UCONTEXT_H_
+#define _MACHINE_UCONTEXT_H_
 
-#if defined (__i386__) || defined(__x86_64__)
-#include "i386/ucontext.h"
+#if defined(__i386__) || defined(__x86_64__)
+    #include "i386/ucontext.h"
 #else
-#error architecture not supported
+    #error architecture not supported
 #endif
 
-#endif	/* _MACHINE_UCONTEXT_H_ */
+#endif /* _MACHINE_UCONTEXT_H_ */

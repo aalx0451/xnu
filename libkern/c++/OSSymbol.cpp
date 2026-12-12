@@ -40,60 +40,79 @@ __END_DECLS
 
 #define super OSString
 
-typedef struct { int i, j; } OSSymbolPoolState;
+typedef struct {
+    int i, j;
+} OSSymbolPoolState;
 
 #if OSALLOCDEBUG
 extern "C" {
-    extern int debug_container_malloc_size;
+extern int debug_container_malloc_size;
 };
-#define ACCUMSIZE(s) do { debug_container_malloc_size += (s); } while(0)
+    #define ACCUMSIZE(s)                        \
+        do {                                    \
+            debug_container_malloc_size += (s); \
+        } while (0)
 #else
-#define ACCUMSIZE(s)
+    #define ACCUMSIZE(s)
 #endif
 
-#define INITIAL_POOL_SIZE  (exp2ml(1 + log2(kInitBucketCount)))
+#define INITIAL_POOL_SIZE (exp2ml(1 + log2(kInitBucketCount)))
 
-#define GROW_FACTOR   (1)
+#define GROW_FACTOR (1)
 #define SHRINK_FACTOR (3)
 
-#define GROW_POOL()     do \
-    if (count * GROW_FACTOR > nBuckets) { \
-        reconstructSymbols(true); \
-    } \
-while (0)
+#define GROW_POOL()                           \
+    do                                        \
+        if (count * GROW_FACTOR > nBuckets) { \
+            reconstructSymbols(true);         \
+        }                                     \
+    while (0)
 
-#define SHRINK_POOL()     do \
-    if (count * SHRINK_FACTOR < nBuckets && \
-        nBuckets > INITIAL_POOL_SIZE) { \
-        reconstructSymbols(false); \
-    } \
-while (0)
+#define SHRINK_POOL()                                                           \
+    do                                                                          \
+        if (count * SHRINK_FACTOR < nBuckets && nBuckets > INITIAL_POOL_SIZE) { \
+            reconstructSymbols(false);                                          \
+        }                                                                       \
+    while (0)
 
 class OSSymbolPool
 {
-private:
+  private:
     static const unsigned int kInitBucketCount = 16;
 
-    typedef struct { unsigned int count; OSSymbol **symbolP; } Bucket;
+    typedef struct {
+        unsigned int count;
+        OSSymbol **symbolP;
+    } Bucket;
 
     Bucket *buckets;
     unsigned int nBuckets;
     unsigned int count;
     lck_mtx_t *poolGate;
 
-    static inline void hashSymbol(const char *s,
-                                  unsigned int *hashP,
-                                  unsigned int *lenP)
+    static inline void hashSymbol(const char *s, unsigned int *hashP, unsigned int *lenP)
     {
         unsigned int hash = 0;
         unsigned int len = 0;
 
         /* Unroll the loop. */
         for (;;) {
-            if (!*s) break; len++; hash ^= *s++;
-            if (!*s) break; len++; hash ^= *s++ <<  8;
-            if (!*s) break; len++; hash ^= *s++ << 16;
-            if (!*s) break; len++; hash ^= *s++ << 24;
+            if (!*s)
+                break;
+            len++;
+            hash ^= *s++;
+            if (!*s)
+                break;
+            len++;
+            hash ^= *s++ << 8;
+            if (!*s)
+                break;
+            len++;
+            hash ^= *s++ << 16;
+            if (!*s)
+                break;
+            len++;
+            hash ^= *s++ << 24;
         }
         *lenP = len;
         *hashP = hash;
@@ -105,18 +124,18 @@ private:
     void reconstructSymbols(void);
     void reconstructSymbols(bool grow);
 
-public:
+  public:
     static void *operator new(size_t size);
     static void operator delete(void *mem, size_t size);
 
-    OSSymbolPool() { };
+    OSSymbolPool() {};
     OSSymbolPool(const OSSymbolPool *old);
     virtual ~OSSymbolPool();
 
     bool init();
 
     inline void closeGate() { lck_mtx_lock(poolGate); };
-    inline void openGate()  { lck_mtx_unlock(poolGate); };
+    inline void openGate() { lck_mtx_unlock(poolGate); };
 
     OSSymbol *findSymbol(const char *cString) const;
     OSSymbol *insertSymbol(OSSymbol *sym);
@@ -126,7 +145,7 @@ public:
     OSSymbol *nextHashState(OSSymbolPoolState *stateP);
 };
 
-void * OSSymbolPool::operator new(size_t size)
+void *OSSymbolPool::operator new(size_t size)
 {
     void *mem = (void *)kalloc(size);
     ACCUMSIZE(size);
@@ -148,7 +167,7 @@ bool OSSymbolPool::init()
 {
     count = 0;
     nBuckets = INITIAL_POOL_SIZE;
-    buckets = (Bucket *) kalloc(nBuckets * sizeof(Bucket));
+    buckets = (Bucket *)kalloc(nBuckets * sizeof(Bucket));
     ACCUMSIZE(nBuckets * sizeof(Bucket));
     if (!buckets)
         return false;
@@ -166,7 +185,7 @@ OSSymbolPool::OSSymbolPool(const OSSymbolPool *old)
     nBuckets = old->nBuckets;
     buckets = old->buckets;
 
-    poolGate = 0;	// Do not duplicate the poolGate
+    poolGate = 0; // Do not duplicate the poolGate
 }
 
 OSSymbolPool::~OSSymbolPool()
@@ -184,7 +203,7 @@ unsigned long OSSymbolPool::log2(unsigned int x)
 {
     unsigned long i;
 
-    for (i = 0; x > 1 ; i++)
+    for (i = 0; x > 1; i++)
         x >>= 1;
     return i;
 }
@@ -196,7 +215,7 @@ unsigned long OSSymbolPool::exp2ml(unsigned int x)
 
 OSSymbolPoolState OSSymbolPool::initHashState()
 {
-    OSSymbolPoolState newState = { nBuckets, 0 };
+    OSSymbolPoolState newState = {nBuckets, 0};
     return newState;
 }
 
@@ -214,7 +233,7 @@ OSSymbol *OSSymbolPool::nextHashState(OSSymbolPoolState *stateP)
 
     stateP->j--;
     if (thisBucket->count == 1)
-        return (OSSymbol *) thisBucket->symbolP;
+        return (OSSymbol *)thisBucket->symbolP;
     else
         return thisBucket->symbolP[stateP->j];
 }
@@ -233,7 +252,7 @@ void OSSymbolPool::reconstructSymbols(bool grow)
     if (grow) {
         new_nBuckets += new_nBuckets + 1;
     } else {
-       /* Don't shrink the pool below the default initial size.
+        /* Don't shrink the pool below the default initial size.
         */
         if (nBuckets <= INITIAL_POOL_SIZE) {
             return;
@@ -241,20 +260,20 @@ void OSSymbolPool::reconstructSymbols(bool grow)
         new_nBuckets = (new_nBuckets - 1) / 2;
     }
 
-   /* Create old pool to iterate after doing above check, cause it
+    /* Create old pool to iterate after doing above check, cause it
     * gets finalized at return.
     */
     OSSymbolPool old(this);
 
     count = 0;
     nBuckets = new_nBuckets;
-    buckets = (Bucket *) kalloc(nBuckets * sizeof(Bucket));
+    buckets = (Bucket *)kalloc(nBuckets * sizeof(Bucket));
     ACCUMSIZE(nBuckets * sizeof(Bucket));
     /* @@@ gvdl: Zero test and panic if can't set up pool */
     bzero(buckets, nBuckets * sizeof(Bucket));
 
     state = old.initHashState();
-    while ( (insert = old.nextHashState(&state)) )
+    while ((insert = old.nextHashState(&state)))
         insertSymbol(insert);
 }
 
@@ -264,7 +283,8 @@ OSSymbol *OSSymbolPool::findSymbol(const char *cString) const
     unsigned int j, inLen, hash;
     OSSymbol *probeSymbol, **list;
 
-    hashSymbol(cString, &hash, &inLen); inLen++;
+    hashSymbol(cString, &hash, &inLen);
+    inLen++;
     thisBucket = &buckets[hash % nBuckets];
     j = thisBucket->count;
 
@@ -272,18 +292,18 @@ OSSymbol *OSSymbolPool::findSymbol(const char *cString) const
         return 0;
 
     if (j == 1) {
-        probeSymbol = (OSSymbol *) thisBucket->symbolP;
+        probeSymbol = (OSSymbol *)thisBucket->symbolP;
 
-        if (inLen == probeSymbol->length
-        &&  (strncmp(probeSymbol->string, cString, probeSymbol->length) == 0))
+        if (inLen == probeSymbol->length &&
+            (strncmp(probeSymbol->string, cString, probeSymbol->length) == 0))
             return probeSymbol;
-	return 0;
+        return 0;
     }
 
     for (list = thisBucket->symbolP; j--; list++) {
         probeSymbol = *list;
-        if (inLen == probeSymbol->length
-        &&  (strncmp(probeSymbol->string, cString, probeSymbol->length) == 0))
+        if (inLen == probeSymbol->length &&
+            (strncmp(probeSymbol->string, cString, probeSymbol->length) == 0))
             return probeSymbol;
     }
 
@@ -297,25 +317,26 @@ OSSymbol *OSSymbolPool::insertSymbol(OSSymbol *sym)
     unsigned int j, inLen, hash;
     OSSymbol *probeSymbol, **list;
 
-    hashSymbol(cString, &hash, &inLen); inLen++;
+    hashSymbol(cString, &hash, &inLen);
+    inLen++;
     thisBucket = &buckets[hash % nBuckets];
     j = thisBucket->count;
 
     if (!j) {
-        thisBucket->symbolP = (OSSymbol **) sym;
+        thisBucket->symbolP = (OSSymbol **)sym;
         thisBucket->count++;
         count++;
         return sym;
     }
 
     if (j == 1) {
-        probeSymbol = (OSSymbol *) thisBucket->symbolP;
+        probeSymbol = (OSSymbol *)thisBucket->symbolP;
 
-        if (inLen == probeSymbol->length
-        &&  strncmp(probeSymbol->string, cString, probeSymbol->length) == 0)
+        if (inLen == probeSymbol->length &&
+            strncmp(probeSymbol->string, cString, probeSymbol->length) == 0)
             return probeSymbol;
 
-        list = (OSSymbol **) kalloc(2 * sizeof(OSSymbol *));
+        list = (OSSymbol **)kalloc(2 * sizeof(OSSymbol *));
         ACCUMSIZE(2 * sizeof(OSSymbol *));
         /* @@@ gvdl: Zero test and panic if can't set up pool */
         list[0] = sym;
@@ -330,14 +351,14 @@ OSSymbol *OSSymbolPool::insertSymbol(OSSymbol *sym)
 
     for (list = thisBucket->symbolP; j--; list++) {
         probeSymbol = *list;
-        if (inLen == probeSymbol->length
-        &&  strncmp(probeSymbol->string, cString, probeSymbol->length) == 0)
+        if (inLen == probeSymbol->length &&
+            strncmp(probeSymbol->string, cString, probeSymbol->length) == 0)
             return probeSymbol;
     }
 
     j = thisBucket->count++;
     count++;
-    list = (OSSymbol **) kalloc(thisBucket->count * sizeof(OSSymbol *));
+    list = (OSSymbol **)kalloc(thisBucket->count * sizeof(OSSymbol *));
     ACCUMSIZE(thisBucket->count * sizeof(OSSymbol *));
     /* @@@ gvdl: Zero test and panic if can't set up pool */
     list[0] = sym;
@@ -356,19 +377,20 @@ void OSSymbolPool::removeSymbol(OSSymbol *sym)
     unsigned int j, inLen, hash;
     OSSymbol *probeSymbol, **list;
 
-    hashSymbol(sym->string, &hash, &inLen); inLen++;
+    hashSymbol(sym->string, &hash, &inLen);
+    inLen++;
     thisBucket = &buckets[hash % nBuckets];
     j = thisBucket->count;
     list = thisBucket->symbolP;
 
     if (!j) {
-	// couldn't find the symbol; probably means string hash changed
+        // couldn't find the symbol; probably means string hash changed
         panic("removeSymbol");
         return;
     }
 
     if (j == 1) {
-        probeSymbol = (OSSymbol *) list;
+        probeSymbol = (OSSymbol *)list;
 
         if (probeSymbol == sym) {
             thisBucket->symbolP = 0;
@@ -377,17 +399,17 @@ void OSSymbolPool::removeSymbol(OSSymbol *sym)
             SHRINK_POOL();
             return;
         }
-	// couldn't find the symbol; probably means string hash changed
-    	panic("removeSymbol");
+        // couldn't find the symbol; probably means string hash changed
+        panic("removeSymbol");
         return;
     }
 
     if (j == 2) {
         probeSymbol = list[0];
         if (probeSymbol == sym) {
-            thisBucket->symbolP = (OSSymbol **) list[1];
+            thisBucket->symbolP = (OSSymbol **)list[1];
             kfree(list, 2 * sizeof(OSSymbol *));
-	    ACCUMSIZE(-(2 * sizeof(OSSymbol *)));
+            ACCUMSIZE(-(2 * sizeof(OSSymbol *)));
             count--;
             thisBucket->count--;
             SHRINK_POOL();
@@ -396,16 +418,16 @@ void OSSymbolPool::removeSymbol(OSSymbol *sym)
 
         probeSymbol = list[1];
         if (probeSymbol == sym) {
-            thisBucket->symbolP = (OSSymbol **) list[0];
+            thisBucket->symbolP = (OSSymbol **)list[0];
             kfree(list, 2 * sizeof(OSSymbol *));
-	    ACCUMSIZE(-(2 * sizeof(OSSymbol *)));
+            ACCUMSIZE(-(2 * sizeof(OSSymbol *)));
             count--;
             thisBucket->count--;
             SHRINK_POOL();
             return;
         }
-	// couldn't find the symbol; probably means string hash changed
-    	panic("removeSymbol");
+        // couldn't find the symbol; probably means string hash changed
+        panic("removeSymbol");
         return;
     }
 
@@ -413,18 +435,15 @@ void OSSymbolPool::removeSymbol(OSSymbol *sym)
         probeSymbol = *list;
         if (probeSymbol == sym) {
 
-            list = (OSSymbol **)
-                kalloc((thisBucket->count-1) * sizeof(OSSymbol *));
-	    ACCUMSIZE((thisBucket->count-1) * sizeof(OSSymbol *));
-            if (thisBucket->count-1 != j)
-                bcopy(thisBucket->symbolP, list,
-                      (thisBucket->count-1-j) * sizeof(OSSymbol *));
+            list = (OSSymbol **)kalloc((thisBucket->count - 1) * sizeof(OSSymbol *));
+            ACCUMSIZE((thisBucket->count - 1) * sizeof(OSSymbol *));
+            if (thisBucket->count - 1 != j)
+                bcopy(thisBucket->symbolP, list, (thisBucket->count - 1 - j) * sizeof(OSSymbol *));
             if (j)
-                bcopy(thisBucket->symbolP + thisBucket->count-j,
-                      list + thisBucket->count-1-j,
+                bcopy(thisBucket->symbolP + thisBucket->count - j, list + thisBucket->count - 1 - j,
                       j * sizeof(OSSymbol *));
             kfree(thisBucket->symbolP, thisBucket->count * sizeof(OSSymbol *));
-	    ACCUMSIZE(-(thisBucket->count * sizeof(OSSymbol *)));
+            ACCUMSIZE(-(thisBucket->count * sizeof(OSSymbol *)));
             thisBucket->symbolP = list;
             count--;
             thisBucket->count--;
@@ -440,8 +459,7 @@ void OSSymbolPool::removeSymbol(OSSymbol *sym)
  * From here on we are actually implementing the OSSymbol class
  *********************************************************************
  */
-OSDefineMetaClassAndStructorsWithInit(OSSymbol, OSString,
-                                      OSSymbol::initialize())
+OSDefineMetaClassAndStructorsWithInit(OSSymbol, OSString, OSSymbol::initialize())
 OSMetaClassDefineReservedUnused(OSSymbol, 0);
 OSMetaClassDefineReservedUnused(OSSymbol, 1);
 OSMetaClassDefineReservedUnused(OSSymbol, 2);
@@ -464,18 +482,26 @@ void OSSymbol::initialize()
     };
 }
 
-bool OSSymbol::initWithCStringNoCopy(const char *) { return false; }
-bool OSSymbol::initWithCString(const char *) { return false; }
-bool OSSymbol::initWithString(const OSString *) { return false; }
+bool OSSymbol::initWithCStringNoCopy(const char *)
+{
+    return false;
+}
+bool OSSymbol::initWithCString(const char *)
+{
+    return false;
+}
+bool OSSymbol::initWithString(const OSString *)
+{
+    return false;
+}
 
 const OSSymbol *OSSymbol::withString(const OSString *aString)
 {
     // This string may be a OSSymbol already, cheap check.
     if (OSDynamicCast(OSSymbol, aString)) {
-	aString->retain();
-	return (const OSSymbol *) aString;
-    }
-    else if (((const OSSymbol *) aString)->flags & kOSStringNoCopy)
+        aString->retain();
+        return (const OSSymbol *)aString;
+    } else if (((const OSSymbol *)aString)->flags & kOSStringNoCopy)
         return OSSymbol::withCStringNoCopy(aString->getCStringNoCopy());
     else
         return OSSymbol::withCString(aString->getCStringNoCopy());
@@ -493,19 +519,18 @@ const OSSymbol *OSSymbol::withCString(const char *cString)
             return newSymb;
         }
 
-	if (newSymb->OSString::initWithCString(cString))
-	    oldSymb = pool->insertSymbol(newSymb);
-        
+        if (newSymb->OSString::initWithCString(cString))
+            oldSymb = pool->insertSymbol(newSymb);
+
         if (newSymb == oldSymb) {
             pool->openGate();
-            return newSymb;	// return the newly created & inserted symbol.
-        }
-        else
+            return newSymb; // return the newly created & inserted symbol.
+        } else
             // Somebody else inserted the new symbol so free our copy
-	    newSymb->OSString::free();
+            newSymb->OSString::free();
     }
-    
-    oldSymb->retain();	// Retain the old symbol before releasing the lock.
+
+    oldSymb->retain(); // Retain the old symbol before releasing the lock.
 
     pool->openGate();
     return oldSymb;
@@ -523,19 +548,18 @@ const OSSymbol *OSSymbol::withCStringNoCopy(const char *cString)
             return newSymb;
         }
 
-	if (newSymb->OSString::initWithCStringNoCopy(cString))
-	    oldSymb = pool->insertSymbol(newSymb);
-        
+        if (newSymb->OSString::initWithCStringNoCopy(cString))
+            oldSymb = pool->insertSymbol(newSymb);
+
         if (newSymb == oldSymb) {
             pool->openGate();
-            return newSymb;	// return the newly created & inserted symbol.
-        }
-        else
+            return newSymb; // return the newly created & inserted symbol.
+        } else
             // Somebody else inserted the new symbol so free our copy
-	    newSymb->OSString::free();
+            newSymb->OSString::free();
     }
-    
-    oldSymb->retain();	// Retain the old symbol before releasing the lock.
+
+    oldSymb->retain(); // Retain the old symbol before releasing the lock.
 
     pool->openGate();
     return oldSymb;
@@ -548,12 +572,12 @@ void OSSymbol::checkForPageUnload(void *startAddr, void *endAddr)
 
     pool->closeGate();
     state = pool->initHashState();
-    while ( (probeSymbol = pool->nextHashState(&state)) ) {
+    while ((probeSymbol = pool->nextHashState(&state))) {
         if (probeSymbol->string >= startAddr && probeSymbol->string < endAddr) {
             const char *oldString = probeSymbol->string;
 
-            probeSymbol->string = (char *) kalloc(probeSymbol->length);
-	    ACCUMSIZE(probeSymbol->length);
+            probeSymbol->string = (char *)kalloc(probeSymbol->length);
+            ACCUMSIZE(probeSymbol->length);
             bcopy(oldString, probeSymbol->string, probeSymbol->length);
             probeSymbol->flags &= ~kOSStringNoCopy;
         }
@@ -591,42 +615,35 @@ bool OSSymbol::isEqualTo(const OSSymbol *aSymbol) const
 
 bool OSSymbol::isEqualTo(const OSMetaClassBase *obj) const
 {
-    OSSymbol *	sym;
-    OSString *	str;
+    OSSymbol *sym;
+    OSString *str;
 
     if ((sym = OSDynamicCast(OSSymbol, obj)))
-	return isEqualTo(sym);
+        return isEqualTo(sym);
     else if ((str = OSDynamicCast(OSString, obj)))
-	return super::isEqualTo(str);
+        return super::isEqualTo(str);
     else
-	return false;
+        return false;
 }
 
-unsigned int
-OSSymbol::bsearch(
-	const void *  key,
-	const void *  array,
-	unsigned int  arrayCount,
-	size_t        memberSize)
+unsigned int OSSymbol::bsearch(const void *key, const void *array, unsigned int arrayCount,
+                               size_t memberSize)
 {
     const void **p;
     unsigned int baseIdx = 0;
     unsigned int lim;
 
-    for (lim = arrayCount; lim; lim >>= 1)
-    {
-	p = (typeof(p)) (((uintptr_t) array) + (baseIdx + (lim >> 1)) * memberSize);
-	if (key == *p)
-	{
-	    return (baseIdx + (lim >> 1));
-	}
-	if (key > *p) 
-	{	
-	    // move right
-	    baseIdx += (lim >> 1) + 1;
-	    lim--;
-	}
-	// else move left
+    for (lim = arrayCount; lim; lim >>= 1) {
+        p = (typeof(p))(((uintptr_t)array) + (baseIdx + (lim >> 1)) * memberSize);
+        if (key == *p) {
+            return (baseIdx + (lim >> 1));
+        }
+        if (key > *p) {
+            // move right
+            baseIdx += (lim >> 1) + 1;
+            lim--;
+        }
+        // else move left
     }
     // not found, insertion point here
     return (baseIdx + (lim >> 1));

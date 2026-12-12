@@ -27,7 +27,6 @@
 /*	Copyright (c) 1988 AT&T	*/
 /*	  All Rights Reserved	*/
 
-
 /*
  * #pragma ident	"@(#)instr_size.c	1.14	05/07/08 SMI"
  */
@@ -52,25 +51,20 @@
  *    have names that begin with "dtrace_".
  */
 
-typedef enum dis_isize {
-	DIS_ISIZE_INSTR,
-	DIS_ISIZE_OPERAND
-} dis_isize_t;
-
+typedef enum dis_isize { DIS_ISIZE_INSTR, DIS_ISIZE_OPERAND } dis_isize_t;
 
 /*
  * get a byte from instruction stream
  */
-static int
-dtrace_dis_get_byte(void *p)
+static int dtrace_dis_get_byte(void *p)
 {
-	int ret;
-	uchar_t **instr = p;
+    int ret;
+    uchar_t **instr = p;
 
-	ret = **instr;
-	*instr += 1;
+    ret = **instr;
+    *instr += 1;
 
-	return (ret);
+    return (ret);
 }
 
 /*
@@ -82,57 +76,51 @@ dtrace_dis_get_byte(void *p)
  * reported as having no memory impact.
  */
 /* ARGSUSED2 */
-static int
-dtrace_dis_isize(uchar_t *instr, dis_isize_t which, model_t model, int *rmindex)
+static int dtrace_dis_isize(uchar_t *instr, dis_isize_t which, model_t model, int *rmindex)
 {
-	int sz;
-	dis86_t	x;
-	uint_t mode = SIZE32;
+    int sz;
+    dis86_t x;
+    uint_t mode = SIZE32;
 
-	mode = (model == DATAMODEL_LP64) ? SIZE64 : SIZE32;
+    mode = (model == DATAMODEL_LP64) ? SIZE64 : SIZE32;
 
-	x.d86_data = (void **)&instr;
-	x.d86_get_byte = dtrace_dis_get_byte;
-	x.d86_check_func = NULL;
+    x.d86_data = (void **)&instr;
+    x.d86_get_byte = dtrace_dis_get_byte;
+    x.d86_check_func = NULL;
 
-	if (dtrace_disx86(&x, mode) != 0)
-		return (-1);
+    if (dtrace_disx86(&x, mode) != 0)
+        return (-1);
 
-	if (which == DIS_ISIZE_INSTR)
-		sz = x.d86_len;		/* length of the instruction */
-	else
-		sz = x.d86_memsize;	/* length of memory operand */
+    if (which == DIS_ISIZE_INSTR)
+        sz = x.d86_len; /* length of the instruction */
+    else
+        sz = x.d86_memsize; /* length of memory operand */
 
-	if (rmindex != NULL)
-		*rmindex = x.d86_rmindex;
-	return (sz);
+    if (rmindex != NULL)
+        *rmindex = x.d86_rmindex;
+    return (sz);
 }
 
-int
-dtrace_instr_size_isa(uchar_t *instr, model_t model, int *rmindex)
+int dtrace_instr_size_isa(uchar_t *instr, model_t model, int *rmindex)
 {
-	return (dtrace_dis_isize(instr, DIS_ISIZE_INSTR, model, rmindex));
+    return (dtrace_dis_isize(instr, DIS_ISIZE_INSTR, model, rmindex));
 }
 
-int
-dtrace_instr_size(uchar_t *instr)
+int dtrace_instr_size(uchar_t *instr)
 {
-	return (dtrace_dis_isize(instr, DIS_ISIZE_INSTR, DATAMODEL_NATIVE,
-	    NULL));
+    return (dtrace_dis_isize(instr, DIS_ISIZE_INSTR, DATAMODEL_NATIVE, NULL));
 }
 
 #if !defined(__APPLE__)
 /*ARGSUSED*/
-int
-instr_size(struct regs *rp, caddr_t *addrp, enum seg_rw rw)
+int instr_size(struct regs *rp, caddr_t *addrp, enum seg_rw rw)
 {
-	uchar_t instr[16];	/* maximum size instruction */
-	caddr_t pc = (caddr_t)rp->r_pc;
+    uchar_t instr[16]; /* maximum size instruction */
+    caddr_t pc = (caddr_t)rp->r_pc;
 
-	(void) copyin_nowatch(pc, (caddr_t)instr, sizeof (instr));
+    (void)copyin_nowatch(pc, (caddr_t)instr, sizeof(instr));
 
-	return (dtrace_dis_isize(instr,
-	    rw == S_EXEC ? DIS_ISIZE_INSTR : DIS_ISIZE_OPERAND,
-	    curproc->p_model, NULL));
+    return (dtrace_dis_isize(instr, rw == S_EXEC ? DIS_ISIZE_INSTR : DIS_ISIZE_OPERAND,
+                             curproc->p_model, NULL));
 }
 #endif /* __APPLE__ */

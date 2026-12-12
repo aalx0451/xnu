@@ -26,12 +26,11 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-
 /*  Sample thread data */
 
 #include <mach/mach_types.h>
 #include <kern/thread.h> /* thread_* */
-#include <kern/debug.h> /* panic */
+#include <kern/debug.h>  /* panic */
 // #include <sys/proc.h>
 
 #include <chud/chud_xnu.h>
@@ -48,111 +47,96 @@
 //kAppleProfileTriggerClientThreadModeNotIdle				= kAppleProfileTriggerClientThreadModeIdle << 16, // !TH_IDLE
 #define TH_IDLE_N (TH_IDLE << 16)
 
-static uint64_t
-make_runmode(thread_t thread)
+static uint64_t make_runmode(thread_t thread)
 {
-	/* CEG: This is a translation of
+    /* CEG: This is a translation of
 	 * AppleProfileGetRunModeOfThread below... kinda magic :/
 	 */
-	const int mode = chudxnu_thread_get_scheduler_state(thread);
-	
+    const int mode = chudxnu_thread_get_scheduler_state(thread);
+
 #if !TARGET_OS_EMBEDDED
-	if( 0 == mode)
-	{
-		return (chudxnu_thread_get_idle(thread) ? TH_IDLE : TH_IDLE_N);
-	}
-	else
+    if (0 == mode) {
+        return (chudxnu_thread_get_idle(thread) ? TH_IDLE : TH_IDLE_N);
+    } else
 #endif
-		// Today we happen to know there's a one-to-one mapping.
-		return ((mode & 0xffff) | ((~mode & 0xffff) << 16));
+        // Today we happen to know there's a one-to-one mapping.
+        return ((mode & 0xffff) | ((~mode & 0xffff) << 16));
 }
 
-
 /* code to collect current thread info */
-void
-kperf_threadinfo_sample(struct threadinfo *ti, struct kperf_context *context)
+void kperf_threadinfo_sample(struct threadinfo *ti, struct kperf_context *context)
 {
-	thread_t cur_thread = context->cur_thread;
-	BUF_INFO1( PERF_TI_SAMPLE, (uintptr_t)cur_thread );
+    thread_t cur_thread = context->cur_thread;
+    BUF_INFO1(PERF_TI_SAMPLE, (uintptr_t)cur_thread);
 
-	// fill out the fields
-	ti->pid = context->cur_pid;
-	ti->tid = thread_tid(cur_thread);
-	ti->dq_addr = thread_dispatchqaddr(cur_thread);
-	ti->runmode = make_runmode(cur_thread);
+    // fill out the fields
+    ti->pid = context->cur_pid;
+    ti->tid = thread_tid(cur_thread);
+    ti->dq_addr = thread_dispatchqaddr(cur_thread);
+    ti->runmode = make_runmode(cur_thread);
 }
 
 /* log an existing sample into the buffer */
-void
-kperf_threadinfo_log(struct threadinfo *ti)
+void kperf_threadinfo_log(struct threadinfo *ti)
 {
-	/* XXX: K64 only? */
-	BUF_DATA( PERF_TI_DATA, ti->pid, ti->tid, ti->dq_addr, ti->runmode );
+    /* XXX: K64 only? */
+    BUF_DATA(PERF_TI_DATA, ti->pid, ti->tid, ti->dq_addr, ti->runmode);
 }
 
 /* 'extra' thread-info functions that are deferred 'til thread-context
  * time
  */
-void
-kperf_threadinfo_extra_sample(struct tinfo_ex *tex, struct kperf_context *context)
+void kperf_threadinfo_extra_sample(struct tinfo_ex *tex, struct kperf_context *context)
 {
-	thread_t cur_thread = context->cur_thread;
-	uint32_t t_chud;
+    thread_t cur_thread = context->cur_thread;
+    uint32_t t_chud;
 
-	/* can only pend on the current thread */
-	/* this is valid from PET mode... */
-	/*
+    /* can only pend on the current thread */
+    /* this is valid from PET mode... */
+    /*
 	if( cur_thread != chudxnu_current_thread() )
 		panic("pending to non-current thread");
 	*/
 
-	/* get our current bits */
-	t_chud = kperf_get_thread_bits(cur_thread);
+    /* get our current bits */
+    t_chud = kperf_get_thread_bits(cur_thread);
 
-	/* check if there's anything for us to do */
-	if( t_chud & T_AST_NAME )
-	{
-		BUF_INFO1( PERF_TI_XSAMPLE, (uintptr_t)cur_thread );
+    /* check if there's anything for us to do */
+    if (t_chud & T_AST_NAME) {
+        BUF_INFO1(PERF_TI_XSAMPLE, (uintptr_t)cur_thread);
 
-		/* get the name out */
+        /* get the name out */
 #ifdef FIXME
-		/* need kperfbsd.c? */
-		proc_name( context->cur_pid, 
-		           &tex->p_comm[0], CHUD_MAXPCOMM );
+        /* need kperfbsd.c? */
+        proc_name(context->cur_pid, &tex->p_comm[0], CHUD_MAXPCOMM);
 #endif
 
-		/* mark that it's done */
-		t_chud &= ~T_AST_NAME;
-		t_chud |= T_NAME_DONE;
+        /* mark that it's done */
+        t_chud &= ~T_AST_NAME;
+        t_chud |= T_NAME_DONE;
 
-		kperf_set_thread_bits(cur_thread, t_chud);
-	}
-	else
-		/* empty string */
-		tex->p_comm[0] = '\0';
-
+        kperf_set_thread_bits(cur_thread, t_chud);
+    } else
+        /* empty string */
+        tex->p_comm[0] = '\0';
 }
 
 /* log it if there's anyting useful there */
-void
-kperf_threadinfo_extra_log(struct tinfo_ex *tex)
+void kperf_threadinfo_extra_log(struct tinfo_ex *tex)
 {
-	/* no data */
-	if( tex->p_comm[0] == '\0' )
-		return;
+    /* no data */
+    if (tex->p_comm[0] == '\0')
+        return;
 
-	/* FIXME: log more */
-	BUF_DATA1( PERF_TI_XDATA, (uintptr_t)*(uintptr_t*)&tex->p_comm[0] );
+    /* FIXME: log more */
+    BUF_DATA1(PERF_TI_XDATA, (uintptr_t)*(uintptr_t *)&tex->p_comm[0]);
 }
 
 /* pend a flag on a thread */
-int
-kperf_threadinfo_extra_pend(struct kperf_context *context)
+int kperf_threadinfo_extra_pend(struct kperf_context *context)
 {
-	return kperf_ast_pend( context->cur_thread, T_NAME_DONE | T_AST_NAME,
-	                       T_AST_NAME );
+    return kperf_ast_pend(context->cur_thread, T_NAME_DONE | T_AST_NAME, T_AST_NAME);
 }
-
 
 #if 0
 
@@ -215,12 +199,12 @@ typedef enum { // Target Thread State - can be OR'd
 
 extern "C" AppleProfileTriggerClientThreadRunMode AppleProfileGetRunModeOfThread(thread_t thread) {	
 	const int mode = chudxnu_thread_get_scheduler_state(thread);
-	
-#if !TARGET_OS_EMBEDDED
+
+    #if !TARGET_OS_EMBEDDED
 	if (0 == mode) {
 		return (chudxnu_thread_get_idle(thread) ? kAppleProfileTriggerClientThreadModeIdle : kAppleProfileTriggerClientThreadModeNotIdle);
 	} else
-#endif
+    #endif
 	return (AppleProfileTriggerClientThreadRunMode)((mode & 0xffff) | ((~mode & 0xffff) << 16)); // Today we happen to know there's a one-to-one mapping.
 }
 

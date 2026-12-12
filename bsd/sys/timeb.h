@@ -74,25 +74,25 @@
 #include <sys/_types.h>
 
 /* [XSI] The time_t type shall be defined as described in <sys/types.h> */
-#ifndef	_TIME_T
-#define	_TIME_T
-typedef	__darwin_time_t	time_t;
+#ifndef _TIME_T
+    #define _TIME_T
+typedef __darwin_time_t time_t;
 #endif
 
 /*
  * [XSI] Structure whose address is passed as the first parameter to ftime()
  */
 struct timeb {
-	time_t		time;		/* [XSI] Seconds since the Epoch */
-	unsigned short	millitm;	/* [XSI] Milliseconds since the Epoch */
-	short		timezone;	/* [XSI] Minutes west of CUT */
-	short		dstflag;	/* [XSI] non-zero if DST in effect */
+    time_t time;            /* [XSI] Seconds since the Epoch */
+    unsigned short millitm; /* [XSI] Milliseconds since the Epoch */
+    short timezone;         /* [XSI] Minutes west of CUT */
+    short dstflag;          /* [XSI] non-zero if DST in effect */
 };
 
 #ifndef KERNEL
 __BEGIN_DECLS
 /* [XSI] Legacy interface */
-int	ftime(struct timeb *);
+int ftime(struct timeb *);
 __END_DECLS
 #endif /* !KERNEL */
 

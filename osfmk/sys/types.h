@@ -109,67 +109,67 @@
  */
 /*
  */
-#ifndef	_SYS_TYPES_H_
-#define	_SYS_TYPES_H_
+#ifndef _SYS_TYPES_H_
+#define _SYS_TYPES_H_
 
-#ifndef	ASSEMBLER
+#ifndef ASSEMBLER
 
 /*
  * Common type definitions that lots of old files seem to want.
  */
 
-typedef	unsigned char	u_char;		/* unsigned char */
-typedef	unsigned short	u_short;	/* unsigned short */
-typedef	unsigned int	u_int;		/* unsigned int */
-typedef	unsigned long	u_long;		/* unsigned long */
+typedef unsigned char u_char;   /* unsigned char */
+typedef unsigned short u_short; /* unsigned short */
+typedef unsigned int u_int;     /* unsigned int */
+typedef unsigned long u_long;   /* unsigned long */
 
-#ifndef _OSFMK_QUAD_T
-#define _OSFMK_QUAD_T
+    #ifndef _OSFMK_QUAD_T
+        #define _OSFMK_QUAD_T
 typedef struct _quad_ {
-	unsigned int	val[2];		/* 2 32-bit values make... */
-} quad;					/* an 8-byte item */
-#endif
+    unsigned int val[2]; /* 2 32-bit values make... */
+} quad;                  /* an 8-byte item */
+    #endif
 
-typedef	char *		caddr_t;	/* address of a (signed) char */
+typedef char *caddr_t; /* address of a (signed) char */
 
-typedef int		time_t;		/* a signed 32    */
-typedef unsigned int	daddr_t;	/* an unsigned 32 */
-#if 0 /* off_t should be 64-bit ! */
+typedef int time_t;           /* a signed 32    */
+typedef unsigned int daddr_t; /* an unsigned 32 */
+    #if 0                     /* off_t should be 64-bit ! */
 typedef	unsigned int	off_t;		/* another unsigned 32 */
-#endif
-typedef	unsigned short	dev_t;		/* another unsigned short */
-#define	NODEV		((dev_t)-1)	/* and a null value for it */
+    #endif
+typedef unsigned short dev_t;   /* another unsigned short */
+    #define NODEV ((dev_t) - 1) /* and a null value for it */
 
-#define	major(i)	(((i) >> 8) & 0xFF)
-#define	minor(i)	((i) & 0xFF)
-#define	makedev(i,j)	((((i) & 0xFF) << 8) | ((j) & 0xFF))
+    #define major(i) (((i) >> 8) & 0xFF)
+    #define minor(i) ((i) & 0xFF)
+    #define makedev(i, j) ((((i) & 0xFF) << 8) | ((j) & 0xFF))
 
-#define	NBBY		8
+    #define NBBY 8
 
-#ifndef	NULL
-#define	NULL		((void *) 0)	/* the null pointer */
-#endif
-
-/*
- * Shorthand type definitions for unsigned storage classes
- */
-typedef	unsigned char	uchar_t;
-typedef	unsigned short	ushort_t;
-typedef	unsigned int	uint_t;
-typedef unsigned long	ulong_t;
-typedef	volatile unsigned char	vuchar_t;
-typedef	volatile unsigned short	vushort_t;
-typedef	volatile unsigned int	vuint_t;
-typedef volatile unsigned long	vulong_t;
+    #ifndef NULL
+        #define NULL ((void *)0) /* the null pointer */
+    #endif
 
 /*
  * Shorthand type definitions for unsigned storage classes
  */
-typedef	uchar_t		uchar;
-typedef	ushort_t	ushort;
-typedef	uint_t		uint;
-typedef ulong_t		ulong;
+typedef unsigned char uchar_t;
+typedef unsigned short ushort_t;
+typedef unsigned int uint_t;
+typedef unsigned long ulong_t;
+typedef volatile unsigned char vuchar_t;
+typedef volatile unsigned short vushort_t;
+typedef volatile unsigned int vuint_t;
+typedef volatile unsigned long vulong_t;
 
-#endif	/* !ASSEMBLER */
+/*
+ * Shorthand type definitions for unsigned storage classes
+ */
+typedef uchar_t uchar;
+typedef ushort_t ushort;
+typedef uint_t uint;
+typedef ulong_t ulong;
 
-#endif	/* _SYS_TYPES_H_ */
+#endif /* !ASSEMBLER */
+
+#endif /* _SYS_TYPES_H_ */

@@ -24,11 +24,9 @@ INSTALL_KF_MI_LCL_LIST = ${PRIVATE_DATAFILES}
 
 INSTALL_MI_DIR = libkern/crypto
 
-EXPORT_MI_LIST	= ${DATAFILES} ${PRIVATE_DATAFILES} crypto_internal.h
+EXPORT_MI_LIST = ${DATAFILES} ${PRIVATE_DATAFILES} crypto_internal.h
 
 EXPORT_MI_DIR = libkern/crypto
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)
-
-

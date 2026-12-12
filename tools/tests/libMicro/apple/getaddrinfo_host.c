@@ -39,11 +39,10 @@
 #include "../libmicro.h"
 
 #if DEBUG
-# define debug(fmt, args...)    (void) fprintf(stderr, fmt "\n" , ##args)
+    #define debug(fmt, args...) (void)fprintf(stderr, fmt "\n", ##args)
 #else
-# define debug(fmt, args...)
+    #define debug(fmt, args...)
 #endif
-
 
 //
 // Correct use case
@@ -73,35 +72,31 @@ extern int gL1CacheEnabled;
 typedef struct {
 } tsd_t;
 
-#define HOSTNAME_LEN    125
-static int host_min=-1, host_range=0;
-static char *hostname_format=NULL;
-static char *hostname_list=NULL;
+#define HOSTNAME_LEN 125
+static int host_min = -1, host_range = 0;
+static char *hostname_format = NULL;
+static char *hostname_list = NULL;
 
-int
-benchmark_init()
+int benchmark_init()
 {
     debug("benchmark_init");
-    (void) sprintf(lm_optstr,  "l:h:r:");
+    (void)sprintf(lm_optstr, "l:h:r:");
 
-    lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
     lm_defB = 100;
 
-    (void) sprintf(lm_usage,
-                "\n       ------- getaddrinfo_host specific options (default: *)\n"
-                "       [-h \"hostname format\"]. ie. \"server-%%d.perf\"\n"
-                "       [-r min-max]\n"
-                "\n" );
+    (void)sprintf(lm_usage, "\n       ------- getaddrinfo_host specific options (default: *)\n"
+                            "       [-h \"hostname format\"]. ie. \"server-%%d.perf\"\n"
+                            "       [-r min-max]\n"
+                            "\n");
 
     return (0);
 }
 
-
-int
-parse_range(int *min, int *offset, char *buf)
+int parse_range(int *min, int *offset, char *buf)
 {
     char *value, *tmp_ptr = strdup(buf);
-    int range=0;
+    int range = 0;
     debug("parse_range");
 
     value = strsep(&tmp_ptr, "-");
@@ -116,52 +111,45 @@ parse_range(int *min, int *offset, char *buf)
         }
         *offset = range - *min + 1; // 1-based
         debug("range = %d", *offset);
-    }
-    else {
+    } else {
         printf("argument should be in the form of min-max\n");
         return -1;
     }
 
     return 0;
-
 }
 
 /*
  * This is where you parse your lower-case arguments.
  */
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
     debug("benchmark_optswitch");
 
     switch (opt) {
-    case 'h':   // hostname string format
+    case 'h': // hostname string format
         hostname_format = strdup(optarg);
-        debug ("hostname format: %s", hostname_format);
+        debug("hostname format: %s", hostname_format);
         break;
 
-	case 'l':
-		gL1CacheEnabled = atoi(optarg);
-		break;
+    case 'l':
+        gL1CacheEnabled = atoi(optarg);
+        break;
 
-    case 'r':    // UID range
-        return parse_range( &host_min, &host_range, optarg);
+    case 'r': // UID range
+        return parse_range(&host_min, &host_range, optarg);
         break;
 
     default:
         return -1;
     }
 
-    
-
     return 0;
 }
 
-
 // Initialize all structures that will be used in benchmark()
 //
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
     int i;
 
@@ -169,32 +157,30 @@ benchmark_initrun()
 
     if (host_min == -1) {
         printf("-r min-max needs to be specified\n");
-        exit (1);
+        exit(1);
     }
 
     if (!hostname_format) {
         printf("-h hostname_format needs to be specified\n");
-        exit (1);
+        exit(1);
     }
 
-    hostname_list = malloc ( host_range * HOSTNAME_LEN );
+    hostname_list = malloc(host_range * HOSTNAME_LEN);
     if (!hostname_list) {
         debug("malloc error");
-        exit (1);
+        exit(1);
     }
 
     for (i = 0; i < host_range; i++) {
-        sprintf( &hostname_list[i*HOSTNAME_LEN], hostname_format, i+host_min);
+        sprintf(&hostname_list[i * HOSTNAME_LEN], hostname_format, i + host_min);
         // debug("hostname: %s", &hostname_list[i*HOSTNAME_LEN]);
     }
     return (0);
 }
 
-
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-    int         i, index, err;
+    int i, index, err;
     struct addrinfo *addi;
 
     res->re_errors = 0;
@@ -205,17 +191,16 @@ benchmark(void *tsd, result_t *res)
     for (i = 0; i < lm_optB; i++) {
         index = HOSTNAME_LEN * (random() % host_range);
 
-        err = getaddrinfo( &hostname_list[index], NULL, NULL, &addi);
+        err = getaddrinfo(&hostname_list[index], NULL, NULL, &addi);
 
         if (err) {
             debug("%s: error: %s", &hostname_list[index], gai_strerror(err));
             res->re_errors++;
-        }
-        else {
+        } else {
             debug("host %s done", &hostname_list[index]);
         }
 
-        freeaddrinfo (addi);
+        freeaddrinfo(addi);
     }
     res->re_count = i;
 
@@ -223,8 +208,7 @@ benchmark(void *tsd, result_t *res)
 }
 
 // We need to release all the structures we allocated in benchmark_initrun()
-int
-benchmark_finirun(void *tsd)
+int benchmark_finirun(void *tsd)
 {
     // tsd_t    *ts = (tsd_t *)tsd;
     debug("benchmark_finirun ");
@@ -234,11 +218,9 @@ benchmark_finirun(void *tsd)
     return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-    static char    result = '\0';
+    static char result = '\0';
     debug("benchmark_result");
     return (&result);
 }
-

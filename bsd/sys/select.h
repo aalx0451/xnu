@@ -61,7 +61,7 @@
  */
 
 #ifndef _SYS_SELECT_H_
-#define	_SYS_SELECT_H_
+#define _SYS_SELECT_H_
 
 #include <sys/appleapiopts.h>
 #include <sys/cdefs.h>
@@ -82,19 +82,19 @@
  * <sys/types.h>
  * The sigset_t type shall be defined as described in <signal.h>
  */
-#ifndef	_TIME_T
-#define	_TIME_T
-typedef	__darwin_time_t		time_t;
+#ifndef _TIME_T
+    #define _TIME_T
+typedef __darwin_time_t time_t;
 #endif
 
 #ifndef _SUSECONDS_T
-#define _SUSECONDS_T
-typedef __darwin_suseconds_t	suseconds_t;
+    #define _SUSECONDS_T
+typedef __darwin_suseconds_t suseconds_t;
 #endif
 
 #ifndef _SIGSET_T
-#define _SIGSET_T
-typedef __darwin_sigset_t	sigset_t;
+    #define _SIGSET_T
+typedef __darwin_sigset_t sigset_t;
 #endif
 
 /*
@@ -109,61 +109,61 @@ typedef __darwin_sigset_t	sigset_t;
  * extra protection here is to permit application redefinition above
  * the default size.
  */
-#ifndef	FD_SETSIZE
-#define	FD_SETSIZE	__DARWIN_FD_SETSIZE
+#ifndef FD_SETSIZE
+    #define FD_SETSIZE __DARWIN_FD_SETSIZE
 #endif /* FD_SETSIZE */
 #ifndef FD_SET
-#define	FD_SET(n, p)	__DARWIN_FD_SET(n, p)
+    #define FD_SET(n, p) __DARWIN_FD_SET(n, p)
 #endif /* FD_SET */
 #ifndef FD_CLR
-#define	FD_CLR(n, p)	__DARWIN_FD_CLR(n, p)
+    #define FD_CLR(n, p) __DARWIN_FD_CLR(n, p)
 #endif /* FD_CLR */
 #ifndef FD_ISSET
-#define	FD_ISSET(n, p)	__DARWIN_FD_ISSET(n, p)
+    #define FD_ISSET(n, p) __DARWIN_FD_ISSET(n, p)
 #endif /* FD_ISSET */
 #ifndef FD_ZERO
-#define	FD_ZERO(p)	__DARWIN_FD_ZERO(p)
+    #define FD_ZERO(p) __DARWIN_FD_ZERO(p)
 #endif /* FD_ZERO */
 #if !defined(_POSIX_C_SOURCE) || defined(_DARWIN_C_SOURCE)
-#ifndef FD_COPY
-#define	FD_COPY(f, t)	__DARWIN_FD_COPY(f, t)
-#endif /* FD_COPY */
-#endif	/* (!_POSIX_C_SOURCE || _DARWIN_C_SOURCE) */
+    #ifndef FD_COPY
+        #define FD_COPY(f, t) __DARWIN_FD_COPY(f, t)
+    #endif /* FD_COPY */
+#endif     /* (!_POSIX_C_SOURCE || _DARWIN_C_SOURCE) */
 
 #ifdef KERNEL
-#ifdef KERNEL_PRIVATE
-#include <kern/wait_queue.h>
-#endif
-#include <sys/kernel_types.h>
+    #ifdef KERNEL_PRIVATE
+        #include <kern/wait_queue.h>
+    #endif
+    #include <sys/kernel_types.h>
 
-#include <sys/event.h>
+    #include <sys/event.h>
 
-/*
+    /*
  * Used to maintain information about processes that wish to be
  * notified when I/O becomes possible.
  */
-#ifdef KERNEL_PRIVATE
+    #ifdef KERNEL_PRIVATE
 struct selinfo {
-	struct  wait_queue si_wait_queue;	/* wait_queue for wait/wakeup */
-	struct klist si_note;		/* JMM - temporary separation */
-	u_int	si_flags;		/* see below */
+    struct wait_queue si_wait_queue; /* wait_queue for wait/wakeup */
+    struct klist si_note;            /* JMM - temporary separation */
+    u_int si_flags;                  /* see below */
 };
 
-#define	SI_COLL		0x0001		/* collision occurred */
-#define	SI_RECORDED	0x0004		/* select has been recorded */ 
-#define	SI_INITED	0x0008		/* selinfo has been inited */ 
-#define	SI_CLEAR	0x0010		/* selinfo has been cleared */ 
+        #define SI_COLL 0x0001     /* collision occurred */
+        #define SI_RECORDED 0x0004 /* select has been recorded */
+        #define SI_INITED 0x0008   /* selinfo has been inited */
+        #define SI_CLEAR 0x0010    /* selinfo has been cleared */
 
-#else
+    #else
 struct selinfo;
-#endif
+    #endif
 
 __BEGIN_DECLS
 
 extern int selwait;
-void	selrecord(proc_t selector, struct selinfo *, void *);
-void	selwakeup(struct selinfo *);
-void	selthreadclear(struct selinfo *);
+void selrecord(proc_t selector, struct selinfo *, void *);
+void selwakeup(struct selinfo *);
+void selthreadclear(struct selinfo *);
 
 __END_DECLS
 
@@ -171,23 +171,22 @@ __END_DECLS
 
 __BEGIN_DECLS
 
-#ifndef  __MWERKS__
-int	 pselect(int, fd_set * __restrict, fd_set * __restrict,
-		fd_set * __restrict, const struct timespec * __restrict,
-		const sigset_t * __restrict)
-#if defined(_DARWIN_C_SOURCE) || defined(_DARWIN_UNLIMITED_SELECT)
-		__DARWIN_EXTSN_C(pselect)
-#else /* !_DARWIN_C_SOURCE && !_DARWIN_UNLIMITED_SELECT */
-#  if defined(__LP64__) && !__DARWIN_NON_CANCELABLE
-		__DARWIN_1050(pselect)
-#  else /* !__LP64__ || __DARWIN_NON_CANCELABLE */
-		__DARWIN_ALIAS_C(pselect)
-#  endif /* __LP64__ && !__DARWIN_NON_CANCELABLE */
-#endif /* _DARWIN_C_SOURCE || _DARWIN_UNLIMITED_SELECT */
-		;
-#endif /* __MWERKS__ */
+    #ifndef __MWERKS__
+int pselect(int, fd_set *__restrict, fd_set *__restrict, fd_set *__restrict,
+            const struct timespec *__restrict, const sigset_t *__restrict)
+        #if defined(_DARWIN_C_SOURCE) || defined(_DARWIN_UNLIMITED_SELECT)
+    __DARWIN_EXTSN_C(pselect)
+        #else /* !_DARWIN_C_SOURCE && !_DARWIN_UNLIMITED_SELECT */
+            #if defined(__LP64__) && !__DARWIN_NON_CANCELABLE
+    __DARWIN_1050(pselect)
+            #else  /* !__LP64__ || __DARWIN_NON_CANCELABLE */
+    __DARWIN_ALIAS_C(pselect)
+            #endif /* __LP64__ && !__DARWIN_NON_CANCELABLE */
+        #endif     /* _DARWIN_C_SOURCE || _DARWIN_UNLIMITED_SELECT */
+        ;
+    #endif         /* __MWERKS__ */
 
-#include <sys/_select.h>	/* select() prototype */
+    #include <sys/_select.h> /* select() prototype */
 
 __END_DECLS
 

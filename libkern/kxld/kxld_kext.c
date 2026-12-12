@@ -76,45 +76,43 @@ struct kxld_kext {
 * Prototypes
 *******************************************************************************/
 
-static kern_return_t export_symbols_through_interface(
-    const KXLDObject *kext, const KXLDObject *interface, 
-    KXLDDict *defined_symbols_by_name, 
-    KXLDDict *defined_cxx_symbol_by_value,
-    KXLDDict *obsolete_symbols_by_name);
-static kern_return_t export_symbols(const KXLDObject *kext,
-    KXLDDict *defined_symbols_by_name, 
-    KXLDDict *defined_cxx_symbols_by_value);
+static kern_return_t export_symbols_through_interface(const KXLDObject *kext,
+                                                      const KXLDObject *interface,
+                                                      KXLDDict *defined_symbols_by_name,
+                                                      KXLDDict *defined_cxx_symbol_by_value,
+                                                      KXLDDict *obsolete_symbols_by_name);
+static kern_return_t export_symbols(const KXLDObject *kext, KXLDDict *defined_symbols_by_name,
+                                    KXLDDict *defined_cxx_symbols_by_value);
 
-static kern_return_t create_vtables(KXLDKext *kext,
-    const KXLDDict *defined_symbols, const KXLDDict *defined_cxx_symbols);
-static kern_return_t get_vtable_syms_from_smcp(KXLDKext *kext, 
-    const KXLDDict *defined_symbols, KXLDSym *super_metaclass_ptr_sym, 
-    KXLDSym **vtable_sym_out, KXLDSym **meta_vtable_sym_out);
+static kern_return_t create_vtables(KXLDKext *kext, const KXLDDict *defined_symbols,
+                                    const KXLDDict *defined_cxx_symbols);
+static kern_return_t get_vtable_syms_from_smcp(KXLDKext *kext, const KXLDDict *defined_symbols,
+                                               KXLDSym *super_metaclass_ptr_sym,
+                                               KXLDSym **vtable_sym_out,
+                                               KXLDSym **meta_vtable_sym_out);
 
-static kern_return_t resolve_symbols(KXLDKext *kext, 
-    const KXLDDict *defined_symbols, const KXLDDict *obsolete_symbols);
+static kern_return_t resolve_symbols(KXLDKext *kext, const KXLDDict *defined_symbols,
+                                     const KXLDDict *obsolete_symbols);
 
 static kern_return_t patch_vtables(KXLDKext *kext, KXLDDict *patched_vtables,
-    const KXLDDict *defined_symbols);
-static const KXLDSym *get_metaclass_symbol_from_super_meta_class_pointer_symbol(
-    KXLDKext *kext, KXLDSym *super_metaclass_pointer_sym);
+                                   const KXLDDict *defined_symbols);
+static const KXLDSym *
+get_metaclass_symbol_from_super_meta_class_pointer_symbol(KXLDKext *kext,
+                                                          KXLDSym *super_metaclass_pointer_sym);
 static kern_return_t create_vtable_index(KXLDKext *kext);
 
 static kern_return_t validate_symbols(KXLDKext *kext);
 
 /*******************************************************************************
 *******************************************************************************/
-size_t
-kxld_kext_sizeof(void)
+size_t kxld_kext_sizeof(void)
 {
     return sizeof(KXLDKext);
 }
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_kext_init(KXLDKext *kext, KXLDObject *kext_object, 
-    KXLDObject *interface_object)
+kern_return_t kxld_kext_init(KXLDKext *kext, KXLDObject *kext_object, KXLDObject *interface_object)
 {
     kern_return_t rval = KERN_FAILURE;
 
@@ -129,7 +127,7 @@ kxld_kext_init(KXLDKext *kext, KXLDObject *kext_object,
         rval = kxld_object_index_symbols_by_name(kext->kext);
         require_noerr(rval, finish);
     }
-    
+
     rval = KERN_SUCCESS;
 finish:
     return rval;
@@ -137,8 +135,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_kext_clear(KXLDKext *kext)
+void kxld_kext_clear(KXLDKext *kext)
 {
     KXLDVTable *vtable = NULL;
     u_int i;
@@ -158,11 +155,9 @@ kxld_kext_clear(KXLDKext *kext)
     kext->vtable_index_created = FALSE;
 }
 
-
 /*******************************************************************************
 *******************************************************************************/
-void 
-kxld_kext_deinit(KXLDKext *kext)
+void kxld_kext_deinit(KXLDKext *kext)
 {
     KXLDVTable *vtable = NULL;
     u_int i;
@@ -181,24 +176,21 @@ kxld_kext_deinit(KXLDKext *kext)
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_kext_export_symbols(const KXLDKext *kext, 
-    KXLDDict *defined_symbols_by_name,
-    KXLDDict *obsolete_symbols_by_name,
-    KXLDDict *defined_cxx_symbols_by_value)
+kern_return_t kxld_kext_export_symbols(const KXLDKext *kext, KXLDDict *defined_symbols_by_name,
+                                       KXLDDict *obsolete_symbols_by_name,
+                                       KXLDDict *defined_cxx_symbols_by_value)
 {
     kern_return_t rval = KERN_FAILURE;
 
     check(kext);
 
     if (kext->interface) {
-        rval = export_symbols_through_interface(kext->kext, kext->interface, 
-            defined_symbols_by_name, obsolete_symbols_by_name,
-            defined_cxx_symbols_by_value);
+        rval = export_symbols_through_interface(kext->kext, kext->interface,
+                                                defined_symbols_by_name, obsolete_symbols_by_name,
+                                                defined_cxx_symbols_by_value);
         require_noerr(rval, finish);
     } else {
-        rval = export_symbols(kext->kext, defined_symbols_by_name,
-            defined_cxx_symbols_by_value);
+        rval = export_symbols(kext->kext, defined_symbols_by_name, defined_cxx_symbols_by_value);
         require_noerr(rval, finish);
     }
 
@@ -209,10 +201,10 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-export_symbols_through_interface(const KXLDObject *kext,
-    const KXLDObject *interface, KXLDDict *defined_symbols_by_name,
-    KXLDDict *obsolete_symbols_by_name, KXLDDict *defined_cxx_symbols_by_value)
+kern_return_t export_symbols_through_interface(const KXLDObject *kext, const KXLDObject *interface,
+                                               KXLDDict *defined_symbols_by_name,
+                                               KXLDDict *obsolete_symbols_by_name,
+                                               KXLDDict *defined_cxx_symbols_by_value)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSymtabIterator iter;
@@ -229,62 +221,54 @@ export_symbols_through_interface(const KXLDObject *kext,
 
     if (defined_symbols_by_name) {
         /* Add exported symbols */
-        (void) kxld_symtab_iterator_init(&iter, interface_symtab, 
-            kxld_sym_is_undefined, FALSE);
+        (void)kxld_symtab_iterator_init(&iter, interface_symtab, kxld_sym_is_undefined, FALSE);
         while ((interface_sym = kxld_symtab_iterator_get_next(&iter))) {
-            kext_sym = kxld_symtab_get_locally_defined_symbol_by_name(kext_symtab, 
-                interface_sym->name);
+            kext_sym =
+                kxld_symtab_get_locally_defined_symbol_by_name(kext_symtab, interface_sym->name);
             if (!kext_sym) {
                 kxld_log(kKxldLogLinking, kKxldLogWarn,
-                    "In interface %s of %s, couldn't find symbol %s\n", 
-                    kxld_object_get_name(interface), kxld_object_get_name(kext),
-                    interface_sym->name);
+                         "In interface %s of %s, couldn't find symbol %s\n",
+                         kxld_object_get_name(interface), kxld_object_get_name(kext),
+                         interface_sym->name);
                 continue;
             }
 
-            rval = kxld_dict_insert(defined_symbols_by_name, 
-                kext_sym->name, kext_sym);
+            rval = kxld_dict_insert(defined_symbols_by_name, kext_sym->name, kext_sym);
             require_noerr(rval, finish);
         }
 
         /* Add indirect symbols */
-        (void) kxld_symtab_iterator_init(&iter, interface_symtab, 
-            kxld_sym_is_indirect, FALSE);
+        (void)kxld_symtab_iterator_init(&iter, interface_symtab, kxld_sym_is_indirect, FALSE);
         while ((interface_sym = kxld_symtab_iterator_get_next(&iter))) {
-            kext_sym = kxld_symtab_get_locally_defined_symbol_by_name(kext_symtab, 
-                interface_sym->alias);
+            kext_sym =
+                kxld_symtab_get_locally_defined_symbol_by_name(kext_symtab, interface_sym->alias);
             if (!kext_sym) {
                 kxld_log(kKxldLogLinking, kKxldLogWarn,
-                    "In interface %s of %s, couldn't find indirect symbol %s (%s)\n", 
-                    kxld_object_get_name(interface), kxld_object_get_name(kext),
-                    interface_sym->alias, interface_sym->name);
+                         "In interface %s of %s, couldn't find indirect symbol %s (%s)\n",
+                         kxld_object_get_name(interface), kxld_object_get_name(kext),
+                         interface_sym->alias, interface_sym->name);
                 continue;
             }
 
-            rval = kxld_dict_insert(defined_symbols_by_name, 
-                interface_sym->name, kext_sym);
+            rval = kxld_dict_insert(defined_symbols_by_name, interface_sym->name, kext_sym);
             require_noerr(rval, finish);
         }
     }
 
     /* Add obsolete symbols */
     if (obsolete_symbols_by_name) {
-        (void) kxld_symtab_iterator_init(&iter, interface_symtab, 
-            kxld_sym_is_obsolete, FALSE);
+        (void)kxld_symtab_iterator_init(&iter, interface_symtab, kxld_sym_is_obsolete, FALSE);
         while ((kext_sym = kxld_symtab_iterator_get_next(&iter))) {
-            rval = kxld_dict_insert(obsolete_symbols_by_name, 
-                kext_sym->name, kext_sym);
+            rval = kxld_dict_insert(obsolete_symbols_by_name, kext_sym->name, kext_sym);
             require_noerr(rval, finish);
         }
     }
 
     /* Add C++ symbols */
     if (defined_cxx_symbols_by_value) {
-        (void) kxld_symtab_iterator_init(&iter, kext_symtab,
-            kxld_sym_is_cxx, FALSE);
+        (void)kxld_symtab_iterator_init(&iter, kext_symtab, kxld_sym_is_cxx, FALSE);
         while ((kext_sym = kxld_symtab_iterator_get_next(&iter))) {
-            rval = kxld_dict_insert(defined_cxx_symbols_by_value,
-                &kext_sym->link_addr, kext_sym);
+            rval = kxld_dict_insert(defined_cxx_symbols_by_value, &kext_sym->link_addr, kext_sym);
             require_noerr(rval, finish);
         }
     }
@@ -296,16 +280,15 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-export_symbols(const KXLDObject *kext, KXLDDict *defined_symbols_by_name,
-    KXLDDict *defined_cxx_symbols_by_value)
+kern_return_t export_symbols(const KXLDObject *kext, KXLDDict *defined_symbols_by_name,
+                             KXLDDict *defined_cxx_symbols_by_value)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSymtabIterator iter;
     KXLDSym *sym = NULL;
 
-    (void) kxld_symtab_iterator_init(&iter, kxld_object_get_symtab(kext), 
-        kxld_sym_is_exported, FALSE);
+    (void)kxld_symtab_iterator_init(&iter, kxld_object_get_symtab(kext), kxld_sym_is_exported,
+                                    FALSE);
     while ((sym = kxld_symtab_iterator_get_next(&iter))) {
         if (defined_symbols_by_name) {
             rval = kxld_dict_insert(defined_symbols_by_name, sym->name, sym);
@@ -313,8 +296,7 @@ export_symbols(const KXLDObject *kext, KXLDDict *defined_symbols_by_name,
         }
 
         if (kxld_sym_is_cxx(sym) && defined_cxx_symbols_by_value) {
-            rval = kxld_dict_insert(defined_cxx_symbols_by_value,
-                &sym->link_addr, sym);
+            rval = kxld_dict_insert(defined_cxx_symbols_by_value, &sym->link_addr, sym);
             require_noerr(rval, finish);
         }
     }
@@ -326,9 +308,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_kext_export_vtables(KXLDKext *kext, const KXLDDict *defined_cxx_symbols,
-    const KXLDDict *defined_symbols, KXLDDict *vtables)
+kern_return_t kxld_kext_export_vtables(KXLDKext *kext, const KXLDDict *defined_cxx_symbols,
+                                       const KXLDDict *defined_symbols, KXLDDict *vtables)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDVTable *vtable = NULL;
@@ -348,7 +329,7 @@ kxld_kext_export_vtables(KXLDKext *kext, const KXLDDict *defined_cxx_symbols,
         rval = kxld_dict_insert(vtables, vtable->name, vtable);
         require_noerr(rval, finish);
     }
-    
+
     rval = KERN_SUCCESS;
 finish:
     return rval;
@@ -356,36 +337,31 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-void 
-kxld_kext_get_vmsize(const KXLDKext *kext, 
-    u_long *header_size, u_long *vmsize)
+void kxld_kext_get_vmsize(const KXLDKext *kext, u_long *header_size, u_long *vmsize)
 {
-    (void) kxld_object_get_vmsize(kext->kext, header_size, vmsize);
+    (void)kxld_object_get_vmsize(kext->kext, header_size, vmsize);
 }
 
 /*******************************************************************************
  *******************************************************************************/
-void 
-kxld_kext_set_linked_object_size(KXLDKext *kext, u_long vmsize)
+void kxld_kext_set_linked_object_size(KXLDKext *kext, u_long vmsize)
 {
-    (void) kxld_object_set_linked_object_size(kext->kext, vmsize);
+    (void)kxld_object_set_linked_object_size(kext->kext, vmsize);
 }
-
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_kext_export_linked_object(const KXLDKext *kext, 
-    u_char *linked_object, kxld_addr_t *kmod_info)
+kern_return_t kxld_kext_export_linked_object(const KXLDKext *kext, u_char *linked_object,
+                                             kxld_addr_t *kmod_info)
 {
     kern_return_t rval = KERN_FAILURE;
     const KXLDSym *kmodsym = NULL;
 
-    kmodsym = kxld_symtab_get_locally_defined_symbol_by_name(
-        kxld_object_get_symtab(kext->kext), KXLD_KMOD_INFO_SYMBOL);
-    require_action(kmodsym, finish, rval=KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogNoKmodInfo));
- 
+    kmodsym = kxld_symtab_get_locally_defined_symbol_by_name(kxld_object_get_symtab(kext->kext),
+                                                             KXLD_KMOD_INFO_SYMBOL);
+    require_action(kmodsym, finish, rval = KERN_FAILURE;
+                   kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogNoKmodInfo));
+
     *kmod_info = kmodsym->link_addr;
 
     rval = kxld_object_export_linked_object(kext->kext, linked_object);
@@ -395,10 +371,10 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_kext_relocate(KXLDKext *kext, kxld_addr_t link_address,
-    KXLDDict *patched_vtables, const KXLDDict *defined_symbols, 
-    const KXLDDict *obsolete_symbols, const KXLDDict *defined_cxx_symbols)
+kern_return_t kxld_kext_relocate(KXLDKext *kext, kxld_addr_t link_address,
+                                 KXLDDict *patched_vtables, const KXLDDict *defined_symbols,
+                                 const KXLDDict *obsolete_symbols,
+                                 const KXLDDict *defined_cxx_symbols)
 {
     kern_return_t rval = KERN_FAILURE;
 
@@ -431,7 +407,7 @@ kxld_kext_relocate(KXLDKext *kext, kxld_addr_t link_address,
 
     rval = patch_vtables(kext, patched_vtables, defined_symbols);
     require_noerr(rval, finish);
-    
+
     rval = validate_symbols(kext);
     require_noerr(rval, finish);
 
@@ -457,9 +433,8 @@ finish:
 * Unlinked kexts haven't yet had their symbols exported into the global table,
 * so we have to index their local symbol table separately.
 *******************************************************************************/
-static kern_return_t 
-create_vtables(KXLDKext *kext, const KXLDDict *defined_cxx_symbols,
-    const KXLDDict *defined_symbols)
+static kern_return_t create_vtables(KXLDKext *kext, const KXLDDict *defined_cxx_symbols,
+                                    const KXLDDict *defined_symbols)
 {
     kern_return_t rval = KERN_FAILURE;
     const KXLDSymtab *symtab = NULL;
@@ -489,8 +464,7 @@ create_vtables(KXLDKext *kext, const KXLDDict *defined_cxx_symbols,
          * number of vtables we're expecting, because every pointer will have a
          * class vtable and a MetaClass vtable.
          */
-        kxld_symtab_iterator_init(&iter, symtab, 
-            kxld_sym_is_super_metaclass_pointer, FALSE);
+        kxld_symtab_iterator_init(&iter, symtab, kxld_sym_is_super_metaclass_pointer, FALSE);
         nvtables = kxld_symtab_iterator_get_num_remaining(&iter) * 2;
     }
 
@@ -503,14 +477,13 @@ create_vtables(KXLDKext *kext, const KXLDDict *defined_cxx_symbols,
             meta_vtable_sym = NULL;
             meta_vtable = NULL;
         } else {
-            rval = get_vtable_syms_from_smcp(kext, defined_symbols, sym,
-                &vtable_sym, &meta_vtable_sym);
+            rval = get_vtable_syms_from_smcp(kext, defined_symbols, sym, &vtable_sym,
+                                             &meta_vtable_sym);
             require_noerr(rval, finish);
         }
 
         vtable = kxld_array_get_item(&kext->vtables, i++);
-        rval = kxld_vtable_init(vtable, vtable_sym, kext->kext, 
-            defined_cxx_symbols);
+        rval = kxld_vtable_init(vtable, vtable_sym, kext->kext, defined_cxx_symbols);
         require_noerr(rval, finish);
 
         /* meta_vtable_sym will be null when we don't support strict
@@ -520,8 +493,8 @@ create_vtables(KXLDKext *kext, const KXLDDict *defined_cxx_symbols,
         if (!kxld_object_is_linked(kext->kext)) {
             if (meta_vtable_sym) {
                 meta_vtable = kxld_array_get_item(&kext->vtables, i++);
-                rval = kxld_vtable_init(meta_vtable, meta_vtable_sym, 
-                    kext->kext, defined_cxx_symbols);
+                rval =
+                    kxld_vtable_init(meta_vtable, meta_vtable_sym, kext->kext, defined_cxx_symbols);
                 require_noerr(rval, finish);
             } else {
                 kxld_array_resize(&kext->vtables, --nvtables);
@@ -529,8 +502,7 @@ create_vtables(KXLDKext *kext, const KXLDDict *defined_cxx_symbols,
             }
         }
     }
-    require_action(i == kext->vtables.nitems, finish, 
-        rval=KERN_FAILURE);
+    require_action(i == kext->vtables.nitems, finish, rval = KERN_FAILURE);
 
     kext->vtables_created = TRUE;
     rval = KERN_SUCCESS;
@@ -540,10 +512,10 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-get_vtable_syms_from_smcp(KXLDKext *kext, const KXLDDict *defined_symbols,
-    KXLDSym *super_metaclass_ptr_sym, KXLDSym **vtable_sym_out, 
-    KXLDSym **meta_vtable_sym_out)
+static kern_return_t get_vtable_syms_from_smcp(KXLDKext *kext, const KXLDDict *defined_symbols,
+                                               KXLDSym *super_metaclass_ptr_sym,
+                                               KXLDSym **vtable_sym_out,
+                                               KXLDSym **meta_vtable_sym_out)
 {
     kern_return_t rval = KERN_FAILURE;
     const KXLDSymtab *symtab = NULL;
@@ -566,70 +538,64 @@ get_vtable_syms_from_smcp(KXLDKext *kext, const KXLDDict *defined_symbols,
     symtab = kxld_object_get_symtab(kext->kext);
 
     /* Get the class name from the smc pointer */
-    rval = kxld_sym_get_class_name_from_super_metaclass_pointer(
-        super_metaclass_ptr_sym, class_name, sizeof(class_name));
+    rval = kxld_sym_get_class_name_from_super_metaclass_pointer(super_metaclass_ptr_sym, class_name,
+                                                                sizeof(class_name));
     require_noerr(rval, finish);
 
     /* Get the vtable name from the class name */
-    rval = kxld_sym_get_vtable_name_from_class_name(class_name,
-        vtable_name, sizeof(vtable_name));
+    rval = kxld_sym_get_vtable_name_from_class_name(class_name, vtable_name, sizeof(vtable_name));
     require_noerr(rval, finish);
 
     /* Get the vtable symbol */
     if (defined_symbols) {
         vtable_sym = kxld_dict_find(defined_symbols, vtable_name);
     } else {
-        vtable_sym = kxld_symtab_get_locally_defined_symbol_by_name(symtab, 
-            vtable_name);
+        vtable_sym = kxld_symtab_get_locally_defined_symbol_by_name(symtab, vtable_name);
     }
-    require_action(vtable_sym, finish, rval=KERN_FAILURE;
-        kxld_log(kKxldLogPatching, kKxldLogErr, kKxldLogMissingVtable,
-        vtable_name, class_name));
+    require_action(
+        vtable_sym, finish, rval = KERN_FAILURE;
+        kxld_log(kKxldLogPatching, kKxldLogErr, kKxldLogMissingVtable, vtable_name, class_name));
 
     /* Get the meta vtable name from the class name */
-    rval = kxld_sym_get_meta_vtable_name_from_class_name(class_name,
-        meta_vtable_name, sizeof(meta_vtable_name));
+    rval = kxld_sym_get_meta_vtable_name_from_class_name(class_name, meta_vtable_name,
+                                                         sizeof(meta_vtable_name));
     require_noerr(rval, finish);
 
     /* Get the meta vtable symbol */
     if (defined_symbols) {
         meta_vtable_sym = kxld_dict_find(defined_symbols, meta_vtable_name);
     } else {
-        meta_vtable_sym = kxld_symtab_get_locally_defined_symbol_by_name(symtab,
-            meta_vtable_name);
+        meta_vtable_sym = kxld_symtab_get_locally_defined_symbol_by_name(symtab, meta_vtable_name);
     }
     if (!meta_vtable_sym) {
         if (kxld_object_target_supports_strict_patching(kext->kext)) {
-            kxld_log(kKxldLogPatching, kKxldLogErr, 
-                kKxldLogMissingVtable, 
-                meta_vtable_name, class_name);
+            kxld_log(kKxldLogPatching, kKxldLogErr, kKxldLogMissingVtable, meta_vtable_name,
+                     class_name);
             rval = KERN_FAILURE;
             goto finish;
         } else {
-            kxld_log(kKxldLogPatching, kKxldLogErr, 
-                "Warning: " kKxldLogMissingVtable, 
-                kxld_demangle(meta_vtable_name, &demangled_name1, 
-                    &demangled_length1), 
-                kxld_demangle(class_name, &demangled_name2, 
-                    &demangled_length2));
+            kxld_log(kKxldLogPatching, kKxldLogErr, "Warning: " kKxldLogMissingVtable,
+                     kxld_demangle(meta_vtable_name, &demangled_name1, &demangled_length1),
+                     kxld_demangle(class_name, &demangled_name2, &demangled_length2));
         }
     }
-    
+
     *vtable_sym_out = vtable_sym;
     *meta_vtable_sym_out = meta_vtable_sym;
     rval = KERN_SUCCESS;
 finish:
-    if (demangled_name1) kxld_free(demangled_name1, demangled_length1);
-    if (demangled_name2) kxld_free(demangled_name2, demangled_length2);
+    if (demangled_name1)
+        kxld_free(demangled_name1, demangled_length1);
+    if (demangled_name2)
+        kxld_free(demangled_name2, demangled_length2);
 
     return rval;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-resolve_symbols(KXLDKext *kext, const KXLDDict *defined_symbols, 
-    const KXLDDict *obsolete_symbols)
+static kern_return_t resolve_symbols(KXLDKext *kext, const KXLDDict *defined_symbols,
+                                     const KXLDDict *obsolete_symbols)
 {
     kern_return_t rval = KERN_FAILURE;
     const KXLDSymtab *symtab = NULL;
@@ -656,7 +622,7 @@ resolve_symbols(KXLDKext *kext, const KXLDDict *defined_symbols,
     kxld_symtab_iterator_init(&iter, symtab, kxld_sym_is_exported, FALSE);
     while ((sym = kxld_symtab_iterator_get_next(&iter))) {
         defined_sym = kxld_dict_find(defined_symbols, sym->name);
-        if (defined_sym) { 
+        if (defined_sym) {
             /* Not a problem if the symbols have the same address */
             if (defined_sym->link_addr == sym->link_addr) {
                 continue;
@@ -665,22 +631,20 @@ resolve_symbols(KXLDKext *kext, const KXLDDict *defined_symbols,
             if (!error) {
                 error = TRUE;
                 kxld_log(kKxldLogLinking, kKxldLogErr,
-                    "The following symbols were defined more than once:");
+                         "The following symbols were defined more than once:");
             }
 
-            kxld_log(kKxldLogLinking, kKxldLogErr, "\t%s: %p - %p", 
-                kxld_demangle(sym->name, &demangled_name, &demangled_length),
-                (void *) (uintptr_t) sym->link_addr, 
-                (void *) (uintptr_t) defined_sym->link_addr);
+            kxld_log(kKxldLogLinking, kKxldLogErr, "\t%s: %p - %p",
+                     kxld_demangle(sym->name, &demangled_name, &demangled_length),
+                     (void *)(uintptr_t)sym->link_addr, (void *)(uintptr_t)defined_sym->link_addr);
         }
     }
-    require_noerr_action(error, finish, rval=KERN_FAILURE);
+    require_noerr_action(error, finish, rval = KERN_FAILURE);
 
     /* Resolve undefined and indirect symbols */
 
     /* Iterate over all unresolved symbols */
-    kxld_symtab_iterator_init(&iter, symtab, 
-        kxld_sym_is_unresolved, FALSE);
+    kxld_symtab_iterator_init(&iter, symtab, kxld_sym_is_unresolved, FALSE);
     while ((sym = kxld_symtab_iterator_get_next(&iter))) {
 
         /* Common symbols are not supported */
@@ -689,17 +653,17 @@ resolve_symbols(KXLDKext *kext, const KXLDDict *defined_symbols,
             if (!error) {
                 error = TRUE;
                 if (kxld_object_target_supports_common_symbols(kext->kext)) {
-                    kxld_log(kKxldLogLinking, kKxldLogErr, 
-                        "The following common symbols were not resolved:");
+                    kxld_log(kKxldLogLinking, kKxldLogErr,
+                             "The following common symbols were not resolved:");
                 } else {
-                    kxld_log(kKxldLogLinking, kKxldLogErr, 
-                        "Common symbols are not supported in kernel extensions. " 
-                         "Use -fno-common to build your kext. "
-                         "The following are common symbols:");
+                    kxld_log(kKxldLogLinking, kKxldLogErr,
+                             "Common symbols are not supported in kernel extensions. "
+                             "Use -fno-common to build your kext. "
+                             "The following are common symbols:");
                 }
             }
-            kxld_log(kKxldLogLinking, kKxldLogErr, "\t%s", 
-                kxld_demangle(sym->name, &demangled_name, &demangled_length));
+            kxld_log(kKxldLogLinking, kKxldLogErr, "\t%s",
+                     kxld_demangle(sym->name, &demangled_name, &demangled_length));
 
         } else {
 
@@ -710,7 +674,7 @@ resolve_symbols(KXLDKext *kext, const KXLDDict *defined_symbols,
                 name = sym->alias;
             }
             defined_sym = kxld_dict_find(defined_symbols, name);
-            
+
             /* Resolve the symbol.  If a definition cannot be found, then:
              * 1) Psuedokexts log a warning and proceed
              * 2) Actual kexts delay the error until validation in case vtable
@@ -723,9 +687,8 @@ resolve_symbols(KXLDKext *kext, const KXLDDict *defined_symbols,
                 require_noerr(rval, finish);
 
                 if (obsolete_symbols && kxld_dict_find(obsolete_symbols, name)) {
-                    kxld_log(kKxldLogLinking, kKxldLogWarn, 
-                        "This kext uses obsolete symbol %s.", 
-                        kxld_demangle(name, &demangled_name, &demangled_length));
+                    kxld_log(kKxldLogLinking, kKxldLogWarn, "This kext uses obsolete symbol %s.",
+                             kxld_demangle(name, &demangled_name, &demangled_length));
                 }
 
             } else if (kxld_sym_is_weak(sym)) {
@@ -733,18 +696,17 @@ resolve_symbols(KXLDKext *kext, const KXLDDict *defined_symbols,
 
                 /* Make sure that the kext has referenced gOSKextUnresolved.
                  */
-                require_action(tests_for_weak, finish, 
-                   rval=KERN_FAILURE;
-                   kxld_log(kKxldLogLinking, kKxldLogErr, 
-                      "This kext has weak references but does not test for "
-                      "them. Test for weak references with "
-                      "OSKextIsSymbolResolved()."));
+                require_action(tests_for_weak, finish, rval = KERN_FAILURE;
+                               kxld_log(kKxldLogLinking, kKxldLogErr,
+                                        "This kext has weak references but does not test for "
+                                        "them. Test for weak references with "
+                                        "OSKextIsSymbolResolved()."));
 
 #if KERNEL
                 /* Get the address of the default weak address.
                  */
-                addr = (kxld_addr_t) &kext_weak_symbol_referenced;
-#else  
+                addr = (kxld_addr_t)&kext_weak_symbol_referenced;
+#else
                 /* This is run during symbol generation only, so we only 
                  * need a filler value here.
                  */
@@ -756,12 +718,13 @@ resolve_symbols(KXLDKext *kext, const KXLDDict *defined_symbols,
             }
         }
     }
-    require_noerr_action(error, finish, rval=KERN_FAILURE);
+    require_noerr_action(error, finish, rval = KERN_FAILURE);
 
     rval = KERN_SUCCESS;
 
 finish:
-    if (demangled_name) kxld_free(demangled_name, demangled_length);
+    if (demangled_name)
+        kxld_free(demangled_name, demangled_length);
 
     return rval;
 }
@@ -791,9 +754,8 @@ finish:
 
 #define kOSMetaClassVTableName "__ZTV11OSMetaClass"
 
-static kern_return_t
-patch_vtables(KXLDKext *kext, KXLDDict *patched_vtables, 
-    const KXLDDict *defined_symbols)
+static kern_return_t patch_vtables(KXLDKext *kext, KXLDDict *patched_vtables,
+                                   const KXLDDict *defined_symbols)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSymtabIterator iter;
@@ -810,7 +772,8 @@ patch_vtables(KXLDKext *kext, KXLDDict *patched_vtables,
     char final_sym_name[KXLD_MAX_NAME_LEN];
     char *demangled_name1 = NULL;
     char *demangled_name2 = NULL;
-    size_t demangled_length1 = 0;;
+    size_t demangled_length1 = 0;
+    ;
     size_t demangled_length2 = 0;
     size_t len = 0;
     u_int nvtables = 0;
@@ -828,47 +791,45 @@ patch_vtables(KXLDKext *kext, KXLDDict *patched_vtables,
 
     /* Find each super meta class pointer symbol */
 
-    kxld_symtab_iterator_init(&iter, symtab, 
-        kxld_sym_is_super_metaclass_pointer, FALSE);
+    kxld_symtab_iterator_init(&iter, symtab, kxld_sym_is_super_metaclass_pointer, FALSE);
     nvtables = kxld_symtab_iterator_get_num_remaining(&iter);
 
     while (npatched < nvtables) {
         npatched = 0;
         nprogress = 0;
         kxld_symtab_iterator_reset(&iter);
-        while((super_metaclass_pointer = kxld_symtab_iterator_get_next(&iter))) 
-        {
+        while ((super_metaclass_pointer = kxld_symtab_iterator_get_next(&iter))) {
             /* Get the class name from the smc pointer */
             rval = kxld_sym_get_class_name_from_super_metaclass_pointer(
                 super_metaclass_pointer, class_name, sizeof(class_name));
             require_noerr(rval, finish);
 
             /* Get the vtable name from the class name */
-            rval = kxld_sym_get_vtable_name_from_class_name(class_name,
-                vtable_name, sizeof(vtable_name));
+            rval = kxld_sym_get_vtable_name_from_class_name(class_name, vtable_name,
+                                                            sizeof(vtable_name));
             require_noerr(rval, finish);
 
             /* Get the vtable and make sure it hasn't been patched */
             vtable = kxld_dict_find(&kext->vtable_index, vtable_name);
-            require_action(vtable, finish, rval=KERN_FAILURE;
-                kxld_log(kKxldLogPatching, kKxldLogErr, kKxldLogMissingVtable,
-                    vtable_name, class_name));
+            require_action(vtable, finish, rval = KERN_FAILURE;
+                           kxld_log(kKxldLogPatching, kKxldLogErr, kKxldLogMissingVtable,
+                                    vtable_name, class_name));
 
             if (!vtable->is_patched) {
 
                 /* Find the SMCP's meta class symbol */
                 metaclass = get_metaclass_symbol_from_super_meta_class_pointer_symbol(
                     kext, super_metaclass_pointer);
-                require_action(metaclass, finish, rval=KERN_FAILURE);
+                require_action(metaclass, finish, rval = KERN_FAILURE);
 
                 /* Get the super class name from the super metaclass */
-                rval = kxld_sym_get_class_name_from_metaclass(metaclass,
-                    super_class_name, sizeof(super_class_name));
+                rval = kxld_sym_get_class_name_from_metaclass(metaclass, super_class_name,
+                                                              sizeof(super_class_name));
                 require_noerr(rval, finish);
 
                 /* Get the super vtable name from the class name */
-                rval = kxld_sym_get_vtable_name_from_class_name(super_class_name,
-                    super_vtable_name, sizeof(super_vtable_name));
+                rval = kxld_sym_get_vtable_name_from_class_name(super_class_name, super_vtable_name,
+                                                                sizeof(super_vtable_name));
                 require_noerr(rval, finish);
 
                 /* Get the super vtable if it's been patched */
@@ -876,30 +837,29 @@ patch_vtables(KXLDKext *kext, KXLDDict *patched_vtables,
 
                 if (failure) {
                     const KXLDVTable *unpatched_super_vtable;
-                    unpatched_super_vtable = kxld_dict_find(&kext->vtable_index,
-                        super_vtable_name);
+                    unpatched_super_vtable = kxld_dict_find(&kext->vtable_index, super_vtable_name);
 
                     /* If the parent's vtable hasn't been patched, warn that
                      * this vtable is unpatchable because of the parent.
                      */
                     if (!super_vtable) {
-                        kxld_log(kKxldLogPatching, kKxldLogErr, 
+                        kxld_log(
+                            kKxldLogPatching, kKxldLogErr,
                             "The %s was not patched because its parent, "
                             "the %s, was not %s.",
-                            kxld_demangle(vtable_name, &demangled_name1, 
-                                &demangled_length1), 
-                            kxld_demangle(super_vtable_name, &demangled_name2, 
-                                &demangled_length2),
+                            kxld_demangle(vtable_name, &demangled_name1, &demangled_length1),
+                            kxld_demangle(super_vtable_name, &demangled_name2, &demangled_length2),
                             (unpatched_super_vtable) ? "patchable" : "found");
                     }
                     continue;
                 }
 
-                if (!super_vtable) continue;
+                if (!super_vtable)
+                    continue;
 
                 /* Get the final symbol's name from the super vtable */
-                rval = kxld_sym_get_final_sym_name_from_class_name(super_class_name, 
-                    final_sym_name, sizeof(final_sym_name));
+                rval = kxld_sym_get_final_sym_name_from_class_name(super_class_name, final_sym_name,
+                                                                   sizeof(final_sym_name));
                 require_noerr(rval, finish);
 
                 /* Verify that the final symbol does not exist.  First check
@@ -907,30 +867,29 @@ patch_vtables(KXLDKext *kext, KXLDDict *patched_vtables,
                  */
                 final_sym = kxld_dict_find(defined_symbols, final_sym_name);
                 if (!final_sym) {
-                    final_sym = kxld_symtab_get_locally_defined_symbol_by_name(
-                        symtab, final_sym_name);
+                    final_sym =
+                        kxld_symtab_get_locally_defined_symbol_by_name(symtab, final_sym_name);
                 }
                 if (final_sym) {
-                    kxld_log(kKxldLogPatching, kKxldLogErr, 
-                        "Class '%s' is a subclass of final class '%s'.",
-                        kxld_demangle(class_name, &demangled_name1, 
-                            &demangled_length1), 
-                        kxld_demangle(super_class_name, &demangled_name2, 
-                            &demangled_length2));
+                    kxld_log(kKxldLogPatching, kKxldLogErr,
+                             "Class '%s' is a subclass of final class '%s'.",
+                             kxld_demangle(class_name, &demangled_name1, &demangled_length1),
+                             kxld_demangle(super_class_name, &demangled_name2, &demangled_length2));
                     continue;
                 }
 
                 /* Patch the class's vtable */
                 rval = kxld_vtable_patch(vtable, super_vtable, kext->kext);
-                if (rval) continue;
+                if (rval)
+                    continue;
 
                 /* Add the class's vtable to the set of patched vtables */
                 rval = kxld_dict_insert(patched_vtables, vtable->name, vtable);
                 require_noerr(rval, finish);
 
                 /* Get the meta vtable name from the class name */
-                rval = kxld_sym_get_meta_vtable_name_from_class_name(class_name,
-                    vtable_name, sizeof(vtable_name));
+                rval = kxld_sym_get_meta_vtable_name_from_class_name(class_name, vtable_name,
+                                                                     sizeof(vtable_name));
                 require_noerr(rval, finish);
 
                 /* Get the meta vtable.  Whether or not it should exist has already
@@ -943,21 +902,20 @@ patch_vtables(KXLDKext *kext, KXLDDict *patched_vtables,
                     ++npatched;
                     continue;
                 }
-                require_action(!vtable->is_patched, finish, rval=KERN_FAILURE);
+                require_action(!vtable->is_patched, finish, rval = KERN_FAILURE);
 
                 /* There is no way to look up a metaclass vtable at runtime, but
                  * we know that every class's metaclass inherits directly from 
                  * OSMetaClass, so we just hardcode that vtable name here.
                  */
-                len = strlcpy(super_vtable_name, kOSMetaClassVTableName,
-                    sizeof(super_vtable_name));
-                require_action(len == const_strlen(kOSMetaClassVTableName),
-                    finish, rval=KERN_FAILURE);
-                       
+                len = strlcpy(super_vtable_name, kOSMetaClassVTableName, sizeof(super_vtable_name));
+                require_action(len == const_strlen(kOSMetaClassVTableName), finish,
+                               rval = KERN_FAILURE);
+
                 /* Get the super meta vtable */
                 super_vtable = kxld_dict_find(patched_vtables, super_vtable_name);
-                require_action(super_vtable && super_vtable->is_patched, 
-                    finish, rval=KERN_FAILURE);
+                require_action(super_vtable && super_vtable->is_patched, finish,
+                               rval = KERN_FAILURE);
 
                 /* Patch the meta class's vtable */
                 rval = kxld_vtable_patch(vtable, super_vtable, kext->kext);
@@ -966,29 +924,30 @@ patch_vtables(KXLDKext *kext, KXLDDict *patched_vtables,
                 /* Add the MetaClass's vtable to the set of patched vtables */
                 rval = kxld_dict_insert(patched_vtables, vtable->name, vtable);
                 require_noerr(rval, finish);
-                
+
                 ++nprogress;
             }
 
             ++npatched;
         }
 
-        require_action(!failure, finish, rval=KERN_FAILURE);
+        require_action(!failure, finish, rval = KERN_FAILURE);
         failure = (nprogress == 0);
     }
 
     rval = KERN_SUCCESS;
 finish:
-    if (demangled_name1) kxld_free(demangled_name1, demangled_length1);
-    if (demangled_name2) kxld_free(demangled_name2, demangled_length2);
+    if (demangled_name1)
+        kxld_free(demangled_name1, demangled_length1);
+    if (demangled_name2)
+        kxld_free(demangled_name2, demangled_length2);
 
     return rval;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-create_vtable_index(KXLDKext *kext)
+static kern_return_t create_vtable_index(KXLDKext *kext)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDVTable *vtable = NULL;
@@ -1000,8 +959,8 @@ create_vtable_index(KXLDKext *kext)
     }
 
     /* Map vtable names to the vtable structures */
-    rval = kxld_dict_init(&kext->vtable_index, kxld_dict_string_hash, 
-        kxld_dict_string_cmp, kext->vtables.nitems);
+    rval = kxld_dict_init(&kext->vtable_index, kxld_dict_string_hash, kxld_dict_string_cmp,
+                          kext->vtables.nitems);
     require_noerr(rval, finish);
 
     for (i = 0; i < kext->vtables.nitems; ++i) {
@@ -1020,25 +979,23 @@ finish:
 *******************************************************************************/
 static const KXLDSym *
 get_metaclass_symbol_from_super_meta_class_pointer_symbol(KXLDKext *kext,
-    KXLDSym *super_metaclass_pointer_sym)
+                                                          KXLDSym *super_metaclass_pointer_sym)
 {
     kern_return_t rval = KERN_FAILURE;
     const KXLDReloc *reloc = NULL;
     const KXLDSect *sect = NULL;
     const KXLDSym *metaclass = NULL;
-    
+
     check(kext);
     check(super_metaclass_pointer_sym);
 
     /* Get the relocation entry that fills in the super metaclass pointer. */
-    reloc = kxld_object_get_reloc_at_symbol(kext->kext,
-        super_metaclass_pointer_sym);
-    require_action(reloc, finish, rval=KERN_FAILURE);
+    reloc = kxld_object_get_reloc_at_symbol(kext->kext, super_metaclass_pointer_sym);
+    require_action(reloc, finish, rval = KERN_FAILURE);
 
     /* Get the section of the super metaclass pointer. */
-    sect = kxld_object_get_section_by_index(kext->kext,
-        super_metaclass_pointer_sym->sectnum);
-    require_action(sect, finish, rval=KERN_FAILURE);
+    sect = kxld_object_get_section_by_index(kext->kext, super_metaclass_pointer_sym->sectnum);
+    require_action(sect, finish, rval = KERN_FAILURE);
 
     /* Get the symbol that will be filled into the super metaclass pointer. */
     metaclass = kxld_object_get_symbol_of_reloc(kext->kext, reloc, sect);
@@ -1048,8 +1005,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-validate_symbols(KXLDKext *kext)
+static kern_return_t validate_symbols(KXLDKext *kext)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSymtabIterator iter;
@@ -1057,25 +1013,25 @@ validate_symbols(KXLDKext *kext)
     u_int error = FALSE;
     char *demangled_name = NULL;
     size_t demangled_length = 0;
-    
+
     /* Check for any unresolved symbols */
-    kxld_symtab_iterator_init(&iter, kxld_object_get_symtab(kext->kext), 
-        kxld_sym_is_unresolved, FALSE);
+    kxld_symtab_iterator_init(&iter, kxld_object_get_symtab(kext->kext), kxld_sym_is_unresolved,
+                              FALSE);
     while ((sym = kxld_symtab_iterator_get_next(&iter))) {
         if (!error) {
             error = TRUE;
-            kxld_log(kKxldLogLinking, kKxldLogErr, 
-                "The following symbols are unresolved for this kext:");
+            kxld_log(kKxldLogLinking, kKxldLogErr,
+                     "The following symbols are unresolved for this kext:");
         }
-        kxld_log(kKxldLogLinking, kKxldLogErr, "\t%s", 
-            kxld_demangle(sym->name, &demangled_name, &demangled_length));
+        kxld_log(kKxldLogLinking, kKxldLogErr, "\t%s",
+                 kxld_demangle(sym->name, &demangled_name, &demangled_length));
     }
-    require_noerr_action(error, finish, rval=KERN_FAILURE);
+    require_noerr_action(error, finish, rval = KERN_FAILURE);
 
     rval = KERN_SUCCESS;
 
 finish:
-    if (demangled_name) kxld_free(demangled_name, demangled_length);
+    if (demangled_name)
+        kxld_free(demangled_name, demangled_length);
     return rval;
 }
-

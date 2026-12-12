@@ -55,17 +55,19 @@ OSMetaClassDefineReservedUnused(IOMapper, 13);
 OSMetaClassDefineReservedUnused(IOMapper, 14);
 OSMetaClassDefineReservedUnused(IOMapper, 15);
 
-IOMapper * IOMapper::gSystem = (IOMapper *) IOMapper::kUnknown;
+IOMapper *IOMapper::gSystem = (IOMapper *)IOMapper::kUnknown;
 
-class IOMapperLock {
+class IOMapperLock
+{
     IOLock *fWaitLock;
-public:
+
+  public:
     IOMapperLock() { fWaitLock = IOLockAlloc(); };
     ~IOMapperLock() { IOLockFree(fWaitLock); };
 
-    void lock()   { IOLockLock(fWaitLock); };
+    void lock() { IOLockLock(fWaitLock); };
     void unlock() { IOLockUnlock(fWaitLock); };
-    void sleep(void *event)  { IOLockSleep(fWaitLock, event, THREAD_UNINT); };
+    void sleep(void *event) { IOLockSleep(fWaitLock, event, THREAD_UNINT); };
     void wakeup(void *event) { IOLockWakeup(fWaitLock, event, false); };
 };
 
@@ -73,27 +75,26 @@ static IOMapperLock sMapperLock;
 
 bool IOMapper::start(IOService *provider)
 {
-    OSObject * obj;
+    OSObject *obj;
     if (!super::start(provider))
         return false;
 
     if (!initHardware(provider))
         return false;
 
-    if (fIsSystem) { 
+    if (fIsSystem) {
         sMapperLock.lock();
         IOMapper::gSystem = this;
         sMapperLock.wakeup(&IOMapper::gSystem);
         sMapperLock.unlock();
     }
 
-    if (provider)
-    {
-    	obj = provider->getProperty("iommu-id");
-	if (!obj)
-	    obj = provider->getProperty("AAPL,phandle");
-	if (obj)
-	    setProperty(gIOMapperIDKey, obj);
+    if (provider) {
+        obj = provider->getProperty("iommu-id");
+        if (!obj)
+            obj = provider->getProperty("AAPL,phandle");
+        if (obj)
+            setProperty(gIOMapperIDKey, obj);
     }
     return true;
 }
@@ -120,10 +121,10 @@ void IOMapper::free()
 void IOMapper::setMapperRequired(bool hasMapper)
 {
     if (hasMapper)
-        IOMapper::gSystem = (IOMapper *) kHasMapper;
+        IOMapper::gSystem = (IOMapper *)kHasMapper;
     else {
         sMapperLock.lock();
-        IOMapper::gSystem = (IOMapper *) kNoMapper;
+        IOMapper::gSystem = (IOMapper *)kNoMapper;
         sMapperLock.unlock();
         sMapperLock.wakeup(&IOMapper::gSystem);
     }
@@ -132,109 +133,101 @@ void IOMapper::setMapperRequired(bool hasMapper)
 void IOMapper::waitForSystemMapper()
 {
     sMapperLock.lock();
-    while ((uintptr_t) IOMapper::gSystem & kWaitMask)
-    {
-		OSReportWithBacktrace("waitForSystemMapper");
+    while ((uintptr_t)IOMapper::gSystem & kWaitMask) {
+        OSReportWithBacktrace("waitForSystemMapper");
         sMapperLock.sleep(&IOMapper::gSystem);
     }
     sMapperLock.unlock();
 }
 
-IOMapper * IOMapper::copyMapperForDevice(IOService * device)
+IOMapper *IOMapper::copyMapperForDevice(IOService *device)
 {
-    OSObject * obj;
-    IOMapper * mapper;
-    OSDictionary * matching;
-    
+    OSObject *obj;
+    IOMapper *mapper;
+    OSDictionary *matching;
+
     obj = device->copyProperty("iommu-parent");
     if (!obj)
-	return (NULL);
+        return (NULL);
 
     if ((mapper = OSDynamicCast(IOMapper, obj)))
-	return (mapper);
+        return (mapper);
 
     matching = IOService::propertyMatching(gIOMapperIDKey, obj);
-    if (matching)
-    {
-	mapper = OSDynamicCast(IOMapper, IOService::waitForMatchingService(matching));
-    	matching->release();
+    if (matching) {
+        mapper = OSDynamicCast(IOMapper, IOService::waitForMatchingService(matching));
+        matching->release();
     }
     if (mapper)
-	device->setProperty("iommu-parent", mapper);
+        device->setProperty("iommu-parent", mapper);
     else
-	obj->release();
-    
+        obj->release();
+
     return (mapper);
 }
 
-ppnum_t IOMapper::iovmAllocDMACommand(IODMACommand * command, IOItemCount pageCount)
+ppnum_t IOMapper::iovmAllocDMACommand(IODMACommand *command, IOItemCount pageCount)
 {
     return (0);
 }
 
-void IOMapper::iovmFreeDMACommand(IODMACommand * command,
-				  ppnum_t addr, IOItemCount pageCount)
-{
-}
+void IOMapper::iovmFreeDMACommand(IODMACommand *command, ppnum_t addr, IOItemCount pageCount) {}
 
-ppnum_t IOMapper::iovmMapMemory(
-    			  OSObject                    * memory,   // dma command or iomd
-			  ppnum_t                       offsetPage,
-			  ppnum_t                       pageCount,
-			  uint32_t                      options,
-			  upl_page_info_t             * pageList,
-			  const IODMAMapSpecification * mapSpecification)
+ppnum_t IOMapper::iovmMapMemory(OSObject *memory, // dma command or iomd
+                                ppnum_t offsetPage, ppnum_t pageCount, uint32_t options,
+                                upl_page_info_t *pageList,
+                                const IODMAMapSpecification *mapSpecification)
 {
     return (0);
 }
 
-void IOMapper::iovmInsert(ppnum_t addr, IOItemCount offset,
-                            ppnum_t *pageList, IOItemCount pageCount)
+void IOMapper::iovmInsert(ppnum_t addr, IOItemCount offset, ppnum_t *pageList,
+                          IOItemCount pageCount)
 {
     while (pageCount--)
         iovmInsert(addr, offset++, *pageList++);
 }
 
-void IOMapper::iovmInsert(ppnum_t addr, IOItemCount offset,
-                            upl_page_info_t *pageList, IOItemCount pageCount)
+void IOMapper::iovmInsert(ppnum_t addr, IOItemCount offset, upl_page_info_t *pageList,
+                          IOItemCount pageCount)
 {
     for (IOItemCount i = 0; i < pageCount; i++)
         iovmInsert(addr, offset + i, pageList[i].phys_addr);
 }
 
-OSData * IOMapper::
-NewARTTable(IOByteCount size, void ** virtAddrP, ppnum_t *physAddrP)
+OSData *IOMapper::NewARTTable(IOByteCount size, void **virtAddrP, ppnum_t *physAddrP)
 {
     if (!virtAddrP || !physAddrP)
-	return 0;
+        return 0;
 
     kern_return_t kr;
     vm_address_t address;
 
     size = round_page(size);
-    kr = kmem_alloc_contig(kernel_map, &address, size, PAGE_MASK, 0 /*max_pnum*/, 0 /*pnum_mask*/, false);
+    kr = kmem_alloc_contig(kernel_map, &address, size, PAGE_MASK, 0 /*max_pnum*/, 0 /*pnum_mask*/,
+                           false);
     if (kr)
         return 0;
 
-    ppnum_t pagenum = pmap_find_phys(kernel_pmap, (addr64_t) address);
+    ppnum_t pagenum = pmap_find_phys(kernel_pmap, (addr64_t)address);
     if (pagenum)
-	*physAddrP = pagenum;
+        *physAddrP = pagenum;
     else {
-	FreeARTTable((OSData *) address, size);
-	address = 0;
+        FreeARTTable((OSData *)address, size);
+        address = 0;
     }
 
-    *virtAddrP = (void *) address;
+    *virtAddrP = (void *)address;
 
-    return (OSData *) address;
+    return (OSData *)address;
 }
 
 void IOMapper::FreeARTTable(OSData *artHandle, IOByteCount size)
 {
-    vm_address_t address = (vm_address_t) artHandle;
+    vm_address_t address = (vm_address_t)artHandle;
 
     size = round_page(size);
-    kmem_free(kernel_map, address, size);	// Just panic if address is 0
+    kmem_free(kernel_map, address, size); // Just panic if address is 0
 }
 
 bool IOMapper::getBypassMask(addr64_t *maskP) const
@@ -250,7 +243,7 @@ ppnum_t IOMapperIOVMAlloc(unsigned pages)
     IOMapper::checkForSystemMapper();
 
     if (IOMapper::gSystem)
-        return IOMapper::gSystem->iovmAlloc((IOItemCount) pages);
+        return IOMapper::gSystem->iovmAlloc((IOItemCount)pages);
     else
         return 0;
 }
@@ -258,44 +251,39 @@ ppnum_t IOMapperIOVMAlloc(unsigned pages)
 void IOMapperIOVMFree(ppnum_t addr, unsigned pages)
 {
     if (IOMapper::gSystem)
-        IOMapper::gSystem->iovmFree(addr, (IOItemCount) pages);
+        IOMapper::gSystem->iovmFree(addr, (IOItemCount)pages);
 }
 
 ppnum_t IOMapperInsertPage(ppnum_t addr, unsigned offset, ppnum_t page)
 {
     if (IOMapper::gSystem) {
-		if (!addr) panic("!addr");
-        IOMapper::gSystem->iovmInsert(addr, (IOItemCount) offset, page);
+        if (!addr)
+            panic("!addr");
+        IOMapper::gSystem->iovmInsert(addr, (IOItemCount)offset, page);
         return addr + offset;
-    }
-    else
+    } else
         return page;
 }
 
-void IOMapperInsertPPNPages(ppnum_t addr, unsigned offset,
-                            ppnum_t *pageList, unsigned pageCount)
+void IOMapperInsertPPNPages(ppnum_t addr, unsigned offset, ppnum_t *pageList, unsigned pageCount)
 {
     if (!IOMapper::gSystem)
         panic("IOMapperInsertPPNPages no system mapper");
     else
-        assert(!((vm_address_t) IOMapper::gSystem & 3));
+        assert(!((vm_address_t)IOMapper::gSystem & 3));
 
-    IOMapper::gSystem->
-        iovmInsert(addr, (IOItemCount) offset, pageList, pageCount);
+    IOMapper::gSystem->iovmInsert(addr, (IOItemCount)offset, pageList, pageCount);
 }
 
-void IOMapperInsertUPLPages(ppnum_t addr, unsigned offset,
-                            upl_page_info_t *pageList, unsigned pageCount)
+void IOMapperInsertUPLPages(ppnum_t addr, unsigned offset, upl_page_info_t *pageList,
+                            unsigned pageCount)
 {
     if (!IOMapper::gSystem)
         panic("IOMapperInsertUPLPages no system mapper");
     else
-        assert(!((vm_address_t) IOMapper::gSystem & 3));
+        assert(!((vm_address_t)IOMapper::gSystem & 3));
 
-    IOMapper::gSystem->iovmInsert(addr,
-                                 (IOItemCount) offset,
-                                  pageList,
-                                  (IOItemCount) pageCount);
+    IOMapper::gSystem->iovmInsert(addr, (IOItemCount)offset, pageList, (IOItemCount)pageCount);
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -314,10 +302,9 @@ UInt8 IOMappedRead8(IOPhysicalAddress address)
 
     if (IOMapper::gSystem) {
         addr64_t addr = IOMapper::gSystem->mapAddr(address);
-        return (UInt8) ml_phys_read_byte_64(addr);
-    }
-    else
-        return (UInt8) ml_phys_read_byte((vm_offset_t) address);
+        return (UInt8)ml_phys_read_byte_64(addr);
+    } else
+        return (UInt8)ml_phys_read_byte((vm_offset_t)address);
 }
 
 UInt16 IOMappedRead16(IOPhysicalAddress address)
@@ -326,10 +313,9 @@ UInt16 IOMappedRead16(IOPhysicalAddress address)
 
     if (IOMapper::gSystem) {
         addr64_t addr = IOMapper::gSystem->mapAddr(address);
-        return (UInt16) ml_phys_read_half_64(addr);
-    }
-    else
-        return (UInt16) ml_phys_read_half((vm_offset_t) address);
+        return (UInt16)ml_phys_read_half_64(addr);
+    } else
+        return (UInt16)ml_phys_read_half((vm_offset_t)address);
 }
 
 UInt32 IOMappedRead32(IOPhysicalAddress address)
@@ -338,10 +324,9 @@ UInt32 IOMappedRead32(IOPhysicalAddress address)
 
     if (IOMapper::gSystem) {
         addr64_t addr = IOMapper::gSystem->mapAddr(address);
-	return (UInt32) ml_phys_read_word_64(addr);
-    }
-    else
-        return (UInt32) ml_phys_read_word((vm_offset_t) address);
+        return (UInt32)ml_phys_read_word_64(addr);
+    } else
+        return (UInt32)ml_phys_read_word((vm_offset_t)address);
 }
 
 UInt64 IOMappedRead64(IOPhysicalAddress address)
@@ -350,10 +335,9 @@ UInt64 IOMappedRead64(IOPhysicalAddress address)
 
     if (IOMapper::gSystem) {
         addr64_t addr = IOMapper::gSystem->mapAddr(address);
-        return (UInt64) ml_phys_read_double_64(addr);
-    }
-    else
-        return (UInt64) ml_phys_read_double((vm_offset_t) address);
+        return (UInt64)ml_phys_read_double_64(addr);
+    } else
+        return (UInt64)ml_phys_read_double((vm_offset_t)address);
 }
 
 void IOMappedWrite8(IOPhysicalAddress address, UInt8 value)
@@ -363,9 +347,8 @@ void IOMappedWrite8(IOPhysicalAddress address, UInt8 value)
     if (IOMapper::gSystem) {
         addr64_t addr = IOMapper::gSystem->mapAddr(address);
         ml_phys_write_byte_64(addr, value);
-    }
-    else
-        ml_phys_write_byte((vm_offset_t) address, value);
+    } else
+        ml_phys_write_byte((vm_offset_t)address, value);
 }
 
 void IOMappedWrite16(IOPhysicalAddress address, UInt16 value)
@@ -375,9 +358,8 @@ void IOMappedWrite16(IOPhysicalAddress address, UInt16 value)
     if (IOMapper::gSystem) {
         addr64_t addr = IOMapper::gSystem->mapAddr(address);
         ml_phys_write_half_64(addr, value);
-    }
-    else
-        ml_phys_write_half((vm_offset_t) address, value);
+    } else
+        ml_phys_write_half((vm_offset_t)address, value);
 }
 
 void IOMappedWrite32(IOPhysicalAddress address, UInt32 value)
@@ -387,9 +369,8 @@ void IOMappedWrite32(IOPhysicalAddress address, UInt32 value)
     if (IOMapper::gSystem) {
         addr64_t addr = IOMapper::gSystem->mapAddr(address);
         ml_phys_write_word_64(addr, value);
-    }
-    else
-        ml_phys_write_word((vm_offset_t) address, value);
+    } else
+        ml_phys_write_word((vm_offset_t)address, value);
 }
 
 void IOMappedWrite64(IOPhysicalAddress address, UInt64 value)
@@ -399,9 +380,8 @@ void IOMappedWrite64(IOPhysicalAddress address, UInt64 value)
     if (IOMapper::gSystem) {
         addr64_t addr = IOMapper::gSystem->mapAddr(address);
         ml_phys_write_double_64(addr, value);
-    }
-    else
-        ml_phys_write_double((vm_offset_t) address, value);
+    } else
+        ml_phys_write_double((vm_offset_t)address, value);
 }
 
 __END_DECLS

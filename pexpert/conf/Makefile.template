@@ -11,9 +11,9 @@
 export IDENT
 
 #
-# INCFLAGS 
+# INCFLAGS
 #
-INCFLAGS_MAKEFILE=  $(INCFLAGS_POSIX)
+INCFLAGS_MAKEFILE = $(INCFLAGS_POSIX)
 
 export MakeInc_cmd=${SRCROOT}/makedefs/MakeInc.cmd
 export MakeInc_def=${SRCROOT}/makedefs/MakeInc.def
@@ -27,13 +27,13 @@ include $(MakeInc_def)
 # CFLAGS
 #
 #
-CFLAGS+= -include meta_features.h -DPEXPERT_KERNEL_PRIVATE	\
+CFLAGS += -include meta_features.h -DPEXPERT_KERNEL_PRIVATE	\
 	$(CFLAGS_INLINE_CONFIG)
 
 #
 # Directories for mig generated files
 #
-COMP_SUBDIRS = 
+COMP_SUBDIRS =
 
 #
 #  Make sure we don't remove this by accident if interrupted at the wrong
@@ -69,7 +69,6 @@ COMP_SUBDIRS =
 #
 ${OBJS}: ${OBJSDEPS}
 
-
 %LOAD
 
 LDOBJS = $(OBJS)
@@ -77,12 +76,12 @@ LDOBJS = $(OBJS)
 $(COMPONENT).filelist: $(LDOBJS)
 	@echo LDFILELIST $(COMPONENT)
 	$(_v)( for obj in ${LDOBJS}; do	\
-		 echo $(TARGET)$(COMP_OBJ_DIR)/$(KERNEL_CONFIG)/$${obj}; \
+	echo $(TARGET)$(COMP_OBJ_DIR)/$(KERNEL_CONFIG)/$${obj}; \
 	done; ) > $(COMPONENT).filelist
 
 do_depend: do_all
 	$(_v)${MD} -u Makedep -f -d `ls *.d`;
-	
+
 do_all: $(COMPONENT).filelist
 
 do_build_all: do_depend

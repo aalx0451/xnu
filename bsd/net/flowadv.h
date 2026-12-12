@@ -27,23 +27,23 @@
  */
 
 #ifndef _NET_FLOWADV_H_
-#define	_NET_FLOWADV_H_
+#define _NET_FLOWADV_H_
 
 #include <sys/types.h>
 
-#ifdef  __cplusplus
+#ifdef __cplusplus
 extern "C" {
 #endif
 
-#define	FADV_SUCCESS		0	/* success */
-#define	FADV_FLOW_CONTROLLED	1	/* regular flow control */
-#define	FADV_SUSPENDED		2	/* flow control due to suspension */
+#define FADV_SUCCESS 0         /* success */
+#define FADV_FLOW_CONTROLLED 1 /* regular flow control */
+#define FADV_SUSPENDED 2       /* flow control due to suspension */
 
 struct flowadv {
-	int32_t		code;		/* FADV advisory code */
+    int32_t code; /* FADV advisory code */
 };
 
-#ifdef  __cplusplus
+#ifdef __cplusplus
 }
 #endif
 

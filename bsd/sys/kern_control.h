@@ -34,7 +34,6 @@
 #ifndef KPI_KERN_CONTROL_H
 #define KPI_KERN_CONTROL_H
 
-
 #include <sys/appleapiopts.h>
 
 /*
@@ -46,21 +45,21 @@
 	@defined KEV_CTL_SUBCLASS
     @discussion The kernel event subclass for kernel control events.
 */
-#define KEV_CTL_SUBCLASS        2
+#define KEV_CTL_SUBCLASS 2
 
 /*!
 	@defined KEV_CTL_REGISTERED
     @discussion The event code indicating a new controller was
     	registered. The data portion will contain a ctl_event_data.
 */
-#define KEV_CTL_REGISTERED      1       /* a new controller appears */
+#define KEV_CTL_REGISTERED 1 /* a new controller appears */
 
 /*!
 	@defined KEV_CTL_DEREGISTERED
     @discussion The event code indicating a controller was unregistered.
     	The data portion will contain a ctl_event_data.
 */
-#define KEV_CTL_DEREGISTERED    2       /* a controller disappears */
+#define KEV_CTL_DEREGISTERED 2 /* a controller disappears */
 
 /*!
 	@struct ctl_event_data
@@ -70,8 +69,8 @@
 	@field ctl_unit The kernel control unit.
 */
 struct ctl_event_data {
-    u_int32_t	ctl_id;			/* Kernel Controller ID */
-    u_int32_t 	ctl_unit;
+    u_int32_t ctl_id; /* Kernel Controller ID */
+    u_int32_t ctl_unit;
 };
 
 /*
@@ -83,22 +82,21 @@ struct ctl_event_data {
     @discussion The CTLIOCGCOUNT ioctl can be used to determine the
     	number of kernel controllers registered.
 */
-#define CTLIOCGCOUNT    _IOR('N', 2, int)		/* get number of control structures registered */
+#define CTLIOCGCOUNT _IOR('N', 2, int) /* get number of control structures registered */
 
 /*!
 	@defined CTLIOCGINFO
     @discussion The CTLIOCGINFO ioctl can be used to convert a kernel
     	control name to a kernel control id.
 */
-#define CTLIOCGINFO     _IOWR('N', 3, struct ctl_info)	/* get id from name */
-
+#define CTLIOCGINFO _IOWR('N', 3, struct ctl_info) /* get id from name */
 
 /*!
 	@defined MAX_KCTL_NAME
     @discussion Kernel control names must be no longer than
     	MAX_KCTL_NAME.
 */
-#define MAX_KCTL_NAME	96
+#define MAX_KCTL_NAME 96
 
 /*
  * Controls destined to the Controller Manager.
@@ -112,10 +110,9 @@ struct ctl_event_data {
 	@field ctl_name The kernel control name to find.
 */
 struct ctl_info {
-    u_int32_t	ctl_id; 				/* Kernel Controller ID  */
-    char	ctl_name[MAX_KCTL_NAME];		/* Kernel Controller Name (a C string) */
+    u_int32_t ctl_id;             /* Kernel Controller ID  */
+    char ctl_name[MAX_KCTL_NAME]; /* Kernel Controller Name (a C string) */
 };
-
 
 /*!
 	@struct sockaddr_ctl
@@ -135,17 +132,17 @@ struct ctl_info {
 	@field sc_reserved Reserved, must be set to zero.
 */
 struct sockaddr_ctl {
-    u_char		sc_len;		/* depends on size of bundle ID string */
-    u_char		sc_family;	/* AF_SYSTEM */
-    u_int16_t 	ss_sysaddr;	/* AF_SYS_KERNCONTROL */
-    u_int32_t	sc_id; 		/* Controller unique identifier  */
-    u_int32_t 	sc_unit;	/* Developer private unit number */
-    u_int32_t 	sc_reserved[5];
+    u_char sc_len;        /* depends on size of bundle ID string */
+    u_char sc_family;     /* AF_SYSTEM */
+    u_int16_t ss_sysaddr; /* AF_SYS_KERNCONTROL */
+    u_int32_t sc_id;      /* Controller unique identifier  */
+    u_int32_t sc_unit;    /* Developer private unit number */
+    u_int32_t sc_reserved[5];
 };
 
 #ifdef KERNEL
 
-#include <sys/kpi_mbuf.h>
+    #include <sys/kpi_mbuf.h>
 
 /*!
 	@typedef kern_ctl_ref
@@ -155,16 +152,16 @@ struct sockaddr_ctl {
 		or removing the kernel control. This reference will be passed to
 		callbacks for that kernel control.
 */
-typedef void * kern_ctl_ref;
+typedef void *kern_ctl_ref;
 
-/*!
+    /*!
 	@defined CTL_FLAG_PRIVILEGED
     @discussion The CTL_FLAG_PRIVILEGED flag is passed in ctl_flags. If
     	this flag is set, only privileged processes may attach to this
     	kernel control.
 */
-#define CTL_FLAG_PRIVILEGED	0x1
-/*!
+    #define CTL_FLAG_PRIVILEGED 0x1
+    /*!
 	@defined CTL_FLAG_REG_ID_UNIT
     @discussion The CTL_FLAG_REG_ID_UNIT flag is passed to indicate that
     	the ctl_id specified should be used. If this flag is not
@@ -173,17 +170,17 @@ typedef void * kern_ctl_ref;
     	to find the dynamically assigned id based on the control name
     	specified in ctl_name.
 */
-#define CTL_FLAG_REG_ID_UNIT	0x2
-/*!
+    #define CTL_FLAG_REG_ID_UNIT 0x2
+    /*!
 	@defined CTL_FLAG_REG_SOCK_STREAM
     @discussion Use the CTL_FLAG_REG_SOCK_STREAM flag when client need to open 
     	socket of type SOCK_STREAM to communicate with the kernel control. 
     	By default kernel control sockets are of type SOCK_DGRAM.
 */
-#define CTL_FLAG_REG_SOCK_STREAM	0x4
+    #define CTL_FLAG_REG_SOCK_STREAM 0x4
 
-/* Data flags for controllers */
-/*!
+    /* Data flags for controllers */
+    /*!
 	@defined CTL_DATA_NOWAKEUP
     @discussion The CTL_DATA_NOWAKEUP flag can be used for the enqueue
     	data and enqueue mbuf functions to indicate that the process
@@ -191,13 +188,13 @@ typedef void * kern_ctl_ref;
     	enqueue data using more than one call but only want to wake up
     	the client after all of the data has been enqueued.
 */
-#define CTL_DATA_NOWAKEUP	0x1
-/*!
+    #define CTL_DATA_NOWAKEUP 0x1
+    /*!
 	@defined CTL_DATA_EOR
     @discussion The CTL_DATA_EOR flag can be used for the enqueue
     	data and enqueue mbuf functions to mark the end of a record.
 */
-#define CTL_DATA_EOR		0x2
+    #define CTL_DATA_EOR 0x2
 
 __BEGIN_DECLS
 
@@ -222,9 +219,8 @@ __BEGIN_DECLS
 		order for the user to keep track of the states related to this
 		kernel control instance.
  */
-typedef errno_t (*ctl_connect_func)(kern_ctl_ref kctlref, 
-									struct sockaddr_ctl *sac,
-									void **unitinfo);
+typedef errno_t (*ctl_connect_func)(kern_ctl_ref kctlref, struct sockaddr_ctl *sac,
+                                    void **unitinfo);
 
 /*!
 	@typedef ctl_disconnect_func
@@ -257,8 +253,8 @@ typedef errno_t (*ctl_disconnect_func)(kern_ctl_ref kctlref, u_int32_t unit, voi
 	@param flags The flags specified by the client when calling
 		send/sendto/sendmsg (MSG_OOB/MSG_DONTROUTE).
  */
-typedef errno_t (*ctl_send_func)(kern_ctl_ref kctlref, u_int32_t unit, void *unitinfo,
-								 mbuf_t m, int flags);
+typedef errno_t (*ctl_send_func)(kern_ctl_ref kctlref, u_int32_t unit, void *unitinfo, mbuf_t m,
+                                 int flags);
 
 /*!
 	@typedef ctl_setopt_func
@@ -273,8 +269,8 @@ typedef errno_t (*ctl_send_func)(kern_ctl_ref kctlref, u_int32_t unit, void *uni
 		already been copied in to the kernel for you.
 	@param len The length of the socket option data.
  */
-typedef errno_t (*ctl_setopt_func)(kern_ctl_ref kctlref, u_int32_t unit, void *unitinfo,
-								   int opt, void *data, size_t len);
+typedef errno_t (*ctl_setopt_func)(kern_ctl_ref kctlref, u_int32_t unit, void *unitinfo, int opt,
+                                   void *data, size_t len);
 
 /*!
 	@typedef ctl_getopt_func
@@ -296,8 +292,8 @@ typedef errno_t (*ctl_setopt_func)(kern_ctl_ref kctlref, u_int32_t unit, void *u
 	@param len A pointer to the length of the buffer. This should be set
 		to the length of the buffer used before returning.
  */
-typedef errno_t (*ctl_getopt_func)(kern_ctl_ref kctlref, u_int32_t unit, void *unitinfo,
-								   int opt, void *data, size_t *len);
+typedef errno_t (*ctl_getopt_func)(kern_ctl_ref kctlref, u_int32_t unit, void *unitinfo, int opt,
+                                   void *data, size_t *len);
 
 /*!
 	@struct kern_ctl_reg
@@ -333,24 +329,23 @@ typedef errno_t (*ctl_getopt_func)(kern_ctl_ref kctlref, u_int32_t unit, void *u
 	@field ctl_getopt Specify a function to handle get socket option
 		operations for the kernel control.
 */
-struct kern_ctl_reg
-{
-	/* control information */
-	char		ctl_name[MAX_KCTL_NAME];
-	u_int32_t	ctl_id;
-	u_int32_t	ctl_unit;
+struct kern_ctl_reg {
+    /* control information */
+    char ctl_name[MAX_KCTL_NAME];
+    u_int32_t ctl_id;
+    u_int32_t ctl_unit;
 
     /* control settings */
-    u_int32_t	ctl_flags;
-    u_int32_t	ctl_sendsize;
-    u_int32_t	ctl_recvsize;
+    u_int32_t ctl_flags;
+    u_int32_t ctl_sendsize;
+    u_int32_t ctl_recvsize;
 
     /* Dispatch functions */
-    ctl_connect_func	ctl_connect;
-    ctl_disconnect_func	ctl_disconnect;
-    ctl_send_func		ctl_send;
-    ctl_setopt_func		ctl_setopt;
-    ctl_getopt_func		ctl_getopt;
+    ctl_connect_func ctl_connect;
+    ctl_disconnect_func ctl_disconnect;
+    ctl_send_func ctl_send;
+    ctl_setopt_func ctl_setopt;
+    ctl_getopt_func ctl_getopt;
 };
 
 /*!
@@ -370,8 +365,7 @@ struct kern_ctl_reg
 		ENOMEM - There was insufficient memory.
 		EEXIST - A controller with that id/unit is already registered.
  */
-errno_t
-ctl_register(struct kern_ctl_reg *userkctl, kern_ctl_ref *kctlref);	
+errno_t ctl_register(struct kern_ctl_reg *userkctl, kern_ctl_ref *kctlref);
 
 /*!
 	@function ctl_deregister
@@ -383,8 +377,7 @@ ctl_register(struct kern_ctl_reg *userkctl, kern_ctl_ref *kctlref);
 		EINVAL - The kernel control reference was invalid.
 		EBUSY - The kernel control has clients still attached.
  */
-errno_t 
-ctl_deregister(kern_ctl_ref kctlref);	
+errno_t ctl_deregister(kern_ctl_ref kctlref);
 
 /*!
 	@function ctl_enqueuedata
@@ -400,8 +393,8 @@ ctl_deregister(kern_ctl_ref kctlref);
 		EMSGSIZE - The buffer is too large.
 		ENOBUFS - The queue is full or there are no free mbufs.
  */
-errno_t 
-ctl_enqueuedata(kern_ctl_ref kctlref, u_int32_t unit, void *data, size_t len, u_int32_t flags);
+errno_t ctl_enqueuedata(kern_ctl_ref kctlref, u_int32_t unit, void *data, size_t len,
+                        u_int32_t flags);
 
 /*!
 	@function ctl_enqueuembuf
@@ -417,9 +410,7 @@ ctl_enqueuedata(kern_ctl_ref kctlref, u_int32_t unit, void *data, size_t len, u_
 		EINVAL - Invalid parameters.
 		ENOBUFS - The queue is full.
  */
-errno_t 
-ctl_enqueuembuf(kern_ctl_ref kctlref, u_int32_t unit, mbuf_t m, u_int32_t flags);
-
+errno_t ctl_enqueuembuf(kern_ctl_ref kctlref, u_int32_t unit, mbuf_t m, u_int32_t flags);
 
 /*!
 	@function ctl_getenqueuespace
@@ -431,16 +422,14 @@ ctl_enqueuembuf(kern_ctl_ref kctlref, u_int32_t unit, mbuf_t m, u_int32_t flags)
 	@result 0 - Success; the amount of space is returned to caller.
 		EINVAL - Invalid parameters.
  */
-errno_t 
-ctl_getenqueuespace(kern_ctl_ref kctlref, u_int32_t unit, size_t *space);
+errno_t ctl_getenqueuespace(kern_ctl_ref kctlref, u_int32_t unit, size_t *space);
 
-#ifdef KERNEL_PRIVATE
+    #ifdef KERNEL_PRIVATE
 u_int32_t ctl_id_by_name(const char *name);
 errno_t ctl_name_by_id(u_int32_t id, char *out_name, size_t maxsize);
-#endif /* KERNEL_PRIVATE */
+    #endif /* KERNEL_PRIVATE */
 
 __END_DECLS
 #endif /* KERNEL */
 
 #endif /* KPI_KERN_CONTROL_H */
-

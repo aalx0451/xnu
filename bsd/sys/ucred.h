@@ -68,7 +68,7 @@
  */
 
 #ifndef _SYS_UCRED_H_
-#define	_SYS_UCRED_H_
+#define _SYS_UCRED_H_
 
 #include <sys/appleapiopts.h>
 #include <sys/cdefs.h>
@@ -78,7 +78,7 @@
 struct label;
 
 #ifdef __APPLE_API_UNSTABLE
-#include <sys/queue.h>
+    #include <sys/queue.h>
 
 /*
  * In-kernel credential structure.
@@ -87,74 +87,74 @@ struct label;
  * it or copies of it be exported outside.
  */
 struct ucred {
-	TAILQ_ENTRY(ucred)	cr_link; /* never modify this without KAUTH_CRED_HASH_LOCK */
-	u_long	cr_ref;			/* reference count */
-	
-struct posix_cred {
-	/*
+    TAILQ_ENTRY(ucred) cr_link; /* never modify this without KAUTH_CRED_HASH_LOCK */
+    u_long cr_ref;              /* reference count */
+
+    struct posix_cred {
+        /*
 	 * The credential hash depends on everything from this point on
 	 * (see kauth_cred_get_hashkey)
 	 */
-	uid_t	cr_uid;			/* effective user id */
-	uid_t	cr_ruid;		/* real user id */
-	uid_t	cr_svuid;		/* saved user id */
-	short	cr_ngroups;		/* number of groups in advisory list */
-	gid_t	cr_groups[NGROUPS];	/* advisory group list */
-	gid_t	cr_rgid;		/* real group id */
-	gid_t	cr_svgid;		/* saved group id */
-	uid_t	cr_gmuid;		/* UID for group membership purposes */
-	int	cr_flags;		/* flags on credential */
-} cr_posix;
-	struct label	*cr_label;	/* MAC label */
-	/* 
+        uid_t cr_uid;             /* effective user id */
+        uid_t cr_ruid;            /* real user id */
+        uid_t cr_svuid;           /* saved user id */
+        short cr_ngroups;         /* number of groups in advisory list */
+        gid_t cr_groups[NGROUPS]; /* advisory group list */
+        gid_t cr_rgid;            /* real group id */
+        gid_t cr_svgid;           /* saved group id */
+        uid_t cr_gmuid;           /* UID for group membership purposes */
+        int cr_flags;             /* flags on credential */
+    } cr_posix;
+    struct label *cr_label; /* MAC label */
+    /* 
 	 * NOTE: If anything else (besides the flags)
 	 * added after the label, you must change
 	 * kauth_cred_find().
 	 */
-	struct au_session cr_audit;		/* user auditing data */
+    struct au_session cr_audit; /* user auditing data */
 };
-#ifndef _KAUTH_CRED_T
-#define	_KAUTH_CRED_T
+    #ifndef _KAUTH_CRED_T
+        #define _KAUTH_CRED_T
 typedef struct ucred *kauth_cred_t;
 typedef struct posix_cred *posix_cred_t;
-#endif	/* !_KAUTH_CRED_T */
+    #endif /* !_KAUTH_CRED_T */
 
-/*
+    /*
  * Credential flags that can be set on a credential
  */
-#define CRF_NOMEMBERD	0x00000001	/* memberd opt out by setgroups() */
-#define CRF_MAC_ENFORCE 0x00000002	/* force entry through MAC Framework */
-                                  	/* also forces credential cache miss */
+    #define CRF_NOMEMBERD 0x00000001   /* memberd opt out by setgroups() */
+    #define CRF_MAC_ENFORCE 0x00000002 /* force entry through MAC Framework */
+                                       /* also forces credential cache miss */
 
 /*
  * This is the external representation of struct ucred.
  */
 struct xucred {
-        u_int   cr_version;             /* structure layout version */
-        uid_t   cr_uid;                 /* effective user id */
-        short   cr_ngroups;             /* number of advisory groups */
-        gid_t   cr_groups[NGROUPS];     /* advisory group list */
+    u_int cr_version;         /* structure layout version */
+    uid_t cr_uid;             /* effective user id */
+    short cr_ngroups;         /* number of advisory groups */
+    gid_t cr_groups[NGROUPS]; /* advisory group list */
 };
-#define XUCRED_VERSION  0
+    #define XUCRED_VERSION 0
 
-#define cr_gid cr_groups[0]
-#define NOCRED ((kauth_cred_t )0)	/* no credential available */
-#define FSCRED ((kauth_cred_t )-1)	/* filesystem credential */
+    #define cr_gid cr_groups[0]
+    #define NOCRED ((kauth_cred_t)0)    /* no credential available */
+    #define FSCRED ((kauth_cred_t) - 1) /* filesystem credential */
 
-#define IS_VALID_CRED(_cr)	((_cr) != NOCRED && (_cr) != FSCRED)
+    #define IS_VALID_CRED(_cr) ((_cr) != NOCRED && (_cr) != FSCRED)
 
-#ifdef KERNEL
-#ifdef __APPLE_API_OBSOLETE
+    #ifdef KERNEL
+        #ifdef __APPLE_API_OBSOLETE
 __BEGIN_DECLS
-int		crcmp(kauth_cred_t cr1, kauth_cred_t cr2);
-int		suser(kauth_cred_t cred, u_short *acflag);
-int		is_suser(void);
-int		is_suser1(void);
-int		set_security_token(struct proc * p);
-void		cru2x(kauth_cred_t cr, struct xucred *xcr);
+int crcmp(kauth_cred_t cr1, kauth_cred_t cr2);
+int suser(kauth_cred_t cred, u_short *acflag);
+int is_suser(void);
+int is_suser1(void);
+int set_security_token(struct proc *p);
+void cru2x(kauth_cred_t cr, struct xucred *xcr);
 __END_DECLS
-#endif /* __APPLE_API_OBSOLETE */
-#endif /* KERNEL */
-#endif /* __APPLE_API_UNSTABLE */
+        #endif /* __APPLE_API_OBSOLETE */
+    #endif     /* KERNEL */
+#endif         /* __APPLE_API_UNSTABLE */
 
 #endif /* !_SYS_UCRED_H_ */

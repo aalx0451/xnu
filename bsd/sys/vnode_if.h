@@ -74,7 +74,6 @@
  *	@(#)vnode_if.sh	8.7 (Berkeley) 5/11/95
  */
 
-
 #ifndef _SYS_VNODE_IF_H_
 #define _SYS_VNODE_IF_H_
 
@@ -83,22 +82,21 @@
 #include <sys/kernel_types.h>
 #include <sys/buf.h>
 #ifdef BSD_KERNEL_PRIVATE
-#include <sys/vm.h>
+    #include <sys/vm.h>
 #endif
 #include <mach/memory_object_types.h>
-
 
 #ifdef KERNEL
 
 extern struct vnodeop_desc vnop_default_desc;
 extern struct vnodeop_desc vnop_lookup_desc;
-#ifdef KERNEL_PRIVATE
+    #ifdef KERNEL_PRIVATE
 extern struct vnodeop_desc vnop_compound_open_desc;
 extern struct vnodeop_desc vnop_compound_remove_desc;
 extern struct vnodeop_desc vnop_compound_rename_desc;
 extern struct vnodeop_desc vnop_compound_mkdir_desc;
 extern struct vnodeop_desc vnop_compound_rmdir_desc;
-#endif /* KERNEL_PRIVATE */
+    #endif /* KERNEL_PRIVATE */
 extern struct vnodeop_desc vnop_create_desc;
 extern struct vnodeop_desc vnop_whiteout_desc;
 extern struct vnodeop_desc vnop_mknod_desc;
@@ -142,27 +140,27 @@ extern struct vnodeop_desc vnop_blockmap_desc;
 extern struct vnodeop_desc vnop_strategy_desc;
 extern struct vnodeop_desc vnop_bwrite_desc;
 
-#ifdef __APPLE_API_UNSTABLE
+    #ifdef __APPLE_API_UNSTABLE
 
-#if NAMEDSTREAMS
+        #if NAMEDSTREAMS
 extern struct vnodeop_desc vnop_getnamedstream_desc;
 extern struct vnodeop_desc vnop_makenamedstream_desc;
 extern struct vnodeop_desc vnop_removenamedstream_desc;
-#endif
+        #endif
 
-#endif
+    #endif
 
 __BEGIN_DECLS
 
 struct vnop_lookup_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_dvp;
-	vnode_t *a_vpp;
-	struct componentname *a_cnp;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_dvp;
+    vnode_t *a_vpp;
+    struct componentname *a_cnp;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_LOOKUP
  @abstract Call down to a filesystem to look for a directory entry by name.
  @discussion VNOP_LOOKUP is the key pathway through which VFS asks a filesystem to find a file.  The vnode
@@ -174,20 +172,20 @@ struct vnop_lookup_args {
  @param ctx Context against which to authenticate lookup request.
  @return 0 for success or a filesystem-specific error.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_LOOKUP(vnode_t, vnode_t *, struct componentname *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_create_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_dvp;
-	vnode_t *a_vpp;
-	struct componentname *a_cnp;
-	struct vnode_attr *a_vap;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_dvp;
+    vnode_t *a_vpp;
+    struct componentname *a_cnp;
+    struct vnode_attr *a_vap;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_CREATE
  @abstract Call down to a filesystem to create a regular file (VREG).
  @discussion If file creation succeeds, "vpp" should be returned with an iocount to be dropped by the caller.
@@ -200,19 +198,20 @@ struct vnop_create_args {
  @param ctx Context against which to authenticate file creation.
  @return 0 for success or a filesystem-specific error.
  */
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_CREATE(vnode_t, vnode_t *, struct componentname *, struct vnode_attr *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_CREATE(vnode_t, vnode_t *, struct componentname *, struct vnode_attr *,
+                           vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_whiteout_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_dvp;
-	struct componentname *a_cnp;
-	int a_flags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_dvp;
+    struct componentname *a_cnp;
+    int a_flags;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_WHITEOUT
  @abstract Call down to a filesystem to create a whiteout.
  @discussion Whiteouts are used to support the union filesystem, whereby one filesystem is mounted "transparently"
@@ -227,20 +226,20 @@ struct vnop_whiteout_args {
  @param ctx Context against which to authenticate whiteout creation.
  @return 0 for success or a filesystem-specific error.  Returning 0 for LOOKUP indicates that a directory does support whiteouts.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_WHITEOUT(vnode_t, struct componentname *, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_mknod_args {
-       struct vnodeop_desc *a_desc;
-       vnode_t a_dvp;
-       vnode_t *a_vpp;
-       struct componentname *a_cnp;
-       struct vnode_attr *a_vap;
-       vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_dvp;
+    vnode_t *a_vpp;
+    struct componentname *a_cnp;
+    struct vnode_attr *a_vap;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_MKNOD
  @abstract Call down to a filesystem to create a special file.
  @discussion The mknod vnop is used to create character and block device files, named pipe (FIFO) files, and named sockets.
@@ -253,56 +252,57 @@ struct vnop_mknod_args {
  @param ctx Context against which to authenticate node creation.
  @return 0 for success or a filesystem-specific error. 
  */
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_MKNOD(vnode_t, vnode_t *, struct componentname *, struct vnode_attr *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_MKNOD(vnode_t, vnode_t *, struct componentname *, struct vnode_attr *,
+                          vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_open_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	int a_mode;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    int a_mode;
+    vfs_context_t a_context;
 };
 
-#ifdef KERNEL_PRIVATE
+    #ifdef KERNEL_PRIVATE
 struct vnop_compound_open_args {
-	struct vnodeop_desc *a_desc;
+    struct vnodeop_desc *a_desc;
 
-	vnode_t a_dvp;				/* Directory in which to open/create */
-	vnode_t *a_vpp;				/* Resulting vnode */
-	int a_fmode;	   			/* Open mode */
-	struct componentname *a_cnp;		/* Path to look up */
-	struct vnode_attr *a_vap;		/* Attributes with which to create, if appropriate */
-	uint32_t a_flags;			/* VNOP-control flags */
-	uint32_t *a_status;			/* Information about results */
+    vnode_t a_dvp;               /* Directory in which to open/create */
+    vnode_t *a_vpp;              /* Resulting vnode */
+    int a_fmode;                 /* Open mode */
+    struct componentname *a_cnp; /* Path to look up */
+    struct vnode_attr *a_vap;    /* Attributes with which to create, if appropriate */
+    uint32_t a_flags;            /* VNOP-control flags */
+    uint32_t *a_status;          /* Information about results */
 
-	vfs_context_t a_context;			/* Authorization context */
+    vfs_context_t a_context; /* Authorization context */
 
-	int (*a_open_create_authorizer)(	/* Authorizer for create case */
-			vnode_t dvp,			/* Directory in which to create */
-			struct componentname *cnp,	/* As passed to VNOP */
-			struct vnode_attr *vap,		/* As passed to VNOP */
-			vfs_context_t ctx,		/* Context */
-			void *reserved);		/* Who knows */
+    int (*a_open_create_authorizer)(                           /* Authorizer for create case */
+                                    vnode_t dvp,               /* Directory in which to create */
+                                    struct componentname *cnp, /* As passed to VNOP */
+                                    struct vnode_attr *vap,    /* As passed to VNOP */
+                                    vfs_context_t ctx,         /* Context */
+                                    void *reserved);           /* Who knows */
 
-	int (*a_open_existing_authorizer)(	/* Authorizer for preexisting case */
-			vnode_t vp,			/* vp to open */
-			struct componentname *cnp,	/* Lookup state */
-			int fmode,			/* As passed to VNOP */
-			vfs_context_t ctx,		/* Context */   
-			void *reserved);		/* Who knows */
+    int (*a_open_existing_authorizer)(            /* Authorizer for preexisting case */
+                                      vnode_t vp, /* vp to open */
+                                      struct componentname *cnp, /* Lookup state */
+                                      int fmode,                 /* As passed to VNOP */
+                                      vfs_context_t ctx,         /* Context */
+                                      void *reserved);           /* Who knows */
 
-	void *a_reserved;
+    void *a_reserved;
 };
 
-/* Control flags */
-#define VNOP_COMPOUND_OPEN_DO_CREATE   0x00000001
+        /* Control flags */
+        #define VNOP_COMPOUND_OPEN_DO_CREATE 0x00000001
 
-/* Results */
-#define COMPOUND_OPEN_STATUS_DID_CREATE 0x00000001
-#endif /* KERNEL_PRIVATE */
+        /* Results */
+        #define COMPOUND_OPEN_STATUS_DID_CREATE 0x00000001
+    #endif /* KERNEL_PRIVATE */
 
-/*!
+    /*!
  @function VNOP_OPEN
  @abstract Call down to a filesystem to open a file.
  @discussion The open vnop gives a filesystem a chance to initialize a file for 
@@ -313,23 +313,25 @@ struct vnop_compound_open_args {
  @param ctx Context against which to authenticate open.
  @return 0 for success or a filesystem-specific error. 
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_OPEN(vnode_t, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
-#ifdef BSD_KERNEL_PRIVATE
+    #ifdef BSD_KERNEL_PRIVATE
 struct nameidata;
-extern int VNOP_COMPOUND_OPEN(vnode_t dvp, vnode_t *vpp, struct nameidata *ndp, int32_t flags, int32_t fmode, uint32_t *status, struct vnode_attr *vap, vfs_context_t ctx);
-#endif
+extern int VNOP_COMPOUND_OPEN(vnode_t dvp, vnode_t *vpp, struct nameidata *ndp, int32_t flags,
+                              int32_t fmode, uint32_t *status, struct vnode_attr *vap,
+                              vfs_context_t ctx);
+    #endif
 
 struct vnop_close_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	int a_fflag;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    int a_fflag;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_CLOSE
  @abstract Call down to a filesystem to close a file.
  @discussion The close vnop gives a filesystem a chance to release state set up 
@@ -340,18 +342,18 @@ struct vnop_close_args {
  @param ctx Context against which to authenticate close.
  @return 0 for success or a filesystem-specific error. 
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_CLOSE(vnode_t, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_access_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	int a_action;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    int a_action;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_ACCESS
  @abstract Call down to a filesystem to see if a kauth-style operation is permitted.
  @discussion VNOP_ACCESS is currently only called on filesystems which mark themselves
@@ -362,18 +364,18 @@ struct vnop_access_args {
  @param ctx Context against which to authenticate action.
  @return 0 for success or a filesystem-specific error. 
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_ACCESS(vnode_t, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_getattr_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	struct vnode_attr *a_vap;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    struct vnode_attr *a_vap;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_GETATTR
  @abstract Call down to a filesystem to get vnode attributes.
  @discussion Supported attributes ("Yes, I am returning this information") are set with VATTR_SET_SUPPORTED.  
@@ -387,18 +389,18 @@ struct vnop_getattr_args {
  all requested attributes were returned; returning an error-value should indicate that something went wrong, rather than that
  some attribute is not supported.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_GETATTR(vnode_t, struct vnode_attr *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_setattr_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	struct vnode_attr *a_vap;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    struct vnode_attr *a_vap;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_SETATTR
  @abstract Call down to a filesystem to set vnode attributes.
  @discussion Supported attributes ("Yes, I am setting this attribute.") are set with VATTR_SET_SUPPORTED.  
@@ -413,16 +415,16 @@ struct vnop_setattr_args {
  all requested attributes were set; returning an error-value should indicate that something went wrong, rather than that
  some attribute is not supported.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_SETATTR(vnode_t, struct vnode_attr *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_read_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	struct uio *a_uio;
-	int a_ioflag;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    struct uio *a_uio;
+    int a_ioflag;
+    vfs_context_t a_context;
 };
 
 /*!
@@ -442,11 +444,11 @@ struct vnop_read_args {
 extern errno_t VNOP_READ(vnode_t, struct uio *, int, vfs_context_t);
 
 struct vnop_write_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	struct uio *a_uio;
-	int a_ioflag;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    struct uio *a_uio;
+    int a_ioflag;
+    vfs_context_t a_context;
 };
 
 /*!
@@ -466,12 +468,12 @@ struct vnop_write_args {
 extern errno_t VNOP_WRITE(vnode_t, struct uio *, int, vfs_context_t);
 
 struct vnop_ioctl_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	u_long a_command;
-	caddr_t a_data;
-	int a_fflag;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    u_long a_command;
+    caddr_t a_data;
+    int a_fflag;
+    vfs_context_t a_context;
 };
 
 /*!
@@ -494,15 +496,15 @@ struct vnop_ioctl_args {
 extern errno_t VNOP_IOCTL(vnode_t, u_long, caddr_t, int, vfs_context_t);
 
 struct vnop_select_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	int a_which;
-	int a_fflags;
-	void *a_wql;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    int a_which;
+    int a_fflags;
+    void *a_wql;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_SELECT
  @abstract Call down to a filesystem or device to check if a file is ready for I/O and request later notification if it is not currently ready.
  @discussion In general, regular are always "ready for I/O" and their select vnops simply return "1."  
@@ -519,19 +521,19 @@ struct vnop_select_args {
  and the driver (or filesystem) is going to track the request and provide subsequent wakeups.
  the device (or filesystem) will provide a wakeup.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_SELECT(vnode_t, int, int, void *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_exchange_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_fvp;
-        vnode_t a_tvp;
-	int a_options;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_fvp;
+    vnode_t a_tvp;
+    int a_options;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_EXCHANGE
  @abstract Call down to a filesystem to atomically exchange the data of two files.
  @discussion VNOP_EXCHANGE() is currently only called by the exchangedata() system call.  It will only
@@ -542,18 +544,18 @@ struct vnop_exchange_args {
  @param ctx Context to authenticate for exchangedata request.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_EXCHANGE(vnode_t, vnode_t, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_revoke_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	int a_flags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    int a_flags;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_REVOKE
  @abstract Call down to a filesystem to invalidate all open file descriptors for a vnode.
  @discussion This function is typically called as part of a TTY revoke, but can also be
@@ -564,18 +566,18 @@ struct vnop_revoke_args {
  @param ctx Context to authenticate for revoke request.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_REVOKE(vnode_t, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_mmap_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	int a_fflags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    int a_fflags;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_MMAP
  @abstract Notify a filesystem that a file is being mmap-ed.
  @discussion VNOP_MMAP is an advisory calldown to say that the system is mmap-ing a file.  
@@ -584,17 +586,17 @@ struct vnop_mmap_args {
  @param ctx Context to authenticate for mmap request.
  @return 0 for success; all errors except EPERM are ignored.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_MMAP(vnode_t, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_mnomap_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_MNOMAP
  @abstract Inform a filesystem that a file is no longer mapped.
  @discussion In general, no action is required of a filesystem for VNOP_MNOMAP.
@@ -602,15 +604,15 @@ struct vnop_mnomap_args {
  @param ctx Context to authenticate for mnomap request.
  @return Return value is ignored.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_MNOMAP(vnode_t, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_fsync_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	int a_waitfor;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    int a_waitfor;
+    vfs_context_t a_context;
 };
 
 /*!
@@ -625,15 +627,15 @@ struct vnop_fsync_args {
 extern errno_t VNOP_FSYNC(vnode_t, int, vfs_context_t);
 
 struct vnop_remove_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_dvp;
-	vnode_t a_vp;
-	struct componentname *a_cnp;
-	int a_flags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_dvp;
+    vnode_t a_vp;
+    struct componentname *a_cnp;
+    int a_flags;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_REMOVE
  @abstract Call down to a filesystem to delete a file.
  @discussion VNOP_REMOVE is called to remove a file from a filesystem's namespace, for example by unlink().
@@ -644,41 +646,42 @@ struct vnop_remove_args {
  @param ctx Context to authenticate for fsync request.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_REMOVE(vnode_t, vnode_t, struct componentname *, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
-#ifdef KERNEL_PRIVATE
+    #ifdef KERNEL_PRIVATE
 struct vnop_compound_remove_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_dvp;				/* Directory in which to lookup and remove */
-	vnode_t *a_vpp;				/* File to remove; may or may not point to NULL pointer */
-	struct componentname *a_cnp;		/* Name of file to remove */
-	struct vnode_attr *a_vap;		/* Destination for file attributes on successful delete */
-	uint32_t a_flags;			/* Control flags (unused) */
-	vfs_context_t a_context;		/* Authorization context */
-	int (*a_remove_authorizer)(		/* Authorizer callback */
-			vnode_t dvp, 			/* Directory in which to delete */
-			vnode_t vp, 			/* File to delete */
-			struct componentname *cnp, 	/* As passed to VNOP */
-			vfs_context_t ctx, 		/* As passed to VNOP */
-			void *reserved);		/* Always NULL */
-	void *a_reserved;			/* Unused */
+    struct vnodeop_desc *a_desc;
+    vnode_t a_dvp;               /* Directory in which to lookup and remove */
+    vnode_t *a_vpp;              /* File to remove; may or may not point to NULL pointer */
+    struct componentname *a_cnp; /* Name of file to remove */
+    struct vnode_attr *a_vap;    /* Destination for file attributes on successful delete */
+    uint32_t a_flags;            /* Control flags (unused) */
+    vfs_context_t a_context;     /* Authorization context */
+    int (*a_remove_authorizer)(  /* Authorizer callback */
+                               vnode_t dvp,               /* Directory in which to delete */
+                               vnode_t vp,                /* File to delete */
+                               struct componentname *cnp, /* As passed to VNOP */
+                               vfs_context_t ctx,         /* As passed to VNOP */
+                               void *reserved);           /* Always NULL */
+    void *a_reserved;                                     /* Unused */
 };
-#endif /* KERNEL_PRIVATE */
+    #endif /* KERNEL_PRIVATE */
 
-#ifdef BSD_KERNEL_PRIVATE 
-extern errno_t VNOP_COMPOUND_REMOVE(vnode_t, vnode_t*, struct nameidata *, int32_t flags, struct vnode_attr *vap, vfs_context_t);
-#endif 
+    #ifdef BSD_KERNEL_PRIVATE
+extern errno_t VNOP_COMPOUND_REMOVE(vnode_t, vnode_t *, struct nameidata *, int32_t flags,
+                                    struct vnode_attr *vap, vfs_context_t);
+    #endif
 struct vnop_link_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	vnode_t a_tdvp;
-	struct componentname *a_cnp;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    vnode_t a_tdvp;
+    struct componentname *a_cnp;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_LINK
  @abstract Call down to a filesystem to create a hardlink to a file.
  @discussion See "man 2 link".
@@ -688,22 +691,22 @@ struct vnop_link_args {
  @param ctx Context to authenticate for link request.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_LINK(vnode_t, vnode_t, struct componentname *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_rename_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_fdvp;
-	vnode_t a_fvp;
-	struct componentname *a_fcnp;
-	vnode_t a_tdvp;
-	vnode_t a_tvp;
-	struct componentname *a_tcnp;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_fdvp;
+    vnode_t a_fvp;
+    struct componentname *a_fcnp;
+    vnode_t a_tdvp;
+    vnode_t a_tvp;
+    struct componentname *a_tcnp;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_RENAME
  @abstract Call down to a filesystem to rename a file.
  @discussion VNOP_RENAME() will only be called with a source and target on the same volume.
@@ -716,57 +719,57 @@ struct vnop_rename_args {
  @param ctx Context to authenticate for rename request.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_RENAME(vnode_t, vnode_t, struct componentname *, vnode_t, vnode_t, struct componentname *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_RENAME(vnode_t, vnode_t, struct componentname *, vnode_t, vnode_t,
+                           struct componentname *, vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
-#ifdef KERNEL_PRIVATE
+    #ifdef KERNEL_PRIVATE
 struct vnop_compound_rename_args {
-	struct vnodeop_desc *a_desc;
+    struct vnodeop_desc *a_desc;
 
-	vnode_t a_fdvp;			/* Directory from which to rename */
-	vnode_t *a_fvpp;		/* Vnode to rename (can point to a NULL pointer) */
-	struct componentname *a_fcnp;	/* Source name */
-	struct vnode_attr *a_fvap;	
+    vnode_t a_fdvp;               /* Directory from which to rename */
+    vnode_t *a_fvpp;              /* Vnode to rename (can point to a NULL pointer) */
+    struct componentname *a_fcnp; /* Source name */
+    struct vnode_attr *a_fvap;
 
-	vnode_t a_tdvp;			/* Directory to which to rename */
-	vnode_t *a_tvpp;		/* Vnode to rename over (can point to a NULL pointer) */
-	struct componentname *a_tcnp;	/* Destination name */
-	struct vnode_attr *a_tvap;
+    vnode_t a_tdvp;               /* Directory to which to rename */
+    vnode_t *a_tvpp;              /* Vnode to rename over (can point to a NULL pointer) */
+    struct componentname *a_tcnp; /* Destination name */
+    struct vnode_attr *a_tvap;
 
-	uint32_t a_flags;		/* Control flags: currently unused */
-	vfs_context_t a_context;	/* Authorization context */
-	int (*a_rename_authorizer)(			/* Authorization callback */
-			vnode_t fdvp, 			/* As passed to VNOP */
-			vnode_t fvp, 			/* Vnode to rename */
-			struct componentname *fcnp, 	/* As passed to VNOP */
-			vnode_t tdvp, 			/* As passed to VNOP */
-			vnode_t tvp, 			/* Vnode to rename over (can be NULL) */
-			struct componentname *tcnp,	/* As passed to VNOP */
-			vfs_context_t ctx, 		/* As passed to VNOP */
-			void *reserved);		/* Always NULL */
-	void *a_reserved;		/* Currently unused */
+    uint32_t a_flags;                                      /* Control flags: currently unused */
+    vfs_context_t a_context;                               /* Authorization context */
+    int (*a_rename_authorizer)(                            /* Authorization callback */
+                               vnode_t fdvp,               /* As passed to VNOP */
+                               vnode_t fvp,                /* Vnode to rename */
+                               struct componentname *fcnp, /* As passed to VNOP */
+                               vnode_t tdvp,               /* As passed to VNOP */
+                               vnode_t tvp,                /* Vnode to rename over (can be NULL) */
+                               struct componentname *tcnp, /* As passed to VNOP */
+                               vfs_context_t ctx,          /* As passed to VNOP */
+                               void *reserved);            /* Always NULL */
+    void *a_reserved;                                      /* Currently unused */
 };
-#endif /* KERNEL_PRIVATE */
+    #endif /* KERNEL_PRIVATE */
 
-#ifdef XNU_KERNEL_PRIVATE
-errno_t 
-VNOP_COMPOUND_RENAME( 
-		struct vnode *fdvp,  struct vnode **fvpp,  struct componentname *fcnp, struct vnode_attr *fvap,
-             	struct vnode *tdvp,  struct vnode **tvpp,  struct componentname *tcnp, struct vnode_attr *tvap,  
-	     	uint32_t flags,vfs_context_t ctx);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+errno_t VNOP_COMPOUND_RENAME(struct vnode *fdvp, struct vnode **fvpp, struct componentname *fcnp,
+                             struct vnode_attr *fvap, struct vnode *tdvp, struct vnode **tvpp,
+                             struct componentname *tcnp, struct vnode_attr *tvap, uint32_t flags,
+                             vfs_context_t ctx);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_mkdir_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_dvp;
-	vnode_t *a_vpp;
-	struct componentname *a_cnp;
-	struct vnode_attr *a_vap;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_dvp;
+    vnode_t *a_vpp;
+    struct componentname *a_cnp;
+    struct vnode_attr *a_vap;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_MKDIR
  @abstract Call down to a filesystem to create a directory.
  @discussion The newly created directory should be returned with an iocount which will be dropped by the caller.
@@ -777,40 +780,41 @@ struct vnop_mkdir_args {
  @param ctx Context to authenticate for mkdir request.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_MKDIR(vnode_t, vnode_t *, struct componentname *, struct vnode_attr *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_MKDIR(vnode_t, vnode_t *, struct componentname *, struct vnode_attr *,
+                          vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
-
-#ifdef KERNEL_PRIVATE
+    #ifdef KERNEL_PRIVATE
 struct vnop_compound_mkdir_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_dvp;			/* Directory in which to create */
-	vnode_t *a_vpp;			/* Destination for found or created vnode */
-	struct componentname *a_cnp;	/* Name of directory to create */
-	struct vnode_attr *a_vap;	/* Creation attributes */
-	uint32_t a_flags;		/* Control flags (unused) */
-	vfs_context_t a_context;	/* Authorization context */
-#if 0
+    struct vnodeop_desc *a_desc;
+    vnode_t a_dvp;               /* Directory in which to create */
+    vnode_t *a_vpp;              /* Destination for found or created vnode */
+    struct componentname *a_cnp; /* Name of directory to create */
+    struct vnode_attr *a_vap;    /* Creation attributes */
+    uint32_t a_flags;            /* Control flags (unused) */
+    vfs_context_t a_context;     /* Authorization context */
+        #if 0
 	int (*a_mkdir_authorizer)(vnode_t dvp, struct componentname *cnp, struct vnode_attr *vap, vfs_context_t ctx, void *reserved);
-#endif /* 0 */
-	void *a_reserved;		/* Unused */
+        #endif        /* 0 */
+    void *a_reserved; /* Unused */
 };
-#endif /* KERNEL_PRIVATE */
+    #endif /* KERNEL_PRIVATE */
 
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_COMPOUND_MKDIR(vnode_t, vnode_t *, struct nameidata *, struct vnode_attr *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_COMPOUND_MKDIR(vnode_t, vnode_t *, struct nameidata *, struct vnode_attr *,
+                                   vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_rmdir_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_dvp;
-	vnode_t a_vp;
-	struct componentname *a_cnp;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_dvp;
+    vnode_t a_vp;
+    struct componentname *a_cnp;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_RMDIR
  @abstract Call down to a filesystem to delete a directory.
  @param dvp Parent of directory to be removed.
@@ -819,45 +823,46 @@ struct vnop_rmdir_args {
  @param ctx Context to authenticate for rmdir request.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_RMDIR(vnode_t, vnode_t, struct componentname *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
-#ifdef KERNEL_PRIVATE
+    #ifdef KERNEL_PRIVATE
 struct vnop_compound_rmdir_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_dvp;				/* Directory in which to look up and delete */
-	vnode_t *a_vpp;				/* Destination for found vnode */
-	struct componentname *a_cnp;		/* Name to delete */
-	struct vnode_attr *a_vap;		/* Location in which to store attributes if delete succeeds (can be NULL) */
-	uint32_t a_flags;			/* Control flags (currently unused) */
-	vfs_context_t a_context;		/* Context for authorization */
-	int (*a_rmdir_authorizer)(		/* Authorization callback */
-			vnode_t dvp, 			/* As passed to VNOP */
-			vnode_t vp, 			/* Directory to delete */
-			struct componentname *cnp, 	/* As passed to VNOP */
-			vfs_context_t ctx, 		/* As passed to VNOP */
-			void *reserved); 		/* Always NULL */
-	void *a_reserved;			/* Unused */
+    struct vnodeop_desc *a_desc;
+    vnode_t a_dvp;               /* Directory in which to look up and delete */
+    vnode_t *a_vpp;              /* Destination for found vnode */
+    struct componentname *a_cnp; /* Name to delete */
+    struct vnode_attr
+        *a_vap;       /* Location in which to store attributes if delete succeeds (can be NULL) */
+    uint32_t a_flags; /* Control flags (currently unused) */
+    vfs_context_t a_context;                             /* Context for authorization */
+    int (*a_rmdir_authorizer)(                           /* Authorization callback */
+                              vnode_t dvp,               /* As passed to VNOP */
+                              vnode_t vp,                /* Directory to delete */
+                              struct componentname *cnp, /* As passed to VNOP */
+                              vfs_context_t ctx,         /* As passed to VNOP */
+                              void *reserved);           /* Always NULL */
+    void *a_reserved;                                    /* Unused */
 };
-#endif /* KERNEL_PRIVATE */
+    #endif /* KERNEL_PRIVATE */
 
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_COMPOUND_RMDIR(vnode_t, vnode_t*, struct nameidata *, struct vnode_attr *vap, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
-
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_COMPOUND_RMDIR(vnode_t, vnode_t *, struct nameidata *, struct vnode_attr *vap,
+                                   vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_symlink_args {
-       struct vnodeop_desc *a_desc;
-       vnode_t a_dvp;
-       vnode_t *a_vpp;
-       struct componentname *a_cnp;
-       struct vnode_attr *a_vap;
-       char *a_target;
-       vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_dvp;
+    vnode_t *a_vpp;
+    struct componentname *a_cnp;
+    struct vnode_attr *a_vap;
+    char *a_target;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_SYMLINK
  @abstract Call down to a filesystem to create a symbolic link.
  @param If VNOP_SYMLINK() is successful, the new file should be returned with an iocount which will
@@ -871,9 +876,10 @@ struct vnop_symlink_args {
  @param ctx Context to authenticate for symlink request.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_SYMLINK(vnode_t, vnode_t *, struct componentname *, struct vnode_attr *, char *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_SYMLINK(vnode_t, vnode_t *, struct componentname *, struct vnode_attr *, char *,
+                            vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 /*
  *
@@ -895,16 +901,16 @@ extern errno_t VNOP_SYMLINK(vnode_t, vnode_t *, struct componentname *, struct v
  */
 
 struct vnop_readdir_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	struct uio *a_uio;
-	int a_flags;
-	int *a_eofflag;
-	int *a_numdirent;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    struct uio *a_uio;
+    int a_flags;
+    int *a_eofflag;
+    int *a_numdirent;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_READDIR
  @abstract Call down to a filesystem to enumerate directory entries.
  @discussion VNOP_READDIR() packs a buffer with "struct dirent" directory entry representations as described
@@ -917,24 +923,24 @@ struct vnop_readdir_args {
  @param ctx Context to authenticate for readdir request.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_READDIR(vnode_t, struct uio *, int, int *, int *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_readdirattr_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	struct attrlist *a_alist;
-	struct uio *a_uio;
-	uint32_t a_maxcount;
-	uint32_t a_options;
-	uint32_t *a_newstate;
-	int *a_eofflag;
-	uint32_t *a_actualcount;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    struct attrlist *a_alist;
+    struct uio *a_uio;
+    uint32_t a_maxcount;
+    uint32_t a_options;
+    uint32_t *a_newstate;
+    int *a_eofflag;
+    uint32_t *a_actualcount;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_READDIRATTR
  @abstract Call down to get file attributes for many files in a directory at once.
  @discussion VNOP_READDIRATTR() packs a buffer  with file attributes, as if the results of many "getattrlist" calls.
@@ -951,18 +957,19 @@ struct vnop_readdirattr_args {
  @param ctx Context to authenticate for readdirattr request.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_READDIRATTR(vnode_t, struct attrlist *, struct uio *, uint32_t, uint32_t, uint32_t *, int *, uint32_t *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_READDIRATTR(vnode_t, struct attrlist *, struct uio *, uint32_t, uint32_t,
+                                uint32_t *, int *, uint32_t *, vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_readlink_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	struct uio *a_uio;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    struct uio *a_uio;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_READLINK
  @abstract Call down to a filesystem to get the pathname represented by a symbolic link.
  @discussion VNOP_READLINK() gets the path stored in a symbolic link; it is called by namei() and the readlink() system call.
@@ -971,17 +978,17 @@ struct vnop_readlink_args {
  @param ctx Context to authenticate for readlink request.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_READLINK(vnode_t, struct uio *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_inactive_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_INACTIVE
  @abstract Notify a filesystem that the last usecount (persistent reference) on a vnode has been dropped. 
  @discussion VNOP_INACTVE() gives a filesystem a chance to aggressively release resources assocated with a vnode, perhaps
@@ -993,17 +1000,17 @@ struct vnop_inactive_args {
  @param ctx Context to authenticate for inactive message.
  @return 0 for success, else an error code, but return value is currently ignored.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_INACTIVE(vnode_t, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_reclaim_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_RECLAIM
  @abstract Release filesystem-internal resources for a vnode.
  @discussion VNOP_RECLAIM() is called as part of the process of recycling a vnode.  During
@@ -1017,19 +1024,19 @@ struct vnop_reclaim_args {
  @param ctx Context to authenticate for reclaim.
  @return 0 for success, or an error code.  A nonzero return value results in a panic.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_RECLAIM(vnode_t, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_pathconf_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	int a_name;
-	int32_t *a_retval;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    int a_name;
+    int32_t *a_retval;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_PATHCONF
  @abstract Query a filesystem for path properties.
  @param vp The vnode whose filesystem to query.
@@ -1039,21 +1046,21 @@ struct vnop_pathconf_args {
  @param ctx Context to authenticate for pathconf request.
  @return 0 for success, or an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_PATHCONF(vnode_t, int, int32_t *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_advlock_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	caddr_t a_id;
-	int a_op;
-	struct flock *a_fl;
-	int a_flags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    caddr_t a_id;
+    int a_op;
+    struct flock *a_fl;
+    int a_flags;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_ADVLOCK
  @abstract Aquire or release and advisory lock on a vnode.
  @discussion Advisory locking is somewhat complicated.  VNOP_ADVLOCK is overloaded for 
@@ -1071,21 +1078,21 @@ struct vnop_advlock_args {
  @param ctx Context to authenticate for advisory locking request.
  @return 0 for success, or an error code.  
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_ADVLOCK(vnode_t, caddr_t, int, struct flock *, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_allocate_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	off_t a_length;
-	u_int32_t a_flags;
-	off_t *a_bytesallocated;
-	off_t a_offset;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    off_t a_length;
+    u_int32_t a_flags;
+    off_t *a_bytesallocated;
+    off_t a_offset;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_ALLOCATE
  @abstract Pre-allocate space for a file.
  @discussion VNOP_ALLOCATE() changes the amount of backing store set aside to
@@ -1108,22 +1115,22 @@ struct vnop_allocate_args {
  @param ctx Context to authenticate for allocation request.
  @return 0 for success, or an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_ALLOCATE(vnode_t, off_t, u_int32_t, off_t *, off_t, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_pagein_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	upl_t a_pl;
-	upl_offset_t a_pl_offset;
-	off_t a_f_offset;
-	size_t a_size;
-	int a_flags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    upl_t a_pl;
+    upl_offset_t a_pl_offset;
+    off_t a_f_offset;
+    size_t a_size;
+    int a_flags;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_PAGEIN
  @abstract Pull file data into memory.
  @discussion VNOP_PAGEIN() is called by when a process faults on data mapped from a file or 
@@ -1140,22 +1147,22 @@ struct vnop_pagein_args {
  @param ctx Context to authenticate for pagein request.
  @return 0 for success, or an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_PAGEIN(vnode_t, upl_t, upl_offset_t, off_t, size_t, int, vfs_context_t); 
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_PAGEIN(vnode_t, upl_t, upl_offset_t, off_t, size_t, int, vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_pageout_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	upl_t a_pl;
-	upl_offset_t a_pl_offset;
-	off_t a_f_offset;
-	size_t a_size;
-	int a_flags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    upl_t a_pl;
+    upl_offset_t a_pl_offset;
+    off_t a_f_offset;
+    size_t a_size;
+    int a_flags;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_PAGEOUT
  @abstract Write data from a mapped file back to disk.
  @discussion VNOP_PAGEOUT() is called when data from a mapped file needs to be flushed to disk, either
@@ -1180,28 +1187,28 @@ struct vnop_pageout_args {
  @param ctx Context to authenticate for pageout request.
  @return 0 for success, or an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_PAGEOUT(vnode_t, upl_t, upl_offset_t, off_t, size_t, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_searchfs_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	void *a_searchparams1;
-	void *a_searchparams2;
-	struct attrlist *a_searchattrs;
-	uint32_t a_maxmatches;
-	struct timeval *a_timelimit;
-	struct attrlist *a_returnattrs;
-	uint32_t *a_nummatches;
-	uint32_t a_scriptcode;
-	uint32_t a_options;
-	struct uio *a_uio;
-	struct searchstate *a_searchstate;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    void *a_searchparams1;
+    void *a_searchparams2;
+    struct attrlist *a_searchattrs;
+    uint32_t a_maxmatches;
+    struct timeval *a_timelimit;
+    struct attrlist *a_returnattrs;
+    uint32_t *a_nummatches;
+    uint32_t a_scriptcode;
+    uint32_t a_options;
+    struct uio *a_uio;
+    struct searchstate *a_searchstate;
+    vfs_context_t a_context;
 };
 
-/*
+    /*
    @function VNOP_SEARCHFS
    @abstract Search a filesystem quickly for files or directories that match the passed-in search criteria.
    @discussion VNOP_SEARCHFS is a getattrlist-based system call which is implemented almost entirely inside
@@ -1231,33 +1238,36 @@ struct vnop_searchfs_args {
    @return 0 on success, EAGAIN for searches which could not be completed in 1 call, and other ERRNOS as needed.
  */
 
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_SEARCHFS(vnode_t, void *, void *, struct attrlist *, uint32_t, struct timeval *, struct attrlist *, uint32_t *, uint32_t, uint32_t, struct uio *, struct searchstate *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_SEARCHFS(vnode_t, void *, void *, struct attrlist *, uint32_t, struct timeval *,
+                             struct attrlist *, uint32_t *, uint32_t, uint32_t, struct uio *,
+                             struct searchstate *, vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_copyfile_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_fvp;
-	vnode_t a_tdvp;
-	vnode_t a_tvp;
-	struct componentname *a_tcnp;
-	int a_mode;
-	int a_flags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_fvp;
+    vnode_t a_tdvp;
+    vnode_t a_tvp;
+    struct componentname *a_tcnp;
+    int a_mode;
+    int a_flags;
+    vfs_context_t a_context;
 };
 
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_COPYFILE(vnode_t, vnode_t, vnode_t, struct componentname *, int, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_COPYFILE(vnode_t, vnode_t, vnode_t, struct componentname *, int, int,
+                             vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_getxattr_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	const char * a_name;
-	uio_t a_uio;
-	size_t *a_size;
-	int a_options;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    const char *a_name;
+    uio_t a_uio;
+    size_t *a_size;
+    int a_options;
+    vfs_context_t a_context;
 };
 extern struct vnodeop_desc vnop_getxattr_desc;
 
@@ -1275,12 +1285,12 @@ extern struct vnodeop_desc vnop_getxattr_desc;
 extern errno_t VNOP_GETXATTR(vnode_t, const char *, uio_t, size_t *, int, vfs_context_t);
 
 struct vnop_setxattr_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	const char * a_name;
-	uio_t a_uio;
-	int a_options;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    const char *a_name;
+    uio_t a_uio;
+    int a_options;
+    vfs_context_t a_context;
 };
 extern struct vnodeop_desc vnop_setxattr_desc;
 
@@ -1298,15 +1308,15 @@ extern struct vnodeop_desc vnop_setxattr_desc;
 extern errno_t VNOP_SETXATTR(vnode_t, const char *, uio_t, int, vfs_context_t);
 
 struct vnop_removexattr_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	const char * a_name;
-	int a_options;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    const char *a_name;
+    int a_options;
+    vfs_context_t a_context;
 };
 extern struct vnodeop_desc vnop_removexattr_desc;
 
-/*!
+    /*!
  @function VNOP_REMOVEXATTR
  @abstract Remove extended file attributes.
  @param vp The vnode from which to remove extended attributes.
@@ -1315,21 +1325,21 @@ extern struct vnodeop_desc vnop_removexattr_desc;
  @param ctx Context to authenticate for attribute delete request.
  @return 0 for success, or an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_REMOVEXATTR(vnode_t, const char *, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_listxattr_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	uio_t a_uio;
-	size_t *a_size;
-	int a_options;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    uio_t a_uio;
+    size_t *a_size;
+    int a_options;
+    vfs_context_t a_context;
 };
 extern struct vnodeop_desc vnop_listxattr_desc;
 
-/*!
+    /*!
  @function VNOP_LISTXATTR
  @abstract List extended attribute keys.
  @discussion Should write a sequence of unseparated, null-terminated extended-attribute
@@ -1341,18 +1351,18 @@ extern struct vnodeop_desc vnop_listxattr_desc;
  @param options XATTR_NOSECURITY: bypass security checking.
  @param ctx Context to authenticate for attribute name request.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_LISTXATTR(vnode_t, uio_t, size_t *, int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_blktooff_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	daddr64_t a_lblkno;
-	off_t *a_offset;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    daddr64_t a_lblkno;
+    off_t *a_offset;
 };
 
-/*!
+    /*!
  @function VNOP_BLKTOOFF
  @abstract Call down to a filesystem to convert a logical block number to a file offset.
  @discussion VNOP_BLKTOOFF() converts a logical block to a file offset in bytes.  That offset
@@ -1362,18 +1372,18 @@ struct vnop_blktooff_args {
  @param offset Destination for file offset.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_BLKTOOFF(vnode_t, daddr64_t, off_t *); 
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_BLKTOOFF(vnode_t, daddr64_t, off_t *);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_offtoblk_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	off_t a_offset;
-	daddr64_t *a_lblkno;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    off_t a_offset;
+    daddr64_t *a_lblkno;
 };
 
-/*!
+    /*!
  @function VNOP_OFFTOBLK
  @abstract Call down to a filesystem to convert a file offset to a logical block number.
  @param vp The vnode for which to convert an offset to a logical block number.
@@ -1381,23 +1391,23 @@ struct vnop_offtoblk_args {
  @param lblkno Destination for corresponding logical block number.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_OFFTOBLK(vnode_t, off_t, daddr64_t *); 
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_OFFTOBLK(vnode_t, off_t, daddr64_t *);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_blockmap_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	off_t a_foffset;
-	size_t a_size;
-	daddr64_t *a_bpn;
-	size_t *a_run;
-	void *a_poff;
-	int a_flags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    off_t a_foffset;
+    size_t a_size;
+    daddr64_t *a_bpn;
+    size_t *a_run;
+    void *a_poff;
+    int a_flags;
+    vfs_context_t a_context;
 };
 
-/*!
+    /*!
  @function VNOP_BLOCKMAP
  @abstract Call down to a filesystem to get information about the on-disk layout of a file region.
  @discussion VNOP_BLOCKMAP() returns the information required to pass a request for a contiguous region
@@ -1413,14 +1423,14 @@ struct vnop_blockmap_args {
  @param ctx Context to authenticate for blockmap request; currently often set to NULL.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_BLOCKMAP(vnode_t, off_t, size_t, daddr64_t *, size_t *, void *,
-                             int, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_BLOCKMAP(vnode_t, off_t, size_t, daddr64_t *, size_t *, void *, int,
+                             vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_strategy_args {
-	struct vnodeop_desc *a_desc;
-	struct buf *a_bp;
+    struct vnodeop_desc *a_desc;
+    struct buf *a_bp;
 };
 
 /*!
@@ -1435,8 +1445,8 @@ struct vnop_strategy_args {
 extern errno_t VNOP_STRATEGY(struct buf *bp);
 
 struct vnop_bwrite_args {
-	struct vnodeop_desc *a_desc;
-	buf_t a_bp;
+    struct vnodeop_desc *a_desc;
+    buf_t a_bp;
 };
 
 /*!
@@ -1451,46 +1461,45 @@ struct vnop_bwrite_args {
 extern errno_t VNOP_BWRITE(buf_t);
 
 struct vnop_kqfilt_add_args {
-	struct vnodeop_desc *a_desc;
-	struct vnode *a_vp;
-	struct knote *a_kn;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    struct vnode *a_vp;
+    struct knote *a_kn;
+    vfs_context_t a_context;
 };
 extern struct vnodeop_desc vnop_kqfilt_add_desc;
 
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_KQFILT_ADD(vnode_t , struct knote *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_KQFILT_ADD(vnode_t, struct knote *, vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_kqfilt_remove_args {
-	struct vnodeop_desc *a_desc;
-	struct vnode *a_vp;
-	uintptr_t a_ident;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    struct vnode *a_vp;
+    uintptr_t a_ident;
+    vfs_context_t a_context;
 };
 extern struct vnodeop_desc vnop_kqfilt_remove_desc;
 
-#ifdef XNU_KERNEL_PRIVATE
-errno_t VNOP_KQFILT_REMOVE(vnode_t , uintptr_t , vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #ifdef XNU_KERNEL_PRIVATE
+errno_t VNOP_KQFILT_REMOVE(vnode_t, uintptr_t, vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
-
-#ifdef KERNEL_PRIVATE
-#define VNODE_MONITOR_BEGIN 	0x01
-#define VNODE_MONITOR_END	0x02
-#define VNODE_MONITOR_UPDATE	0x04
+    #ifdef KERNEL_PRIVATE
+        #define VNODE_MONITOR_BEGIN 0x01
+        #define VNODE_MONITOR_END 0x02
+        #define VNODE_MONITOR_UPDATE 0x04
 struct vnop_monitor_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	uint32_t a_events;
-	uint32_t a_flags;
-	void *a_handle;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    uint32_t a_events;
+    uint32_t a_flags;
+    void *a_handle;
+    vfs_context_t a_context;
 };
 extern struct vnodeop_desc vnop_monitor_desc;
-#endif /* KERNEL_PRIVATE */
+    #endif /* KERNEL_PRIVATE */
 
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 /*!
  @function VNOP_MONITOR
  @abstract Indicate to a filesystem that the number of watchers of a file has changed.
@@ -1513,19 +1522,19 @@ extern struct vnodeop_desc vnop_monitor_desc;
  Each BEGIN will be matched with an END with the same handle.  Note that vnode_ismonitored() can
  be used to see if there are currently watchers for a file.
  */
-errno_t VNOP_MONITOR(vnode_t , uint32_t, uint32_t, void*, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+errno_t VNOP_MONITOR(vnode_t, uint32_t, uint32_t, void *, vfs_context_t);
+    #endif /* XNU_KERNEL_PRIVATE */
 
 struct label;
 struct vnop_setlabel_args {
-	struct vnodeop_desc *a_desc;
-	struct vnode *a_vp;
-	struct label *a_vl;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    struct vnode *a_vp;
+    struct label *a_vl;
+    vfs_context_t a_context;
 };
 extern struct vnodeop_desc vnop_setlabel_desc;
 
-/*!
+    /*!
  @function VNOP_SETLABEL
  @abstract Associate a MACF label with a file.
  @param vp The vnode to label.
@@ -1533,27 +1542,27 @@ extern struct vnodeop_desc vnop_setlabel_desc;
  @param ctx Context to authenticate for label change.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 errno_t VNOP_SETLABEL(vnode_t, struct label *, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
-#ifdef __APPLE_API_UNSTABLE
+    #ifdef __APPLE_API_UNSTABLE
 
-#if NAMEDSTREAMS
+        #if NAMEDSTREAMS
 
-enum nsoperation	{ NS_OPEN, NS_CREATE, NS_DELETE };
+enum nsoperation { NS_OPEN, NS_CREATE, NS_DELETE };
 
 struct vnop_getnamedstream_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	vnode_t *a_svpp;
-	const char *a_name;
-	enum nsoperation a_operation;
-	int a_flags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    vnode_t *a_svpp;
+    const char *a_name;
+    enum nsoperation a_operation;
+    int a_flags;
+    vfs_context_t a_context;
 };
 
-/*!
+            /*!
  @function VNOP_GETNAMEDSTREAM
  @abstract Get a named stream associated with a file.
  @discussion If this call sucecss, svpp should be returned with an iocount which the caller
@@ -1569,20 +1578,21 @@ struct vnop_getnamedstream_args {
  @param ctx Context to authenticate for getting named stream.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
-extern errno_t VNOP_GETNAMEDSTREAM(vnode_t, vnode_t *, const char *, enum nsoperation, int flags, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+            #ifdef XNU_KERNEL_PRIVATE
+extern errno_t VNOP_GETNAMEDSTREAM(vnode_t, vnode_t *, const char *, enum nsoperation, int flags,
+                                   vfs_context_t);
+            #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_makenamedstream_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t *a_svpp;
-	vnode_t a_vp;
-	const char *a_name;
-	int a_flags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t *a_svpp;
+    vnode_t a_vp;
+    const char *a_name;
+    int a_flags;
+    vfs_context_t a_context;
 };
 
-/*!
+            /*!
  @function VNOP_MAKENAMEDSTREAM
  @abstract Create a named stream associated with a file.
  @discussion If this call succeeds, svpp should be returned with an iocount which the caller will drop.
@@ -1595,20 +1605,20 @@ struct vnop_makenamedstream_args {
  @param ctx Context to authenticate creating named stream.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+            #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_MAKENAMEDSTREAM(vnode_t, vnode_t *, const char *, int flags, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
+            #endif /* XNU_KERNEL_PRIVATE */
 
 struct vnop_removenamedstream_args {
-	struct vnodeop_desc *a_desc;
-	vnode_t a_vp;
-	vnode_t a_svp;
-	const char *a_name;
-	int a_flags;
-	vfs_context_t a_context;
+    struct vnodeop_desc *a_desc;
+    vnode_t a_vp;
+    vnode_t a_svp;
+    const char *a_name;
+    int a_flags;
+    vfs_context_t a_context;
 };
 
-/*!
+            /*!
  @function VNOP_REMOVENAMEDSTREAM
  @abstract Delete a named stream associated with a file.
  @discussion  VFS provides a facility for simulating named streams when interacting with filesystems
@@ -1620,12 +1630,12 @@ struct vnop_removenamedstream_args {
  @param ctx Context to authenticate deleting named stream.
  @return 0 for success, else an error code.
  */
-#ifdef XNU_KERNEL_PRIVATE
+            #ifdef XNU_KERNEL_PRIVATE
 extern errno_t VNOP_REMOVENAMEDSTREAM(vnode_t, vnode_t, const char *, int flags, vfs_context_t);
-#endif /* XNU_KERNEL_PRIVATE */
-#endif
+            #endif /* XNU_KERNEL_PRIVATE */
+        #endif
 
-#endif
+    #endif
 
 __END_DECLS
 

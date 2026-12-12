@@ -44,24 +44,21 @@
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-kern_return_t 
-hibernate_setup(IOHibernateImageHeader * header,
-                        uint32_t  free_page_ratio,
-                        uint32_t  free_page_time,
-                        boolean_t vmflush,
-			hibernate_page_list_t ** page_list_ret,
-			hibernate_page_list_t ** page_list_wired_ret,
-			hibernate_page_list_t ** page_list_pal_ret)
+kern_return_t hibernate_setup(IOHibernateImageHeader *header, uint32_t free_page_ratio,
+                              uint32_t free_page_time, boolean_t vmflush,
+                              hibernate_page_list_t **page_list_ret,
+                              hibernate_page_list_t **page_list_wired_ret,
+                              hibernate_page_list_t **page_list_pal_ret)
 {
-    hibernate_page_list_t * page_list = NULL;
-    hibernate_page_list_t * page_list_wired = NULL;
-    hibernate_page_list_t * page_list_pal = NULL;
-    uint32_t    	    gobble_count;
+    hibernate_page_list_t *page_list = NULL;
+    hibernate_page_list_t *page_list_wired = NULL;
+    hibernate_page_list_t *page_list_pal = NULL;
+    uint32_t gobble_count;
 
-    *page_list_ret       = NULL;
+    *page_list_ret = NULL;
     *page_list_wired_ret = NULL;
-	*page_list_pal_ret    = NULL;
-    
+    *page_list_pal_ret = NULL;
+
     if (vmflush && dp_isssd)
         hibernate_flush_memory();
 
@@ -69,45 +66,44 @@ hibernate_setup(IOHibernateImageHeader * header,
     if (!page_list)
         return (KERN_RESOURCE_SHORTAGE);
     page_list_wired = hibernate_page_list_allocate(FALSE);
-    if (!page_list_wired)
-    {
+    if (!page_list_wired) {
         kfree(page_list, page_list->list_size);
         return (KERN_RESOURCE_SHORTAGE);
     }
     page_list_pal = hibernate_page_list_allocate(FALSE);
-    if (!page_list_pal)
-    {
+    if (!page_list_pal) {
         kfree(page_list, page_list->list_size);
         kfree(page_list_wired, page_list_wired->list_size);
         return (KERN_RESOURCE_SHORTAGE);
     }
 
     // pages we could force out to reduce hibernate image size
-    gobble_count = (uint32_t)((((uint64_t) page_list->page_count) * ((uint64_t) free_page_ratio)) / 100);
+    gobble_count =
+        (uint32_t)((((uint64_t)page_list->page_count) * ((uint64_t)free_page_ratio)) / 100);
 
     // no failures hereafter
 
     hibernate_processor_setup(header);
 
     if (gobble_count)
-	hibernate_gobble_pages(gobble_count, free_page_time);
+        hibernate_gobble_pages(gobble_count, free_page_time);
 
-    HIBLOG("hibernate_alloc_pages act %d, inact %d, anon %d, throt %d, spec %d, wire %d, wireinit %d\n",
-    	    vm_page_active_count, vm_page_inactive_count, 
-	    vm_page_anonymous_count,  vm_page_throttled_count, vm_page_speculative_count,
-	    vm_page_wire_count, vm_page_wire_count_initial);
+    HIBLOG("hibernate_alloc_pages act %d, inact %d, anon %d, throt %d, spec %d, wire %d, wireinit "
+           "%d\n",
+           vm_page_active_count, vm_page_inactive_count, vm_page_anonymous_count,
+           vm_page_throttled_count, vm_page_speculative_count, vm_page_wire_count,
+           vm_page_wire_count_initial);
 
-    *page_list_ret        = page_list;
-    *page_list_wired_ret  = page_list_wired;
-    *page_list_pal_ret    = page_list_pal;
+    *page_list_ret = page_list;
+    *page_list_wired_ret = page_list_wired;
+    *page_list_pal_ret = page_list_pal;
 
     return (KERN_SUCCESS);
 }
 
-kern_return_t 
-hibernate_teardown(hibernate_page_list_t * page_list,
-                    hibernate_page_list_t * page_list_wired,
-		    hibernate_page_list_t * page_list_pal)
+kern_return_t hibernate_teardown(hibernate_page_list_t *page_list,
+                                 hibernate_page_list_t *page_list_wired,
+                                 hibernate_page_list_t *page_list_pal)
 {
     hibernate_free_gobble_pages();
 
@@ -120,4 +116,3 @@ hibernate_teardown(hibernate_page_list_t * page_list,
 
     return (KERN_SUCCESS);
 }
-

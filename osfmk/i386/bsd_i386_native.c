@@ -68,84 +68,78 @@
 #include <sys/errno.h>
 #include <../bsd/sys/sysent.h>
 
-
 /*
  * Duplicate parent state in child
  * for U**X fork.
  */
-kern_return_t
-machine_thread_dup(
-    thread_t		parent,
-    thread_t		child
-)
+kern_return_t machine_thread_dup(thread_t parent, thread_t child)
 {
-	
-	pcb_t		parent_pcb = THREAD_TO_PCB(parent);
-	pcb_t		child_pcb = THREAD_TO_PCB(child);
 
-	/*
+    pcb_t parent_pcb = THREAD_TO_PCB(parent);
+    pcb_t child_pcb = THREAD_TO_PCB(child);
+
+    /*
 	 * Copy over the x86_saved_state registers
 	 */
-	if (cpu_mode_is64bit()) {
-		if (thread_is_64bit(parent))
-			bcopy(USER_REGS64(parent), USER_REGS64(child), sizeof(x86_saved_state64_t));
-		else
-			bcopy(USER_REGS32(parent), USER_REGS32(child), sizeof(x86_saved_state_compat32_t));
-	} else
-		bcopy(USER_REGS32(parent), USER_REGS32(child), sizeof(x86_saved_state32_t));
+    if (cpu_mode_is64bit()) {
+        if (thread_is_64bit(parent))
+            bcopy(USER_REGS64(parent), USER_REGS64(child), sizeof(x86_saved_state64_t));
+        else
+            bcopy(USER_REGS32(parent), USER_REGS32(child), sizeof(x86_saved_state_compat32_t));
+    } else
+        bcopy(USER_REGS32(parent), USER_REGS32(child), sizeof(x86_saved_state32_t));
 
-	/*
+    /*
 	 * Check to see if parent is using floating point
 	 * and if so, copy the registers to the child
 	 */
-	fpu_dup_fxstate(parent, child);
+    fpu_dup_fxstate(parent, child);
 
-#ifdef	MACH_BSD
-	/*
+#ifdef MACH_BSD
+    /*
 	 * Copy the parent's cthread id and USER_CTHREAD descriptor, if 32-bit.
 	 */
-	child_pcb->cthread_self = parent_pcb->cthread_self;
-	if (!thread_is_64bit(parent))
-		child_pcb->cthread_desc = parent_pcb->cthread_desc;
+    child_pcb->cthread_self = parent_pcb->cthread_self;
+    if (!thread_is_64bit(parent))
+        child_pcb->cthread_desc = parent_pcb->cthread_desc;
 
-	/*
+    /*
 	 * FIXME - should a user specified LDT, TSS and V86 info
 	 * be duplicated as well?? - probably not.
 	 */
-	// duplicate any use LDT entry that was set I think this is appropriate.
-        if (parent_pcb->uldt_selector!= 0) {
-	        child_pcb->uldt_selector = parent_pcb->uldt_selector;
-		child_pcb->uldt_desc = parent_pcb->uldt_desc;
-	}
+    // duplicate any use LDT entry that was set I think this is appropriate.
+    if (parent_pcb->uldt_selector != 0) {
+        child_pcb->uldt_selector = parent_pcb->uldt_selector;
+        child_pcb->uldt_desc = parent_pcb->uldt_desc;
+    }
 #endif
 
-	return (KERN_SUCCESS);
+    return (KERN_SUCCESS);
 }
 
 void thread_set_parent(thread_t parent, int pid);
 
-void
-thread_set_parent(thread_t parent, int pid)
+void thread_set_parent(thread_t parent, int pid)
 {
-	pal_register_cache_state(parent, DIRTY);
+    pal_register_cache_state(parent, DIRTY);
 
-	if (thread_is_64bit(parent)) {
-		x86_saved_state64_t	*iss64;
+    if (thread_is_64bit(parent)) {
+        x86_saved_state64_t *iss64;
 
-		iss64 = USER_REGS64(parent);
+        iss64 = USER_REGS64(parent);
 
-		iss64->rax = pid;
-		iss64->rdx = 0;
-		iss64->isf.rflags &= ~EFL_CF;
-	} else {
-		x86_saved_state32_t	*iss32;
+        iss64->rax = pid;
+        iss64->rdx = 0;
+        iss64->isf.rflags &= ~EFL_CF;
+    } else {
+        x86_saved_state32_t *iss32;
 
-		iss32 = USER_REGS32(parent);
+        iss32 = USER_REGS32(parent);
 
-		iss32->eax = pid;
-		iss32->edx = 0;
-		iss32->efl &= ~EFL_CF;
-	}
+        iss32->eax = pid;
+        iss32->edx = 0;
+        iss32->efl &= ~EFL_CF;
+    }
 }
 
 /*
@@ -157,31 +151,30 @@ thread_set_parent(thread_t parent, int pid)
  * Returns:        0                      Success
  *                !0                      Not success
  */
-kern_return_t
-thread_fast_set_cthread_self(uint32_t self)
+kern_return_t thread_fast_set_cthread_self(uint32_t self)
 {
-	thread_t thread = current_thread();
-	pcb_t pcb = THREAD_TO_PCB(thread);
-	struct real_descriptor desc = {
-		.limit_low = 1,
-		.limit_high = 0,
-		.base_low = self & 0xffff,
-		.base_med = (self >> 16) & 0xff,
-		.base_high = (self >> 24) & 0xff,
-		.access = ACC_P|ACC_PL_U|ACC_DATA_W,
-		.granularity = SZ_32|SZ_G,
-	};
+    thread_t thread = current_thread();
+    pcb_t pcb = THREAD_TO_PCB(thread);
+    struct real_descriptor desc = {
+        .limit_low = 1,
+        .limit_high = 0,
+        .base_low = self & 0xffff,
+        .base_med = (self >> 16) & 0xff,
+        .base_high = (self >> 24) & 0xff,
+        .access = ACC_P | ACC_PL_U | ACC_DATA_W,
+        .granularity = SZ_32 | SZ_G,
+    };
 
-	current_thread()->machine.cthread_self = (uint64_t) self;	/* preserve old func too */
+    current_thread()->machine.cthread_self = (uint64_t)self; /* preserve old func too */
 
-	/* assign descriptor */
-	mp_disable_preemption();
-	pcb->cthread_desc = desc;
-	*ldt_desc_p(USER_CTHREAD) = desc;
-	saved_state32(pcb->iss)->gs = USER_CTHREAD;
-	mp_enable_preemption();
+    /* assign descriptor */
+    mp_disable_preemption();
+    pcb->cthread_desc = desc;
+    *ldt_desc_p(USER_CTHREAD) = desc;
+    saved_state32(pcb->iss)->gs = USER_CTHREAD;
+    mp_enable_preemption();
 
-	return (USER_CTHREAD);
+    return (USER_CTHREAD);
 }
 
 /*
@@ -193,27 +186,26 @@ thread_fast_set_cthread_self(uint32_t self)
  * Returns:        0                      Success
  *                !0                      Not success
  */
-kern_return_t
-thread_fast_set_cthread_self64(uint64_t self)
+kern_return_t thread_fast_set_cthread_self64(uint64_t self)
 {
-	pcb_t pcb = THREAD_TO_PCB(current_thread());
-	cpu_data_t              *cdp;
+    pcb_t pcb = THREAD_TO_PCB(current_thread());
+    cpu_data_t *cdp;
 
-	/* check for canonical address, set 0 otherwise  */
-	if (!IS_USERADDR64_CANONICAL(self))
-		self = 0ULL;
+    /* check for canonical address, set 0 otherwise  */
+    if (!IS_USERADDR64_CANONICAL(self))
+        self = 0ULL;
 
-	pcb->cthread_self = self;
-	mp_disable_preemption();
-	cdp = current_cpu_datap();
+    pcb->cthread_self = self;
+    mp_disable_preemption();
+    cdp = current_cpu_datap();
 #if defined(__x86_64__)
-	if ((cdp->cpu_uber.cu_user_gs_base != pcb->cthread_self) ||
-	    (pcb->cthread_self != rdmsr64(MSR_IA32_KERNEL_GS_BASE)))
-		wrmsr64(MSR_IA32_KERNEL_GS_BASE, self);
+    if ((cdp->cpu_uber.cu_user_gs_base != pcb->cthread_self) ||
+        (pcb->cthread_self != rdmsr64(MSR_IA32_KERNEL_GS_BASE)))
+        wrmsr64(MSR_IA32_KERNEL_GS_BASE, self);
 #endif
-	cdp->cpu_uber.cu_user_gs_base = self;
-	mp_enable_preemption();
-	return (USER_CTHREAD); /* N.B.: not a kern_return_t! */
+    cdp->cpu_uber.cu_user_gs_base = self;
+    mp_enable_preemption();
+    return (USER_CTHREAD); /* N.B.: not a kern_return_t! */
 }
 
 /*
@@ -244,40 +236,39 @@ thread_fast_set_cthread_self64(uint64_t self)
  *
  * this call returns the segment selector or -1 if any error occurs
  */
-kern_return_t
-thread_set_user_ldt(uint32_t address, uint32_t size, uint32_t flags)
+kern_return_t thread_set_user_ldt(uint32_t address, uint32_t size, uint32_t flags)
 {
-	pcb_t pcb;
-	struct fake_descriptor temp;
+    pcb_t pcb;
+    struct fake_descriptor temp;
 
-	if (flags != 0)
-		return -1;		// flags not supported
-	if (size > 0xFFFFF)
-		return -1;		// size too big, 1 meg is the limit
+    if (flags != 0)
+        return -1; // flags not supported
+    if (size > 0xFFFFF)
+        return -1; // size too big, 1 meg is the limit
 
-	mp_disable_preemption();
+    mp_disable_preemption();
 
-	// create a "fake" descriptor so we can use fix_desc()
-	// to build a real one...
-	//   32 bit default operation size
-	//   standard read/write perms for a data segment
-	pcb = THREAD_TO_PCB(current_thread());
-	temp.offset = address;
-	temp.lim_or_seg = size;
-	temp.size_or_wdct = SZ_32;
-	temp.access = ACC_P|ACC_PL_U|ACC_DATA_W;
+    // create a "fake" descriptor so we can use fix_desc()
+    // to build a real one...
+    //   32 bit default operation size
+    //   standard read/write perms for a data segment
+    pcb = THREAD_TO_PCB(current_thread());
+    temp.offset = address;
+    temp.lim_or_seg = size;
+    temp.size_or_wdct = SZ_32;
+    temp.access = ACC_P | ACC_PL_U | ACC_DATA_W;
 
-	// turn this into a real descriptor
-	fix_desc(&temp,1);
+    // turn this into a real descriptor
+    fix_desc(&temp, 1);
 
-	// set up our data in the pcb
-	pcb->uldt_desc = *(struct real_descriptor*)&temp;
-	pcb->uldt_selector = USER_SETTABLE;		// set the selector value
+    // set up our data in the pcb
+    pcb->uldt_desc = *(struct real_descriptor *)&temp;
+    pcb->uldt_selector = USER_SETTABLE; // set the selector value
 
-	// now set it up in the current table...
-	*ldt_desc_p(USER_SETTABLE) = *(struct real_descriptor*)&temp;
+    // now set it up in the current table...
+    *ldt_desc_p(USER_SETTABLE) = *(struct real_descriptor *)&temp;
 
-	mp_enable_preemption();
+    mp_enable_preemption();
 
-	return USER_SETTABLE;
+    return USER_SETTABLE;
 }

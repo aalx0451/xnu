@@ -39,36 +39,34 @@
 
 #include "libmicro.h"
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	(void) sprintf(lm_usage, "notes: measures getcontext()\n");
+    (void)sprintf(lm_usage, "notes: measures getcontext()\n");
 
-	lm_tsdsize = 0;
+    lm_tsdsize = 0;
 
-	return (0);
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int			i;
+    int i;
 
-	for (i = 0; i < lm_optB; i += 10) {
-		ucontext_t uc;
-		(void) getcontext(&uc);
-		(void) getcontext(&uc);
-		(void) getcontext(&uc);
-		(void) getcontext(&uc);
-		(void) getcontext(&uc);
-		(void) getcontext(&uc);
-		(void) getcontext(&uc);
-		(void) getcontext(&uc);
-		(void) getcontext(&uc);
-		(void) getcontext(&uc);
-	}
-	res->re_count = i;
+    for (i = 0; i < lm_optB; i += 10) {
+        ucontext_t uc;
+        (void)getcontext(&uc);
+        (void)getcontext(&uc);
+        (void)getcontext(&uc);
+        (void)getcontext(&uc);
+        (void)getcontext(&uc);
+        (void)getcontext(&uc);
+        (void)getcontext(&uc);
+        (void)getcontext(&uc);
+        (void)getcontext(&uc);
+        (void)getcontext(&uc);
+    }
+    res->re_count = i;
 
-	return (0);
+    return (0);
 }

@@ -26,7 +26,7 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-#ifndef	LIBKERN_OSMALLOC_h
+#ifndef LIBKERN_OSMALLOC_h
 #define LIBKERN_OSMALLOC_h
 
 #include <sys/cdefs.h>
@@ -34,8 +34,8 @@
 __BEGIN_DECLS
 
 #include <stdint.h>
-#ifdef  MACH_KERNEL_PRIVATE     
-#include <kern/queue.h>  
+#ifdef MACH_KERNEL_PRIVATE
+    #include <kern/queue.h>
 #endif
 
 /*!
@@ -58,25 +58,25 @@ __BEGIN_DECLS
  * None of the OSMalloc functions are safe to call
  * in a primary interrupt handler.
  */
- 
-#ifdef  MACH_KERNEL_PRIVATE
 
-#define OSMT_MAX_NAME  (64)
+#ifdef MACH_KERNEL_PRIVATE
+
+    #define OSMT_MAX_NAME (64)
 
 typedef struct _OSMallocTag_ {
-    queue_chain_t   OSMT_link;
-    uint32_t        OSMT_refcnt;
-    uint32_t        OSMT_state;
-    uint32_t        OSMT_attr;
-    char            OSMT_name[OSMT_MAX_NAME];
-} * OSMallocTag;
+    queue_chain_t OSMT_link;
+    uint32_t OSMT_refcnt;
+    uint32_t OSMT_state;
+    uint32_t OSMT_attr;
+    char OSMT_name[OSMT_MAX_NAME];
+} *OSMallocTag;
 
-#define OSMT_VALID_MASK   0xFFFF0000
-#define OSMT_VALID        0xDEAB0000
-#define OSMT_RELEASED     0x00000001
+    #define OSMT_VALID_MASK 0xFFFF0000
+    #define OSMT_VALID 0xDEAB0000
+    #define OSMT_RELEASED 0x00000001
 
-/*! @parseOnly */
-#define OSMT_ATTR_PAGEABLE  0x01
+    /*! @parseOnly */
+    #define OSMT_ATTR_PAGEABLE 0x01
 
 #else
 /*!
@@ -85,8 +85,7 @@ typedef struct _OSMallocTag_ {
  * @abstract
  * An opaque type used to track memory allocations.
  */
-typedef struct __OSMallocTag__ * OSMallocTag;
-
+typedef struct __OSMallocTag__ *OSMallocTag;
 
 /*!
  * @typedef OSMallocTag_t
@@ -94,7 +93,7 @@ typedef struct __OSMallocTag__ * OSMallocTag;
  * @abstract
  * See <code>@link OSMallocTag OSMallocTag@/link</code>.
  */
-typedef struct __OSMallocTag__ * OSMallocTag_t;
+typedef struct __OSMallocTag__ *OSMallocTag_t;
 #endif
 
 /*!
@@ -108,8 +107,7 @@ typedef struct __OSMallocTag__ * OSMallocTag_t;
  * An <code>@link OSMallocTag OSMallocTag@/link</code> created
  * with this attribute allocates all blocks in wired memory.
  */
-#define OSMT_DEFAULT   0x00
-
+#define OSMT_DEFAULT 0x00
 
 /*!
  * @define OSMT_PAGEABLE
@@ -124,8 +122,7 @@ typedef struct __OSMallocTag__ * OSMallocTag_t;
  * in pageable memory,
  * and blocks smaller than a full page size in wired memory.
  */
-#define OSMT_PAGEABLE  0x01
-
+#define OSMT_PAGEABLE 0x01
 
 /*!
  * @function OSMalloc_Tagalloc
@@ -154,10 +151,7 @@ typedef struct __OSMallocTag__ * OSMallocTag_t;
  *        allocations smaller than a page are wired.</li>
  * </ul>
  */
-extern OSMallocTag OSMalloc_Tagalloc(
-    const char * name,
-    uint32_t    flags);
-
+extern OSMallocTag OSMalloc_Tagalloc(const char *name, uint32_t flags);
 
 /*!
  * @function OSMalloc_Tagfree
@@ -175,7 +169,6 @@ extern OSMallocTag OSMalloc_Tagalloc(
  * will result in a panic.
  */
 extern void OSMalloc_Tagfree(OSMallocTag tag);
-
 
 /*!
  * @function OSMalloc
@@ -198,10 +191,7 @@ extern void OSMalloc_Tagfree(OSMallocTag tag);
  * is a full page or larger, the allocated memory is pageable;
  * otherwise it is wired.
  */
-extern void * OSMalloc(
-    uint32_t    size,
-    OSMallocTag tag);
-
+extern void *OSMalloc(uint32_t size, OSMallocTag tag);
 
 /*!
  * @function OSMalloc_nowait
@@ -209,10 +199,7 @@ extern void * OSMalloc(
  * @abstract
  * Equivalent to <code>@link OSMalloc_noblock OSMalloc_noblock@/link</code>.
  */
-extern void * OSMalloc_nowait(
-    uint32_t    size,
-    OSMallocTag tag);
-
+extern void *OSMalloc_nowait(uint32_t size, OSMallocTag tag);
 
 /*!
  * @function OSMalloc_noblock
@@ -239,10 +226,7 @@ extern void * OSMalloc_nowait(
  *
  * This function is guaranteed not to block.
  */
-extern void * OSMalloc_noblock(
-    uint32_t    size,
-    OSMallocTag tag);
-
+extern void *OSMalloc_noblock(uint32_t size, OSMallocTag tag);
 
 /*!
  * @function OSFree
@@ -255,11 +239,8 @@ extern void * OSMalloc_noblock(
  * @param tag   The <code>@link OSMallocTag OSMallocTag@/link</code>
  *              with which <code>addr</code> was originally allocated.
  */
-extern void OSFree(
-    void      * addr,
-    uint32_t    size,
-    OSMallocTag tag); 
+extern void OSFree(void *addr, uint32_t size, OSMallocTag tag);
 
 __END_DECLS
 
-#endif	/* LIBKERN_OSMALLOC_h */
+#endif /* LIBKERN_OSMALLOC_h */

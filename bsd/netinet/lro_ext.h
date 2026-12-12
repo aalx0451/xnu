@@ -36,28 +36,26 @@
 extern int sw_lro;
 extern int lrodebug;
 
-/* flow return values */
-#define TCP_LRO_NAN		0x00	/* No flow exists */
-#define TCP_LRO_CONSUMED 	0x01	/* LRO consumed the packet */	
-#define TCP_LRO_EJECT_FLOW 	0x02	/* LRO ejected the flow */
-#define TCP_LRO_COALESCE	0x03	/* LRO to coalesce the packet */
-#define TCP_LRO_COLLISION	0x04	/* Two flows map to the same slot */
+    /* flow return values */
+    #define TCP_LRO_NAN 0x00        /* No flow exists */
+    #define TCP_LRO_CONSUMED 0x01   /* LRO consumed the packet */
+    #define TCP_LRO_EJECT_FLOW 0x02 /* LRO ejected the flow */
+    #define TCP_LRO_COALESCE 0x03   /* LRO to coalesce the packet */
+    #define TCP_LRO_COLLISION 0x04  /* Two flows map to the same slot */
 
 void tcp_lro_init(void);
 
 /* When doing LRO in IP call this function */
-struct mbuf* tcp_lro(struct mbuf *m, unsigned int hlen);
+struct mbuf *tcp_lro(struct mbuf *m, unsigned int hlen);
 
 /* TCP calls this to start coalescing a flow */
 int tcp_start_coalescing(struct ip *, struct tcphdr *, int tlen);
 
 /* TCP calls this to stop coalescing a flow */
-int tcp_lro_remove_state(struct in_addr, struct in_addr, unsigned short, 
-	unsigned short);
+int tcp_lro_remove_state(struct in_addr, struct in_addr, unsigned short, unsigned short);
 
 /* TCP calls this to keep the seq number updated */
-void tcp_update_lro_seq(__uint32_t, struct in_addr, struct in_addr,
-                unsigned short, unsigned short);
+void tcp_update_lro_seq(__uint32_t, struct in_addr, struct in_addr, unsigned short, unsigned short);
 
 #endif
 

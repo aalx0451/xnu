@@ -30,7 +30,7 @@
 
 #include <IOKit/IOService.h>
 #include <IOKit/pwr_mgt/IOPM.h>
-#include <IOKit/IOBufferMemoryDescriptor.h> 
+#include <IOKit/IOBufferMemoryDescriptor.h>
 
 #ifdef XNU_KERNEL_PRIVATE
 struct AggressivesRecord;
@@ -50,7 +50,7 @@ class PMAssertionsTracker;
  * Types for PM Assertions
  * For creating, releasing, and getting PM assertion levels.
  */
- 
+
 /*! IOPMDriverAssertionType
  * A bitfield describing a set of assertions. May be used to specify which assertions
  * to set with <link>IOPMrootDomain::createPMAssertion</link>; or to query which 
@@ -65,100 +65,97 @@ typedef uint64_t IOPMDriverAssertionType;
  *  the assertion of type IOPMDriverAssertionID.
  */
 typedef uint64_t IOPMDriverAssertionID;
-#define kIOPMUndefinedDriverAssertionID       0
+#define kIOPMUndefinedDriverAssertionID 0
 
 /* IOPMDriverAssertionLevel
  * Possible values for IOPMDriverAssertionLevel are <link>kIOPMDriverAssertionLevelOff</link>
  * and <link>kIOPMDriverAssertionLevelOn</link>
  */
 typedef uint32_t IOPMDriverAssertionLevel;
-#define kIOPMDriverAssertionLevelOff          0
-#define kIOPMDriverAssertionLevelOn           255
+#define kIOPMDriverAssertionLevelOff 0
+#define kIOPMDriverAssertionLevelOn 255
 
 /*
  * Flags for get/setSleepSupported()
  */
 enum {
-    kRootDomainSleepNotSupported	= 0x00000000,
-    kRootDomainSleepSupported 		= 0x00000001,
-    kFrameBufferDeepSleepSupported	= 0x00000002,
-    kPCICantSleep                   = 0x00000004
+    kRootDomainSleepNotSupported = 0x00000000,
+    kRootDomainSleepSupported = 0x00000001,
+    kFrameBufferDeepSleepSupported = 0x00000002,
+    kPCICantSleep = 0x00000004
 };
 
 /* 
  *IOPMrootDomain registry property keys
  */
-#define kRootDomainSupportedFeatures        "Supported Features"
-#define kRootDomainSleepReasonKey           "Last Sleep Reason"
-#define kRootDomainSleepOptionsKey          "Last Sleep Options"
-#define kIOPMRootDomainWakeReasonKey        "Wake Reason"
-#define kIOPMRootDomainWakeTypeKey          "Wake Type"
-#define kIOPMRootDomainPowerStatusKey       "Power Status"
+#define kRootDomainSupportedFeatures "Supported Features"
+#define kRootDomainSleepReasonKey "Last Sleep Reason"
+#define kRootDomainSleepOptionsKey "Last Sleep Options"
+#define kIOPMRootDomainWakeReasonKey "Wake Reason"
+#define kIOPMRootDomainWakeTypeKey "Wake Type"
+#define kIOPMRootDomainPowerStatusKey "Power Status"
 
 /*
  * Possible sleep reasons found under kRootDomainSleepReasonsKey
  */
-#define kIOPMClamshellSleepKey              "Clamshell Sleep"
-#define kIOPMPowerButtonSleepKey            "Power Button Sleep"
-#define kIOPMSoftwareSleepKey               "Software Sleep"
-#define kIOPMOSSwitchHibernationKey         "OS Switch Sleep"
-#define kIOPMIdleSleepKey                   "Idle Sleep"
-#define kIOPMLowPowerSleepKey               "Low Power Sleep"
-#define kIOPMThermalEmergencySleepKey       "Thermal Emergency Sleep"
-#define kIOPMMaintenanceSleepKey            "Maintenance Sleep"
+#define kIOPMClamshellSleepKey "Clamshell Sleep"
+#define kIOPMPowerButtonSleepKey "Power Button Sleep"
+#define kIOPMSoftwareSleepKey "Software Sleep"
+#define kIOPMOSSwitchHibernationKey "OS Switch Sleep"
+#define kIOPMIdleSleepKey "Idle Sleep"
+#define kIOPMLowPowerSleepKey "Low Power Sleep"
+#define kIOPMThermalEmergencySleepKey "Thermal Emergency Sleep"
+#define kIOPMMaintenanceSleepKey "Maintenance Sleep"
 
 /*
  * String constants for communication with PM CPU
  */
-#define kIOPMRootDomainLidCloseCString      "LidClose"
-#define kIOPMRootDomainBatPowerCString      "BatPower"
+#define kIOPMRootDomainLidCloseCString "LidClose"
+#define kIOPMRootDomainBatPowerCString "BatPower"
 
 /*
  * Supported Feature bitfields for IOPMrootDomain::publishFeature()
  */
 enum {
-    kIOPMSupportedOnAC      = (1<<0),
-    kIOPMSupportedOnBatt    = (1<<1),
-    kIOPMSupportedOnUPS     = (1<<2)
+    kIOPMSupportedOnAC = (1 << 0),
+    kIOPMSupportedOnBatt = (1 << 1),
+    kIOPMSupportedOnUPS = (1 << 2)
 };
 
-typedef IOReturn (*IOPMSettingControllerCallback)
-                    (OSObject *target, const OSSymbol *type,
-                     OSObject *val, uintptr_t refcon);
+typedef IOReturn (*IOPMSettingControllerCallback)(OSObject *target, const OSSymbol *type,
+                                                  OSObject *val, uintptr_t refcon);
 
 __BEGIN_DECLS
-IONotifier *    registerSleepWakeInterest(
-                    IOServiceInterestHandler, void *, void * = 0);
-               
-IONotifier *    registerPrioritySleepWakeInterest(
-                    IOServiceInterestHandler handler, 
-                    void * self, void * ref = 0);
+IONotifier *registerSleepWakeInterest(IOServiceInterestHandler, void *, void * = 0);
 
-IOReturn        acknowledgeSleepWakeNotification(void * );
+IONotifier *registerPrioritySleepWakeInterest(IOServiceInterestHandler handler, void *self,
+                                              void *ref = 0);
 
-IOReturn        vetoSleepWakeNotification(void * PMrefcon);
+IOReturn acknowledgeSleepWakeNotification(void *);
+
+IOReturn vetoSleepWakeNotification(void *PMrefcon);
 __END_DECLS
 
-#define IOPM_ROOTDOMAIN_REV		2
+#define IOPM_ROOTDOMAIN_REV 2
 
-class IOPMrootDomain: public IOService
+class IOPMrootDomain : public IOService
 {
     OSDeclareFinalStructors(IOPMrootDomain)
 
-public:
-    static IOPMrootDomain * construct( void );
+  public:
+    static IOPMrootDomain *construct(void);
 
-    virtual bool        start( IOService * provider );
-    virtual IOReturn    setAggressiveness( unsigned long, unsigned long );
-    virtual IOReturn    getAggressiveness( unsigned long, unsigned long * );
+    virtual bool start(IOService *provider);
+    virtual IOReturn setAggressiveness(unsigned long, unsigned long);
+    virtual IOReturn getAggressiveness(unsigned long, unsigned long *);
 
-    virtual IOReturn    sleepSystem( void );
-    IOReturn            sleepSystemOptions( OSDictionary *options );
+    virtual IOReturn sleepSystem(void);
+    IOReturn sleepSystemOptions(OSDictionary *options);
 
-    virtual IOReturn    setProperties( OSObject * );
-    virtual bool        serializeProperties( OSSerialize * s ) const;
+    virtual IOReturn setProperties(OSObject *);
+    virtual bool serializeProperties(OSSerialize *s) const;
 
-/*! @function systemPowerEventOccurred
+    /*! @function systemPowerEventOccurred
     @abstract Other drivers may inform IOPMrootDomain of system PM events
     @discussion systemPowerEventOccurred is a richer alternative to receivePowerNotification()
         Only Apple-owned kexts should have reason to call systemPowerEventOccurred.
@@ -169,50 +166,44 @@ public:
         several times in succession; and pass true only on the last invocatino.
     @result kIOReturnSuccess on success */
 
-    IOReturn            systemPowerEventOccurred(
-                                    const OSSymbol *event, 
-                                    uint32_t intValue );
+    IOReturn systemPowerEventOccurred(const OSSymbol *event, uint32_t intValue);
 
-    IOReturn            systemPowerEventOccurred(
-                                    const OSSymbol *event, 
-                                    OSObject *value );
+    IOReturn systemPowerEventOccurred(const OSSymbol *event, OSObject *value);
 
-    virtual IOReturn    receivePowerNotification( UInt32 msg );
+    virtual IOReturn receivePowerNotification(UInt32 msg);
 
-    virtual void        setSleepSupported( IOOptionBits flags );
+    virtual void setSleepSupported(IOOptionBits flags);
 
-    virtual IOOptionBits getSleepSupported( void );
+    virtual IOOptionBits getSleepSupported(void);
 
-    void                wakeFromDoze( void );
+    void wakeFromDoze(void);
 
     // KEXT driver announces support of power management feature
 
-    void                publishFeature( const char *feature );
-    
+    void publishFeature(const char *feature);
+
     // KEXT driver announces support of power management feature
     // And specifies power sources with kIOPMSupportedOn{AC/Batt/UPS} bitfield.
     // Returns a unique uint32_t identifier for later removing support for this
-    // feature. 
+    // feature.
     // NULL is acceptable for uniqueFeatureID for kexts without plans to unload.
 
-    void                publishFeature( const char *feature, 
-                                        uint32_t supportedWhere,
-                                        uint32_t *uniqueFeatureID);
+    void publishFeature(const char *feature, uint32_t supportedWhere, uint32_t *uniqueFeatureID);
 
-    // KEXT driver announces removal of a previously published power management 
+    // KEXT driver announces removal of a previously published power management
     // feature. Pass 'uniqueFeatureID' returned from publishFeature()
 
-    IOReturn            removePublishedFeature( uint32_t removeFeatureID );
+    IOReturn removePublishedFeature(uint32_t removeFeatureID);
 
-/*! @function copyPMSetting
+    /*! @function copyPMSetting
     @abstract Copy the current value for a PM setting. Returns an OSNumber or
         OSData depending on the setting.
     @param whichSetting Name of the desired setting.
     @result OSObject value if valid, NULL otherwise. */
 
-    OSObject *          copyPMSetting( OSSymbol *whichSetting );
+    OSObject *copyPMSetting(OSSymbol *whichSetting);
 
-/*! @function registerPMSettingController
+    /*! @function registerPMSettingController
     @abstract Register for callbacks on changes to certain PM settings.
     @param settings NULL terminated array of C strings, each string for a PM 
         setting that the caller is interested in and wants to get callbacks for. 
@@ -224,14 +215,12 @@ public:
         unregisterPMSettingController()
     @result kIOReturnSuccess on success. */
 
-    IOReturn            registerPMSettingController(
-                                 const OSSymbol *settings[],
-                                 IOPMSettingControllerCallback callout,
-                                 OSObject   *target,
-                                 uintptr_t  refcon,
-                                 OSObject   **handle);    // out param
+    IOReturn registerPMSettingController(const OSSymbol *settings[],
+                                         IOPMSettingControllerCallback callout, OSObject *target,
+                                         uintptr_t refcon,
+                                         OSObject **handle); // out param
 
-/*! @function registerPMSettingController
+    /*! @function registerPMSettingController
     @abstract Register for callbacks on changes to certain PM settings.
     @param settings NULL terminated array of C strings, each string for a PM 
         setting that the caller is interested in and wants to get callbacks for. 
@@ -245,26 +234,19 @@ public:
         unregisterPMSettingController()
     @result kIOReturnSuccess on success. */
 
-    IOReturn            registerPMSettingController(
-                                 const OSSymbol *settings[],
-                                 uint32_t   supportedPowerSources,
-                                 IOPMSettingControllerCallback callout,
-                                 OSObject   *target,
-                                 uintptr_t  refcon,
-                                 OSObject   **handle);    // out param
+    IOReturn registerPMSettingController(const OSSymbol *settings[], uint32_t supportedPowerSources,
+                                         IOPMSettingControllerCallback callout, OSObject *target,
+                                         uintptr_t refcon,
+                                         OSObject **handle); // out param
 
-    virtual IONotifier * registerInterest(
-                                const OSSymbol * typeOfInterest,
-                                IOServiceInterestHandler handler,
-                                void * target, void * ref = 0 );
+    virtual IONotifier *registerInterest(const OSSymbol *typeOfInterest,
+                                         IOServiceInterestHandler handler, void *target,
+                                         void *ref = 0);
 
-    virtual IOReturn    callPlatformFunction(
-                                const OSSymbol *functionName,
-                                bool waitForFunction,
-                                void *param1, void *param2,
-                                void *param3, void *param4 );
+    virtual IOReturn callPlatformFunction(const OSSymbol *functionName, bool waitForFunction,
+                                          void *param1, void *param2, void *param3, void *param4);
 
-/*! @function createPMAssertion
+    /*! @function createPMAssertion
     @abstract Creates an assertion to influence system power behavior.
     @param whichAssertionBits A bitfield specify the assertion that the caller requests.
     @param assertionLevel An integer detailing the initial assertion level, kIOPMDriverAssertionLevelOn
@@ -273,13 +255,11 @@ public:
     @param ownerDescription A reverse-DNS string describing the caller's identity and reason.
     @result On success, returns a new assertion of type IOPMDriverAssertionID
 */
-    IOPMDriverAssertionID createPMAssertion(
-                                IOPMDriverAssertionType whichAssertionsBits,
-                                IOPMDriverAssertionLevel assertionLevel,
-                                IOService *ownerService,
-                                const char *ownerDescription);
+    IOPMDriverAssertionID createPMAssertion(IOPMDriverAssertionType whichAssertionsBits,
+                                            IOPMDriverAssertionLevel assertionLevel,
+                                            IOService *ownerService, const char *ownerDescription);
 
-/* @function setPMAssertionLevel
+    /* @function setPMAssertionLevel
    @abstract Modify the level of a pre-existing assertion.
    @discussion Change the value of a PM assertion to influence system behavior, 
     without undergoing the work required to create or destroy an assertion. Suggested
@@ -289,9 +269,10 @@ public:
    @param assertionLevel The new assertion level.
    @result kIOReturnSuccess if it worked; kIOReturnNotFound or other IOReturn error on failure.
 */
-    IOReturn setPMAssertionLevel(IOPMDriverAssertionID assertionID, IOPMDriverAssertionLevel assertionLevel);
+    IOReturn setPMAssertionLevel(IOPMDriverAssertionID assertionID,
+                                 IOPMDriverAssertionLevel assertionLevel);
 
-/*! @function getPMAssertionLevel
+    /*! @function getPMAssertionLevel
     @absract Returns the active level of the specified assertion(s).
     @discussion Returns <link>kIOPMDriverAssertionLevelOff</link> or 
         <link>kIOPMDriverAssertionLevelOn</link>. If multiple assertions are specified
@@ -306,435 +287,383 @@ public:
 */
     IOPMDriverAssertionLevel getPMAssertionLevel(IOPMDriverAssertionType whichAssertionBits);
 
-/*! @function releasePMAssertion
+    /*! @function releasePMAssertion
     @abstract Removes an assertion to influence system power behavior.
     @result On success, returns a new assertion of type IOPMDriverAssertionID *
 */
     IOReturn releasePMAssertion(IOPMDriverAssertionID releaseAssertion);
-        
-private:
-    virtual IOReturn    changePowerStateTo( unsigned long ordinal );
-    virtual IOReturn    changePowerStateToPriv( unsigned long ordinal );
-    virtual IOReturn    requestPowerDomainState( IOPMPowerFlags, IOPowerConnection *, unsigned long );
-    virtual void        powerChangeDone( unsigned long );
-    virtual bool        tellChangeDown( unsigned long );
-    virtual bool        askChangeDown( unsigned long );
-    virtual void        tellChangeUp( unsigned long );
-    virtual void        tellNoChangeDown( unsigned long );
+
+  private:
+    virtual IOReturn changePowerStateTo(unsigned long ordinal);
+    virtual IOReturn changePowerStateToPriv(unsigned long ordinal);
+    virtual IOReturn requestPowerDomainState(IOPMPowerFlags, IOPowerConnection *, unsigned long);
+    virtual void powerChangeDone(unsigned long);
+    virtual bool tellChangeDown(unsigned long);
+    virtual bool askChangeDown(unsigned long);
+    virtual void tellChangeUp(unsigned long);
+    virtual void tellNoChangeDown(unsigned long);
 #ifdef XNU_KERNEL_PRIVATE
     /* Root Domain internals */
-public:
-    void        tagPowerPlaneService(
-                    IOService *     service,
-                    IOPMActions *   actions );
+  public:
+    void tagPowerPlaneService(IOService *service, IOPMActions *actions);
 
-    void        overrideOurPowerChange(
-                    IOService *     service,
-                    IOPMActions *   actions,
-                    unsigned long * inOutPowerState,
-                    uint32_t *      inOutChangeFlags );
+    void overrideOurPowerChange(IOService *service, IOPMActions *actions,
+                                unsigned long *inOutPowerState, uint32_t *inOutChangeFlags);
 
-    void        handleOurPowerChangeStart(
-                    IOService *     service,
-                    IOPMActions *   actions,
-                    uint32_t        powerState,
-                    uint32_t *      inOutChangeFlags );
+    void handleOurPowerChangeStart(IOService *service, IOPMActions *actions, uint32_t powerState,
+                                   uint32_t *inOutChangeFlags);
 
-    void        handleOurPowerChangeDone(
-                    IOService *     service,
-                    IOPMActions *   actions,
-                    uint32_t        powerState,
-                    uint32_t        changeFlags );
+    void handleOurPowerChangeDone(IOService *service, IOPMActions *actions, uint32_t powerState,
+                                  uint32_t changeFlags);
 
-    void        overridePowerChangeForUIService(
-                    IOService *     service,
-                    IOPMActions *   actions,
-                    unsigned long * inOutPowerState,
-                    uint32_t *      inOutChangeFlags );
+    void overridePowerChangeForUIService(IOService *service, IOPMActions *actions,
+                                         unsigned long *inOutPowerState,
+                                         uint32_t *inOutChangeFlags);
 
-    void        handleActivityTickleForDisplayWrangler(
-                    IOService *     service,
-                    IOPMActions *   actions );
+    void handleActivityTickleForDisplayWrangler(IOService *service, IOPMActions *actions);
 
-    bool        shouldDelayChildNotification(
-                    IOService * service );
+    bool shouldDelayChildNotification(IOService *service);
 
-    void        handlePowerChangeStartForPCIDevice(
-                    IOService *     service,
-                    IOPMActions *   actions, 
-                    uint32_t        powerState,
-                    uint32_t *      inOutChangeFlags );
+    void handlePowerChangeStartForPCIDevice(IOService *service, IOPMActions *actions,
+                                            uint32_t powerState, uint32_t *inOutChangeFlags);
 
-    void        handlePowerChangeDoneForPCIDevice(
-                    IOService *     service,
-                    IOPMActions *   actions, 
-                    uint32_t        powerState,
-                    uint32_t        changeFlags );
+    void handlePowerChangeDoneForPCIDevice(IOService *service, IOPMActions *actions,
+                                           uint32_t powerState, uint32_t changeFlags);
 
-    void        askChangeDownDone(
-                    IOPMPowerChangeFlags * inOutChangeFlags,
-                    bool * cancel );
+    void askChangeDownDone(IOPMPowerChangeFlags *inOutChangeFlags, bool *cancel);
 
-    void        handlePublishSleepWakeUUID(
-                    bool shouldPublish);
+    void handlePublishSleepWakeUUID(bool shouldPublish);
 
-    void        handleQueueSleepWakeUUID(
-                    OSObject *obj);
+    void handleQueueSleepWakeUUID(OSObject *obj);
 
-    void        handleSuspendPMNotificationClient(
-                    uint32_t pid, bool doSuspend);
+    void handleSuspendPMNotificationClient(uint32_t pid, bool doSuspend);
 
-    IOReturn    setMaintenanceWakeCalendar(
-                    const IOPMCalendarStruct * calendar );
+    IOReturn setMaintenanceWakeCalendar(const IOPMCalendarStruct *calendar);
 
-    IOReturn    getSystemSleepType( uint32_t * sleepType );
+    IOReturn getSystemSleepType(uint32_t *sleepType);
 
     // Handle callbacks from IOService::systemWillShutdown()
-	void        acknowledgeSystemWillShutdown( IOService * from );
+    void acknowledgeSystemWillShutdown(IOService *from);
 
     // Handle platform halt and restart notifications
-	void        handlePlatformHaltRestart( UInt32 pe_type );
+    void handlePlatformHaltRestart(UInt32 pe_type);
 
-    IOReturn    shutdownSystem( void );
-    IOReturn    restartSystem( void );
-    void        handleSleepTimerExpiration( void );
+    IOReturn shutdownSystem(void);
+    IOReturn restartSystem(void);
+    void handleSleepTimerExpiration(void);
 
-    bool        activitySinceSleep(void);
-    bool        abortHibernation(void);
+    bool activitySinceSleep(void);
+    bool abortHibernation(void);
 
-    IOReturn    joinAggressiveness( IOService * service );
-    void        handleAggressivesRequests( void );
+    IOReturn joinAggressiveness(IOService *service);
+    void handleAggressivesRequests(void);
 
-    void        tracePoint( uint8_t point );
-    void        tracePoint( uint8_t point, uint8_t data );
-    void        traceDetail( uint32_t data32 );
+    void tracePoint(uint8_t point);
+    void tracePoint(uint8_t point, uint8_t data);
+    void traceDetail(uint32_t data32);
 
-    bool        systemMessageFilter(
-                    void * object, void * arg1, void * arg2, void * arg3 );
+    bool systemMessageFilter(void *object, void *arg1, void *arg2, void *arg3);
 
-    void        updatePreventIdleSleepList(
-                    IOService * service, bool addNotRemove );
-    void        updatePreventSystemSleepList(
-                    IOService * service, bool addNotRemove );
+    void updatePreventIdleSleepList(IOService *service, bool addNotRemove);
+    void updatePreventSystemSleepList(IOService *service, bool addNotRemove);
 
-    void        publishPMSetting(
-                    const OSSymbol * feature, uint32_t where, uint32_t * featureID );
+    void publishPMSetting(const OSSymbol *feature, uint32_t where, uint32_t *featureID);
 
-/*! @function recordPMEvent
+    /*! @function recordPMEvent
     @abstract Logs IOService PM event timing.
     @discussion Should only be called from IOServicePM. Should not be exported.
     @result kIOReturn on success.
 */
-    IOReturn    recordPMEvent( PMEventDetails *details );
-    IOReturn    recordAndReleasePMEvent( PMEventDetails *details );
-    IOReturn    recordPMEventGated( PMEventDetails *details );
-    IOReturn    recordAndReleasePMEventGated( PMEventDetails *details );
+    IOReturn recordPMEvent(PMEventDetails *details);
+    IOReturn recordAndReleasePMEvent(PMEventDetails *details);
+    IOReturn recordPMEventGated(PMEventDetails *details);
+    IOReturn recordAndReleasePMEventGated(PMEventDetails *details);
 
-    void        pmStatsRecordEvent(
-                                int             eventIndex,
-                                AbsoluteTime    timestamp);
+    void pmStatsRecordEvent(int eventIndex, AbsoluteTime timestamp);
 
-    void        pmStatsRecordApplicationResponse(
-                                const OSSymbol		*response,
-                                const char 		    *name,
-                                int                 messageType,
-                                uint32_t			delay_ms,
-                                int     			app_pid);
+    void pmStatsRecordApplicationResponse(const OSSymbol *response, const char *name,
+                                          int messageType, uint32_t delay_ms, int app_pid);
 
-
-/*! @function   suspendPMNotificationsForPID
+    /*! @function   suspendPMNotificationsForPID
     @abstract   kernel process management calls this to disable sleep/wake notifications
                 when a process is suspended.
     @param      pid the process ID
     @param      doSuspend true suspends the notifications; false enables them
 */
-    void        suspendPMNotificationsForPID( uint32_t pid, bool doSuspend);
+    void suspendPMNotificationsForPID(uint32_t pid, bool doSuspend);
 
-/*! @function   pmNotificationIsSuspended
+    /*! @function   pmNotificationIsSuspended
     @abstract   returns true if PM notifications have been suspended
     @param      pid the process ID
     @result     true if the process has been suspended
 */
-    bool        pmNotificationIsSuspended( uint32_t pid );
+    bool pmNotificationIsSuspended(uint32_t pid);
 
-#if HIBERNATION
-    bool        getHibernateSettings(
-                    uint32_t *  hibernateMode,
-                    uint32_t *  hibernateFreeRatio,
-                    uint32_t *  hibernateFreeTime );
-#endif
+    #if HIBERNATION
+    bool getHibernateSettings(uint32_t *hibernateMode, uint32_t *hibernateFreeRatio,
+                              uint32_t *hibernateFreeTime);
+    #endif
 
-private:
+  private:
     friend class PMSettingObject;
     friend class RootDomainUserClient;
     friend class PMAssertionsTracker;
 
-    static IOReturn sysPowerDownHandler( void * target, void * refCon,
-                                    UInt32 messageType, IOService * service,
-                                    void * messageArgument, vm_size_t argSize );
+    static IOReturn sysPowerDownHandler(void *target, void *refCon, UInt32 messageType,
+                                        IOService *service, void *messageArgument,
+                                        vm_size_t argSize);
 
-    static IOReturn displayWranglerNotification( void * target, void * refCon,
-                                    UInt32 messageType, IOService * service,
-                                    void * messageArgument, vm_size_t argSize );
+    static IOReturn displayWranglerNotification(void *target, void *refCon, UInt32 messageType,
+                                                IOService *service, void *messageArgument,
+                                                vm_size_t argSize);
 
-    static IOReturn rootBusyStateChangeHandler( void * target, void * refCon,
-                                    UInt32 messageType, IOService * service,
-                                    void * messageArgument, vm_size_t argSize );
+    static IOReturn rootBusyStateChangeHandler(void *target, void *refCon, UInt32 messageType,
+                                               IOService *service, void *messageArgument,
+                                               vm_size_t argSize);
 
-    static bool displayWranglerMatchPublished( void * target, void * refCon,
-                                    IOService * newService,
-                                    IONotifier * notifier);
+    static bool displayWranglerMatchPublished(void *target, void *refCon, IOService *newService,
+                                              IONotifier *notifier);
 
-    static bool batteryPublished( void * target, void * refCon,
-                                    IOService * resourceService,
-                                    IONotifier * notifier);
+    static bool batteryPublished(void *target, void *refCon, IOService *resourceService,
+                                 IONotifier *notifier);
 
-    IOService *             wrangler;
+    IOService *wrangler;
 
-    IOLock                  *featuresDictLock;  // guards supportedFeatures
-    IOPMPowerStateQueue     *pmPowerStateQueue;
+    IOLock *featuresDictLock; // guards supportedFeatures
+    IOPMPowerStateQueue *pmPowerStateQueue;
 
-    OSArray                 *allowedPMSettings;
-    OSArray                 *noPublishPMSettings;
-    PMTraceWorker           *pmTracer;
-    PMAssertionsTracker     *pmAssertions;
+    OSArray *allowedPMSettings;
+    OSArray *noPublishPMSettings;
+    PMTraceWorker *pmTracer;
+    PMAssertionsTracker *pmAssertions;
 
     // Settings controller info
-    IOLock                  *settingsCtrlLock;  
-    OSDictionary            *settingsCallbacks;
-    OSDictionary            *fPMSettingsDict;
+    IOLock *settingsCtrlLock;
+    OSDictionary *settingsCallbacks;
+    OSDictionary *fPMSettingsDict;
 
-    IONotifier              *_batteryPublishNotifier;
-    IONotifier              *_displayWranglerNotifier;
+    IONotifier *_batteryPublishNotifier;
+    IONotifier *_displayWranglerNotifier;
 
     // Statistics
-    const OSSymbol          *_statsNameKey;
-    const OSSymbol          *_statsPIDKey;
-    const OSSymbol          *_statsTimeMSKey;
-    const OSSymbol          *_statsResponseTypeKey;
-    const OSSymbol          *_statsMessageTypeKey;
-    
-    OSString                *queuedSleepWakeUUIDString;
-    OSArray                 *pmStatsAppResponses;
+    const OSSymbol *_statsNameKey;
+    const OSSymbol *_statsPIDKey;
+    const OSSymbol *_statsTimeMSKey;
+    const OSSymbol *_statsResponseTypeKey;
+    const OSSymbol *_statsMessageTypeKey;
 
-    bool                    uuidPublished;
+    OSString *queuedSleepWakeUUIDString;
+    OSArray *pmStatsAppResponses;
+
+    bool uuidPublished;
 
     // Pref: idle time before idle sleep
-    unsigned long           sleepSlider;		
-    unsigned long           idleSeconds;
-    uint64_t                autoWakeStart;
-    uint64_t                autoWakeEnd;
+    unsigned long sleepSlider;
+    unsigned long idleSeconds;
+    uint64_t autoWakeStart;
+    uint64_t autoWakeEnd;
 
     // Difference between sleepSlider and longestNonSleepSlider
-    unsigned long           extraSleepDelay;		
+    unsigned long extraSleepDelay;
 
     // Used to wait between say display idle and system idle
-    thread_call_t           extraSleepTimer;
-    thread_call_t           diskSyncCalloutEntry;
+    thread_call_t extraSleepTimer;
+    thread_call_t diskSyncCalloutEntry;
 
     // IOPMActions parameter encoding
     enum {
         kPMActionsFlagIsDisplayWrangler = 0x00000001,
-        kPMActionsFlagIsGraphicsDevice  = 0x00000002,
-        kPMActionsFlagIsAudioDevice     = 0x00000004,
-        kPMActionsFlagLimitPower        = 0x00000008,
-        kPMActionsPCIBitNumberMask      = 0x000000ff  
+        kPMActionsFlagIsGraphicsDevice = 0x00000002,
+        kPMActionsFlagIsAudioDevice = 0x00000004,
+        kPMActionsFlagLimitPower = 0x00000008,
+        kPMActionsPCIBitNumberMask = 0x000000ff
     };
 
     // Track system capabilities.
-    uint32_t                _desiredCapability;
-    uint32_t                _currentCapability;
-    uint32_t                _pendingCapability;
-    uint32_t                _highestCapability;
-    OSSet *                 _joinedCapabilityClients;
-    uint32_t                _systemStateGeneration;
+    uint32_t _desiredCapability;
+    uint32_t _currentCapability;
+    uint32_t _pendingCapability;
+    uint32_t _highestCapability;
+    OSSet *_joinedCapabilityClients;
+    uint32_t _systemStateGeneration;
 
     // Type of clients that can receive system messages.
     enum {
-        kSystemMessageClientConfigd   = 0x01,
-        kSystemMessageClientApp       = 0x02,
-        kSystemMessageClientUser      = 0x03,
-        kSystemMessageClientKernel    = 0x04,
-        kSystemMessageClientAll       = 0x07
+        kSystemMessageClientConfigd = 0x01,
+        kSystemMessageClientApp = 0x02,
+        kSystemMessageClientUser = 0x03,
+        kSystemMessageClientKernel = 0x04,
+        kSystemMessageClientAll = 0x07
     };
-    uint32_t                _systemMessageClientMask;
+    uint32_t _systemMessageClientMask;
 
     // Power state and capability change transitions.
     enum {
-        kSystemTransitionNone         = 0,
-        kSystemTransitionSleep        = 1,
-        kSystemTransitionWake         = 2,
-        kSystemTransitionCapability   = 3,
+        kSystemTransitionNone = 0,
+        kSystemTransitionSleep = 1,
+        kSystemTransitionWake = 2,
+        kSystemTransitionCapability = 3,
         kSystemTransitionNewCapClient = 4
-    }                       _systemTransitionType;
+    } _systemTransitionType;
 
-    unsigned int            systemBooting           :1;
-    unsigned int            systemShutdown          :1;
-    unsigned int            systemDarkWake          :1;
-    unsigned int            clamshellExists         :1;
-    unsigned int            clamshellClosed         :1;
-    unsigned int            clamshellDisabled       :1;
-    unsigned int            desktopMode             :1;
-    unsigned int            acAdaptorConnected      :1;
-    unsigned int            clamshellSleepDisabled  :1;
+    unsigned int systemBooting : 1;
+    unsigned int systemShutdown : 1;
+    unsigned int systemDarkWake : 1;
+    unsigned int clamshellExists : 1;
+    unsigned int clamshellClosed : 1;
+    unsigned int clamshellDisabled : 1;
+    unsigned int desktopMode : 1;
+    unsigned int acAdaptorConnected : 1;
+    unsigned int clamshellSleepDisabled : 1;
 
-    unsigned int            idleSleepTimerPending   :1;
-    unsigned int            userDisabledAllSleep    :1;
-    unsigned int            ignoreTellChangeDown    :1;
-    unsigned int            wranglerAsleep          :1;
-    unsigned int            wranglerTickled         :1;
-    unsigned int            wranglerSleepIgnored    :1;
-    unsigned int            graphicsSuppressed      :1;
-    unsigned int            darkWakeThermalAlarm    :1;
+    unsigned int idleSleepTimerPending : 1;
+    unsigned int userDisabledAllSleep : 1;
+    unsigned int ignoreTellChangeDown : 1;
+    unsigned int wranglerAsleep : 1;
+    unsigned int wranglerTickled : 1;
+    unsigned int wranglerSleepIgnored : 1;
+    unsigned int graphicsSuppressed : 1;
+    unsigned int darkWakeThermalAlarm : 1;
 
-    unsigned int            capabilityLoss          :1;
-    unsigned int            pciCantSleepFlag        :1;
-    unsigned int            pciCantSleepValid       :1;
-    unsigned int            logWranglerTickle       :1;
-    unsigned int            logGraphicsClamp        :1;
-    unsigned int            darkWakeToSleepASAP     :1;
-    unsigned int            darkWakeMaintenance     :1;
-    unsigned int            darkWakeSleepService    :1;
+    unsigned int capabilityLoss : 1;
+    unsigned int pciCantSleepFlag : 1;
+    unsigned int pciCantSleepValid : 1;
+    unsigned int logWranglerTickle : 1;
+    unsigned int logGraphicsClamp : 1;
+    unsigned int darkWakeToSleepASAP : 1;
+    unsigned int darkWakeMaintenance : 1;
+    unsigned int darkWakeSleepService : 1;
 
-    unsigned int            darkWakePostTickle      :1;
-    unsigned int            sleepTimerMaintenance   :1;
-    unsigned int            lowBatteryCondition     :1;
-    unsigned int            darkWakeThermalEmergency:1;
-    unsigned int            hibernateDisabled       :1;
-    unsigned int            hibernateNoDefeat       :1;
-    unsigned int            rejectWranglerTickle    :1;
-    unsigned int            wranglerTickleLatched   :1;
+    unsigned int darkWakePostTickle : 1;
+    unsigned int sleepTimerMaintenance : 1;
+    unsigned int lowBatteryCondition : 1;
+    unsigned int darkWakeThermalEmergency : 1;
+    unsigned int hibernateDisabled : 1;
+    unsigned int hibernateNoDefeat : 1;
+    unsigned int rejectWranglerTickle : 1;
+    unsigned int wranglerTickleLatched : 1;
 
-    uint32_t                hibernateMode;
-    uint32_t                userActivityCount;
-    uint32_t                userActivityAtSleep;
-    uint32_t                lastSleepReason;
-    uint32_t                hibernateAborted;
+    uint32_t hibernateMode;
+    uint32_t userActivityCount;
+    uint32_t userActivityAtSleep;
+    uint32_t lastSleepReason;
+    uint32_t hibernateAborted;
 
     // Info for communicating system state changes to PMCPU
-    int32_t                 idxPMCPUClamshell;
-    int32_t                 idxPMCPULimitedPower;
+    int32_t idxPMCPUClamshell;
+    int32_t idxPMCPULimitedPower;
 
-    IOOptionBits            platformSleepSupport;
-    uint32_t                _debugWakeSeconds;
-    uint32_t                _lastDebugWakeSeconds;
+    IOOptionBits platformSleepSupport;
+    uint32_t _debugWakeSeconds;
+    uint32_t _lastDebugWakeSeconds;
 
-    queue_head_t            aggressivesQueue;
-    thread_call_t           aggressivesThreadCall;
-    OSData *                aggressivesData;
+    queue_head_t aggressivesQueue;
+    thread_call_t aggressivesThreadCall;
+    OSData *aggressivesData;
 
-    AbsoluteTime            wranglerSleepTime;
-    AbsoluteTime            systemWakeTime;
+    AbsoluteTime wranglerSleepTime;
+    AbsoluteTime systemWakeTime;
 
     // PCI top-level PM trace
-    IOService *             pciHostBridgeDevice;
-    IOService *             pciHostBridgeDriver;
+    IOService *pciHostBridgeDevice;
+    IOService *pciHostBridgeDriver;
 
-    IONotifier *            systemCapabilityNotifier;
+    IONotifier *systemCapabilityNotifier;
 
-    IOPMTimeline            *timeline;
+    IOPMTimeline *timeline;
 
     typedef struct {
-        uint32_t            pid;
-        uint32_t            refcount;
+        uint32_t pid;
+        uint32_t refcount;
     } PMNotifySuspendedStruct;
-    
-    uint32_t                pmSuspendedCapacity;    
-    uint32_t                pmSuspendedSize;
+
+    uint32_t pmSuspendedCapacity;
+    uint32_t pmSuspendedSize;
     PMNotifySuspendedStruct *pmSuspendedPIDS;
 
-    OSSet *                 preventIdleSleepList;
-    OSSet *                 preventSystemSleepList;
+    OSSet *preventIdleSleepList;
+    OSSet *preventSystemSleepList;
 
-    UInt32                  _scheduledAlarms;
-    UInt32                  _userScheduledAlarm;
+    UInt32 _scheduledAlarms;
+    UInt32 _userScheduledAlarm;
 
-#if HIBERNATION
-    clock_sec_t             _standbyTimerResetSeconds;
-#endif
+    #if HIBERNATION
+    clock_sec_t _standbyTimerResetSeconds;
+    #endif
 
-    int         findSuspendedPID(uint32_t pid, uint32_t *outRefCount);
+    int findSuspendedPID(uint32_t pid, uint32_t *outRefCount);
 
-	// IOPMrootDomain internal sleep call
-    IOReturn    privateSleepSystem( uint32_t sleepReason );
-    void        reportUserInput( void );
-    void        setDisableClamShellSleep( bool );
-    bool        checkSystemCanSleep( IOOptionBits options = 0 );
-    bool        checkSystemCanSustainFullWake( void );
+    // IOPMrootDomain internal sleep call
+    IOReturn privateSleepSystem(uint32_t sleepReason);
+    void reportUserInput(void);
+    void setDisableClamShellSleep(bool);
+    bool checkSystemCanSleep(IOOptionBits options = 0);
+    bool checkSystemCanSustainFullWake(void);
 
-    void        adjustPowerState( bool sleepASAP = false );
-    void        setQuickSpinDownTimeout( void );
-    void        restoreUserSpinDownTimeout( void );
+    void adjustPowerState(bool sleepASAP = false);
+    void setQuickSpinDownTimeout(void);
+    void restoreUserSpinDownTimeout(void);
 
-    bool        shouldSleepOnClamshellClosed(void );
-    void        sendClientClamshellNotification( void );
+    bool shouldSleepOnClamshellClosed(void);
+    void sendClientClamshellNotification(void);
 
     // Inform PMCPU of changes to state like lid, AC vs. battery
-    void        informCPUStateChange( uint32_t type, uint32_t value );
+    void informCPUStateChange(uint32_t type, uint32_t value);
 
-    void        dispatchPowerEvent( uint32_t event, void * arg0, uint64_t arg1 );
-    void        handlePowerNotification( UInt32 msg );
+    void dispatchPowerEvent(uint32_t event, void *arg0, uint64_t arg1);
+    void handlePowerNotification(UInt32 msg);
 
-    IOReturn    setPMSetting(const OSSymbol *, OSObject *);
+    IOReturn setPMSetting(const OSSymbol *, OSObject *);
 
-    void        startIdleSleepTimer( uint32_t inSeconds );
-    void        cancelIdleSleepTimer( void );
+    void startIdleSleepTimer(uint32_t inSeconds);
+    void cancelIdleSleepTimer(void);
 
-    IOReturn    setAggressiveness(
-                        unsigned long type,
-                        unsigned long value,
-                        IOOptionBits  options );
+    IOReturn setAggressiveness(unsigned long type, unsigned long value, IOOptionBits options);
 
-    void        synchronizeAggressives(
-                        queue_head_t * services,
-                        const AggressivesRecord * array,
-                        int count );
+    void synchronizeAggressives(queue_head_t *services, const AggressivesRecord *array, int count);
 
-    void        broadcastAggressives(
-                        const AggressivesRecord * array,
-                        int count );
+    void broadcastAggressives(const AggressivesRecord *array, int count);
 
     // getPMTraceMemoryDescriptor should only be called by our friend RootDomainUserClient
     IOMemoryDescriptor *getPMTraceMemoryDescriptor(void);
 
-    IOReturn    setPMAssertionUserLevels(IOPMDriverAssertionType);
+    IOReturn setPMAssertionUserLevels(IOPMDriverAssertionType);
 
-    void        publishSleepWakeUUID( bool shouldPublish );
+    void publishSleepWakeUUID(bool shouldPublish);
 
-    void        evaluatePolicy( int stimulus, uint32_t arg = 0 );
+    void evaluatePolicy(int stimulus, uint32_t arg = 0);
 
-    void evaluateAssertions(IOPMDriverAssertionType newAssertions, 
-                                IOPMDriverAssertionType oldAssertions);
+    void evaluateAssertions(IOPMDriverAssertionType newAssertions,
+                            IOPMDriverAssertionType oldAssertions);
 
-    void        deregisterPMSettingObject( PMSettingObject * pmso );
+    void deregisterPMSettingObject(PMSettingObject *pmso);
 
-#if HIBERNATION
-    bool        getSleepOption( const char * key, uint32_t * option );
-    bool        evaluateSystemSleepPolicy( IOPMSystemSleepParameters * p,
-                                           int phase, uint32_t * hibMode );
-    void        evaluateSystemSleepPolicyEarly( void );
-    void        evaluateSystemSleepPolicyFinal( void );
-#endif /* HIBERNATION */
+    #if HIBERNATION
+    bool getSleepOption(const char *key, uint32_t *option);
+    bool evaluateSystemSleepPolicy(IOPMSystemSleepParameters *p, int phase, uint32_t *hibMode);
+    void evaluateSystemSleepPolicyEarly(void);
+    void evaluateSystemSleepPolicyFinal(void);
+    #endif /* HIBERNATION */
 
-    bool        latchDisplayWranglerTickle( bool latch );
+    bool latchDisplayWranglerTickle(bool latch);
 #endif /* XNU_KERNEL_PRIVATE */
 };
 
 #ifdef XNU_KERNEL_PRIVATE
-class IORootParent: public IOService
+class IORootParent : public IOService
 {
     OSDeclareFinalStructors(IORootParent)
 
-public:
-    static void initialize( void );
-    virtual OSObject * copyProperty( const char * aKey ) const;
-    bool start( IOService * nub );
-    void shutDownSystem( void );
-    void restartSystem( void );
-    void sleepSystem( void );
-    void dozeSystem( void );
-    void sleepToDoze( void );
-    void wakeSystem( void );
+  public:
+    static void initialize(void);
+    virtual OSObject *copyProperty(const char *aKey) const;
+    bool start(IOService *nub);
+    void shutDownSystem(void);
+    void restartSystem(void);
+    void sleepSystem(void);
+    void dozeSystem(void);
+    void sleepToDoze(void);
+    void wakeSystem(void);
 };
 #endif /* XNU_KERNEL_PRIVATE */
 

@@ -59,8 +59,8 @@
  * Machine-dependent simple locks for the i386.
  */
 
-#ifndef	_I386_HW_LOCK_TYPES_H_
-#define	_I386_HW_LOCK_TYPES_H_
+#ifndef _I386_HW_LOCK_TYPES_H_
+#define _I386_HW_LOCK_TYPES_H_
 
 /*
  *	The "hardware lock".  Low-level locking primitives that
@@ -90,10 +90,9 @@
  *	later in kern/lock.h..
  */
 struct hslock {
-	uintptr_t	lock_data;
+    uintptr_t lock_data;
 };
 typedef struct hslock hw_lock_data_t, *hw_lock_t;
-#define hw_lock_addr(hwl)	(&((hwl).lock_data))
+#define hw_lock_addr(hwl) (&((hwl).lock_data))
 
-#endif	/* _I386_HW_LOCK_TYPES_H_ */
-
+#endif /* _I386_HW_LOCK_TYPES_H_ */

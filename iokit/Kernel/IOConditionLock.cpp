@@ -51,8 +51,8 @@ bool IOConditionLock::initWithCondition(int inCondition, bool inIntr)
     sleep_interlock = IOLockAlloc();
 
     condition = inCondition;
-    want_lock    = false;
-    waiting      = false;
+    want_lock = false;
+    waiting = false;
     interruptible = (inIntr) ? THREAD_INTERRUPTIBLE : THREAD_UNINT;
 
     return cond_interlock && sleep_interlock;
@@ -83,17 +83,17 @@ bool IOConditionLock::getInterruptible() const
     return interruptible;
 }
 
-int IOConditionLock:: getCondition() const
+int IOConditionLock::getCondition() const
 {
     return condition;
 }
 
-int IOConditionLock:: setCondition(int inCondition)
+int IOConditionLock::setCondition(int inCondition)
 {
     int old = condition;
 
     condition = inCondition;
-    thread_wakeup_one((void *) &condition);
+    thread_wakeup_one((void *)&condition);
 
     return old;
 }
@@ -102,12 +102,12 @@ void IOConditionLock::unlock()
 {
     IOTakeLock(sleep_interlock);
 
-    thread_wakeup_one((void *) &condition);
+    thread_wakeup_one((void *)&condition);
 
     want_lock = false;
     if (waiting) {
-	waiting = false;
-	IOLockWakeup(sleep_interlock, this, /* one-thread */ false);	// Wakeup everybody
+        waiting = false;
+        IOLockWakeup(sleep_interlock, this, /* one-thread */ false); // Wakeup everybody
     }
 
     IOUnlock(sleep_interlock);
@@ -117,7 +117,7 @@ void IOConditionLock::unlockWith(int inCondition)
 {
     IOTakeLock(sleep_interlock);
     IOTakeLock(cond_interlock);
-    
+
     condition = inCondition;
 
     IOUnlock(cond_interlock);
@@ -134,7 +134,7 @@ bool IOConditionLock::tryLock()
 
     result = !want_lock;
     if (result)
-	want_lock = true;
+        want_lock = true;
 
     IOUnlock(sleep_interlock);
 
@@ -146,16 +146,15 @@ int IOConditionLock::lock()
     int thread_res = THREAD_AWAKENED;
 
     IOTakeLock(sleep_interlock);
-    
+
     /* Try to acquire the want_lock bit. */
-    while (want_lock && thread_res == THREAD_AWAKENED)
-    {
-	waiting = true;
-	thread_res = IOLockSleep(sleep_interlock, (void *) this, interruptible);
+    while (want_lock && thread_res == THREAD_AWAKENED) {
+        waiting = true;
+        thread_res = IOLockSleep(sleep_interlock, (void *)this, interruptible);
     }
     if (thread_res == THREAD_AWAKENED)
-	want_lock = true;
-    
+        want_lock = true;
+
     IOUnlock(sleep_interlock);
 
     return thread_res;
@@ -164,26 +163,25 @@ int IOConditionLock::lock()
 int IOConditionLock::lockWhen(int inCondition)
 {
     int thread_res;
-    
-    do
-    {
-	/* First get the actual lock */
-	thread_res = lock();
-	if (thread_res != THREAD_AWAKENED)
-	    break;	// Failed to acquire lock
 
-	if (inCondition == condition)
-	    break;	// Hold lock and condition is expected value
+    do {
+        /* First get the actual lock */
+        thread_res = lock();
+        if (thread_res != THREAD_AWAKENED)
+            break; // Failed to acquire lock
 
-	/*
+        if (inCondition == condition)
+            break; // Hold lock and condition is expected value
+
+        /*
 	 * Need to hold a IOTakeLock when we call thread_sleep().
 	 * Both _cond_interlock and want_lock must be held to 
 	 * change _condition.
 	 */
-	IOTakeLock(cond_interlock);
-        unlock();	// Release lock and sleep
-	
-	/*
+        IOTakeLock(cond_interlock);
+        unlock(); // Release lock and sleep
+
+        /*
 	 * this is the critical section on a multi in which
 	 * another thread could hold _sleep_interlock, but they 
 	 * can't change _condition. Holding _cond_interlock here
@@ -191,10 +189,10 @@ int IOConditionLock::lockWhen(int inCondition)
 	 * thread_sleep()) ensures that we'll be notified
 	 * of changes in _condition.
 	 */
-        assert_wait((void *) &condition, interruptible); /* assert event */
-	IOUnlock(cond_interlock);			 /* release the lock */
-	thread_res = thread_block(THREAD_CONTINUE_NULL); /* block ourselves */
+        assert_wait((void *)&condition, interruptible);  /* assert event */
+        IOUnlock(cond_interlock);                        /* release the lock */
+        thread_res = thread_block(THREAD_CONTINUE_NULL); /* block ourselves */
     } while (thread_res == THREAD_AWAKENED);
-    
+
     return thread_res;
 }

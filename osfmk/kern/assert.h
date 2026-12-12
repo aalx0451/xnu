@@ -56,46 +56,44 @@
 /*
  */
 
-#ifndef	_KERN_ASSERT_H_
-#define	_KERN_ASSERT_H_
+#ifndef _KERN_ASSERT_H_
+#define _KERN_ASSERT_H_
 
 /*	assert.h	4.2	85/01/21	*/
 
 #include <kern/macro_help.h>
 #include <sys/cdefs.h>
 
-#ifdef	MACH_KERNEL_PRIVATE
-#include <mach_assert.h>
+#ifdef MACH_KERNEL_PRIVATE
+    #include <mach_assert.h>
 #endif
 
 __BEGIN_DECLS
 /* Assert error */
-extern void	Assert(
-	const char	*file,
-	int		line,
-	const char	*expression);
+extern void Assert(const char *file, int line, const char *expression);
 
 #if CONFIG_NO_PANIC_STRINGS
-#define Assert(file, line, ex) (Assert)("", line, "")
+    #define Assert(file, line, ex) (Assert)("", line, "")
 #endif
 
 __END_DECLS
 
-#if	MACH_ASSERT
+#if MACH_ASSERT
 
-#define assert(ex)  \
-	((ex) ? (void)0 : Assert(__FILE__, __LINE__, # ex))
-#define	assert_static(x)	assert(x)
+    #define assert(ex) ((ex) ? (void)0 : Assert(__FILE__, __LINE__, #ex))
+    #define assert_static(x) assert(x)
 
-#define __assert_only
+    #define __assert_only
 
-#else	/* MACH_ASSERT */
+#else /* MACH_ASSERT */
 
-#define assert(ex) ((void)0)
-#define assert_static(ex) do {} while (0)
+    #define assert(ex) ((void)0)
+    #define assert_static(ex) \
+        do {                  \
+        } while (0)
 
-#define __assert_only __unused
+    #define __assert_only __unused
 
-#endif	/* MACH_ASSERT */
+#endif /* MACH_ASSERT */
 
-#endif	/* _KERN_ASSERT_H_ */
+#endif /* _KERN_ASSERT_H_ */

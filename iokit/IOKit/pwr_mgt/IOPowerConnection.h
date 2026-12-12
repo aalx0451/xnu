@@ -32,7 +32,6 @@
  *
  */
 
-
 #ifndef _IOKIT_IOPOWERCONNECTION_H
 #define _IOKIT_IOPOWERCONNECTION_H
 
@@ -43,123 +42,122 @@ class IOPowerConnection : public IOService
 {
     OSDeclareDefaultStructors(IOPowerConnection)
 
-protected:
+  protected:
     /*! @field parentKnowsState	true: parent knows state of its domain
 					used by child */
-    bool            stateKnown;
+    bool stateKnown;
 
     /*! @field currentPowerFlags	power flags which describe  the current state of the power domain
 					used by child */
-    IOPMPowerFlags 	currentPowerFlags;
+    IOPMPowerFlags currentPowerFlags;
 
     /*! @field desiredDomainState	state number which corresponds to the child's desire
 					used by parent */
-    unsigned long	desiredDomainState;
+    unsigned long desiredDomainState;
 
     /*! @field requestFlag		set to true when desiredDomainState is set */
-    bool            requestFlag;
+    bool requestFlag;
 
     /*! @field preventIdleSleepFlag	true if child has this bit set in its desired state
 					used by parent */
-    unsigned long	preventIdleSleepFlag;
+    unsigned long preventIdleSleepFlag;
 
     /*! @field preventSystemSleepFlag	true if child has this bit set in its desired state
 					used by parent */
-    unsigned long	preventSystemSleepFlag;
+    unsigned long preventSystemSleepFlag;
 
     /*! @field awaitingAck		true if child has not yet acked our notification
 					used by parent */
-    bool            awaitingAck;
+    bool awaitingAck;
 
     /*! @field readyFlag		true if the child has been added as a power child
 					used by parent */
-	bool            readyFlag;
+    bool readyFlag;
 
 #ifdef XNU_KERNEL_PRIVATE
-public:
-    bool            delayChildNotification;
+  public:
+    bool delayChildNotification;
 #endif
 
-public:
+  public:
     /*! @function setParentKnowsState
         @abstract Sets the stateKnown variable.
         @discussion Called by the parent when the object is created and called by the child when it discovers that the parent now knows its state. */
-    void setParentKnowsState (bool );
+    void setParentKnowsState(bool);
 
     /*! @function setParentCurrentPowerFlags
         @abstract Sets the currentPowerFlags variable.
         @discussion Called by the parent when the object is created and called by the child when it discovers that the parent state is changing. */
-    void setParentCurrentPowerFlags (IOPMPowerFlags );
+    void setParentCurrentPowerFlags(IOPMPowerFlags);
 
     /*! @function parentKnowsState
         @abstract Returns the stateKnown variable. */
-    bool parentKnowsState (void );
+    bool parentKnowsState(void);
 
     /*! @function parentCurrentPowerFlags
         @abstract Returns the currentPowerFlags variable. */
-    IOPMPowerFlags parentCurrentPowerFlags (void );
+    IOPMPowerFlags parentCurrentPowerFlags(void);
 
     /*! @function setDesiredDomainState
         @abstract Sets the desiredDomainState variable.
         @discussion Called by the parent. */
-    void setDesiredDomainState (unsigned long );
+    void setDesiredDomainState(unsigned long);
 
     /*! @function getDesiredDomainState
         @abstract Returns the desiredDomainState variable.
     @discussion Called by the parent. */
-    unsigned long getDesiredDomainState ( void );
+    unsigned long getDesiredDomainState(void);
 
     /*! @function setChildHasRequestedPower
         @abstract Set the flag that says that the child has called requestPowerDomainState.
     @discussion Called by the parent. */
-    void setChildHasRequestedPower ( void );
+    void setChildHasRequestedPower(void);
 
     /*! @function childHasRequestedPower
         @abstract Return the flag that says whether the child has called requestPowerDomainState.
     @discussion Called by the PCI Aux Power Supply Driver to see if a device driver
         is power managed. */
-    bool childHasRequestedPower ( void );
-    
+    bool childHasRequestedPower(void);
+
     /*! @function setPreventIdleSleepFlag
         @abstract Sets the preventIdleSleepFlag variable.
         @discussion Called by the parent. */
-    void setPreventIdleSleepFlag (unsigned long );
+    void setPreventIdleSleepFlag(unsigned long);
 
     /*! @function getPreventIdleSleepFlag
         @abstract Returns the preventIdleSleepFlag variable.
     @discussion Called by the parent. */
-    bool getPreventIdleSleepFlag ( void );
-    
+    bool getPreventIdleSleepFlag(void);
+
     /*! @function setPreventSystemSleepFlag
         @abstract Sets the preventSystemSleepFlag variable.
         @discussion Called by the parent. */
-    void setPreventSystemSleepFlag (unsigned long );
+    void setPreventSystemSleepFlag(unsigned long);
 
     /*! @function getPreventSystemSleepFlag
         @abstract Returns the preventSystemSleepFlag variable.
         @discussion Called by the parent. */
-    bool getPreventSystemSleepFlag ( void );
-    
+    bool getPreventSystemSleepFlag(void);
+
     /*! @function setAwaitingAck
         @abstract Sets the awaitingAck variable.
         @discussion Called by the parent. */
-    void setAwaitingAck ( bool );
+    void setAwaitingAck(bool);
 
     /*! @function getAwaitingAck
         @abstract Returns the awaitingAck variable.
         @discussion Called by the parent. */
-    bool getAwaitingAck ( void );
+    bool getAwaitingAck(void);
 
     /*! @function setReadyFlag
         @abstract Sets the readyFlag variable.
         @discussion Called by the parent. */
-	void setReadyFlag( bool flag );
+    void setReadyFlag(bool flag);
 
     /*! @function getReadyFlag
         @abstract Returns the readyFlag variable.
         @discussion Called by the parent. */
-	bool getReadyFlag( void ) const;
+    bool getReadyFlag(void) const;
 };
 
 #endif /* ! _IOKIT_IOPOWERCONNECTION_H */
-

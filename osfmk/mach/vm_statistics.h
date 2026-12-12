@@ -63,11 +63,10 @@
  *
  */
 
-#ifndef	_MACH_VM_STATISTICS_H_
-#define	_MACH_VM_STATISTICS_H_
+#ifndef _MACH_VM_STATISTICS_H_
+#define _MACH_VM_STATISTICS_H_
 
 #include <mach/machine/vm_types.h>
-
 
 /*
  * vm_statistics
@@ -82,36 +81,36 @@
  */
 
 struct vm_statistics {
-	natural_t	free_count;		/* # of pages free */
-	natural_t	active_count;		/* # of pages active */
-	natural_t	inactive_count;		/* # of pages inactive */
-	natural_t	wire_count;		/* # of pages wired down */
-	natural_t	zero_fill_count;	/* # of zero fill pages */
-	natural_t	reactivations;		/* # of pages reactivated */
-	natural_t	pageins;		/* # of pageins */
-	natural_t	pageouts;		/* # of pageouts */
-	natural_t	faults;			/* # of faults */
-	natural_t	cow_faults;		/* # of copy-on-writes */
-	natural_t	lookups;		/* object cache lookups */
-	natural_t	hits;			/* object cache hits */
+    natural_t free_count;      /* # of pages free */
+    natural_t active_count;    /* # of pages active */
+    natural_t inactive_count;  /* # of pages inactive */
+    natural_t wire_count;      /* # of pages wired down */
+    natural_t zero_fill_count; /* # of zero fill pages */
+    natural_t reactivations;   /* # of pages reactivated */
+    natural_t pageins;         /* # of pageins */
+    natural_t pageouts;        /* # of pageouts */
+    natural_t faults;          /* # of faults */
+    natural_t cow_faults;      /* # of copy-on-writes */
+    natural_t lookups;         /* object cache lookups */
+    natural_t hits;            /* object cache hits */
 
-	/* added for rev1 */
-	natural_t	purgeable_count;	/* # of pages purgeable */
-	natural_t	purges;			/* # of pages purged */
+    /* added for rev1 */
+    natural_t purgeable_count; /* # of pages purgeable */
+    natural_t purges;          /* # of pages purged */
 
-	/* added for rev2 */
-	/*
+    /* added for rev2 */
+    /*
 	 * NB: speculative pages are already accounted for in "free_count",
 	 * so "speculative_count" is the number of "free" pages that are
 	 * used to hold data that was read speculatively from disk but
 	 * haven't actually been used by anyone so far.
 	 */
-	natural_t	speculative_count;	/* # of pages speculative */
+    natural_t speculative_count; /* # of pages speculative */
 };
 
 /* Used by all architectures */
-typedef struct vm_statistics	*vm_statistics_t;
-typedef struct vm_statistics	vm_statistics_data_t;
+typedef struct vm_statistics *vm_statistics_t;
+typedef struct vm_statistics vm_statistics_data_t;
 
 /* 
  * vm_statistics64
@@ -130,36 +129,36 @@ typedef struct vm_statistics	vm_statistics_data_t;
  */
 
 struct vm_statistics64 {
-	natural_t	free_count;		/* # of pages free */
-	natural_t	active_count;		/* # of pages active */
-	natural_t	inactive_count;		/* # of pages inactive */
-	natural_t	wire_count;		/* # of pages wired down */
-	uint64_t	zero_fill_count;	/* # of zero fill pages */
-	uint64_t	reactivations;		/* # of pages reactivated */
-	uint64_t	pageins;		/* # of pageins */
-	uint64_t	pageouts;		/* # of pageouts */
-	uint64_t	faults;			/* # of faults */
-	uint64_t	cow_faults;		/* # of copy-on-writes */
-	uint64_t	lookups;		/* object cache lookups */
-	uint64_t	hits;			/* object cache hits */
+    natural_t free_count;     /* # of pages free */
+    natural_t active_count;   /* # of pages active */
+    natural_t inactive_count; /* # of pages inactive */
+    natural_t wire_count;     /* # of pages wired down */
+    uint64_t zero_fill_count; /* # of zero fill pages */
+    uint64_t reactivations;   /* # of pages reactivated */
+    uint64_t pageins;         /* # of pageins */
+    uint64_t pageouts;        /* # of pageouts */
+    uint64_t faults;          /* # of faults */
+    uint64_t cow_faults;      /* # of copy-on-writes */
+    uint64_t lookups;         /* object cache lookups */
+    uint64_t hits;            /* object cache hits */
 
-	/* added for rev1 */
-	uint64_t	purges;			/* # of pages purged */
-	natural_t	purgeable_count;	/* # of pages purgeable */
+    /* added for rev1 */
+    uint64_t purges;           /* # of pages purged */
+    natural_t purgeable_count; /* # of pages purgeable */
 
-	/* added for rev2 */
-	/*
+    /* added for rev2 */
+    /*
 	 * NB: speculative pages are already accounted for in "free_count",
 	 * so "speculative_count" is the number of "free" pages that are
 	 * used to hold data that was read speculatively from disk but
 	 * haven't actually been used by anyone so far.
 	 */
-	natural_t	speculative_count;	/* # of pages speculative */
+    natural_t speculative_count; /* # of pages speculative */
 
 } __attribute__((aligned(8)));
 
-typedef struct vm_statistics64	*vm_statistics64_t;
-typedef struct vm_statistics64	vm_statistics64_data_t;
+typedef struct vm_statistics64 *vm_statistics64_t;
+typedef struct vm_statistics64 vm_statistics64_data_t;
 
 /* 
  * VM_STATISTICS_TRUNCATE_TO_32_BIT
@@ -167,7 +166,8 @@ typedef struct vm_statistics64	vm_statistics64_data_t;
  * This is used by host_statistics() to truncate and peg the 64-bit in-kernel values from
  * vm_statistics64 to the 32-bit values of the older structure above (vm_statistics).
  */
-#define VM_STATISTICS_TRUNCATE_TO_32_BIT(value) ((uint32_t)(((value) > UINT32_MAX ) ? UINT32_MAX : (value)))
+#define VM_STATISTICS_TRUNCATE_TO_32_BIT(value) \
+    ((uint32_t)(((value) > UINT32_MAX) ? UINT32_MAX : (value)))
 
 /* 
  * vm_extmod_statistics
@@ -180,32 +180,31 @@ typedef struct vm_statistics64	vm_statistics64_data_t;
  */
 
 struct vm_extmod_statistics {
-	int64_t	task_for_pid_count;			/* # of times task port was looked up */
-	int64_t task_for_pid_caller_count;	/* # of times this task called task_for_pid */
-	int64_t	thread_creation_count;		/* # of threads created in task */
-	int64_t	thread_creation_caller_count;	/* # of threads created by task */
-	int64_t	thread_set_state_count;		/* # of register state sets in task */
-	int64_t	thread_set_state_caller_count;	/* # of register state sets by task */
+    int64_t task_for_pid_count;            /* # of times task port was looked up */
+    int64_t task_for_pid_caller_count;     /* # of times this task called task_for_pid */
+    int64_t thread_creation_count;         /* # of threads created in task */
+    int64_t thread_creation_caller_count;  /* # of threads created by task */
+    int64_t thread_set_state_count;        /* # of register state sets in task */
+    int64_t thread_set_state_caller_count; /* # of register state sets by task */
 } __attribute__((aligned(8)));
 
 typedef struct vm_extmod_statistics *vm_extmod_statistics_t;
 typedef struct vm_extmod_statistics vm_extmod_statistics_data_t;
 
-
 /* included for the vm_map_page_query call */
 
-#define VM_PAGE_QUERY_PAGE_PRESENT      0x1
-#define VM_PAGE_QUERY_PAGE_FICTITIOUS   0x2
-#define VM_PAGE_QUERY_PAGE_REF          0x4
-#define VM_PAGE_QUERY_PAGE_DIRTY        0x8
-#define VM_PAGE_QUERY_PAGE_PAGED_OUT    0x10
-#define VM_PAGE_QUERY_PAGE_COPIED       0x20
-#define VM_PAGE_QUERY_PAGE_SPECULATIVE	0x40
-#define VM_PAGE_QUERY_PAGE_EXTERNAL	0x80
-#define VM_PAGE_QUERY_PAGE_CS_VALIDATED	0x100
-#define VM_PAGE_QUERY_PAGE_CS_TAINTED	0x200
+#define VM_PAGE_QUERY_PAGE_PRESENT 0x1
+#define VM_PAGE_QUERY_PAGE_FICTITIOUS 0x2
+#define VM_PAGE_QUERY_PAGE_REF 0x4
+#define VM_PAGE_QUERY_PAGE_DIRTY 0x8
+#define VM_PAGE_QUERY_PAGE_PAGED_OUT 0x10
+#define VM_PAGE_QUERY_PAGE_COPIED 0x20
+#define VM_PAGE_QUERY_PAGE_SPECULATIVE 0x40
+#define VM_PAGE_QUERY_PAGE_EXTERNAL 0x80
+#define VM_PAGE_QUERY_PAGE_CS_VALIDATED 0x100
+#define VM_PAGE_QUERY_PAGE_CS_TAINTED 0x200
 
-#ifdef	MACH_KERNEL_PRIVATE
+#ifdef MACH_KERNEL_PRIVATE
 
 /*
  *	Each machine dependent implementation is expected to
@@ -215,14 +214,14 @@ typedef struct vm_extmod_statistics vm_extmod_statistics_data_t;
  */
 
 struct pmap_statistics {
-	integer_t	resident_count;	/* # of pages mapped (total)*/
-	integer_t	resident_max;	/* # of pages mapped (peak) */
-	integer_t	wired_count;	/* # of pages wired */
+    integer_t resident_count; /* # of pages mapped (total)*/
+    integer_t resident_max;   /* # of pages mapped (peak) */
+    integer_t wired_count;    /* # of pages wired */
 };
 
-typedef struct pmap_statistics	*pmap_statistics_t;
+typedef struct pmap_statistics *pmap_statistics_t;
 
-#endif	/* MACH_KERNEL_PRIVATE */
+#endif /* MACH_KERNEL_PRIVATE */
 
 /*
  * VM allocation flags:
@@ -252,66 +251,58 @@ typedef struct pmap_statistics	*pmap_statistics_t;
  *	queue instead of the active queue.  In other words, they are not
  *	cached so that they will be stolen first if memory runs low.
  */
-#define VM_FLAGS_FIXED		0x0000
-#define VM_FLAGS_ANYWHERE	0x0001
-#define VM_FLAGS_PURGABLE	0x0002
-#define VM_FLAGS_NO_CACHE	0x0010
+#define VM_FLAGS_FIXED 0x0000
+#define VM_FLAGS_ANYWHERE 0x0001
+#define VM_FLAGS_PURGABLE 0x0002
+#define VM_FLAGS_NO_CACHE 0x0010
 #ifdef KERNEL_PRIVATE
-#define VM_FLAGS_PERMANENT	0x0100	/* mapping can NEVER be unmapped */
-#define VM_FLAGS_GUARD_AFTER	0x0200	/* guard page after the mapping */
-#define VM_FLAGS_GUARD_BEFORE	0x0400	/* guard page before the mapping */
-#define VM_FLAGS_SUBMAP		0x0800	/* mapping a VM submap */
-#define VM_FLAGS_ALREADY	0x1000	/* OK if same mapping already exists */
-#define VM_FLAGS_BEYOND_MAX	0x2000	/* map beyond the map's max offset */
-#endif /* KERNEL_PRIVATE */
-#define VM_FLAGS_OVERWRITE	0x4000	/* delete any existing mappings first */
+    #define VM_FLAGS_PERMANENT 0x0100    /* mapping can NEVER be unmapped */
+    #define VM_FLAGS_GUARD_AFTER 0x0200  /* guard page after the mapping */
+    #define VM_FLAGS_GUARD_BEFORE 0x0400 /* guard page before the mapping */
+    #define VM_FLAGS_SUBMAP 0x0800       /* mapping a VM submap */
+    #define VM_FLAGS_ALREADY 0x1000      /* OK if same mapping already exists */
+    #define VM_FLAGS_BEYOND_MAX 0x2000   /* map beyond the map's max offset */
+#endif                                   /* KERNEL_PRIVATE */
+#define VM_FLAGS_OVERWRITE 0x4000        /* delete any existing mappings first */
 #ifdef KERNEL_PRIVATE
-#define VM_FLAGS_NO_PMAP_CHECK	0x8000	/* do not check that pmap is empty */
-#define	VM_FLAGS_MAP_JIT	0x80000	/* Used to mark an entry as describing a JIT region */
-#endif /* KERNEL_PRIVATE */
+    #define VM_FLAGS_NO_PMAP_CHECK 0x8000 /* do not check that pmap is empty */
+    #define VM_FLAGS_MAP_JIT 0x80000      /* Used to mark an entry as describing a JIT region */
+#endif                                    /* KERNEL_PRIVATE */
 
 /*
  * VM_FLAGS_SUPERPAGE_MASK
  *	3 bits that specify whether large pages should be used instead of
  *	base pages (!=0), as well as the requested page size.
  */
-#define VM_FLAGS_SUPERPAGE_MASK	0x70000	/* bits 0x10000, 0x20000, 0x40000 */
+#define VM_FLAGS_SUPERPAGE_MASK 0x70000 /* bits 0x10000, 0x20000, 0x40000 */
 #define VM_FLAGS_SUPERPAGE_SHIFT 16
 
-#define SUPERPAGE_NONE			0	/* no superpages, if all bits are 0 */
-#define SUPERPAGE_SIZE_ANY		1
-#define VM_FLAGS_SUPERPAGE_NONE     (SUPERPAGE_NONE     << VM_FLAGS_SUPERPAGE_SHIFT)
+#define SUPERPAGE_NONE 0 /* no superpages, if all bits are 0 */
+#define SUPERPAGE_SIZE_ANY 1
+#define VM_FLAGS_SUPERPAGE_NONE (SUPERPAGE_NONE << VM_FLAGS_SUPERPAGE_SHIFT)
 #define VM_FLAGS_SUPERPAGE_SIZE_ANY (SUPERPAGE_SIZE_ANY << VM_FLAGS_SUPERPAGE_SHIFT)
 #if defined(__x86_64__) || !defined(KERNEL)
-#define SUPERPAGE_SIZE_2MB		2
-#define VM_FLAGS_SUPERPAGE_SIZE_2MB (SUPERPAGE_SIZE_2MB<<VM_FLAGS_SUPERPAGE_SHIFT)
+    #define SUPERPAGE_SIZE_2MB 2
+    #define VM_FLAGS_SUPERPAGE_SIZE_2MB (SUPERPAGE_SIZE_2MB << VM_FLAGS_SUPERPAGE_SHIFT)
 #endif
 
-#define VM_FLAGS_ALIAS_MASK	0xFF000000
-#define VM_GET_FLAGS_ALIAS(flags, alias)			\
-		(alias) = ((flags) & VM_FLAGS_ALIAS_MASK) >> 24	
-#define VM_SET_FLAGS_ALIAS(flags, alias)			\
-		(flags) = (((flags) & ~VM_FLAGS_ALIAS_MASK) |	\
-		(((alias) & ~VM_FLAGS_ALIAS_MASK) << 24))
+#define VM_FLAGS_ALIAS_MASK 0xFF000000
+#define VM_GET_FLAGS_ALIAS(flags, alias) (alias) = ((flags) & VM_FLAGS_ALIAS_MASK) >> 24
+#define VM_SET_FLAGS_ALIAS(flags, alias) \
+    (flags) = (((flags) & ~VM_FLAGS_ALIAS_MASK) | (((alias) & ~VM_FLAGS_ALIAS_MASK) << 24))
 
 /* These are the flags that we accept from user-space */
-#define VM_FLAGS_USER_ALLOCATE	(VM_FLAGS_FIXED |		\
-				 VM_FLAGS_ANYWHERE |		\
-				 VM_FLAGS_PURGABLE |		\
-				 VM_FLAGS_NO_CACHE |		\
-				 VM_FLAGS_OVERWRITE |		\
-				 VM_FLAGS_SUPERPAGE_MASK |	\
-				 VM_FLAGS_ALIAS_MASK)
-#define VM_FLAGS_USER_MAP	VM_FLAGS_USER_ALLOCATE
-#define VM_FLAGS_USER_REMAP	(VM_FLAGS_FIXED |    \
-				 VM_FLAGS_ANYWHERE | \
-				 VM_FLAGS_OVERWRITE)
+#define VM_FLAGS_USER_ALLOCATE                                                    \
+    (VM_FLAGS_FIXED | VM_FLAGS_ANYWHERE | VM_FLAGS_PURGABLE | VM_FLAGS_NO_CACHE | \
+     VM_FLAGS_OVERWRITE | VM_FLAGS_SUPERPAGE_MASK | VM_FLAGS_ALIAS_MASK)
+#define VM_FLAGS_USER_MAP VM_FLAGS_USER_ALLOCATE
+#define VM_FLAGS_USER_REMAP (VM_FLAGS_FIXED | VM_FLAGS_ANYWHERE | VM_FLAGS_OVERWRITE)
 
 #define VM_MEMORY_MALLOC 1
 #define VM_MEMORY_MALLOC_SMALL 2
 #define VM_MEMORY_MALLOC_LARGE 3
 #define VM_MEMORY_MALLOC_HUGE 4
-#define VM_MEMORY_SBRK 5// uninteresting -- no one should call
+#define VM_MEMORY_SBRK 5 // uninteresting -- no one should call
 #define VM_MEMORY_REALLOC 6
 #define VM_MEMORY_MALLOC_TINY 7
 #define VM_MEMORY_MALLOC_LARGE_REUSABLE 8
@@ -320,17 +311,16 @@ typedef struct pmap_statistics	*pmap_statistics_t;
 #define VM_MEMORY_ANALYSIS_TOOL 10
 
 #define VM_MEMORY_MACH_MSG 20
-#define VM_MEMORY_IOKIT	21
-#define VM_MEMORY_STACK  30
-#define VM_MEMORY_GUARD  31
-#define	VM_MEMORY_SHARED_PMAP 32
+#define VM_MEMORY_IOKIT 21
+#define VM_MEMORY_STACK 30
+#define VM_MEMORY_GUARD 31
+#define VM_MEMORY_SHARED_PMAP 32
 /* memory containing a dylib */
-#define VM_MEMORY_DYLIB	33
+#define VM_MEMORY_DYLIB 33
 #define VM_MEMORY_OBJC_DISPATCHERS 34
 
 /* Was a nested pmap (VM_MEMORY_SHARED_PMAP) which has now been unnested */
-#define	VM_MEMORY_UNSHARED_PMAP	35
-
+#define VM_MEMORY_UNSHARED_PMAP 35
 
 // Placeholders for now -- as we analyze the libraries and find how they
 // use memory, we can make these labels more specific.
@@ -346,16 +336,16 @@ typedef struct pmap_statistics	*pmap_statistics_t;
 #define VM_MEMORY_TCMALLOC 53
 
 /* private raster data (i.e. layers, some images, QGL allocator) */
-#define	VM_MEMORY_COREGRAPHICS_DATA	54
+#define VM_MEMORY_COREGRAPHICS_DATA 54
 
 /* shared image and font caches */
-#define VM_MEMORY_COREGRAPHICS_SHARED	55
+#define VM_MEMORY_COREGRAPHICS_SHARED 55
 
 /* Memory used for virtual framebuffers, shadowing buffers, etc... */
-#define	VM_MEMORY_COREGRAPHICS_FRAMEBUFFERS	56
+#define VM_MEMORY_COREGRAPHICS_FRAMEBUFFERS 56
 
 /* Window backing stores, custom shadow data, and compressed backing stores */
-#define VM_MEMORY_COREGRAPHICS_BACKINGSTORES	57
+#define VM_MEMORY_COREGRAPHICS_BACKINGSTORES 57
 
 /* catch-all for other uses, such as the read-only shared data page */
 #define VM_MEMORY_COREGRAPHICS_MISC VM_MEMORY_COREGRAPHICS
@@ -375,10 +365,10 @@ typedef struct pmap_statistics	*pmap_statistics_t;
 #define VM_MEMORY_JAVASCRIPT_JIT_REGISTER_FILE 65
 
 /* memory allocated for GLSL */
-#define VM_MEMORY_GLSL  66
+#define VM_MEMORY_GLSL 66
 
 /* memory allocated for OpenCL.framework */
-#define VM_MEMORY_OPENCL    67
+#define VM_MEMORY_OPENCL 67
 
 /* memory allocated for QuartzCore.framework */
 #define VM_MEMORY_COREIMAGE 68
@@ -387,13 +377,13 @@ typedef struct pmap_statistics	*pmap_statistics_t;
 #define VM_MEMORY_WEBCORE_PURGEABLE_BUFFERS 69
 
 /* ImageIO memory */
-#define VM_MEMORY_IMAGEIO	70
+#define VM_MEMORY_IMAGEIO 70
 
 /* CoreProfile memory */
-#define VM_MEMORY_COREPROFILE	71
+#define VM_MEMORY_COREPROFILE 71
 
 /* assetsd / MobileSlideShow memory */
-#define VM_MEMORY_ASSETSD	72
+#define VM_MEMORY_ASSETSD 72
 
 /* Reserve 240-255 for application */
 #define VM_MEMORY_APPLICATION_SPECIFIC_1 240
@@ -401,4 +391,4 @@ typedef struct pmap_statistics	*pmap_statistics_t;
 
 #define VM_MAKE_TAG(tag) ((tag) << 24)
 
-#endif	/* _MACH_VM_STATISTICS_H_ */
+#endif /* _MACH_VM_STATISTICS_H_ */

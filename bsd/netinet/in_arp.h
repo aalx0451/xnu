@@ -27,7 +27,7 @@
  */
 
 #ifndef _NETINET_IN_ARP_H_
-#define	_NETINET_IN_ARP_H_
+#define _NETINET_IN_ARP_H_
 #include <sys/kernel_types.h>
 
 struct sockaddr;
@@ -60,11 +60,11 @@ struct sockaddr_in;
 		the packet.
  */
 #ifdef BSD_KERNEL_PRIVATE
-#define inet_arp_lookup arp_lookup_ip
+    #define inet_arp_lookup arp_lookup_ip
 #else
-extern errno_t inet_arp_lookup(ifnet_t interface,
-    const struct sockaddr_in *ip_dest, struct sockaddr_dl *ll_dest,
-    size_t ll_dest_len, route_t hint, mbuf_t packet);
+extern errno_t inet_arp_lookup(ifnet_t interface, const struct sockaddr_in *ip_dest,
+                               struct sockaddr_dl *ll_dest, size_t ll_dest_len, route_t hint,
+                               mbuf_t packet);
 #endif /* BSD_KERNEL_PRIVATE */
 #ifdef KERNEL_PRIVATE
 struct in_addr;
@@ -73,9 +73,9 @@ extern void in_arpdrain(void *);
 extern void arp_validate(struct rtentry *);
 extern void arp_llreach_set_reachable(struct ifnet *, void *, unsigned int);
 /* arp_lookup_ip is obsolete, use inet_arp_lookup */
-extern errno_t arp_lookup_ip(ifnet_t interface,
-    const struct sockaddr_in *ip_dest, struct sockaddr_dl *ll_dest,
-    size_t ll_dest_len, route_t hint, mbuf_t packet);
+extern errno_t arp_lookup_ip(ifnet_t interface, const struct sockaddr_in *ip_dest,
+                             struct sockaddr_dl *ll_dest, size_t ll_dest_len, route_t hint,
+                             mbuf_t packet);
 #endif /* KERNEL_PRIVATE */
 
 /*!
@@ -96,19 +96,19 @@ extern errno_t arp_lookup_ip(ifnet_t interface,
 	@result 0 on success or an errno error value on failure.
  */
 #ifdef BSD_KERNEL_PRIVATE
-#define inet_arp_handle_input arp_ip_handle_input
+    #define inet_arp_handle_input arp_ip_handle_input
 #else
 extern errno_t inet_arp_handle_input(ifnet_t ifp, u_int16_t arpop,
-			const struct sockaddr_dl *sender_hw,
-			const struct sockaddr_in *sender_ip,
-			const struct sockaddr_in *target_ip);
+                                     const struct sockaddr_dl *sender_hw,
+                                     const struct sockaddr_in *sender_ip,
+                                     const struct sockaddr_in *target_ip);
 #endif /* KERNEL_PRIVATE */
 #ifdef KERNEL_PRIVATE
 /* arp_ip_handle_input is obsolete, use inet_arp_handle_input */
 extern errno_t arp_ip_handle_input(ifnet_t ifp, u_int16_t arpop,
-			const struct sockaddr_dl *sender_hw,
-			const struct sockaddr_in *sender_ip,
-			const struct sockaddr_in *target_ip);
+                                   const struct sockaddr_dl *sender_hw,
+                                   const struct sockaddr_in *sender_ip,
+                                   const struct sockaddr_in *target_ip);
 #endif /* BSD_KERNEL_PRIVATE */
 
 /*!
@@ -134,8 +134,8 @@ extern errno_t arp_ip_handle_input(ifnet_t ifp, u_int16_t arpop,
 	@param ipaddr The ip interface address.
  */
 #ifdef BSD_KERNEL_PRIVATE
-/* inet_arp_init_ifaddr is aliased to arp_ifinit */
-#define	inet_arp_init_ifaddr	arp_ifinit
+    /* inet_arp_init_ifaddr is aliased to arp_ifinit */
+    #define inet_arp_init_ifaddr arp_ifinit
 #else
 extern void inet_arp_init_ifaddr(ifnet_t interface, ifaddr_t ipaddr);
 #endif

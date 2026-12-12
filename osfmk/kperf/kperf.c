@@ -47,148 +47,135 @@ static unsigned intr_samplec = 0;
 static unsigned sampling_status = KPERF_SAMPLING_OFF;
 static unsigned kperf_initted = 0;
 
-
 extern void (*chudxnu_thread_ast_handler)(thread_t);
 
-struct kperf_sample*
-kperf_intr_sample_buffer(void)
+struct kperf_sample *kperf_intr_sample_buffer(void)
 {
-	unsigned ncpu = chudxnu_cpu_number();
+    unsigned ncpu = chudxnu_cpu_number();
 
-	// XXX: assert?
-	if( ncpu >= intr_samplec )
-		return NULL;
+    // XXX: assert?
+    if (ncpu >= intr_samplec)
+        return NULL;
 
-	return &intr_samplev[ncpu];
+    return &intr_samplev[ncpu];
 }
 
 /* setup interrupt sample buffers */
-int
-kperf_init(void)
+int kperf_init(void)
 {
-	unsigned ncpus = 0;
+    unsigned ncpus = 0;
 
-	if( kperf_initted )
-		return 0;
+    if (kperf_initted)
+        return 0;
 
-	/* get number of cpus */
-	ncpus = machine_info.logical_cpu_max;
+    /* get number of cpus */
+    ncpus = machine_info.logical_cpu_max;
 
-	/* make the CPU array 
+    /* make the CPU array 
 	 * FIXME: cache alignment
 	 */
-	intr_samplev = kalloc( ncpus * sizeof(*intr_samplev));
+    intr_samplev = kalloc(ncpus * sizeof(*intr_samplev));
 
-	if( intr_samplev == NULL )
-		return ENOMEM;
+    if (intr_samplev == NULL)
+        return ENOMEM;
 
-	/* clear it */
-	bzero( intr_samplev, ncpus * sizeof(*intr_samplev) );
-	
-	chudxnu_thread_ast_handler = kperf_thread_ast_handler;
+    /* clear it */
+    bzero(intr_samplev, ncpus * sizeof(*intr_samplev));
 
-	/* we're done */
-	intr_samplec = ncpus;
-	kperf_initted = 1;
+    chudxnu_thread_ast_handler = kperf_thread_ast_handler;
 
-	return 0;
+    /* we're done */
+    intr_samplec = ncpus;
+    kperf_initted = 1;
+
+    return 0;
 }
-
 
 /** kext start/stop functions **/
-kern_return_t kperf_start (kmod_info_t * ki, void * d);
+kern_return_t kperf_start(kmod_info_t *ki, void *d);
 
-kern_return_t
-kperf_start (kmod_info_t * ki, void * d)
+kern_return_t kperf_start(kmod_info_t *ki, void *d)
 {
-	(void) ki;
-	(void) d;
+    (void)ki;
+    (void)d;
 
-	/* say hello */
-	printf( "aprof: kext starting\n" );
+    /* say hello */
+    printf("aprof: kext starting\n");
 
-	/* register modules */
-	// kperf_action_init();
-	kperf_filter_init();
-	kperf_pet_init();
+    /* register modules */
+    // kperf_action_init();
+    kperf_filter_init();
+    kperf_pet_init();
 
-	/* register the sysctls */
-	//kperf_register_profiling();
+    /* register the sysctls */
+    //kperf_register_profiling();
 
-	return KERN_SUCCESS;
+    return KERN_SUCCESS;
 }
-
 
 /* random misc-ish functions */
-uint32_t
-kperf_get_thread_bits( thread_t thread )
+uint32_t kperf_get_thread_bits(thread_t thread)
 {
-	return thread->t_chud;
+    return thread->t_chud;
 }
 
-void
-kperf_set_thread_bits( thread_t thread, uint32_t bits )
+void kperf_set_thread_bits(thread_t thread, uint32_t bits)
 {
-	thread->t_chud = bits;
+    thread->t_chud = bits;
 }
 
 /* mark an AST to fire on a thread */
-void
-kperf_set_thread_ast( thread_t thread )
+void kperf_set_thread_ast(thread_t thread)
 {
-	/* FIXME: only call this on current thread from an interrupt
+    /* FIXME: only call this on current thread from an interrupt
 	 * handler for now... 
 	 */
-	if( thread != current_thread() )
-		panic( "unsafe AST set" );
+    if (thread != current_thread())
+        panic("unsafe AST set");
 
-	act_set_kperf(thread);
+    act_set_kperf(thread);
 }
 
-unsigned
-kperf_sampling_status(void)
+unsigned kperf_sampling_status(void)
 {
-	return sampling_status;
+    return sampling_status;
 }
 
-int
-kperf_sampling_enable(void)
+int kperf_sampling_enable(void)
 {
-	/* already running! */
-	if( sampling_status == KPERF_SAMPLING_ON )
-		return 0;
+    /* already running! */
+    if (sampling_status == KPERF_SAMPLING_ON)
+        return 0;
 
-	if ( sampling_status != KPERF_SAMPLING_OFF )
-		panic( "kperf: sampling wasn't off" );
+    if (sampling_status != KPERF_SAMPLING_OFF)
+        panic("kperf: sampling wasn't off");
 
-	/* make sure interrupt tables and actions are initted */
-	if( !kperf_initted
-	    || (kperf_action_get_count() == 0) )
-		return ECANCELED;
+    /* make sure interrupt tables and actions are initted */
+    if (!kperf_initted || (kperf_action_get_count() == 0))
+        return ECANCELED;
 
-	/* mark as running */
-	sampling_status = KPERF_SAMPLING_ON;
+    /* mark as running */
+    sampling_status = KPERF_SAMPLING_ON;
 
-	/* tell timers to enable */
-	kperf_timer_go();
+    /* tell timers to enable */
+    kperf_timer_go();
 
-	return 0;
+    return 0;
 }
 
-int
-kperf_sampling_disable(void)
+int kperf_sampling_disable(void)
 {
-	if( sampling_status != KPERF_SAMPLING_ON )
-		return 0;
+    if (sampling_status != KPERF_SAMPLING_ON)
+        return 0;
 
-	/* mark a shutting down */
-	sampling_status = KPERF_SAMPLING_SHUTDOWN;
+    /* mark a shutting down */
+    sampling_status = KPERF_SAMPLING_SHUTDOWN;
 
-	/* tell timers to disable */
-	kperf_timer_stop();
+    /* tell timers to disable */
+    kperf_timer_stop();
 
-	/* mark as off */
-	sampling_status = KPERF_SAMPLING_OFF;
+    /* mark as off */
+    sampling_status = KPERF_SAMPLING_OFF;
 
-	return 0;
+    return 0;
 }

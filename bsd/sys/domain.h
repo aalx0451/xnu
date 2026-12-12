@@ -68,64 +68,64 @@
 
 #ifdef PRIVATE
 
-#include <sys/appleapiopts.h>
-#ifdef KERNEL
-#include <kern/locks.h>
-#endif /* KERNEL */
-/*
+    #include <sys/appleapiopts.h>
+    #ifdef KERNEL
+        #include <kern/locks.h>
+    #endif /* KERNEL */
+    /*
  * Structure per communications domain.
  */
 
-#include <sys/cdefs.h>
+    #include <sys/cdefs.h>
 
 /*
  * Forward structure declarations for function prototypes [sic].
  */
-struct	mbuf;
-#define DOM_REENTRANT	0x01
+struct mbuf;
+    #define DOM_REENTRANT 0x01
 
-#pragma pack(4)
+    #pragma pack(4)
 
-struct	domain {
-	int	dom_family;		/* AF_xxx */
-	const char	*dom_name;
-	void	(*dom_init)(void);	/* initialize domain data structures */
-	int	(*dom_externalize)(struct mbuf *);
-					/* externalize access rights */
-	void	(*dom_dispose)(struct mbuf *);
-					/* dispose of internalized rights */
-	struct	protosw *dom_protosw;	/* Chain of protosw's for AF */
-	struct	domain *dom_next;
-	int	(*dom_rtattach)(void **, int);
-					/* initialize routing table */
-	int	dom_rtoffset;		/* an arg to rtattach, in bits */
-	int	dom_maxrtkey;		/* for routing layer */
-	int	dom_protohdrlen;	/* Let the protocol tell us */
-	int	dom_refs;		/* # socreates outstanding */
-#ifdef _KERN_LOCKS_H_
-	lck_mtx_t 	*dom_mtx;		/* domain global mutex */
-#else
-	void 	*dom_mtx;		/* domain global mutex */
-#endif
-	uint32_t		dom_flags;
-	uint32_t		reserved[2];
+struct domain {
+    int dom_family; /* AF_xxx */
+    const char *dom_name;
+    void (*dom_init)(void); /* initialize domain data structures */
+    int (*dom_externalize)(struct mbuf *);
+    /* externalize access rights */
+    void (*dom_dispose)(struct mbuf *);
+    /* dispose of internalized rights */
+    struct protosw *dom_protosw; /* Chain of protosw's for AF */
+    struct domain *dom_next;
+    int (*dom_rtattach)(void **, int);
+    /* initialize routing table */
+    int dom_rtoffset;    /* an arg to rtattach, in bits */
+    int dom_maxrtkey;    /* for routing layer */
+    int dom_protohdrlen; /* Let the protocol tell us */
+    int dom_refs;        /* # socreates outstanding */
+    #ifdef _KERN_LOCKS_H_
+    lck_mtx_t *dom_mtx; /* domain global mutex */
+    #else
+    void *dom_mtx; /* domain global mutex */
+    #endif
+    uint32_t dom_flags;
+    uint32_t reserved[2];
 };
 
-#pragma pack()
+    #pragma pack()
 
-#ifdef KERNEL
-extern struct	domain *domains;
-extern struct	domain localdomain;
+    #ifdef KERNEL
+extern struct domain *domains;
+extern struct domain localdomain;
 
 __BEGIN_DECLS
-extern void	net_add_domain(struct domain *dp);
-extern int	net_del_domain(struct domain *);
-extern int	domain_proto_mtx_lock(void);
-extern void	domain_proto_mtx_unlock(int locked);
+extern void net_add_domain(struct domain *dp);
+extern int net_del_domain(struct domain *);
+extern int domain_proto_mtx_lock(void);
+extern void domain_proto_mtx_unlock(int locked);
 __END_DECLS
 
-#define DOMAIN_SET(domain_set) 
+        #define DOMAIN_SET(domain_set)
 
-#endif /* KERNEL */
-#endif /* PRIVATE */
-#endif	/* _SYS_DOMAIN_H_ */
+    #endif /* KERNEL */
+#endif     /* PRIVATE */
+#endif     /* _SYS_DOMAIN_H_ */

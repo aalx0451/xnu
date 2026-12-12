@@ -33,9 +33,9 @@
 
 #ifdef __APPLE_API_PRIVATE
 
-#ifdef __cplusplus
+    #ifdef __cplusplus
 extern "C" {
-#endif
+    #endif
 
 /*
 -------------------------------------------------------------------------------
@@ -43,67 +43,58 @@ extern "C" {
 -------------------------------------------------------------------------------
 */
 enum {
-	kDTPathNameSeparator	= '/'				/* 0x2F */
+    kDTPathNameSeparator = '/' /* 0x2F */
 };
-
 
 /* Property Name Definitions (Property Names are C-Strings)*/
 enum {
-	kDTMaxPropertyNameLength=31	/* Max length of Property Name (terminator not included) */
+    kDTMaxPropertyNameLength = 31 /* Max length of Property Name (terminator not included) */
 };
 
 typedef char DTPropertyNameBuf[32];
 
-
 /* Entry Name Definitions (Entry Names are C-Strings)*/
 enum {
-	kDTMaxEntryNameLength		= 63	/* Max length of a C-String Entry Name (terminator not included) */
+    kDTMaxEntryNameLength = 63 /* Max length of a C-String Entry Name (terminator not included) */
 };
 
 /* length of DTEntryNameBuf = kDTMaxEntryNameLength +1*/
-typedef char DTEntryNameBuf[kDTMaxEntryNameLength+1];
-
+typedef char DTEntryNameBuf[kDTMaxEntryNameLength + 1];
 
 /* Entry*/
-typedef struct OpaqueDTEntry* DTEntry;
+typedef struct OpaqueDTEntry *DTEntry;
 
 /* Entry Iterator*/
-typedef struct OpaqueDTEntryIterator* DTEntryIterator;
+typedef struct OpaqueDTEntryIterator *DTEntryIterator;
 
 /* Property Iterator*/
-typedef struct OpaqueDTPropertyIterator* DTPropertyIterator;
-
+typedef struct OpaqueDTPropertyIterator *DTPropertyIterator;
 
 /* status values*/
-enum {
-		kError = -1,
-		kIterationDone = 0,
-		kSuccess = 1
-};
+enum { kError = -1, kIterationDone = 0, kSuccess = 1 };
 
-/*
+    /*
 
 Structures for a Flattened Device Tree
  */
 
-#define kPropNameLength	32
+    #define kPropNameLength 32
 
 typedef struct DeviceTreeNodeProperty {
-    char		name[kPropNameLength];	// NUL terminated property name
-    uint32_t		length;		// Length (bytes) of folloing prop value
-//  unsigned long	value[1];	// Variable length value of property
-					// Padded to a multiple of a longword?
+    char name[kPropNameLength]; // NUL terminated property name
+    uint32_t length;            // Length (bytes) of folloing prop value
+    //  unsigned long	value[1];	// Variable length value of property
+    // Padded to a multiple of a longword?
 } DeviceTreeNodeProperty;
 
 typedef struct OpaqueDTEntry {
-    uint32_t		nProperties;	// Number of props[] elements (0 => end)
-    uint32_t		nChildren;	// Number of children[] elements
-//  DeviceTreeNodeProperty	props[];// array size == nProperties
-//  DeviceTreeNode	children[];	// array size == nChildren
+    uint32_t nProperties; // Number of props[] elements (0 => end)
+    uint32_t nChildren;   // Number of children[] elements
+    //  DeviceTreeNodeProperty	props[];// array size == nProperties
+    //  DeviceTreeNode	children[];	// array size == nChildren
 } DeviceTreeNode;
 
-
-#ifndef	__MWERKS__
+    #ifndef __MWERKS__
 /*
 -------------------------------------------------------------------------------
  Device Tree Calls
@@ -215,7 +206,8 @@ extern int DTRestartEntryIteration(DTEntryIterator iterator);
 
  Get Property
 */
-extern int DTGetProperty(const DTEntry entry, const char *propertyName, void **propertyValue, unsigned int *propertySize);
+extern int DTGetProperty(const DTEntry entry, const char *propertyName, void **propertyValue,
+                         unsigned int *propertySize);
 
 /*
 -------------------------------------------------------------------------------
@@ -227,8 +219,7 @@ extern int DTGetProperty(const DTEntry entry, const char *propertyName, void **p
  Create the property iterator structure. The target entry is defined by entry.
 */
 
-extern int DTCreatePropertyIterator(const DTEntry entry,
-					DTPropertyIterator *iterator);
+extern int DTCreatePropertyIterator(const DTEntry entry, DTPropertyIterator *iterator);
 
 /* Dispose Property Iterator*/
 extern int DTDisposePropertyIterator(DTPropertyIterator iterator);
@@ -239,8 +230,7 @@ extern int DTDisposePropertyIterator(DTPropertyIterator iterator);
  When int == kIterationDone, all properties have been exhausted.
 */
 
-extern int DTIterateProperties(DTPropertyIterator iterator,
-						char **foundProperty);
+extern int DTIterateProperties(DTPropertyIterator iterator, char **foundProperty);
 
 /*
  Restart Property Iteration
@@ -250,11 +240,11 @@ extern int DTIterateProperties(DTPropertyIterator iterator,
 
 extern int DTRestartPropertyIteration(DTPropertyIterator iterator);
 
-#ifdef __cplusplus
+        #ifdef __cplusplus
 }
-#endif
+        #endif
 
-#endif /* __MWERKS__ */
+    #endif /* __MWERKS__ */
 
 #endif /* __APPLE_API_PRIVATE */
 

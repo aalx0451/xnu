@@ -65,10 +65,12 @@ bool OSNumber::init(const char *newValue, unsigned int newNumberOfBits)
     return init((unsigned long long)strtoul(newValue, NULL, 0), newNumberOfBits);
 }
 
-void OSNumber::free() { super::free(); }
+void OSNumber::free()
+{
+    super::free();
+}
 
-OSNumber *OSNumber::withNumber(unsigned long long value,
-                           unsigned int newNumberOfBits)
+OSNumber *OSNumber::withNumber(unsigned long long value, unsigned int newNumberOfBits)
 {
     OSNumber *me = new OSNumber;
 
@@ -92,24 +94,29 @@ OSNumber *OSNumber::withNumber(const char *value, unsigned int newNumberOfBits)
     return me;
 }
 
-unsigned int OSNumber::numberOfBits() const { return size; }
+unsigned int OSNumber::numberOfBits() const
+{
+    return size;
+}
 
-unsigned int OSNumber::numberOfBytes() const { return (size + 7) / 8; }
-
+unsigned int OSNumber::numberOfBytes() const
+{
+    return (size + 7) / 8;
+}
 
 unsigned char OSNumber::unsigned8BitValue() const
 {
-    return (unsigned char) value;
+    return (unsigned char)value;
 }
 
 unsigned short OSNumber::unsigned16BitValue() const
 {
-    return (unsigned short) value;
+    return (unsigned short)value;
 }
 
 unsigned int OSNumber::unsigned32BitValue() const
 {
-    return (unsigned int) value;
+    return (unsigned int)value;
 }
 
 unsigned long long OSNumber::unsigned64BitValue() const
@@ -129,35 +136,38 @@ void OSNumber::setValue(unsigned long long inValue)
 
 bool OSNumber::isEqualTo(const OSNumber *integer) const
 {
-    return((value == integer->value));
+    return ((value == integer->value));
 }
 
 bool OSNumber::isEqualTo(const OSMetaClassBase *obj) const
 {
-    OSNumber *	offset;
+    OSNumber *offset;
     if ((offset = OSDynamicCast(OSNumber, obj)))
-	return isEqualTo(offset);
+        return isEqualTo(offset);
     else
-	return false;
+        return false;
 }
 
 bool OSNumber::serialize(OSSerialize *s) const
 {
     char temp[32];
-    
-    if (s->previouslySerialized(this)) return true;
 
-    snprintf(temp, sizeof(temp), "integer size=\"%d\"", size); 
-    if (!s->addXMLStartTag(this, temp)) return false;
-    
+    if (s->previouslySerialized(this))
+        return true;
+
+    snprintf(temp, sizeof(temp), "integer size=\"%d\"", size);
+    if (!s->addXMLStartTag(this, temp))
+        return false;
+
     //XXX    sprintf(temp, "0x%qx", value);
     if ((value >> 32)) {
         snprintf(temp, sizeof(temp), "0x%lx%08lx", (unsigned long)(value >> 32),
-                    (unsigned long)(value & 0xFFFFFFFF));
-    } else { 
+                 (unsigned long)(value & 0xFFFFFFFF));
+    } else {
         snprintf(temp, sizeof(temp), "0x%lx", (unsigned long)value);
     }
-    if (!s->addString(temp)) return false;
+    if (!s->addString(temp))
+        return false;
 
     return s->addXMLEndTag("integer");
 }

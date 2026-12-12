@@ -26,9 +26,8 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-
-#ifdef  __sun
-#pragma ident   "@(#)posix_spawn.c  1.0     08/21/08 Apple Inc."
+#ifdef __sun
+    #pragma ident "@(#)posix_spawn.c  1.0     08/21/08 Apple Inc."
 #endif
 
 /*
@@ -47,59 +46,52 @@
 static char exec_path[1024];
 static char *argv[3];
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	lm_defB = 128;
-	lm_tsdsize = 0;
+    lm_defB = 128;
+    lm_tsdsize = 0;
 
-	(void) sprintf(lm_usage,
-	    "notes: measures posix_spawn time of simple process()\n");
+    (void)sprintf(lm_usage, "notes: measures posix_spawn time of simple process()\n");
 
-	return (0);
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark_initbatch(void *tsd)
+int benchmark_initbatch(void *tsd)
 {
-	char			buffer[80];
+    char buffer[80];
 
-	(void) strcpy(exec_path, lm_procpath);
-	(void) strcat(exec_path, "/posix_spawn_bin");
+    (void)strcpy(exec_path, lm_procpath);
+    (void)strcat(exec_path, "/posix_spawn_bin");
 
-	(void) sprintf(buffer, "%d", lm_optB);
-	argv[0] = exec_path;
-	argv[1] = strdup(buffer);
-	argv[2] = NULL;
+    (void)sprintf(buffer, "%d", lm_optB);
+    argv[0] = exec_path;
+    argv[1] = strdup(buffer);
+    argv[2] = NULL;
 
-	return (0);
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int c;
-	int pid;
-	int status;
+    int c;
+    int pid;
+    int status;
 
-	if (( c = posix_spawn(&pid, exec_path, NULL, NULL, argv, NULL) != 0))
-	{
-		res->re_errors++;
-	}
+    if ((c = posix_spawn(&pid, exec_path, NULL, NULL, argv, NULL) != 0)) {
+        res->re_errors++;
+    }
 
-	if (waitpid(pid, &status, 0) < 0)
-	{
-		res->re_errors++;
-	}
+    if (waitpid(pid, &status, 0) < 0) {
+        res->re_errors++;
+    }
 
-	if (WIFEXITED(status) && WEXITSTATUS(status) != 0)
-	{
-		res->re_errors++;
-	}
-	
-	res->re_count = lm_optB;
+    if (WIFEXITED(status) && WEXITSTATUS(status) != 0) {
+        res->re_errors++;
+    }
 
-	return (0);
+    res->re_count = lm_optB;
+
+    return (0);
 }

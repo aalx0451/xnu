@@ -76,23 +76,20 @@
 
 #include <mach_ipc_debug.h>
 
-#if	MACH_IPC_DEBUG
-#include <mach/kern_return.h>
-#include <mach_debug/hash_info.h>
-#include <vm/vm_map.h>
-#include <vm/vm_kern.h>
-#endif	/* MACH_IPC_DEBUG */
+#if MACH_IPC_DEBUG
+    #include <mach/kern_return.h>
+    #include <mach_debug/hash_info.h>
+    #include <vm/vm_map.h>
+    #include <vm/vm_kern.h>
+#endif /* MACH_IPC_DEBUG */
 
 /*
  * Forward declarations 
  */
 
 /* Delete an entry from the local reverse hash table */
-void ipc_hash_local_delete(
-	ipc_space_t		space,
-	ipc_object_t		obj,
-	mach_port_index_t	index,
-	ipc_entry_t		entry);
+void ipc_hash_local_delete(ipc_space_t space, ipc_object_t obj, mach_port_index_t index,
+                           ipc_entry_t entry);
 
 /*
  *	Routine:	ipc_hash_lookup
@@ -103,14 +100,10 @@ void ipc_hash_local_delete(
  *		The space must be locked (read or write) throughout.
  */
 
-boolean_t
-ipc_hash_lookup(
-	ipc_space_t		space,
-	ipc_object_t		obj,
-	mach_port_name_t	*namep,
-	ipc_entry_t		*entryp)
+boolean_t ipc_hash_lookup(ipc_space_t space, ipc_object_t obj, mach_port_name_t *namep,
+                          ipc_entry_t *entryp)
 {
-	return ipc_hash_table_lookup(space->is_table, space->is_table_size, obj, namep, entryp);
+    return ipc_hash_table_lookup(space->is_table, space->is_table_size, obj, namep, entryp);
 }
 
 /*
@@ -122,17 +115,12 @@ ipc_hash_lookup(
  *		The space must be write-locked.
  */
 
-void
-ipc_hash_insert(
-	ipc_space_t		space,
-	ipc_object_t		obj,
-	mach_port_name_t	name,
-	ipc_entry_t		entry)
+void ipc_hash_insert(ipc_space_t space, ipc_object_t obj, mach_port_name_t name, ipc_entry_t entry)
 {
-	mach_port_index_t index;
+    mach_port_index_t index;
 
-	index = MACH_PORT_INDEX(name);
-	ipc_hash_table_insert(space->is_table, space->is_table_size, obj, index, entry);
+    index = MACH_PORT_INDEX(name);
+    ipc_hash_table_insert(space->is_table, space->is_table_size, obj, index, entry);
 }
 
 /*
@@ -143,17 +131,12 @@ ipc_hash_insert(
  *		The space must be write-locked.
  */
 
-void
-ipc_hash_delete(
-	ipc_space_t		space,
-	ipc_object_t		obj,
-	mach_port_name_t	name,
-	ipc_entry_t		entry)
+void ipc_hash_delete(ipc_space_t space, ipc_object_t obj, mach_port_name_t name, ipc_entry_t entry)
 {
-	mach_port_index_t index;
+    mach_port_index_t index;
 
-	index = MACH_PORT_INDEX(name);
-	ipc_hash_table_delete(space->is_table, space->is_table_size, obj, index, entry);
+    index = MACH_PORT_INDEX(name);
+    ipc_hash_table_delete(space->is_table, space->is_table_size, obj, index, entry);
 }
 
 /*
@@ -186,8 +169,7 @@ ipc_hash_delete(
  *	So possibly a small win; probably nothing significant.
  */
 
-#define	IH_TABLE_HASH(obj, size)				\
-		((mach_port_index_t)((((uintptr_t) (obj)) >> 6) % (size)))
+#define IH_TABLE_HASH(obj, size) ((mach_port_index_t)((((uintptr_t)(obj)) >> 6) % (size)))
 
 /*
  *	Routine:	ipc_hash_table_lookup
@@ -197,44 +179,38 @@ ipc_hash_delete(
  *		Must have read consistency on the table.
  */
 
-boolean_t
-ipc_hash_table_lookup(
-	ipc_entry_t		table,
-	ipc_entry_num_t		size,
-	ipc_object_t		obj,
-	mach_port_name_t	*namep,
-	ipc_entry_t		*entryp)
+boolean_t ipc_hash_table_lookup(ipc_entry_t table, ipc_entry_num_t size, ipc_object_t obj,
+                                mach_port_name_t *namep, ipc_entry_t *entryp)
 {
-	mach_port_index_t hindex, index;
+    mach_port_index_t hindex, index;
 
-	assert(obj != IO_NULL);
+    assert(obj != IO_NULL);
 
-	hindex = IH_TABLE_HASH(obj, size);
+    hindex = IH_TABLE_HASH(obj, size);
 
-	/*
+    /*
 	 *	Ideally, table[hindex].ie_index is the name we want.
 	 *	However, must check ie_object to verify this,
 	 *	because collisions can happen.  In case of a collision,
 	 *	search farther along in the clump.
 	 */
 
-	while ((index = table[hindex].ie_index) != 0) {
-		ipc_entry_t entry;
+    while ((index = table[hindex].ie_index) != 0) {
+        ipc_entry_t entry;
 
-		assert(index < size);
-		entry = &table[index];
-		if (entry->ie_object == obj) {
-			*entryp = entry;
-			*namep = MACH_PORT_MAKE(index,
-						IE_BITS_GEN(entry->ie_bits));
-			return TRUE;
-		}
+        assert(index < size);
+        entry = &table[index];
+        if (entry->ie_object == obj) {
+            *entryp = entry;
+            *namep = MACH_PORT_MAKE(index, IE_BITS_GEN(entry->ie_bits));
+            return TRUE;
+        }
 
-		if (++hindex == size)
-			hindex = 0;
-	}
+        if (++hindex == size)
+            hindex = 0;
+    }
 
-	return FALSE;
+    return FALSE;
 }
 
 /*
@@ -245,36 +221,31 @@ ipc_hash_table_lookup(
  *		The space must be write-locked.
  */
 
-void
-ipc_hash_table_insert(
-	ipc_entry_t			table,
-	ipc_entry_num_t			size,
-	ipc_object_t			obj,
-	mach_port_index_t		index,
-	__assert_only ipc_entry_t	entry)
+void ipc_hash_table_insert(ipc_entry_t table, ipc_entry_num_t size, ipc_object_t obj,
+                           mach_port_index_t index, __assert_only ipc_entry_t entry)
 {
-	mach_port_index_t hindex;
+    mach_port_index_t hindex;
 
-	assert(index != 0);
-	assert(obj != IO_NULL);
+    assert(index != 0);
+    assert(obj != IO_NULL);
 
-	hindex = IH_TABLE_HASH(obj, size);
+    hindex = IH_TABLE_HASH(obj, size);
 
-	assert(entry == &table[index]);
-	assert(entry->ie_object == obj);
+    assert(entry == &table[index]);
+    assert(entry->ie_object == obj);
 
-	/*
+    /*
 	 *	We want to insert at hindex, but there may be collisions.
 	 *	If a collision occurs, search for the end of the clump
 	 *	and insert there.
 	 */
 
-	while (table[hindex].ie_index != 0) {
-		if (++hindex == size)
-			hindex = 0;
-	}
+    while (table[hindex].ie_index != 0) {
+        if (++hindex == size)
+            hindex = 0;
+    }
 
-	table[hindex].ie_index = index;
+    table[hindex].ie_index = index;
 }
 
 /*
@@ -285,36 +256,31 @@ ipc_hash_table_insert(
  *		Exclusive access to the table.
  */
 
-void
-ipc_hash_table_delete(
-	ipc_entry_t			table,
-	ipc_entry_num_t			size,
-	ipc_object_t			obj,
-	mach_port_index_t		index,
-	__assert_only ipc_entry_t	entry)
+void ipc_hash_table_delete(ipc_entry_t table, ipc_entry_num_t size, ipc_object_t obj,
+                           mach_port_index_t index, __assert_only ipc_entry_t entry)
 {
-	mach_port_index_t hindex, dindex;
+    mach_port_index_t hindex, dindex;
 
-	assert(index != MACH_PORT_NULL);
-	assert(obj != IO_NULL);
+    assert(index != MACH_PORT_NULL);
+    assert(obj != IO_NULL);
 
-	hindex = IH_TABLE_HASH(obj, size);
+    hindex = IH_TABLE_HASH(obj, size);
 
-	assert(entry == &table[index]);
-	assert(entry->ie_object == obj);
+    assert(entry == &table[index]);
+    assert(entry->ie_object == obj);
 
-	/*
+    /*
 	 *	First check we have the right hindex for this index.
 	 *	In case of collision, we have to search farther
 	 *	along in this clump.
 	 */
 
-	while (table[hindex].ie_index != index) {
-		if (++hindex == size)
-			hindex = 0;
-	}
+    while (table[hindex].ie_index != index) {
+        if (++hindex == size)
+            hindex = 0;
+    }
 
-	/*
+    /*
 	 *	Now we want to set table[hindex].ie_index = 0.
 	 *	But if we aren't the last index in a clump,
 	 *	this might cause problems for lookups of objects
@@ -333,34 +299,32 @@ ipc_hash_table_delete(
 	 *	until we get to the end of the clump.
 	 */
 
-	for (dindex = hindex; index != 0; hindex = dindex) {
-		for (;;) {
-			mach_port_index_t tindex;
-			ipc_object_t tobj;
+    for (dindex = hindex; index != 0; hindex = dindex) {
+        for (;;) {
+            mach_port_index_t tindex;
+            ipc_object_t tobj;
 
-			if (++dindex == size)
-				dindex = 0;
-			assert(dindex != hindex);
+            if (++dindex == size)
+                dindex = 0;
+            assert(dindex != hindex);
 
-			/* are we at the end of the clump? */
+            /* are we at the end of the clump? */
 
-			index = table[dindex].ie_index;
-			if (index == 0)
-				break;
+            index = table[dindex].ie_index;
+            if (index == 0)
+                break;
 
-			/* is this a displaced object? */
+            /* is this a displaced object? */
 
-			tobj = table[index].ie_object;
-			assert(tobj != IO_NULL);
-			tindex = IH_TABLE_HASH(tobj, size);
+            tobj = table[index].ie_object;
+            assert(tobj != IO_NULL);
+            tindex = IH_TABLE_HASH(tobj, size);
 
-			if ((dindex < hindex) ?
-			    ((dindex < tindex) && (tindex <= hindex)) :
-			    ((dindex < tindex) || (tindex <= hindex)))
-				break;
-		}
+            if ((dindex < hindex) ? ((dindex < tindex) && (tindex <= hindex))
+                                  : ((dindex < tindex) || (tindex <= hindex)))
+                break;
+        }
 
-		table[hindex].ie_index = index;
-	}
+        table[hindex].ie_index = index;
+    }
 }
-

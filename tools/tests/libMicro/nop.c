@@ -32,32 +32,29 @@
  * silly nop benchmark to test infrastructure
  */
 
-
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "libmicro.h"
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	(void) sprintf(lm_usage, "notes: measures nothing()\n");
+    (void)sprintf(lm_usage, "notes: measures nothing()\n");
 
-	return (0);
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int	i;
-	int	nop();
+    int i;
+    int nop();
 
-	for (i = 0; i < lm_optB; i++)
-		(void) nop(); /* do nothing but the call */
+    for (i = 0; i < lm_optB; i++)
+        (void)nop(); /* do nothing but the call */
 
-	res->re_count = i;
+    res->re_count = i;
 
-	return (0);
+    return (0);
 }

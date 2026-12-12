@@ -25,55 +25,55 @@
  * 
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
-#ifdef	MACH_BSD
-#include <mach_rt.h>
-#include <mach_debug.h>
-#include <mach_ldebug.h>
-
-#include <mach/kern_return.h>
-#include <mach/mach_traps.h>
-#include <mach/thread_status.h>
-#include <mach/vm_param.h>
-
-#include <kern/counters.h>
-#include <kern/cpu_data.h>
-#include <kern/mach_param.h>
-#include <kern/task.h>
-#include <kern/thread.h>
-#include <kern/sched_prim.h>
-#include <kern/misc_protos.h>
-#include <kern/assert.h>
-#include <kern/debug.h>
-#include <kern/spl.h>
-#include <kern/syscall_sw.h>
-#include <ipc/ipc_port.h>
-#include <vm/vm_kern.h>
-#include <vm/pmap.h>
-
-#include <i386/cpu_number.h>
-#include <i386/eflags.h>
-#include <i386/proc_reg.h>
-#include <i386/tss.h>
-#include <i386/user_ldt.h>
-#include <i386/fpu.h>
-#include <i386/machdep_call.h>
-#include <i386/vmparam.h>
-#include <i386/mp_desc.h>
-#include <i386/misc_protos.h>
-#include <i386/thread.h>
-#include <i386/trap.h>
-#include <i386/seg.h>
-#include <mach/i386/syscall_sw.h>
-#include <sys/syscall.h>
-#include <sys/kdebug.h>
-#include <sys/errno.h>
-#include <../bsd/sys/sysent.h>
-
 #ifdef MACH_BSD
-extern void	mach_kauth_cred_uthread_update(void);
-#endif
+    #include <mach_rt.h>
+    #include <mach_debug.h>
+    #include <mach_ldebug.h>
 
-void * find_user_regs(thread_t);
+    #include <mach/kern_return.h>
+    #include <mach/mach_traps.h>
+    #include <mach/thread_status.h>
+    #include <mach/vm_param.h>
+
+    #include <kern/counters.h>
+    #include <kern/cpu_data.h>
+    #include <kern/mach_param.h>
+    #include <kern/task.h>
+    #include <kern/thread.h>
+    #include <kern/sched_prim.h>
+    #include <kern/misc_protos.h>
+    #include <kern/assert.h>
+    #include <kern/debug.h>
+    #include <kern/spl.h>
+    #include <kern/syscall_sw.h>
+    #include <ipc/ipc_port.h>
+    #include <vm/vm_kern.h>
+    #include <vm/pmap.h>
+
+    #include <i386/cpu_number.h>
+    #include <i386/eflags.h>
+    #include <i386/proc_reg.h>
+    #include <i386/tss.h>
+    #include <i386/user_ldt.h>
+    #include <i386/fpu.h>
+    #include <i386/machdep_call.h>
+    #include <i386/vmparam.h>
+    #include <i386/mp_desc.h>
+    #include <i386/misc_protos.h>
+    #include <i386/thread.h>
+    #include <i386/trap.h>
+    #include <i386/seg.h>
+    #include <mach/i386/syscall_sw.h>
+    #include <sys/syscall.h>
+    #include <sys/kdebug.h>
+    #include <sys/errno.h>
+    #include <../bsd/sys/sysent.h>
+
+    #ifdef MACH_BSD
+extern void mach_kauth_cred_uthread_update(void);
+    #endif
+
+void *find_user_regs(thread_t);
 
 unsigned int get_msr_exportmask(void);
 
@@ -89,61 +89,53 @@ extern void throttle_lowpri_io(int);
  * Return the user stack pointer from the machine
  * dependent thread state info.
  */
-kern_return_t
-thread_userstack(
-    __unused thread_t   thread,
-    int                 flavor,
-    thread_state_t      tstate,
-    __unused unsigned int        count,
-    mach_vm_offset_t    *user_stack,
-	int					*customstack
-)
+kern_return_t thread_userstack(__unused thread_t thread, int flavor, thread_state_t tstate,
+                               __unused unsigned int count, mach_vm_offset_t *user_stack,
+                               int *customstack)
 {
-	if (customstack)
-		*customstack = 0;
+    if (customstack)
+        *customstack = 0;
 
-	switch (flavor) {
-	case x86_THREAD_STATE32:
-		{
-			x86_thread_state32_t *state25;
+    switch (flavor) {
+    case x86_THREAD_STATE32: {
+        x86_thread_state32_t *state25;
 
-			state25 = (x86_thread_state32_t *) tstate;
+        state25 = (x86_thread_state32_t *)tstate;
 
-			if (state25->esp) {
-				*user_stack = state25->esp;
-				if (customstack)
-					*customstack = 1;
-			} else {
-				*user_stack = VM_USRSTACK32;
-				if (customstack)
-					*customstack = 0;
-			}
-			break;
-		}
+        if (state25->esp) {
+            *user_stack = state25->esp;
+            if (customstack)
+                *customstack = 1;
+        } else {
+            *user_stack = VM_USRSTACK32;
+            if (customstack)
+                *customstack = 0;
+        }
+        break;
+    }
 
-	case x86_THREAD_STATE64:
-		{
-			x86_thread_state64_t *state25;
+    case x86_THREAD_STATE64: {
+        x86_thread_state64_t *state25;
 
-			state25 = (x86_thread_state64_t *) tstate;
+        state25 = (x86_thread_state64_t *)tstate;
 
-			if (state25->rsp) {
-				*user_stack = state25->rsp;
-				if (customstack)
-					*customstack = 1;
-			} else {
-				*user_stack = VM_USRSTACK64;
-				if (customstack)
-					*customstack = 0;
-			}
-			break;
-		}
+        if (state25->rsp) {
+            *user_stack = state25->rsp;
+            if (customstack)
+                *customstack = 1;
+        } else {
+            *user_stack = VM_USRSTACK64;
+            if (customstack)
+                *customstack = 0;
+        }
+        break;
+    }
 
-	default:
-		return (KERN_INVALID_ARGUMENT);
-	}
+    default:
+        return (KERN_INVALID_ARGUMENT);
+    }
 
-	return (KERN_SUCCESS);
+    return (KERN_SUCCESS);
 }
 
 /*
@@ -152,54 +144,43 @@ thread_userstack(
  * Return the default stack location for the
  * thread, if otherwise unknown.
  */
-kern_return_t
-thread_userstackdefault(
-	thread_t thread,
-	mach_vm_offset_t *default_user_stack)
+kern_return_t thread_userstackdefault(thread_t thread, mach_vm_offset_t *default_user_stack)
 {
-	if (thread_is_64bit(thread)) {
-		*default_user_stack = VM_USRSTACK64;
-	} else {
-		*default_user_stack = VM_USRSTACK32;
-	}
-	return (KERN_SUCCESS);
+    if (thread_is_64bit(thread)) {
+        *default_user_stack = VM_USRSTACK64;
+    } else {
+        *default_user_stack = VM_USRSTACK32;
+    }
+    return (KERN_SUCCESS);
 }
 
-kern_return_t
-thread_entrypoint(
-    __unused thread_t   thread,
-    int                 flavor,
-    thread_state_t      tstate,
-    __unused unsigned int        count,
-    mach_vm_offset_t    *entry_point
-)
-{ 
-	/*
+kern_return_t thread_entrypoint(__unused thread_t thread, int flavor, thread_state_t tstate,
+                                __unused unsigned int count, mach_vm_offset_t *entry_point)
+{
+    /*
 	 * Set a default.
 	 */
-	if (*entry_point == 0)
-		*entry_point = VM_MIN_ADDRESS;
+    if (*entry_point == 0)
+        *entry_point = VM_MIN_ADDRESS;
 
-	switch (flavor) {
-	case x86_THREAD_STATE32:
-		{
-			x86_thread_state32_t *state25;
+    switch (flavor) {
+    case x86_THREAD_STATE32: {
+        x86_thread_state32_t *state25;
 
-			state25 = (i386_thread_state_t *) tstate;
-			*entry_point = state25->eip ? state25->eip: VM_MIN_ADDRESS;
-			break;
-		}
+        state25 = (i386_thread_state_t *)tstate;
+        *entry_point = state25->eip ? state25->eip : VM_MIN_ADDRESS;
+        break;
+    }
 
-	case x86_THREAD_STATE64:
-		{
-			x86_thread_state64_t *state25;
+    case x86_THREAD_STATE64: {
+        x86_thread_state64_t *state25;
 
-			state25 = (x86_thread_state64_t *) tstate;
-			*entry_point = state25->rip ? state25->rip: VM_MIN_ADDRESS64;
-			break;
-		}
-	}
-	return (KERN_SUCCESS);
+        state25 = (x86_thread_state64_t *)tstate;
+        *entry_point = state25->rip ? state25->rip : VM_MIN_ADDRESS64;
+        break;
+    }
+    }
+    return (KERN_SUCCESS);
 }
 
 /* 
@@ -207,31 +188,28 @@ thread_entrypoint(
  */
 
 void thread_set_child(thread_t child, int pid);
-void
-thread_set_child(thread_t child, int pid)
+void thread_set_child(thread_t child, int pid)
 {
-	pal_register_cache_state(child, DIRTY);
+    pal_register_cache_state(child, DIRTY);
 
-	if (thread_is_64bit(child)) {
-		x86_saved_state64_t	*iss64;
+    if (thread_is_64bit(child)) {
+        x86_saved_state64_t *iss64;
 
-		iss64 = USER_REGS64(child);
+        iss64 = USER_REGS64(child);
 
-		iss64->rax = pid;
-		iss64->rdx = 1;
-		iss64->isf.rflags &= ~EFL_CF;
-	} else {
-		x86_saved_state32_t	*iss32;
+        iss64->rax = pid;
+        iss64->rdx = 1;
+        iss64->isf.rflags &= ~EFL_CF;
+    } else {
+        x86_saved_state32_t *iss32;
 
-		iss32 = USER_REGS32(child);
+        iss32 = USER_REGS32(child);
 
-		iss32->eax = pid;
-		iss32->edx = 1;
-		iss32->efl &= ~EFL_CF;
-	}
+        iss32->eax = pid;
+        iss32->edx = 1;
+        iss32->efl &= ~EFL_CF;
+    }
 }
-
-
 
 /*
  * System Call handling code
@@ -239,346 +217,337 @@ thread_set_child(thread_t child, int pid)
 
 extern long fuword(vm_offset_t);
 
-
-
-void
-machdep_syscall(x86_saved_state_t *state)
+void machdep_syscall(x86_saved_state_t *state)
 {
-	int			args[machdep_call_count];
-	int			trapno;
-	int			nargs;
-	const machdep_call_t	*entry;
-	x86_saved_state32_t	*regs;
+    int args[machdep_call_count];
+    int trapno;
+    int nargs;
+    const machdep_call_t *entry;
+    x86_saved_state32_t *regs;
 
-	assert(is_saved_state32(state));
-	regs = saved_state32(state);
-    
-	trapno = regs->eax;
-#if DEBUG_TRACE
-	kprintf("machdep_syscall(0x%08x) code=%d\n", regs, trapno);
-#endif
+    assert(is_saved_state32(state));
+    regs = saved_state32(state);
 
-	DEBUG_KPRINT_SYSCALL_MDEP(
-		"machdep_syscall: trapno=%d\n", trapno);
+    trapno = regs->eax;
+    #if DEBUG_TRACE
+    kprintf("machdep_syscall(0x%08x) code=%d\n", regs, trapno);
+    #endif
 
-	if (trapno < 0 || trapno >= machdep_call_count) {
-		regs->eax = (unsigned int)kern_invalid(NULL);
+    DEBUG_KPRINT_SYSCALL_MDEP("machdep_syscall: trapno=%d\n", trapno);
 
-		thread_exception_return();
-		/* NOTREACHED */
-	}
-	entry = &machdep_call_table[trapno];
-	nargs = entry->nargs;
+    if (trapno < 0 || trapno >= machdep_call_count) {
+        regs->eax = (unsigned int)kern_invalid(NULL);
 
-	if (nargs != 0) {
-		if (copyin((user_addr_t) regs->uesp + sizeof (int),
-				(char *) args, (nargs * sizeof (int)))) {
-			regs->eax = KERN_INVALID_ADDRESS;
+        thread_exception_return();
+        /* NOTREACHED */
+    }
+    entry = &machdep_call_table[trapno];
+    nargs = entry->nargs;
 
-			thread_exception_return();
-			/* NOTREACHED */
-		}
-	}
-	switch (nargs) {
-	case 0:
-		regs->eax = (*entry->routine.args_0)();
-		break;
-	case 1:
-		regs->eax = (*entry->routine.args_1)(args[0]);
-		break;
-	case 2:
-		regs->eax = (*entry->routine.args_2)(args[0],args[1]);
-		break;
-	case 3:
-		if (!entry->bsd_style)
-			regs->eax = (*entry->routine.args_3)(args[0],args[1],args[2]);
-		else {
-			int	error;
-			uint32_t	rval;
+    if (nargs != 0) {
+        if (copyin((user_addr_t)regs->uesp + sizeof(int), (char *)args, (nargs * sizeof(int)))) {
+            regs->eax = KERN_INVALID_ADDRESS;
 
-			error = (*entry->routine.args_bsd_3)(&rval, args[0], args[1], args[2]);
-			if (error) {
-				regs->eax = error;
-				regs->efl |= EFL_CF;	/* carry bit */
-			} else {
-				regs->eax = rval;
-				regs->efl &= ~EFL_CF;
-			}
-		}
-		break;
-	case 4:
-		regs->eax = (*entry->routine.args_4)(args[0], args[1], args[2], args[3]);
-		break;
+            thread_exception_return();
+            /* NOTREACHED */
+        }
+    }
+    switch (nargs) {
+    case 0:
+        regs->eax = (*entry->routine.args_0)();
+        break;
+    case 1:
+        regs->eax = (*entry->routine.args_1)(args[0]);
+        break;
+    case 2:
+        regs->eax = (*entry->routine.args_2)(args[0], args[1]);
+        break;
+    case 3:
+        if (!entry->bsd_style)
+            regs->eax = (*entry->routine.args_3)(args[0], args[1], args[2]);
+        else {
+            int error;
+            uint32_t rval;
 
-	default:
-		panic("machdep_syscall: too many args");
-	}
-	if (current_thread()->funnel_lock)
-		(void) thread_funnel_set(current_thread()->funnel_lock, FALSE);
+            error = (*entry->routine.args_bsd_3)(&rval, args[0], args[1], args[2]);
+            if (error) {
+                regs->eax = error;
+                regs->efl |= EFL_CF; /* carry bit */
+            } else {
+                regs->eax = rval;
+                regs->efl &= ~EFL_CF;
+            }
+        }
+        break;
+    case 4:
+        regs->eax = (*entry->routine.args_4)(args[0], args[1], args[2], args[3]);
+        break;
 
-	DEBUG_KPRINT_SYSCALL_MDEP("machdep_syscall: retval=%u\n", regs->eax);
+    default:
+        panic("machdep_syscall: too many args");
+    }
+    if (current_thread()->funnel_lock)
+        (void)thread_funnel_set(current_thread()->funnel_lock, FALSE);
 
-	throttle_lowpri_io(TRUE);
+    DEBUG_KPRINT_SYSCALL_MDEP("machdep_syscall: retval=%u\n", regs->eax);
 
-	thread_exception_return();
-	/* NOTREACHED */
+    throttle_lowpri_io(TRUE);
+
+    thread_exception_return();
+    /* NOTREACHED */
 }
 
-
-void
-machdep_syscall64(x86_saved_state_t *state)
+void machdep_syscall64(x86_saved_state_t *state)
 {
-	int			trapno;
-	const machdep_call_t	*entry;
-	x86_saved_state64_t	*regs;
+    int trapno;
+    const machdep_call_t *entry;
+    x86_saved_state64_t *regs;
 
-	assert(is_saved_state64(state));
-	regs = saved_state64(state);
-    
-	trapno = (int)(regs->rax & SYSCALL_NUMBER_MASK);
+    assert(is_saved_state64(state));
+    regs = saved_state64(state);
 
-	DEBUG_KPRINT_SYSCALL_MDEP(
-		"machdep_syscall64: trapno=%d\n", trapno);
+    trapno = (int)(regs->rax & SYSCALL_NUMBER_MASK);
 
-	if (trapno < 0 || trapno >= machdep_call_count) {
-		regs->rax = (unsigned int)kern_invalid(NULL);
+    DEBUG_KPRINT_SYSCALL_MDEP("machdep_syscall64: trapno=%d\n", trapno);
 
-		thread_exception_return();
-		/* NOTREACHED */
-	}
-	entry = &machdep_call_table64[trapno];
+    if (trapno < 0 || trapno >= machdep_call_count) {
+        regs->rax = (unsigned int)kern_invalid(NULL);
 
-	switch (entry->nargs) {
-	case 0:
-		regs->rax = (*entry->routine.args_0)();
-		break;
-	case 1:
-		regs->rax = (*entry->routine.args64_1)(regs->rdi);
-		break;
-	default:
-		panic("machdep_syscall64: too many args");
-	}
-	if (current_thread()->funnel_lock)
-		(void) thread_funnel_set(current_thread()->funnel_lock, FALSE);
+        thread_exception_return();
+        /* NOTREACHED */
+    }
+    entry = &machdep_call_table64[trapno];
 
-	DEBUG_KPRINT_SYSCALL_MDEP("machdep_syscall: retval=%llu\n", regs->rax);
+    switch (entry->nargs) {
+    case 0:
+        regs->rax = (*entry->routine.args_0)();
+        break;
+    case 1:
+        regs->rax = (*entry->routine.args64_1)(regs->rdi);
+        break;
+    default:
+        panic("machdep_syscall64: too many args");
+    }
+    if (current_thread()->funnel_lock)
+        (void)thread_funnel_set(current_thread()->funnel_lock, FALSE);
 
-	throttle_lowpri_io(TRUE);
+    DEBUG_KPRINT_SYSCALL_MDEP("machdep_syscall: retval=%llu\n", regs->rax);
 
-	thread_exception_return();
-	/* NOTREACHED */
+    throttle_lowpri_io(TRUE);
+
+    thread_exception_return();
+    /* NOTREACHED */
 }
 
-#endif	/* MACH_BSD */
-
+#endif /* MACH_BSD */
 
 typedef kern_return_t (*mach_call_t)(void *);
 
 struct mach_call_args {
-	syscall_arg_t arg1;
-	syscall_arg_t arg2;
-	syscall_arg_t arg3;
-	syscall_arg_t arg4;
-	syscall_arg_t arg5;
-	syscall_arg_t arg6;
-	syscall_arg_t arg7;
-	syscall_arg_t arg8;
-	syscall_arg_t arg9;
+    syscall_arg_t arg1;
+    syscall_arg_t arg2;
+    syscall_arg_t arg3;
+    syscall_arg_t arg4;
+    syscall_arg_t arg5;
+    syscall_arg_t arg6;
+    syscall_arg_t arg7;
+    syscall_arg_t arg8;
+    syscall_arg_t arg9;
 };
 
-static kern_return_t
-mach_call_arg_munger32(uint32_t sp, int nargs, int call_number, struct mach_call_args *args);
+static kern_return_t mach_call_arg_munger32(uint32_t sp, int nargs, int call_number,
+                                            struct mach_call_args *args);
 
-
-static kern_return_t
-mach_call_arg_munger32(uint32_t sp, int nargs, int call_number, struct mach_call_args *args)
+static kern_return_t mach_call_arg_munger32(uint32_t sp, int nargs, int call_number,
+                                            struct mach_call_args *args)
 {
-	unsigned int args32[9];
+    unsigned int args32[9];
 
-	if (copyin((user_addr_t)(sp + sizeof(int)), (char *)args32, nargs * sizeof (int)))
-		return KERN_INVALID_ARGUMENT;
+    if (copyin((user_addr_t)(sp + sizeof(int)), (char *)args32, nargs * sizeof(int)))
+        return KERN_INVALID_ARGUMENT;
 
-	switch (nargs) {
-	case 9: args->arg9 = args32[8];
-	case 8: args->arg8 = args32[7];
-	case 7: args->arg7 = args32[6];
-	case 6: args->arg6 = args32[5];
-	case 5: args->arg5 = args32[4];
-	case 4: args->arg4 = args32[3];
-	case 3: args->arg3 = args32[2];
-	case 2: args->arg2 = args32[1];
-	case 1: args->arg1 = args32[0];
-	}
-	if (call_number == 10) {
-		/* munge the mach_vm_size_t for  mach_vm_allocate() */
-		args->arg3 = (((uint64_t)(args32[2])) | ((((uint64_t)(args32[3]))<<32)));
-		args->arg4 = args32[4];
-	} else if (call_number == 12) {
-		/* munge the mach_vm_address_t and mach_vm_size_t for mach_vm_deallocate() */
-		args->arg2 = (((uint64_t)(args32[1])) | ((((uint64_t)(args32[2]))<<32)));
-		args->arg3 = (((uint64_t)(args32[3])) | ((((uint64_t)(args32[4]))<<32)));
-	} else if (call_number == 14) {
-		/* munge the mach_vm_address_t and mach_vm_size_t for  mach_vm_protect() */
-		args->arg2 = (((uint64_t)(args32[1])) | ((((uint64_t)(args32[2]))<<32)));
-		args->arg3 = (((uint64_t)(args32[3])) | ((((uint64_t)(args32[4]))<<32)));
-		args->arg4 = args32[5];
-		args->arg5 = args32[6];
-	} else if (call_number == 90) {
-		/* munge_l for mach_wait_until_trap() */
-		args->arg1 = (((uint64_t)(args32[0])) | ((((uint64_t)(args32[1]))<<32)));
-	} else if (call_number == 93) {
-		/* munge_wl for mk_timer_arm_trap() */
-		args->arg2 = (((uint64_t)(args32[1])) | ((((uint64_t)(args32[2]))<<32)));
-	}
+    switch (nargs) {
+    case 9:
+        args->arg9 = args32[8];
+    case 8:
+        args->arg8 = args32[7];
+    case 7:
+        args->arg7 = args32[6];
+    case 6:
+        args->arg6 = args32[5];
+    case 5:
+        args->arg5 = args32[4];
+    case 4:
+        args->arg4 = args32[3];
+    case 3:
+        args->arg3 = args32[2];
+    case 2:
+        args->arg2 = args32[1];
+    case 1:
+        args->arg1 = args32[0];
+    }
+    if (call_number == 10) {
+        /* munge the mach_vm_size_t for  mach_vm_allocate() */
+        args->arg3 = (((uint64_t)(args32[2])) | ((((uint64_t)(args32[3])) << 32)));
+        args->arg4 = args32[4];
+    } else if (call_number == 12) {
+        /* munge the mach_vm_address_t and mach_vm_size_t for mach_vm_deallocate() */
+        args->arg2 = (((uint64_t)(args32[1])) | ((((uint64_t)(args32[2])) << 32)));
+        args->arg3 = (((uint64_t)(args32[3])) | ((((uint64_t)(args32[4])) << 32)));
+    } else if (call_number == 14) {
+        /* munge the mach_vm_address_t and mach_vm_size_t for  mach_vm_protect() */
+        args->arg2 = (((uint64_t)(args32[1])) | ((((uint64_t)(args32[2])) << 32)));
+        args->arg3 = (((uint64_t)(args32[3])) | ((((uint64_t)(args32[4])) << 32)));
+        args->arg4 = args32[5];
+        args->arg5 = args32[6];
+    } else if (call_number == 90) {
+        /* munge_l for mach_wait_until_trap() */
+        args->arg1 = (((uint64_t)(args32[0])) | ((((uint64_t)(args32[1])) << 32)));
+    } else if (call_number == 93) {
+        /* munge_wl for mk_timer_arm_trap() */
+        args->arg2 = (((uint64_t)(args32[1])) | ((((uint64_t)(args32[2])) << 32)));
+    }
 
-	return KERN_SUCCESS;
+    return KERN_SUCCESS;
 }
-
 
 __private_extern__ void mach_call_munger(x86_saved_state_t *state);
 
 extern const char *mach_syscall_name_table[];
 
-void
-mach_call_munger(x86_saved_state_t *state)
+void mach_call_munger(x86_saved_state_t *state)
 {
-	int argc;
-	int call_number;
-	mach_call_t mach_call;
-	kern_return_t retval;
-	struct mach_call_args args = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-	x86_saved_state32_t	*regs;
+    int argc;
+    int call_number;
+    mach_call_t mach_call;
+    kern_return_t retval;
+    struct mach_call_args args = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    x86_saved_state32_t *regs;
 
-	assert(is_saved_state32(state));
-	regs = saved_state32(state);
+    assert(is_saved_state32(state));
+    regs = saved_state32(state);
 
-	call_number = -(regs->eax);
+    call_number = -(regs->eax);
 
-	DEBUG_KPRINT_SYSCALL_MACH(
-		"mach_call_munger: code=%d(%s)\n",
-		call_number, mach_syscall_name_table[call_number]);
+    DEBUG_KPRINT_SYSCALL_MACH("mach_call_munger: code=%d(%s)\n", call_number,
+                              mach_syscall_name_table[call_number]);
 #if DEBUG_TRACE
-	kprintf("mach_call_munger(0x%08x) code=%d\n", regs, call_number);
+    kprintf("mach_call_munger(0x%08x) code=%d\n", regs, call_number);
 #endif
 
-	if (call_number < 0 || call_number >= mach_trap_count) {
-		i386_exception(EXC_SYSCALL, call_number, 1);
-		/* NOTREACHED */
-	}
-	mach_call = (mach_call_t)mach_trap_table[call_number].mach_trap_function;
+    if (call_number < 0 || call_number >= mach_trap_count) {
+        i386_exception(EXC_SYSCALL, call_number, 1);
+        /* NOTREACHED */
+    }
+    mach_call = (mach_call_t)mach_trap_table[call_number].mach_trap_function;
 
-	if (mach_call == (mach_call_t)kern_invalid) {
-		DEBUG_KPRINT_SYSCALL_MACH(
-			"mach_call_munger: kern_invalid 0x%x\n", regs->eax);
-		i386_exception(EXC_SYSCALL, call_number, 1);
-		/* NOTREACHED */
-	}
+    if (mach_call == (mach_call_t)kern_invalid) {
+        DEBUG_KPRINT_SYSCALL_MACH("mach_call_munger: kern_invalid 0x%x\n", regs->eax);
+        i386_exception(EXC_SYSCALL, call_number, 1);
+        /* NOTREACHED */
+    }
 
-	argc = mach_trap_table[call_number].mach_trap_arg_count;
-	if (argc) {
-		retval = mach_call_arg_munger32(regs->uesp, argc, call_number, &args);
-		if (retval != KERN_SUCCESS) {
-			regs->eax = retval;
+    argc = mach_trap_table[call_number].mach_trap_arg_count;
+    if (argc) {
+        retval = mach_call_arg_munger32(regs->uesp, argc, call_number, &args);
+        if (retval != KERN_SUCCESS) {
+            regs->eax = retval;
 
-			DEBUG_KPRINT_SYSCALL_MACH(
-				"mach_call_munger: retval=0x%x\n", retval);
+            DEBUG_KPRINT_SYSCALL_MACH("mach_call_munger: retval=0x%x\n", retval);
 
-			thread_exception_return();
-			/* NOTREACHED */
-		}
-	}
+            thread_exception_return();
+            /* NOTREACHED */
+        }
+    }
 
 #ifdef MACH_BSD
-	mach_kauth_cred_uthread_update();
+    mach_kauth_cred_uthread_update();
 #endif
 
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,
-		MACHDBG_CODE(DBG_MACH_EXCP_SC, (call_number)) | DBG_FUNC_START,
-		args.arg1, args.arg2, args.arg3, args.arg4, 0);
+    KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,
+                              MACHDBG_CODE(DBG_MACH_EXCP_SC, (call_number)) | DBG_FUNC_START,
+                              args.arg1, args.arg2, args.arg3, args.arg4, 0);
 
-	retval = mach_call(&args);
+    retval = mach_call(&args);
 
-	DEBUG_KPRINT_SYSCALL_MACH("mach_call_munger: retval=0x%x\n", retval);
+    DEBUG_KPRINT_SYSCALL_MACH("mach_call_munger: retval=0x%x\n", retval);
 
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,
-		MACHDBG_CODE(DBG_MACH_EXCP_SC,(call_number)) | DBG_FUNC_END,
-		retval, 0, 0, 0, 0);
+    KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,
+                              MACHDBG_CODE(DBG_MACH_EXCP_SC, (call_number)) | DBG_FUNC_END, retval,
+                              0, 0, 0, 0);
 
-	regs->eax = retval;
+    regs->eax = retval;
 
-	throttle_lowpri_io(TRUE);
+    throttle_lowpri_io(TRUE);
 
-	thread_exception_return();
-	/* NOTREACHED */
+    thread_exception_return();
+    /* NOTREACHED */
 }
-
 
 __private_extern__ void mach_call_munger64(x86_saved_state_t *regs);
 
-void
-mach_call_munger64(x86_saved_state_t *state)
+void mach_call_munger64(x86_saved_state_t *state)
 {
-	int call_number;
-	int argc;
-	mach_call_t mach_call;
-	x86_saved_state64_t	*regs;
+    int call_number;
+    int argc;
+    mach_call_t mach_call;
+    x86_saved_state64_t *regs;
 
-	assert(is_saved_state64(state));
-	regs = saved_state64(state);
+    assert(is_saved_state64(state));
+    regs = saved_state64(state);
 
-	call_number = (int)(regs->rax & SYSCALL_NUMBER_MASK);
+    call_number = (int)(regs->rax & SYSCALL_NUMBER_MASK);
 
-	DEBUG_KPRINT_SYSCALL_MACH(
-		"mach_call_munger64: code=%d(%s)\n",
-		call_number, mach_syscall_name_table[call_number]);
+    DEBUG_KPRINT_SYSCALL_MACH("mach_call_munger64: code=%d(%s)\n", call_number,
+                              mach_syscall_name_table[call_number]);
 
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, 
-		MACHDBG_CODE(DBG_MACH_EXCP_SC,(call_number)) | DBG_FUNC_START,
-		regs->rdi, regs->rsi, regs->rdx, regs->r10, 0);
-	
-	if (call_number < 0 || call_number >= mach_trap_count) {
-	        i386_exception(EXC_SYSCALL, regs->rax, 1);
-		/* NOTREACHED */
-	}
-	mach_call = (mach_call_t)mach_trap_table[call_number].mach_trap_function;
+    KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,
+                              MACHDBG_CODE(DBG_MACH_EXCP_SC, (call_number)) | DBG_FUNC_START,
+                              regs->rdi, regs->rsi, regs->rdx, regs->r10, 0);
 
-	if (mach_call == (mach_call_t)kern_invalid) {
-	        i386_exception(EXC_SYSCALL, regs->rax, 1);
-		/* NOTREACHED */
-	}
-	argc = mach_trap_table[call_number].mach_trap_arg_count;
+    if (call_number < 0 || call_number >= mach_trap_count) {
+        i386_exception(EXC_SYSCALL, regs->rax, 1);
+        /* NOTREACHED */
+    }
+    mach_call = (mach_call_t)mach_trap_table[call_number].mach_trap_function;
 
-	if (argc > 6) {
-	        int copyin_count;
+    if (mach_call == (mach_call_t)kern_invalid) {
+        i386_exception(EXC_SYSCALL, regs->rax, 1);
+        /* NOTREACHED */
+    }
+    argc = mach_trap_table[call_number].mach_trap_arg_count;
 
-		copyin_count = (argc - 6) * (int)sizeof(uint64_t);
+    if (argc > 6) {
+        int copyin_count;
 
-	        if (copyin((user_addr_t)(regs->isf.rsp + sizeof(user_addr_t)), (char *)&regs->v_arg6, copyin_count)) {
-		        regs->rax = KERN_INVALID_ARGUMENT;
-			
-			thread_exception_return();
-			/* NOTREACHED */
-		}
-	}
+        copyin_count = (argc - 6) * (int)sizeof(uint64_t);
+
+        if (copyin((user_addr_t)(regs->isf.rsp + sizeof(user_addr_t)), (char *)&regs->v_arg6,
+                   copyin_count)) {
+            regs->rax = KERN_INVALID_ARGUMENT;
+
+            thread_exception_return();
+            /* NOTREACHED */
+        }
+    }
 
 #ifdef MACH_BSD
-	mach_kauth_cred_uthread_update();
+    mach_kauth_cred_uthread_update();
 #endif
 
-	regs->rax = (uint64_t)mach_call((void *)(&regs->rdi));
-	
-	DEBUG_KPRINT_SYSCALL_MACH( "mach_call_munger64: retval=0x%llx\n", regs->rax);
+    regs->rax = (uint64_t)mach_call((void *)(&regs->rdi));
 
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, 
-		MACHDBG_CODE(DBG_MACH_EXCP_SC,(call_number)) | DBG_FUNC_END, 
-		regs->rax, 0, 0, 0, 0);
+    DEBUG_KPRINT_SYSCALL_MACH("mach_call_munger64: retval=0x%llx\n", regs->rax);
 
-	throttle_lowpri_io(TRUE);
+    KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,
+                              MACHDBG_CODE(DBG_MACH_EXCP_SC, (call_number)) | DBG_FUNC_END,
+                              regs->rax, 0, 0, 0, 0);
 
-	thread_exception_return();
-	/* NOTREACHED */
+    throttle_lowpri_io(TRUE);
+
+    thread_exception_return();
+    /* NOTREACHED */
 }
-
 
 /*
  * thread_setuserstack:
@@ -586,25 +555,22 @@ mach_call_munger64(x86_saved_state_t *state)
  * Sets the user stack pointer into the machine
  * dependent thread state info.
  */
-void
-thread_setuserstack(
-	thread_t	thread,
-	mach_vm_address_t	user_stack)
+void thread_setuserstack(thread_t thread, mach_vm_address_t user_stack)
 {
-	pal_register_cache_state(thread, DIRTY);
-	if (thread_is_64bit(thread)) {
-		x86_saved_state64_t	*iss64;
+    pal_register_cache_state(thread, DIRTY);
+    if (thread_is_64bit(thread)) {
+        x86_saved_state64_t *iss64;
 
-		iss64 = USER_REGS64(thread);
+        iss64 = USER_REGS64(thread);
 
-		iss64->isf.rsp = (uint64_t)user_stack;
-	} else {
-		x86_saved_state32_t	*iss32;
+        iss64->isf.rsp = (uint64_t)user_stack;
+    } else {
+        x86_saved_state32_t *iss32;
 
-		iss32 = USER_REGS32(thread);
+        iss32 = USER_REGS32(thread);
 
-		iss32->uesp = CAST_DOWN_EXPLICIT(unsigned int, user_stack);
-	}
+        iss32->uesp = CAST_DOWN_EXPLICIT(unsigned int, user_stack);
+    }
 }
 
 /*
@@ -613,29 +579,26 @@ thread_setuserstack(
  * Returns the adjusted user stack pointer from the machine
  * dependent thread state info.  Used for small (<2G) deltas.
  */
-uint64_t
-thread_adjuserstack(
-	thread_t	thread,
-	int		adjust)
+uint64_t thread_adjuserstack(thread_t thread, int adjust)
 {
-	pal_register_cache_state(thread, DIRTY);
-	if (thread_is_64bit(thread)) {
-		x86_saved_state64_t	*iss64;
+    pal_register_cache_state(thread, DIRTY);
+    if (thread_is_64bit(thread)) {
+        x86_saved_state64_t *iss64;
 
-		iss64 = USER_REGS64(thread);
+        iss64 = USER_REGS64(thread);
 
-		iss64->isf.rsp += adjust;
+        iss64->isf.rsp += adjust;
 
-		return iss64->isf.rsp;
-	} else {
-		x86_saved_state32_t	*iss32;
+        return iss64->isf.rsp;
+    } else {
+        x86_saved_state32_t *iss32;
 
-		iss32 = USER_REGS32(thread);
+        iss32 = USER_REGS32(thread);
 
-		iss32->uesp += adjust;
+        iss32->uesp += adjust;
 
-		return CAST_USER_ADDR_T(iss32->uesp);
-	}
+        return CAST_USER_ADDR_T(iss32->uesp);
+    }
 }
 
 /*
@@ -644,72 +607,64 @@ thread_adjuserstack(
  * Sets the user PC into the machine
  * dependent thread state info.
  */
-void
-thread_setentrypoint(thread_t thread, mach_vm_address_t entry)
+void thread_setentrypoint(thread_t thread, mach_vm_address_t entry)
 {
-	pal_register_cache_state(thread, DIRTY);
-	if (thread_is_64bit(thread)) {
-		x86_saved_state64_t	*iss64;
+    pal_register_cache_state(thread, DIRTY);
+    if (thread_is_64bit(thread)) {
+        x86_saved_state64_t *iss64;
 
-		iss64 = USER_REGS64(thread);
+        iss64 = USER_REGS64(thread);
 
-		iss64->isf.rip = (uint64_t)entry;
-	} else {
-		x86_saved_state32_t	*iss32;
+        iss64->isf.rip = (uint64_t)entry;
+    } else {
+        x86_saved_state32_t *iss32;
 
-		iss32 = USER_REGS32(thread);
+        iss32 = USER_REGS32(thread);
 
-		iss32->eip = CAST_DOWN_EXPLICIT(unsigned int, entry);
-	}
+        iss32->eip = CAST_DOWN_EXPLICIT(unsigned int, entry);
+    }
 }
 
-
-kern_return_t
-thread_setsinglestep(thread_t thread, int on)
+kern_return_t thread_setsinglestep(thread_t thread, int on)
 {
-	pal_register_cache_state(thread, DIRTY);
-	if (thread_is_64bit(thread)) {
-		x86_saved_state64_t	*iss64;
+    pal_register_cache_state(thread, DIRTY);
+    if (thread_is_64bit(thread)) {
+        x86_saved_state64_t *iss64;
 
-		iss64 = USER_REGS64(thread);
+        iss64 = USER_REGS64(thread);
 
-		if (on)
-			iss64->isf.rflags |= EFL_TF;
-		else
-			iss64->isf.rflags &= ~EFL_TF;
-	} else {
-		x86_saved_state32_t	*iss32;
+        if (on)
+            iss64->isf.rflags |= EFL_TF;
+        else
+            iss64->isf.rflags &= ~EFL_TF;
+    } else {
+        x86_saved_state32_t *iss32;
 
-		iss32 = USER_REGS32(thread);
+        iss32 = USER_REGS32(thread);
 
-		if (on) {
-			iss32->efl |= EFL_TF;
-			/* Ensure IRET */
-			if (iss32->cs == SYSENTER_CS)
-				iss32->cs = SYSENTER_TF_CS;
-		}
-		else
-			iss32->efl &= ~EFL_TF;
-	}
-	
-	return (KERN_SUCCESS);
+        if (on) {
+            iss32->efl |= EFL_TF;
+            /* Ensure IRET */
+            if (iss32->cs == SYSENTER_CS)
+                iss32->cs = SYSENTER_TF_CS;
+        } else
+            iss32->efl &= ~EFL_TF;
+    }
+
+    return (KERN_SUCCESS);
 }
-
-
 
 /* XXX this should be a struct savearea so that CHUD will work better on x86 */
-void *
-find_user_regs(thread_t thread)
+void *find_user_regs(thread_t thread)
 {
-	pal_register_cache_state(thread, DIRTY);
-	return USER_STATE(thread);
+    pal_register_cache_state(thread, DIRTY);
+    return USER_STATE(thread);
 }
 
-void *
-get_user_regs(thread_t th)
+void *get_user_regs(thread_t th)
 {
-	pal_register_cache_state(th, DIRTY);
-	return(USER_STATE(th));
+    pal_register_cache_state(th, DIRTY);
+    return (USER_STATE(th));
 }
 
 #if CONFIG_DTRACE
@@ -719,25 +674,22 @@ get_user_regs(thread_t th)
  */
 x86_saved_state_t *find_kern_regs(thread_t);
 
-x86_saved_state_t *
-find_kern_regs(thread_t thread)
+x86_saved_state_t *find_kern_regs(thread_t thread)
 {
-	if (thread == current_thread() && 
-		NULL != current_cpu_datap()->cpu_int_state &&
-		!(USER_STATE(thread) == current_cpu_datap()->cpu_int_state &&
-		  current_cpu_datap()->cpu_interrupt_level == 1)) {
+    if (thread == current_thread() && NULL != current_cpu_datap()->cpu_int_state &&
+        !(USER_STATE(thread) == current_cpu_datap()->cpu_int_state &&
+          current_cpu_datap()->cpu_interrupt_level == 1)) {
 
-		return current_cpu_datap()->cpu_int_state;
-	} else {
-		return NULL;
-	}
+        return current_cpu_datap()->cpu_int_state;
+    } else {
+        return NULL;
+    }
 }
 
 vm_offset_t dtrace_get_cpu_int_stack_top(void);
 
-vm_offset_t
-dtrace_get_cpu_int_stack_top(void)
+vm_offset_t dtrace_get_cpu_int_stack_top(void)
 {
-	return current_cpu_datap()->cpu_int_stack_top;
+    return current_cpu_datap()->cpu_int_stack_top;
 }
 #endif

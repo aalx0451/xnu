@@ -62,29 +62,29 @@
  */
 
 #ifndef _NET_SLIP_H_
-#define	_NET_SLIP_H_
+#define _NET_SLIP_H_
 #include <sys/appleapiopts.h>
 
 /* Ioctls operating on SLIP ttys. */
-#define	SLIOCGUNIT	_IOR('t', 88, int)	/* get slip unit number */
-#define	SLIOCSKEEPAL	_IOW('t', 84, int)	/* set keepalive */
-#define	SLIOCSOUTFILL	_IOW('t', 83, int)	/* set out fill time */
-#define	SLIOCGKEEPAL	_IOR('t', 82, int)	/* get keepalive time */
-#define	SLIOCGOUTFILL	_IOR('t', 81, int)	/* get out fill time */
-#define	SLIOCSUNIT	_IOW('t', 80, int)	/* set slip unit number */
+#define SLIOCGUNIT _IOR('t', 88, int)    /* get slip unit number */
+#define SLIOCSKEEPAL _IOW('t', 84, int)  /* set keepalive */
+#define SLIOCSOUTFILL _IOW('t', 83, int) /* set out fill time */
+#define SLIOCGKEEPAL _IOR('t', 82, int)  /* get keepalive time */
+#define SLIOCGOUTFILL _IOR('t', 81, int) /* get out fill time */
+#define SLIOCSUNIT _IOW('t', 80, int)    /* set slip unit number */
 
 /*
  * Definitions of the pseudo-link-level header attached to slip
  * packets grabbed by the packet filter (bpf) traffic monitor.
  */
-#define	SLIP_HDRLEN	16		/* BPF SLIP header length */
+#define SLIP_HDRLEN 16 /* BPF SLIP header length */
 
 /* Offsets into BPF SLIP header. */
-#define	SLX_DIR		0		/* direction; see below */
-#define	SLX_CHDR	1		/* compressed header data */
-#define	CHDR_LEN	15		/* length of compressed header data */
+#define SLX_DIR 0   /* direction; see below */
+#define SLX_CHDR 1  /* compressed header data */
+#define CHDR_LEN 15 /* length of compressed header data */
 
-#define	SLIPDIR_IN	0		/* incoming */
-#define	SLIPDIR_OUT	1		/* outgoing */
+#define SLIPDIR_IN 0  /* incoming */
+#define SLIPDIR_OUT 1 /* outgoing */
 
 #endif /* !_NET_SLIP_H */

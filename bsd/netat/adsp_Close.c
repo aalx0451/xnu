@@ -62,9 +62,7 @@
 #include <netat/adsp.h>
 #include <netat/adsp_internal.h>
 
-
 static void qRemove(CCBPtr, CCBPtr);
-
 
 /*
  * CheckOkToClose
@@ -76,34 +74,33 @@ static void qRemove(CCBPtr, CCBPtr);
  * OUTPUTS:
  * 		True if no outstanding transactions and we can close cleanly
  */
-int CheckOkToClose(sp)		/* (CCBPtr sp) */
-    CCBPtr sp;
+int CheckOkToClose(sp) /* (CCBPtr sp) */
+CCBPtr sp;
 {
-    
-    if (sp->sData)		/* Outstanding data ? */
-	return 0;
 
-    if (sp->sapb)		/* Outstanding send attention ? */
-	return 0;
+    if (sp->sData) /* Outstanding data ? */
+        return 0;
 
-    if (sp->frpb)		/* Outstanding forward reset ? */
-	return 0;
-		
+    if (sp->sapb) /* Outstanding send attention ? */
+        return 0;
+
+    if (sp->frpb) /* Outstanding forward reset ? */
+        return 0;
+
     if (sp->sendAttnAck)
-	return 0;
-		
+        return 0;
+
     if (sp->sendDataAck)
-	return 0;
-	
+        return 0;
+
     /*
      * Must be OK to close
      */
-    sp->sendCtl	|= B_CTL_CLOSE;	/* So, need to send close advice */
+    sp->sendCtl |= B_CTL_CLOSE; /* So, need to send close advice */
     sp->callSend = 1;
 
-    return 1;			/* It's OK to close */
+    return 1; /* It's OK to close */
 }
-
 
 /*
  * CompleteQueue
@@ -118,36 +115,36 @@ int CheckOkToClose(sp)		/* (CCBPtr sp) */
  * OUTPUTS:
  * 		none
  */
-int  CompleteQueue(qhead, code)	/* (DSPPBPtr FPTR qhead, OSErr code) */
-    struct adspcmd **qhead;
-    int code;
+int CompleteQueue(qhead, code) /* (DSPPBPtr FPTR qhead, OSErr code) */
+struct adspcmd **qhead;
+int code;
 {
     register struct adspcmd *p;
     register struct adspcmd *n;
     register gref_t *gref;
-    register int    _total = 0;
+    register int _total = 0;
     CCBPtr sp = 0;
 
-    n = *qhead;			/* Get first item */
-    *qhead = 0;			/* Zero out the queue */
+    n = *qhead; /* Get first item */
+    *qhead = 0; /* Zero out the queue */
     if (n) {
-	gref = n->gref;
-	if (gref->info) {
-	    sp = (CCBPtr)gbuf_rptr(((gbuf_t *)gref->info));
-	    atalk_flush(sp->gref);
-	    }
+        gref = n->gref;
+        if (gref->info) {
+            sp = (CCBPtr)gbuf_rptr(((gbuf_t *)gref->info));
+            atalk_flush(sp->gref);
+        }
     }
 
-    while ((p = n)) {		/* while items left */
-	n = (struct adspcmd *)(p->qLink); /* Save next guy */
-	p->ioResult = code;
-	if (sp) {
-	    completepb(sp, p); 	/* complete the copy of the request */
-	    _total++;
-	} else
-	    gbuf_freem(p->mp);
-    }				/* while */
-    return(_total);
+    while ((p = n)) {                     /* while items left */
+        n = (struct adspcmd *)(p->qLink); /* Save next guy */
+        p->ioResult = code;
+        if (sp) {
+            completepb(sp, p); /* complete the copy of the request */
+            _total++;
+        } else
+            gbuf_freem(p->mp);
+    } /* while */
+    return (_total);
 }
 
 /*
@@ -164,83 +161,83 @@ int  CompleteQueue(qhead, code)	/* (DSPPBPtr FPTR qhead, OSErr code) */
  */
 void RemoveCCB(CCBPtr, struct adspcmd *);
 
-void RemoveCCB(sp, pb)		/* (CCBPtr sp, DSPPBPtr pb) */
+void RemoveCCB(sp, pb) /* (CCBPtr sp, DSPPBPtr pb) */
     CCBPtr sp;
-    struct adspcmd *pb;
+struct adspcmd *pb;
 {
-	gref_t *gref;
-	
-	if (sp->gref == 0)
-		return;
+    gref_t *gref;
+
+    if (sp->gref == 0)
+        return;
     /*
      * Unlink CCB from list
      */
     qRemove((CCB *)AT_ADSP_STREAMS, sp); /* remove sp from active streams queue */
 
     if (pb) {
-	pb->ioResult = 0;
-	if (pb->ioc)		/* is this a current or queued request */
-	    adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref);	/* current */
-	else {
-	    completepb(sp, pb);	/* queued */
-	}
-	
-	if (sp->opb && (pb != sp->opb)) { /* if the pb requested is not the */
-	    pb = sp->opb;		/* waiting open pb, complete it too */
-	    sp->opb = 0;
-	    pb->ioResult = 0;
-	    completepb(sp, pb);
-	} else {
-	    sp->opb = 0;
+        pb->ioResult = 0;
+        if (pb->ioc)                                     /* is this a current or queued request */
+            adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref); /* current */
+        else {
+            completepb(sp, pb); /* queued */
+        }
+
+        if (sp->opb && (pb != sp->opb)) { /* if the pb requested is not the */
+            pb = sp->opb;                 /* waiting open pb, complete it too */
+            sp->opb = 0;
+            pb->ioResult = 0;
+            completepb(sp, pb);
+        } else {
+            sp->opb = 0;
         }
     }
     gref = sp->gref;
     sp->gref = 0;
     if (gref->info == (char *)sp->sp_mp) { /* queue head is still valid */
-	    unsigned char skt;
+        unsigned char skt;
 
-	    if ((skt = sp->localSocket) != 0) {
-	      if (adspDeassignSocket(sp) == 0)
-		  ddp_notify_nbp(skt, sp->pid, DDP_ADSP);
-	    }
+        if ((skt = sp->localSocket) != 0) {
+            if (adspDeassignSocket(sp) == 0)
+                ddp_notify_nbp(skt, sp->pid, DDP_ADSP);
+        }
 
-	  if (gref->info) {
-	    gbuf_freem((gbuf_t *)gref->info);	/* free the CCB */
-	    gref->info = 0;
-	  }
+        if (gref->info) {
+            gbuf_freem((gbuf_t *)gref->info); /* free the CCB */
+            gref->info = 0;
+        }
     } else
-	gbuf_freem(sp->sp_mp);	/* our head is already gone, be sure
+        gbuf_freem(sp->sp_mp); /* our head is already gone, be sure
 				 * to release our resources too */
 }
 
-int  AbortIO(CCBPtr, short);
+int AbortIO(CCBPtr, short);
 
-int  AbortIO(sp, err)
-    CCBPtr sp;
-    short err;
+int AbortIO(sp, err)
+CCBPtr sp;
+short err;
 {
-    register int    _total;
+    register int _total;
 
-	if (sp->gref == 0)
-		return 0;
+    if (sp->gref == 0)
+        return 0;
     /*
      * Complete all outstanding transactions.  
      */
     _total = CompleteQueue(&sp->sapb, err); /* Abort outstanding send attentions */
-    CompleteQueue(&sp->frpb, err); /* Abort outstanding forward resets */
+    CompleteQueue(&sp->frpb, err);          /* Abort outstanding forward resets */
 
     if (sp->sbuf_mb) { /* clear the send queue */
-	gbuf_freel(sp->sbuf_mb);
-	sp->sbuf_mb = 0;
+        gbuf_freel(sp->sbuf_mb);
+        sp->sbuf_mb = 0;
     }
 
     if (sp->csbuf_mb) {
-	gbuf_freem(sp->csbuf_mb);
-	sp->csbuf_mb = 0;
+        gbuf_freem(sp->csbuf_mb);
+        sp->csbuf_mb = 0;
     }
     sp->sData = 0;
-    
-    return(_total);
+
+    return (_total);
 }
 
 /*
@@ -257,17 +254,18 @@ int  AbortIO(sp, err)
  * OUTPUTS:
  * 		none
  */
-void DoClose(sp, err, force_abort)	/* (CCBPtr sp, OSErr err) */
+void DoClose(sp, err, force_abort) /* (CCBPtr sp, OSErr err) */
     register CCBPtr sp;
-    int err;
-	int force_abort;
+int err;
+int force_abort;
 {
     register struct adspcmd *pb, *np;
     register gbuf_t *mp;
-    int      aborted_count;
-	
-    dPrintf(D_M_ADSP, D_L_TRACE, ("DoClose: pid=%d,e=%d,a=%d,s=%d,r=%d\n",
-		sp->pid, err, force_abort, sp->localSocket, sp->removing));
+    int aborted_count;
+
+    dPrintf(D_M_ADSP, D_L_TRACE,
+            ("DoClose: pid=%d,e=%d,a=%d,s=%d,r=%d\n", sp->pid, err, force_abort, sp->localSocket,
+             sp->removing));
     sp->userFlags |= eClosed; /* Set flag */
     sp->state = sClosed;
     sp->openState = O_STATE_NOTHING;
@@ -282,59 +280,58 @@ void DoClose(sp, err, force_abort)	/* (CCBPtr sp, OSErr err) */
     RemoveTimerElem(&adspGlobal.fastTimers, &sp->ResetTimer);
 
     aborted_count = AbortIO(sp, err);
-    np = sp->opb;		/* Get list of close/removes to complete */
-    sp->opb = 0;		/* set this list null */
-	
-    while ((pb = np)) {		/* Handle all of the close/remove param blks */
-	np = (struct adspcmd *)pb->qLink; /* Get next guy (if any) */
-	pb->qLink = 0;
-	pb->ioResult = err;
-	completepb(sp, pb);
+    np = sp->opb; /* Get list of close/removes to complete */
+    sp->opb = 0;  /* set this list null */
+
+    while ((pb = np)) {                   /* Handle all of the close/remove param blks */
+        np = (struct adspcmd *)pb->qLink; /* Get next guy (if any) */
+        pb->qLink = 0;
+        pb->ioResult = err;
+        completepb(sp, pb);
     }
-    if (sp->removing && (force_abort >= 0)) {        /* Abort outstanding receives */
-	aborted_count += CompleteQueue(&sp->rpb, err);
+    if (sp->removing && (force_abort >= 0)) { /* Abort outstanding receives */
+        aborted_count += CompleteQueue(&sp->rpb, err);
 
-	if (sp->deferred_mb) {
-		gbuf_freel(sp->deferred_mb);
-		sp->deferred_mb = 0;
-	}
-	if (sp->attn_mb) {
-		gbuf_freem(sp->attn_mb);
-		sp->attn_mb = 0;
-	}
-	if (sp->rbuf_mb) { /* clear the rcv queue */
-		gbuf_freem(sp->rbuf_mb);
-		sp->rbuf_mb = 0;
-	}
-	if (sp->crbuf_mb) {
-		gbuf_freem(sp->crbuf_mb);
-		sp->crbuf_mb = 0;
-	}
-	sp->rData = 0;
+        if (sp->deferred_mb) {
+            gbuf_freel(sp->deferred_mb);
+            sp->deferred_mb = 0;
+        }
+        if (sp->attn_mb) {
+            gbuf_freem(sp->attn_mb);
+            sp->attn_mb = 0;
+        }
+        if (sp->rbuf_mb) { /* clear the rcv queue */
+            gbuf_freem(sp->rbuf_mb);
+            sp->rbuf_mb = 0;
+        }
+        if (sp->crbuf_mb) {
+            gbuf_freem(sp->crbuf_mb);
+            sp->crbuf_mb = 0;
+        }
+        sp->rData = 0;
 
-	/* if our connection has been timed out */
-	/* and the user wasn't notified of the TearDown */
-	/* because of pending requests on this socket */
-	/* then fake a read completion to force the notification */
+        /* if our connection has been timed out */
+        /* and the user wasn't notified of the TearDown */
+        /* because of pending requests on this socket */
+        /* then fake a read completion to force the notification */
 
-	if (force_abort && aborted_count == 0) {
-	    if ((mp = gbuf_alloc(sizeof(struct adspcmd), PRI_HI))) {
-	        pb = (struct adspcmd *)gbuf_rptr(mp);
-		gbuf_wset(mp,sizeof(struct adspcmd));
+        if (force_abort && aborted_count == 0) {
+            if ((mp = gbuf_alloc(sizeof(struct adspcmd), PRI_HI))) {
+                pb = (struct adspcmd *)gbuf_rptr(mp);
+                gbuf_wset(mp, sizeof(struct adspcmd));
 
-		bzero((caddr_t) pb, sizeof(struct adspcmd));
-		pb->mp = mp;
-		pb->csCode = dspRead;
-		pb->ioResult = errAborted;
-		completepb(sp, pb);		/* send fake read completion */
-	    }
-	}
-	sp->removing = 0;
-	RemoveCCB(sp, 0); /* Will call completion routine */
+                bzero((caddr_t)pb, sizeof(struct adspcmd));
+                pb->mp = mp;
+                pb->csCode = dspRead;
+                pb->ioResult = errAborted;
+                completepb(sp, pb); /* send fake read completion */
+            }
+        }
+        sp->removing = 0;
+        RemoveCCB(sp, 0); /* Will call completion routine */
     }
     sp->userFlags &= ~eClosed;
 }
-
 
 /*
  * dspClose
@@ -353,12 +350,12 @@ void DoClose(sp, err, force_abort)	/* (CCBPtr sp, OSErr err) */
  * ERRORS:
  *		errRefNum		Bad connection Refnum
  */
-int adspClose(sp, pb)		/* (DSPPBPtr pb) */
-    register CCBPtr sp;
-    register struct adspcmd *pb;
+int adspClose(sp, pb) /* (DSPPBPtr pb) */
+register CCBPtr sp;
+register struct adspcmd *pb;
 {
     register gbuf_t *mp;
-	
+
     /* Must execute nearly all of this with ints off because user could 
      * be issuing a second dspRemove while the first is pending.  Until 
      * we can detect this, we must not allow interrupts.
@@ -369,34 +366,32 @@ int adspClose(sp, pb)		/* (DSPPBPtr pb) */
      */
 
     if (sp == 0) {
-	pb->ioResult = errRefNum;
-	return EINVAL;
+        pb->ioResult = errRefNum;
+        return EINVAL;
     }
 
     /*
      * Handle dspCLRemove
      */
-    if (pb->csCode == (short)dspCLRemove) { /* Remove connection listener */
-	if (sp->state != (short)sListening) { /* But it's not a listener! */
-	    pb->ioResult = errState;
-	    return EINVAL;
-	}
-	CompleteQueue(&sp->opb, errAborted); /* Complete all dspListens */
-	RemoveCCB(sp, pb);	/* Will call completion routine */
-	return 0;
+    if (pb->csCode == (short)dspCLRemove) {   /* Remove connection listener */
+        if (sp->state != (short)sListening) { /* But it's not a listener! */
+            pb->ioResult = errState;
+            return EINVAL;
+        }
+        CompleteQueue(&sp->opb, errAborted); /* Complete all dspListens */
+        RemoveCCB(sp, pb);                   /* Will call completion routine */
+        return 0;
     }
-
 
     /*
      * Either dspClose or dspRemove
      */
 
-    if (sp->removing) {		/* Don't allow dspRemove or dspClose */
-				/* after one dspRemove has been issued. */
-	pb->ioResult = errState;
-	return EINVAL;
+    if (sp->removing) { /* Don't allow dspRemove or dspClose */
+                        /* after one dspRemove has been issued. */
+        pb->ioResult = errState;
+        return EINVAL;
     }
-
 
     /*
      * The previous Macintosh ADSP allowed you to call close on a 
@@ -408,58 +403,57 @@ int adspClose(sp, pb)		/* (DSPPBPtr pb) */
      * is still pending.
      */
     if (pb->csCode == (short)dspClose) {
-	if ((sp->state == (short)sPassive) || (sp->state == (short)sOpening)) {
-	    sp->state = sClosed;
-	    DoClose(sp, errAborted, 0);
-	    pb->ioResult = 0;
-	    adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref);
-	    return 0;
-	}
-		
-	if (sp->state == (word)sClosed)	{ /* Ok to close a closed connection */
-	    pb->ioResult = 0;
-	    adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref);
-	    return 0;
-	}
-	if ((sp->state != (word)sOpen) && (sp->state != (word)sClosing)) {
-	    pb->ioResult = errState;
-	    return EINVAL;
-	}
-		
-	sp->state = sClosing;	/* No matter what, we're closing */
-    } 				/* dspClose */
-    
-    else {			/* dspRemove */
-	sp->removing = 1;	/* Prevent allowing another dspClose. */
-				/* Tells completion routine of close */
-				/* packet to remove us. */
+        if ((sp->state == (short)sPassive) || (sp->state == (short)sOpening)) {
+            sp->state = sClosed;
+            DoClose(sp, errAborted, 0);
+            pb->ioResult = 0;
+            adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref);
+            return 0;
+        }
 
-	if (sp->state == sPassive || sp->state == sClosed || 
-	    sp->state == sOpening) {
-	    sp->state = sClosed;
-	    DoClose(sp, errAborted, 0); /* Will remove CCB! */
-	    return 0;
-	} else			/* sClosing & sOpen */
-	    sp->state = sClosing;
-	
-    }				/* dspRemove */
+        if (sp->state == (word)sClosed) { /* Ok to close a closed connection */
+            pb->ioResult = 0;
+            adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref);
+            return 0;
+        }
+        if ((sp->state != (word)sOpen) && (sp->state != (word)sClosing)) {
+            pb->ioResult = errState;
+            return EINVAL;
+        }
+
+        sp->state = sClosing; /* No matter what, we're closing */
+    } /* dspClose */
+
+    else {                /* dspRemove */
+        sp->removing = 1; /* Prevent allowing another dspClose. */
+                          /* Tells completion routine of close */
+                          /* packet to remove us. */
+
+        if (sp->state == sPassive || sp->state == sClosed || sp->state == sOpening) {
+            sp->state = sClosed;
+            DoClose(sp, errAborted, 0); /* Will remove CCB! */
+            return 0;
+        } else /* sClosing & sOpen */
+            sp->state = sClosing;
+
+    } /* dspRemove */
 
     if (pb->u.closeParams.abort || CheckOkToClose(sp)) /* going to close */
     {
-	AbortIO(sp, errAborted);
-	sp->sendCtl = B_CTL_CLOSE; /* Send close advice */
+        AbortIO(sp, errAborted);
+        sp->sendCtl = B_CTL_CLOSE; /* Send close advice */
     }
 
     pb->ioResult = 1;
-    if ( (mp = gbuf_copym(pb->mp)) ) {	/* duplicate user request */
-	    adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref); /* release user */
-	    pb = (struct adspcmd *)gbuf_rptr(mp); /* get new parameter block */
-	    pb->ioc = 0;
-	    pb->mp = mp;
-	    qAddToEnd((struct qlink **)&sp->opb, (struct qlink *)pb);	/* and save it */
+    if ((mp = gbuf_copym(pb->mp))) {                 /* duplicate user request */
+        adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref); /* release user */
+        pb = (struct adspcmd *)gbuf_rptr(mp);        /* get new parameter block */
+        pb->ioc = 0;
+        pb->mp = mp;
+        qAddToEnd((struct qlink **)&sp->opb, (struct qlink *)pb); /* and save it */
     } else {
-	    pb->ioResult = 0;
-	    adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref); /* release user, and keep no copy
+        pb->ioResult = 0;
+        adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref); /* release user, and keep no copy
 					     * for kernel bookkeeping, yetch!
 					     */
     }
@@ -468,46 +462,45 @@ int adspClose(sp, pb)		/* (DSPPBPtr pb) */
     return 0;
 }
 
-static void qRemove(qptr, elem)
-    register CCBPtr qptr;
-    register CCBPtr elem;
+static void qRemove(qptr, elem) register CCBPtr qptr;
+register CCBPtr elem;
 {
 
-    while(qptr->ccbLink) {
-	if ((DSPPBPtr)(qptr->ccbLink) == (DSPPBPtr)elem) {
-	    qptr->ccbLink = elem->ccbLink;
-	    elem->ccbLink = 0;
-	    return;
-	}
-	qptr = qptr->ccbLink;
+    while (qptr->ccbLink) {
+        if ((DSPPBPtr)(qptr->ccbLink) == (DSPPBPtr)elem) {
+            qptr->ccbLink = elem->ccbLink;
+            elem->ccbLink = 0;
+            return;
+        }
+        qptr = qptr->ccbLink;
     }
 }
 
 int RxClose(sp)
-    register CCBPtr sp;
+register CCBPtr sp;
 {
     register gbuf_t *mp;
     register struct adspcmd *pb;
 
-	if ((sp->state == sClosing) || (sp->state == sClosed))
-		return 0;
-	
+    if ((sp->state == sClosing) || (sp->state == sClosed))
+        return 0;
+
     sp->state = sClosed;
-    CheckReadQueue(sp);		/* try to deliver all remaining data */
+    CheckReadQueue(sp); /* try to deliver all remaining data */
 
-    if ( (mp = gbuf_alloc(sizeof(struct adspcmd), PRI_HI)) ) {
+    if ((mp = gbuf_alloc(sizeof(struct adspcmd), PRI_HI))) {
         pb = (struct adspcmd *)gbuf_rptr(mp);
-	gbuf_wset(mp,sizeof(struct adspcmd));
-	pb->ioc = 0;
-	pb->mp = mp;
+        gbuf_wset(mp, sizeof(struct adspcmd));
+        pb->ioc = 0;
+        pb->mp = mp;
 
-	pb->csCode = dspClose;
-	pb->ioResult = 0;
-	completepb(sp, pb);		/* send close completion */
+        pb->csCode = dspClose;
+        pb->ioResult = 0;
+        completepb(sp, pb); /* send close completion */
     }
 
-if ((sp->userFlags & eClosed) == 0)
-    DoClose(sp, errAborted, -1);	/* abort send requests and timers */
+    if ((sp->userFlags & eClosed) == 0)
+        DoClose(sp, errAborted, -1); /* abort send requests and timers */
 
     return 0;
 }

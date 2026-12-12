@@ -35,10 +35,9 @@
 #include <sys/vnode.h>
 
 load_return_t fatfile_getarch_affinity(struct vnode *vp, vm_offset_t data_ptr,
-		struct fat_arch *archret, int affinity);
-load_return_t fatfile_getarch(struct vnode *vp, vm_offset_t data_ptr,
-		struct fat_arch *archret);
-load_return_t fatfile_getarch_with_bits(struct vnode *vp, integer_t archbits,
-		vm_offset_t data_ptr, struct fat_arch *archret);
+                                       struct fat_arch *archret, int affinity);
+load_return_t fatfile_getarch(struct vnode *vp, vm_offset_t data_ptr, struct fat_arch *archret);
+load_return_t fatfile_getarch_with_bits(struct vnode *vp, integer_t archbits, vm_offset_t data_ptr,
+                                        struct fat_arch *archret);
 
 #endif /* _BSD_KERN_MACH_FAT_H_ */

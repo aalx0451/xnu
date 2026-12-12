@@ -25,7 +25,7 @@
  * 
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
- 
+
 #ifndef _I386_VMX_SHIMS_H_
 #define _I386_VMX_SHIMS_H_
 
@@ -37,4 +37,4 @@ void *vmx_pcalloc(void);
 addr64_t vmx_paddr(void *);
 void vmx_pfree(void *);
 
-#endif	/* _I386_VMX_SHIMS_H_ */
+#endif /* _I386_VMX_SHIMS_H_ */

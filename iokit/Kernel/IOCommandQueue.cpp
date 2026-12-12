@@ -28,34 +28,34 @@
 
 #if !defined(__LP64__)
 
-#include <IOKit/IOCommandQueue.h>
-#include <IOKit/IOWorkLoop.h>
-#include <IOKit/IOTimeStamp.h>
-#include <IOKit/IOKitDebug.h>
+    #include <IOKit/IOCommandQueue.h>
+    #include <IOKit/IOWorkLoop.h>
+    #include <IOKit/IOTimeStamp.h>
+    #include <IOKit/IOKitDebug.h>
 
-#include <mach/sync_policy.h>
+    #include <mach/sync_policy.h>
 
-#if IOKITSTATS
+    #if IOKITSTATS
 
-#define IOStatisticsInitializeCounter() \
-	IOStatistics::setCounterType(reserved->counter, kIOStatisticsCommandQueueCounter)
+        #define IOStatisticsInitializeCounter() \
+            IOStatistics::setCounterType(reserved->counter, kIOStatisticsCommandQueueCounter)
 
-#define IOStatisticsActionCall() \
-	IOStatistics::countCommandQueueActionCall(reserved->counter)
+        #define IOStatisticsActionCall() \
+            IOStatistics::countCommandQueueActionCall(reserved->counter)
 
-#else
+    #else
 
-#define IOStatisticsInitializeCounter()
-#define IOStatisticsActionCall()
+        #define IOStatisticsInitializeCounter()
+        #define IOStatisticsActionCall()
 
-#endif /* IOKITSTATS */
+    #endif /* IOKITSTATS */
 
-#define NUM_FIELDS_IN_COMMAND	4
+    #define NUM_FIELDS_IN_COMMAND 4
 typedef struct commandEntryTag {
     void *f[NUM_FIELDS_IN_COMMAND];
 } commandEntryT;
 
-#define super IOEventSource
+    #define super IOEventSource
 
 OSDefineMetaClassAndStructors(IOCommandQueue, IOEventSource)
 
@@ -78,15 +78,12 @@ be called and nil will be returned.
 
 See also: initWithNext:owner:action:(IOEventSource)
 ]*/
-bool IOCommandQueue::init(OSObject *inOwner,
-                          IOCommandQueueAction inAction,
-                          int inSize)
+bool IOCommandQueue::init(OSObject *inOwner, IOCommandQueueAction inAction, int inSize)
 {
-    if ( !super::init(inOwner, (IOEventSourceAction) inAction) )
+    if (!super::init(inOwner, (IOEventSourceAction)inAction))
         return false;
-    
-    if (KERN_SUCCESS
-    !=  semaphore_create(kernel_task, &producerSema, SYNC_POLICY_FIFO, inSize))
+
+    if (KERN_SUCCESS != semaphore_create(kernel_task, &producerSema, SYNC_POLICY_FIFO, inSize))
         return false;
 
     size = inSize + 1; /* Allocate one more entry than needed */
@@ -106,10 +103,8 @@ bool IOCommandQueue::init(OSObject *inOwner,
     return true;
 }
 
-IOCommandQueue *
-IOCommandQueue::commandQueue(OSObject *inOwner,
-                             IOCommandQueueAction inAction,
-                             int inSize)
+IOCommandQueue *IOCommandQueue::commandQueue(OSObject *inOwner, IOCommandQueueAction inAction,
+                                             int inSize)
 {
     IOCommandQueue *me = new IOCommandQueue;
 
@@ -140,45 +135,45 @@ void IOCommandQueue::free()
     super::free();
 }
 
-#if NUM_FIELDS_IN_COMMAND != 4
-#error IOCommandQueue::checkForWork needs to be updated for new command size
-#endif
+    #if NUM_FIELDS_IN_COMMAND != 4
+        #error IOCommandQueue::checkForWork needs to be updated for new command size
+    #endif
 
 bool IOCommandQueue::checkForWork()
 {
-    void	*field0, *field1, *field2, *field3;
-	bool	trace = ( gIOKitTrace & kIOTraceCommandGates ) ? true : false;
+    void *field0, *field1, *field2, *field3;
+    bool trace = (gIOKitTrace & kIOTraceCommandGates) ? true : false;
 
     if (!enabled || consumerIndex == producerIndex)
         return false;
 
     {
-        commandEntryT *q = (commandEntryT *) queue;
+        commandEntryT *q = (commandEntryT *)queue;
         int localIndex = consumerIndex;
 
-        field0 = q[localIndex].f[0]; field1 = q[localIndex].f[1];
-        field2 = q[localIndex].f[2]; field3 = q[localIndex].f[3];
+        field0 = q[localIndex].f[0];
+        field1 = q[localIndex].f[1];
+        field2 = q[localIndex].f[2];
+        field3 = q[localIndex].f[3];
         semaphore_signal(producerSema);
     }
 
     if (++consumerIndex >= size)
         consumerIndex = 0;
 
-	if (trace)
-		IOTimeStampStartConstant(IODBG_CMDQ(IOCMDQ_ACTION),
-								 (uintptr_t) action, (uintptr_t) owner);
-	
+    if (trace)
+        IOTimeStampStartConstant(IODBG_CMDQ(IOCMDQ_ACTION), (uintptr_t)action, (uintptr_t)owner);
+
     IOStatisticsActionCall();
-    (*(IOCommandQueueAction) action)(owner, field0, field1, field2, field3);
-	
-	if (trace)
-		IOTimeStampEndConstant(IODBG_CMDQ(IOCMDQ_ACTION),
-							   (uintptr_t) action, (uintptr_t) owner);
-	
+    (*(IOCommandQueueAction)action)(owner, field0, field1, field2, field3);
+
+    if (trace)
+        IOTimeStampEndConstant(IODBG_CMDQ(IOCMDQ_ACTION), (uintptr_t)action, (uintptr_t)owner);
+
     return (consumerIndex != producerIndex);
 }
 
-/*[
+    /*[
 enqueueSleep:command:
     - (kern_return_t) enqueueSleepRaw: (BOOL) gotoSleep
                                field0: (void *) field0 field1: (void *) field1
@@ -194,14 +189,12 @@ IODevice rawCommandOccurred... command to forward on the requests.
 
 See also: signalWorkAvailable, checkForWork
 ]*/
-#if NUM_FIELDS_IN_COMMAND != 4
-#error IOCommandQueue::enqueueCommand needs to be updated
-#endif
+    #if NUM_FIELDS_IN_COMMAND != 4
+        #error IOCommandQueue::enqueueCommand needs to be updated
+    #endif
 
-kern_return_t
-IOCommandQueue::enqueueCommand(bool gotoSleep,
-                               void *field0, void *field1,
-                               void *field2, void *field3)
+kern_return_t IOCommandQueue::enqueueCommand(bool gotoSleep, void *field0, void *field1,
+                                             void *field2, void *field3)
 {
     kern_return_t rtn = KERN_SUCCESS;
     int retry;
@@ -211,12 +204,9 @@ IOCommandQueue::enqueueCommand(bool gotoSleep,
     if (gotoSleep) {
         retry = 0;
         do
-        rtn = semaphore_wait(producerSema);
-        while(     (KERN_SUCCESS != rtn)
-		&& (KERN_OPERATION_TIMED_OUT != rtn)
-		&& (KERN_SEMAPHORE_DESTROYED != rtn)
-		&& (KERN_TERMINATED != rtn)
-		&& ((retry++) < 4));
+            rtn = semaphore_wait(producerSema);
+        while ((KERN_SUCCESS != rtn) && (KERN_OPERATION_TIMED_OUT != rtn) &&
+               (KERN_SEMAPHORE_DESTROYED != rtn) && (KERN_TERMINATED != rtn) && ((retry++) < 4));
     } else
         rtn = semaphore_timedwait(producerSema, MACH_TIMESPEC_ZERO);
 
@@ -232,11 +222,13 @@ IOCommandQueue::enqueueCommand(bool gotoSleep,
      * as the test for work is producerIndex != consumerIndex and a signal.
      */
     {
-        commandEntryT *q = (commandEntryT *) queue;
+        commandEntryT *q = (commandEntryT *)queue;
         int localIndex = producerIndex;
 
-        q[localIndex].f[0] = field0; q[localIndex].f[1] = field1;
-        q[localIndex].f[2] = field2; q[localIndex].f[3] = field3;
+        q[localIndex].f[0] = field0;
+        q[localIndex].f[1] = field1;
+        q[localIndex].f[2] = field2;
+        q[localIndex].f[3] = field3;
     }
     if (++producerIndex >= size)
         producerIndex = 0;
@@ -252,8 +244,7 @@ IOCommandQueue::enqueueCommand(bool gotoSleep,
     return rtn;
 }
 
-int IOCommandQueue::performAndFlush(OSObject *target,
-                                    IOCommandQueueAction inAction)
+int IOCommandQueue::performAndFlush(OSObject *target, IOCommandQueueAction inAction)
 {
     int numEntries;
     kern_return_t rtn;
@@ -262,7 +253,7 @@ int IOCommandQueue::performAndFlush(OSObject *target,
     if (!target)
         target = owner;
     if (!inAction)
-        inAction = (IOCommandQueueAction) action;
+        inAction = (IOCommandQueueAction)action;
 
     // Lock out the producers first
     do {
@@ -270,15 +261,17 @@ int IOCommandQueue::performAndFlush(OSObject *target,
     } while (rtn == KERN_SUCCESS);
 
     // now step over all remaining entries in the command queue
-    for (numEntries = 0; consumerIndex != producerIndex; ) {
+    for (numEntries = 0; consumerIndex != producerIndex;) {
         void *field0, *field1, *field2, *field3;
 
         {
-            commandEntryT *q = (commandEntryT *) queue;
+            commandEntryT *q = (commandEntryT *)queue;
             int localIndex = consumerIndex;
 
-            field0 = q[localIndex].f[0]; field1 = q[localIndex].f[1];
-            field2 = q[localIndex].f[2]; field3 = q[localIndex].f[3];
+            field0 = q[localIndex].f[0];
+            field1 = q[localIndex].f[1];
+            field2 = q[localIndex].f[2];
+            field3 = q[localIndex].f[3];
         }
 
         if (++consumerIndex >= size)

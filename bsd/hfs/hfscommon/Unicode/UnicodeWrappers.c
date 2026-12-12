@@ -33,214 +33,202 @@
 */
 
 #if HFS
-#include <sys/param.h>
-#include <sys/utfconv.h>
+    #include <sys/param.h>
+    #include <sys/utfconv.h>
 
-#include "../../hfs_macos_defs.h"
-#include "UCStringCompareData.h"
+    #include "../../hfs_macos_defs.h"
+    #include "UCStringCompareData.h"
 
-#include "../headers/FileMgrInternal.h"
-#include "../headers/HFSUnicodeWrappers.h"
+    #include "../headers/FileMgrInternal.h"
+    #include "../headers/HFSUnicodeWrappers.h"
 
 enum {
-	kMinFileExtensionChars = 1,	/* does not include dot */
-	kMaxFileExtensionChars = 5	/* does not include dot */
+    kMinFileExtensionChars = 1, /* does not include dot */
+    kMaxFileExtensionChars = 5  /* does not include dot */
 };
 
+    #define EXTENSIONCHAR(c)                                             \
+        (((c) >= 0x61 && (c) <= 0x7A) || ((c) >= 0x41 && (c) <= 0x5A) || \
+         ((c) >= 0x30 && (c) <= 0x39))
 
-#define EXTENSIONCHAR(c)	(((c) >= 0x61 && (c) <= 0x7A) || \
-				 ((c) >= 0x41 && (c) <= 0x5A) || \
-				 ((c) >= 0x30 && (c) <= 0x39))
+    #define IsHexDigit(c)                                  \
+        (((c) >= (u_int8_t)'0' && (c) <= (u_int8_t)'9') || \
+         ((c) >= (u_int8_t)'A' && (c) <= (u_int8_t)'F'))
 
+static void GetFilenameExtension(ItemCount length, ConstUniCharArrayPtr unicodeStr, char *extStr);
 
-#define IsHexDigit(c)		(((c) >= (u_int8_t) '0' && (c) <= (u_int8_t) '9') || \
-				 ((c) >= (u_int8_t) 'A' && (c) <= (u_int8_t) 'F'))
-
-
-static void	GetFilenameExtension( ItemCount length, ConstUniCharArrayPtr unicodeStr, char* extStr );
-
-
-static u_int32_t	HexStringToInteger( u_int32_t length, const u_int8_t *hexStr );
-
+static u_int32_t HexStringToInteger(u_int32_t length, const u_int8_t *hexStr);
 
 /*
  * Get filename extension (if any) as a C string
  */
-static void
-GetFilenameExtension(ItemCount length, ConstUniCharArrayPtr unicodeStr, char * extStr)
+static void GetFilenameExtension(ItemCount length, ConstUniCharArrayPtr unicodeStr, char *extStr)
 {
-	u_int32_t	i;
-	UniChar	c;
-	u_int16_t	extChars;	/* number of extension chars (excluding dot) */
-	u_int16_t	maxExtChars;
-	Boolean	foundExtension;
+    u_int32_t i;
+    UniChar c;
+    u_int16_t extChars; /* number of extension chars (excluding dot) */
+    u_int16_t maxExtChars;
+    Boolean foundExtension;
 
-	extStr[0] = '\0';	/* assume there's no extension */
+    extStr[0] = '\0'; /* assume there's no extension */
 
-	if ( length < 3 )
-		return;		/* "x.y" is smallest possible extension */
-	
-	if ( length < (kMaxFileExtensionChars + 2) )
-		maxExtChars = length - 2;	/* save room for prefix + dot */
-	else
-		maxExtChars = kMaxFileExtensionChars;
+    if (length < 3)
+        return; /* "x.y" is smallest possible extension */
 
-	i = length;
-	extChars = 0;
-	foundExtension = false;
+    if (length < (kMaxFileExtensionChars + 2))
+        maxExtChars = length - 2; /* save room for prefix + dot */
+    else
+        maxExtChars = kMaxFileExtensionChars;
 
-	while ( extChars <= maxExtChars ) {
-		c = unicodeStr[--i];
+    i = length;
+    extChars = 0;
+    foundExtension = false;
 
-		/* look for leading dot */
-		if ( c == (UniChar) '.' ) {
-			if ( extChars > 0 )	/* cannot end with a dot */
-				foundExtension = true;
-			break;
-		}
+    while (extChars <= maxExtChars) {
+        c = unicodeStr[--i];
 
-		if ( EXTENSIONCHAR(c) )
-			++extChars;
-		else
-			break;
-	}
-	
-	/* if we found one then copy it */
-	if ( foundExtension ) {
-		u_int8_t *extStrPtr = (u_int8_t *)extStr;
-		const UniChar *unicodeStrPtr = &unicodeStr[i];
-		
-		for ( i = 0; i <= extChars; ++i )
-			*(extStrPtr++) = (u_int8_t) *(unicodeStrPtr++);
-		extStr[extChars + 1] = '\0';	/* terminate extension + dot */
-	}
+        /* look for leading dot */
+        if (c == (UniChar)'.') {
+            if (extChars > 0) /* cannot end with a dot */
+                foundExtension = true;
+            break;
+        }
+
+        if (EXTENSIONCHAR(c))
+            ++extChars;
+        else
+            break;
+    }
+
+    /* if we found one then copy it */
+    if (foundExtension) {
+        u_int8_t *extStrPtr = (u_int8_t *)extStr;
+        const UniChar *unicodeStrPtr = &unicodeStr[i];
+
+        for (i = 0; i <= extChars; ++i)
+            *(extStrPtr++) = (u_int8_t) * (unicodeStrPtr++);
+        extStr[extChars + 1] = '\0'; /* terminate extension + dot */
+    }
 }
-
-
 
 /*
  * Count filename extension characters (if any)
  */
-__private_extern__ u_int32_t
-CountFilenameExtensionChars( const unsigned char * filename, u_int32_t length )
+__private_extern__ u_int32_t CountFilenameExtensionChars(const unsigned char *filename,
+                                                         u_int32_t length)
 {
-	u_int32_t	i;
-	UniChar	c;
-	u_int32_t	extChars;	/* number of extension chars (excluding dot) */
-	u_int16_t	maxExtChars;
-	Boolean	foundExtension;
+    u_int32_t i;
+    UniChar c;
+    u_int32_t extChars; /* number of extension chars (excluding dot) */
+    u_int16_t maxExtChars;
+    Boolean foundExtension;
 
-	if ( length < 3 )
-		return 0;	/* "x.y" is smallest possible extension	*/
-	
-	if ( length < (kMaxFileExtensionChars + 2) )
-		maxExtChars = length - 2;	/* save room for prefix + dot */
-	else
-		maxExtChars = kMaxFileExtensionChars;
+    if (length < 3)
+        return 0; /* "x.y" is smallest possible extension	*/
 
-	extChars = 0;		/* assume there's no extension */
-	i = length - 1;		/* index to last ascii character */
-	foundExtension = false;
+    if (length < (kMaxFileExtensionChars + 2))
+        maxExtChars = length - 2; /* save room for prefix + dot */
+    else
+        maxExtChars = kMaxFileExtensionChars;
 
-	while ( extChars <= maxExtChars ) {
-		c = filename[i--];
+    extChars = 0;   /* assume there's no extension */
+    i = length - 1; /* index to last ascii character */
+    foundExtension = false;
 
-		/* look for leading dot */
-		if ( c == (u_int8_t) '.' )	{
-			if ( extChars > 0 )	/* cannot end with a dot */
-				return (extChars);
+    while (extChars <= maxExtChars) {
+        c = filename[i--];
 
-			break;
-		}
+        /* look for leading dot */
+        if (c == (u_int8_t)'.') {
+            if (extChars > 0) /* cannot end with a dot */
+                return (extChars);
 
-		if ( EXTENSIONCHAR(c) )
-			++extChars;
-		else
-			break;
-	}
-	
-	return 0;
+            break;
+        }
+
+        if (EXTENSIONCHAR(c))
+            ++extChars;
+        else
+            break;
+    }
+
+    return 0;
 }
-
 
 /*
  * extract the file id from a mangled name
  */
-HFSCatalogNodeID
-GetEmbeddedFileID(const unsigned char * filename, u_int32_t length, u_int32_t *prefixLength)
+HFSCatalogNodeID GetEmbeddedFileID(const unsigned char *filename, u_int32_t length,
+                                   u_int32_t *prefixLength)
 {
-	short	extChars;
-	short	i;
-	u_int8_t	c;
+    short extChars;
+    short i;
+    u_int8_t c;
 
-	*prefixLength = 0;
+    *prefixLength = 0;
 
-	if ( filename == NULL )
-		return 0;
+    if (filename == NULL)
+        return 0;
 
-	if ( length < 28 )
-		return 0;	/* too small to have been mangled */
+    if (length < 28)
+        return 0; /* too small to have been mangled */
 
-	/* big enough for a file ID (#10) and an extension (.x) ? */
-	if ( length > 5 )
-		extChars = CountFilenameExtensionChars(filename, length);
-	else
-		extChars = 0;
+    /* big enough for a file ID (#10) and an extension (.x) ? */
+    if (length > 5)
+        extChars = CountFilenameExtensionChars(filename, length);
+    else
+        extChars = 0;
 
-	/* skip over dot plus extension characters */
-	if ( extChars > 0 )
-		length -= (extChars + 1);	
+    /* skip over dot plus extension characters */
+    if (extChars > 0)
+        length -= (extChars + 1);
 
-	/* scan for file id digits */
-	for ( i = length - 1; i >= 0; --i) {
-		c = filename[i];
+    /* scan for file id digits */
+    for (i = length - 1; i >= 0; --i) {
+        c = filename[i];
 
-		/* look for file ID marker */
-		if ( c == '#' ) {
-			if ( (length - i) < 3 )
-				break;	/* too small to be a file ID */
+        /* look for file ID marker */
+        if (c == '#') {
+            if ((length - i) < 3)
+                break; /* too small to be a file ID */
 
-			*prefixLength = i;
-			return HexStringToInteger(length - i - 1, &filename[i+1]);
-		}
+            *prefixLength = i;
+            return HexStringToInteger(length - i - 1, &filename[i + 1]);
+        }
 
-		if ( !IsHexDigit(c) )
-			break;	/* file ID string must have hex digits */
-	}
+        if (!IsHexDigit(c))
+            break; /* file ID string must have hex digits */
+    }
 
-	return 0;
+    return 0;
 }
 
-
-
-static u_int32_t
-HexStringToInteger(u_int32_t length, const u_int8_t *hexStr)
+static u_int32_t HexStringToInteger(u_int32_t length, const u_int8_t *hexStr)
 {
-	u_int32_t		value;
-	u_int32_t		i;
-	u_int8_t		c;
-	const u_int8_t	*p;
+    u_int32_t value;
+    u_int32_t i;
+    u_int8_t c;
+    const u_int8_t *p;
 
-	value = 0;
-	p = hexStr;
+    value = 0;
+    p = hexStr;
 
-	for ( i = 0; i < length; ++i ) {
-		c = *p++;
+    for (i = 0; i < length; ++i) {
+        c = *p++;
 
-		if (c >= '0' && c <= '9') {
-			value = value << 4;
-			value += (u_int32_t) c - (u_int32_t) '0';
-		} else if (c >= 'A' && c <= 'F') {
-			value = value << 4;
-			value += 10 + ((unsigned int) c - (unsigned int) 'A');
-		} else {
-			return 0;	/* bad character */
-		}
-	}
+        if (c >= '0' && c <= '9') {
+            value = value << 4;
+            value += (u_int32_t)c - (u_int32_t)'0';
+        } else if (c >= 'A' && c <= 'F') {
+            value = value << 4;
+            value += 10 + ((unsigned int)c - (unsigned int)'A');
+        } else {
+            return 0; /* bad character */
+        }
+    }
 
-	return value;
+    return value;
 }
-
 
 /*
  * Routine:	FastRelString
@@ -250,62 +238,56 @@ HexStringToInteger(u_int32_t length, const u_int8_t *hexStr)
  *		return	 0 if equal
  *
  */
-int32_t	FastRelString( ConstStr255Param str1, ConstStr255Param str2 )
+int32_t FastRelString(ConstStr255Param str1, ConstStr255Param str2)
 {
-	u_int16_t*		compareTable;
-	int32_t	 		bestGuess;
-	u_int8_t 	 	length, length2;
-	u_int8_t 	 	delta;
+    u_int16_t *compareTable;
+    int32_t bestGuess;
+    u_int8_t length, length2;
+    u_int8_t delta;
 
-	delta = 0;
-	length = *(str1++);
-	length2 = *(str2++);
+    delta = 0;
+    length = *(str1++);
+    length2 = *(str2++);
 
-	if (length == length2)
-		bestGuess = 0;
-	else if (length < length2)
-	{
-		bestGuess = -1;
-		delta = length2 - length;
-	}
-	else
-	{
-		bestGuess = 1;
-		length = length2;
-	}
+    if (length == length2)
+        bestGuess = 0;
+    else if (length < length2) {
+        bestGuess = -1;
+        delta = length2 - length;
+    } else {
+        bestGuess = 1;
+        length = length2;
+    }
 
-	compareTable = (u_int16_t*) gCompareTable;
+    compareTable = (u_int16_t *)gCompareTable;
 
-	while (length--)
-	{
-		u_int8_t	aChar, bChar;
+    while (length--) {
+        u_int8_t aChar, bChar;
 
-		aChar = *(str1++);
-		bChar = *(str2++);
-		
-		if (aChar != bChar)		//	If they don't match exacly, do case conversion
-		{	
-			u_int16_t	aSortWord, bSortWord;
+        aChar = *(str1++);
+        bChar = *(str2++);
 
-			aSortWord = compareTable[aChar];
-			bSortWord = compareTable[bChar];
+        if (aChar != bChar) //	If they don't match exacly, do case conversion
+        {
+            u_int16_t aSortWord, bSortWord;
 
-			if (aSortWord > bSortWord)
-				return 1;
+            aSortWord = compareTable[aChar];
+            bSortWord = compareTable[bChar];
 
-			if (aSortWord < bSortWord)
-				return -1;
-		}
-		
-		//	If characters match exactly, then go on to next character immediately without
-		//	doing any extra work.
-	}
-	
-	//	if you got to here, then return bestGuess
-	return bestGuess;
-}	
+            if (aSortWord > bSortWord)
+                return 1;
 
+            if (aSortWord < bSortWord)
+                return -1;
+        }
 
+        //	If characters match exactly, then go on to next character immediately without
+        //	doing any extra work.
+    }
+
+    //	if you got to here, then return bestGuess
+    return bestGuess;
+}
 
 //
 //	FastUnicodeCompare - Compare two Unicode strings; produce a relative ordering
@@ -364,104 +346,97 @@ int32_t	FastRelString( ConstStr255Param str1, ConstStr255Param str2 )
 //			return 1;
 //
 
-int32_t FastUnicodeCompare ( register ConstUniCharArrayPtr str1, register ItemCount length1,
-							register ConstUniCharArrayPtr str2, register ItemCount length2)
+int32_t FastUnicodeCompare(register ConstUniCharArrayPtr str1, register ItemCount length1,
+                           register ConstUniCharArrayPtr str2, register ItemCount length2)
 {
-	register u_int16_t		c1,c2;
-	register u_int16_t		temp;
-	register u_int16_t*	lowerCaseTable;
+    register u_int16_t c1, c2;
+    register u_int16_t temp;
+    register u_int16_t *lowerCaseTable;
 
-	lowerCaseTable = (u_int16_t*) gLowerCaseTable;
+    lowerCaseTable = (u_int16_t *)gLowerCaseTable;
 
-	while (1) {
-		/* Set default values for c1, c2 in case there are no more valid chars */
-		c1 = 0;
-		c2 = 0;
-		
-		/* Find next non-ignorable char from str1, or zero if no more */
-		while (length1 && c1 == 0) {
-			c1 = *(str1++);
-			--length1;
-			/* check for basic latin first */
-			if (c1 < 0x0100) {
-				c1 = gLatinCaseFold[c1];
-				break;
-			}
-			/* case fold if neccessary */
-			if ((temp = lowerCaseTable[c1>>8]) != 0)
-				c1 = lowerCaseTable[temp + (c1 & 0x00FF)];
-		}
-		
-		
-		/* Find next non-ignorable char from str2, or zero if no more */
-		while (length2 && c2 == 0) {
-			c2 = *(str2++);
-			--length2;
-			/* check for basic latin first */
-			if (c2 < 0x0100) {
-				c2 = gLatinCaseFold[c2];
-				break;
-			}
-			/* case fold if neccessary */
-			if ((temp = lowerCaseTable[c2>>8]) != 0)
-				c2 = lowerCaseTable[temp + (c2 & 0x00FF)];
-		}
-		
-		if (c1 != c2)		//	found a difference, so stop looping
-			break;
-		
-		if (c1 == 0)		//	did we reach the end of both strings at the same time?
-			return 0;		//	yes, so strings are equal
-	}
-	
-	if (c1 < c2)
-		return -1;
-	else
-		return 1;
+    while (1) {
+        /* Set default values for c1, c2 in case there are no more valid chars */
+        c1 = 0;
+        c2 = 0;
+
+        /* Find next non-ignorable char from str1, or zero if no more */
+        while (length1 && c1 == 0) {
+            c1 = *(str1++);
+            --length1;
+            /* check for basic latin first */
+            if (c1 < 0x0100) {
+                c1 = gLatinCaseFold[c1];
+                break;
+            }
+            /* case fold if neccessary */
+            if ((temp = lowerCaseTable[c1 >> 8]) != 0)
+                c1 = lowerCaseTable[temp + (c1 & 0x00FF)];
+        }
+
+        /* Find next non-ignorable char from str2, or zero if no more */
+        while (length2 && c2 == 0) {
+            c2 = *(str2++);
+            --length2;
+            /* check for basic latin first */
+            if (c2 < 0x0100) {
+                c2 = gLatinCaseFold[c2];
+                break;
+            }
+            /* case fold if neccessary */
+            if ((temp = lowerCaseTable[c2 >> 8]) != 0)
+                c2 = lowerCaseTable[temp + (c2 & 0x00FF)];
+        }
+
+        if (c1 != c2) //	found a difference, so stop looping
+            break;
+
+        if (c1 == 0)  //	did we reach the end of both strings at the same time?
+            return 0; //	yes, so strings are equal
+    }
+
+    if (c1 < c2)
+        return -1;
+    else
+        return 1;
 }
 
-
-OSErr
-ConvertUnicodeToUTF8Mangled(ByteCount srcLen, ConstUniCharArrayPtr srcStr, ByteCount maxDstLen,
-					 ByteCount *actualDstLen, unsigned char* dstStr, HFSCatalogNodeID cnid)
+OSErr ConvertUnicodeToUTF8Mangled(ByteCount srcLen, ConstUniCharArrayPtr srcStr,
+                                  ByteCount maxDstLen, ByteCount *actualDstLen,
+                                  unsigned char *dstStr, HFSCatalogNodeID cnid)
 {
-	ByteCount subMaxLen;
-	size_t utf8len;
-	char fileIDStr[15];
-	char extStr[15];
+    ByteCount subMaxLen;
+    size_t utf8len;
+    char fileIDStr[15];
+    char extStr[15];
 
-	snprintf(fileIDStr, sizeof(fileIDStr), "#%X", cnid);
-	GetFilenameExtension(srcLen/sizeof(UniChar), srcStr, extStr);
+    snprintf(fileIDStr, sizeof(fileIDStr), "#%X", cnid);
+    GetFilenameExtension(srcLen / sizeof(UniChar), srcStr, extStr);
 
-	/* remove extension chars from source */
-	srcLen -= strlen(extStr) * sizeof(UniChar);
-	subMaxLen = maxDstLen - (strlen(extStr) + strlen(fileIDStr));
+    /* remove extension chars from source */
+    srcLen -= strlen(extStr) * sizeof(UniChar);
+    subMaxLen = maxDstLen - (strlen(extStr) + strlen(fileIDStr));
 
-	(void) utf8_encodestr(srcStr, srcLen, dstStr, &utf8len, subMaxLen, ':', 0);
+    (void)utf8_encodestr(srcStr, srcLen, dstStr, &utf8len, subMaxLen, ':', 0);
 
-	strlcat((char *)dstStr, fileIDStr, maxDstLen);
-	strlcat((char *)dstStr, extStr, maxDstLen);
-	*actualDstLen = utf8len + (strlen(extStr) + strlen(fileIDStr));
+    strlcat((char *)dstStr, fileIDStr, maxDstLen);
+    strlcat((char *)dstStr, extStr, maxDstLen);
+    *actualDstLen = utf8len + (strlen(extStr) + strlen(fileIDStr));
 
-	return noErr;
+    return noErr;
 }
 
 #else /* not HFS - temp workaround until 4277828 is fixed */
 /* stubs for exported routines that aren't present when we build kernel without HFS */
 
-#include <sys/types.h>
+    #include <sys/types.h>
 
-int32_t FastUnicodeCompare( void * str1, u_int32_t length1, void * str2, u_int32_t length2 );
+int32_t FastUnicodeCompare(void *str1, u_int32_t length1, void *str2, u_int32_t length2);
 
-
-int32_t FastUnicodeCompare( __unused void * str1, 
-							__unused u_int32_t length1, 
-							__unused void * str2, 
-							__unused u_int32_t length2 )
+int32_t FastUnicodeCompare(__unused void *str1, __unused u_int32_t length1, __unused void *str2,
+                           __unused u_int32_t length2)
 {
-	return( 0 );
+    return (0);
 }
 
-
 #endif /* HFS */
-

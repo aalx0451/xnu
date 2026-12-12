@@ -36,10 +36,9 @@
 #include "kxld_test.h"
 #include "kxld_util.h"
 
-#define kNumStorageTestItems (u_int) (4 * PAGE_SIZE / sizeof(u_int))
+#define kNumStorageTestItems (u_int)(4 * PAGE_SIZE / sizeof(u_int))
 
-int
-main(int argc __unused, char *argv[] __unused)
+int main(int argc __unused, char *argv[] __unused)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDArray array;
@@ -49,7 +48,7 @@ main(int argc __unused, char *argv[] __unused)
     u_int titems = 0;
     u_int storageTestItems[kNumStorageTestItems];
     u_int i = 0;
-    
+
     bzero(&array, sizeof(array));
 
     kxld_set_logging_callback(kxld_test_log);
@@ -108,7 +107,7 @@ main(int argc __unused, char *argv[] __unused)
     assert(item != kxld_array_get_slot(&array, idx));
 
     kxld_log(0, 0, "%d: Clear and attempt to get an item", ++test_num);
-    (void) kxld_array_clear(&array);
+    (void)kxld_array_clear(&array);
     item = kxld_array_get_item(&array, 0);
     assert(!item);
 
@@ -117,7 +116,7 @@ main(int argc __unused, char *argv[] __unused)
      * fetches items based on the allocated size, not the logical size, we
      * calculate the max items get_slot() can retrieve based on page size.
      */
-    titems = (u_int) (round_page(titems * sizeof(u_int)) / sizeof(u_int));
+    titems = (u_int)(round_page(titems * sizeof(u_int)) / sizeof(u_int));
     assert(!item);
     item = kxld_array_get_slot(&array, 0);
     assert(item);
@@ -133,13 +132,12 @@ main(int argc __unused, char *argv[] __unused)
     assert(rval == KERN_SUCCESS);
     assert(array.nitems == titems);
 
-    kxld_log(0, 0, "%d: Storage test - %d insertions and finds", 
-        ++test_num, kNumStorageTestItems);
+    kxld_log(0, 0, "%d: Storage test - %d insertions and finds", ++test_num, kNumStorageTestItems);
     for (i = 0; i < titems; ++i) {
         item = kxld_array_get_item(&array, i);
         assert(item);
 
-        *item = (u_int) (random() % UINT_MAX);
+        *item = (u_int)(random() % UINT_MAX);
         storageTestItems[i] = *item;
     }
 
@@ -149,11 +147,11 @@ main(int argc __unused, char *argv[] __unused)
         assert(*item == storageTestItems[i]);
     }
 
-    (void) kxld_array_deinit(&array);
+    (void)kxld_array_deinit(&array);
 
     kxld_log(0, 0, " ");
     kxld_log(0, 0, "All tests passed!  Now check for memory leaks...");
-    
+
     kxld_print_memory_report();
 
     return 0;

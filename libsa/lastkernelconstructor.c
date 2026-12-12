@@ -28,7 +28,7 @@
 
 extern void iokit_post_constructor_init(void);
 
-static void last_kernel_constructor(void) __attribute__ ((constructor,section("__TEXT, initcode")));
+static void last_kernel_constructor(void) __attribute__((constructor, section("__TEXT, initcode")));
 
 static void last_kernel_constructor(void)
 {

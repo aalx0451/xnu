@@ -49,8 +49,7 @@ class OSString;
  * @abstract
  * This header declares the OSDictionary collection class.
  */
- 
- 
+
 /*!
  * @class OSDictionary
  *
@@ -114,29 +113,29 @@ class OSDictionary : public OSCollection
 {
     OSDeclareDefaultStructors(OSDictionary)
 
-protected:
+  protected:
     struct dictEntry {
-        const OSSymbol        * key;
-        const OSMetaClassBase * value;
+        const OSSymbol *key;
+        const OSMetaClassBase *value;
     };
-    dictEntry    * dictionary;
-    unsigned int   count;
-    unsigned int   capacity;
-    unsigned int   capacityIncrement;
+    dictEntry *dictionary;
+    unsigned int count;
+    unsigned int capacity;
+    unsigned int capacityIncrement;
 
-    struct ExpansionData { };
+    struct ExpansionData {
+    };
 
-   /* Reserved for future use.  (Internal use only)  */
-    ExpansionData * reserved;
+    /* Reserved for future use.  (Internal use only)  */
+    ExpansionData *reserved;
 
     // Member functions used by the OSCollectionIterator class.
     virtual unsigned int iteratorSize() const;
-    virtual bool initIterator(void * iterator) const;
-    virtual bool getNextObjectForIterator(void * iterator, OSObject ** ret) const;
+    virtual bool initIterator(void *iterator) const;
+    virtual bool getNextObjectForIterator(void *iterator, OSObject **ret) const;
 
-public:
-
-   /*!
+  public:
+    /*!
     * @function withCapacity
     *
     * @abstract
@@ -155,10 +154,9 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001497 CFMutableDictionary@/link,
     * for which the initial capacity is a hard limit).
     */
-    static OSDictionary * withCapacity(unsigned int capacity);
+    static OSDictionary *withCapacity(unsigned int capacity);
 
-
-   /*!
+    /*!
     * @function withObjects
     *
     * @abstract Creates and initializes an OSDictionary
@@ -190,13 +188,10 @@ public:
     * @link //apple_ref/doc/uid/20001497 CFMutableDictionary@/link,
     * for which the initial capacity is a hard limit).
     */
-    static OSDictionary * withObjects(
-        const OSObject * objects[],
-        const OSSymbol * keys[],
-        unsigned int     count,
-        unsigned int     capacity = 0);
+    static OSDictionary *withObjects(const OSObject *objects[], const OSSymbol *keys[],
+                                     unsigned int count, unsigned int capacity = 0);
 
-   /*!
+    /*!
     * @function withObjects
     *
     * @abstract
@@ -228,14 +223,10 @@ public:
     * @link //apple_ref/doc/uid/20001497 CFMutableDictionary@/link,
     * for which the initial capacity is a hard limit).
     */
-    static OSDictionary * withObjects(
-        const OSObject * objects[],
-        const OSString * keys[],
-        unsigned int     count,
-        unsigned int     capacity = 0);
+    static OSDictionary *withObjects(const OSObject *objects[], const OSString *keys[],
+                                     unsigned int count, unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function withDictionary
     *
     * @abstract
@@ -269,12 +260,9 @@ public:
     * in the new OSDictionary,
     * not copied.
     */
-    static OSDictionary * withDictionary(
-        const OSDictionary * dict,
-        unsigned int         capacity = 0);
+    static OSDictionary *withDictionary(const OSDictionary *dict, unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function initWithCapacity
     *
     * @abstract
@@ -299,8 +287,7 @@ public:
     */
     virtual bool initWithCapacity(unsigned int capacity);
 
-
-   /*!
+    /*!
     * @function initWithObjects
     *
     * @abstract Initializes a new OSDictionary with keys and objects provided.
@@ -334,14 +321,10 @@ public:
     * @link //apple_ref/doc/uid/20001497 CFMutableDictionary@/link,
     * for which the initial capacity is a hard limit).
     */
-    virtual bool initWithObjects(
-        const OSObject * objects[],
-        const OSSymbol * keys[],
-        unsigned int     count,
-        unsigned int     capacity = 0);
+    virtual bool initWithObjects(const OSObject *objects[], const OSSymbol *keys[],
+                                 unsigned int count, unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function initWithObjects
     *
     * @abstract
@@ -375,14 +358,10 @@ public:
     * @link //apple_ref/doc/uid/20001497 CFMutableDictionary@/link,
     * for which the initial capacity is a hard limit).
     */
-    virtual bool initWithObjects(
-        const OSObject * objects[],
-        const OSString * keys[],
-        unsigned int     count,
-        unsigned int     capacity = 0);
+    virtual bool initWithObjects(const OSObject *objects[], const OSString *keys[],
+                                 unsigned int count, unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function initWithDictionary
     *
     * @abstract
@@ -417,12 +396,9 @@ public:
     * in the new OSDictionary,
     * not copied.
     */
-    virtual bool initWithDictionary(
-        const OSDictionary * dict,
-        unsigned int         capacity = 0);
+    virtual bool initWithDictionary(const OSDictionary *dict, unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function free
     *
     * @abstract
@@ -439,8 +415,7 @@ public:
     */
     virtual void free();
 
-
-   /*!
+    /*!
     * @function getCount
     *
     * @abstract
@@ -453,8 +428,7 @@ public:
     */
     virtual unsigned int getCount() const;
 
-
-   /*!
+    /*!
     * @function getCapacity
     *
     * @abstract
@@ -477,8 +451,7 @@ public:
     */
     virtual unsigned int getCapacity() const;
 
-
-   /*!
+    /*!
     * @function getCapacityIncrement
     *
     * @abstract
@@ -493,8 +466,7 @@ public:
     */
     virtual unsigned int getCapacityIncrement() const;
 
-
-   /*!
+    /*!
     * @function setCapacityIncrement
     *
     * @abstract
@@ -511,8 +483,7 @@ public:
     */
     virtual unsigned int setCapacityIncrement(unsigned increment);
 
-
-   /*!
+    /*!
     * @function ensureCapacity
     *
     * @abstract
@@ -537,8 +508,7 @@ public:
     */
     virtual unsigned int ensureCapacity(unsigned int newCapacity);
 
-
-   /*!
+    /*!
     * @function flushCollection
     *
     * @abstract
@@ -550,8 +520,7 @@ public:
     */
     virtual void flushCollection();
 
-
-   /*!
+    /*!
     * @function setObject
     *
     * @abstract
@@ -570,12 +539,9 @@ public:
     * @discussion
     * An object already stored under <code>aKey</code> is released.
     */
-    virtual bool setObject(
-        const OSSymbol        * aKey,
-        const OSMetaClassBase * anObject);
+    virtual bool setObject(const OSSymbol *aKey, const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function setObject
     *
     * @abstract Stores an object in the dictionary under a key.
@@ -593,12 +559,9 @@ public:
     * An OSSymbol for <code>aKey</code> is created internally.
     * An object already stored under <code>aKey</code> is released.
     */
-    virtual bool setObject(
-        const OSString        * aKey,
-        const OSMetaClassBase * anObject);
+    virtual bool setObject(const OSString *aKey, const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function setObject
     *
     * @abstract
@@ -617,12 +580,9 @@ public:
     * An OSSymbol for <code>aKey</code> is created internally.
     * An object already stored under <code>aKey</code> is released.
     */
-    virtual bool setObject(
-        const char            * aKey,
-        const OSMetaClassBase * anObject);
-    
+    virtual bool setObject(const char *aKey, const OSMetaClassBase *anObject);
 
-   /*!
+    /*!
     * @function removeObject
     *
     * @abstract
@@ -635,10 +595,9 @@ public:
     * The removed key (not necessarily <code>aKey</code> itself)
     * and object are automatically released.
     */
-    virtual void removeObject(const OSSymbol * aKey);
+    virtual void removeObject(const OSSymbol *aKey);
 
-
-   /*!
+    /*!
     * @function removeObject
     *
     * @abstract
@@ -651,10 +610,9 @@ public:
     * The removed key (not necessarily <code>aKey</code> itself)
     * and object are automatically released.
     */
-    virtual void removeObject(const OSString * aKey);
+    virtual void removeObject(const OSString *aKey);
 
-
-   /*!
+    /*!
     * @function removeObject
     *
     * @abstract
@@ -667,10 +625,9 @@ public:
     * The removed key (internally an OSSymbol)
     * and object are automatically released.
     */
-    virtual void removeObject(const char * aKey);
+    virtual void removeObject(const char *aKey);
 
-
-   /*!
+    /*!
     * @function merge
     *
     * @abstract
@@ -688,10 +645,9 @@ public:
     * by those from <code>aDictionary</code>,
     * and the replaced objects are released.  
     */
-    virtual bool merge(const OSDictionary * aDictionary);
+    virtual bool merge(const OSDictionary *aDictionary);
 
-
-   /*!
+    /*!
     * @function getObject
     *
     * @abstract
@@ -712,10 +668,9 @@ public:
     * retain@/link</code>
     * on that object.
     */
-    virtual OSObject * getObject(const OSSymbol * aKey) const;
+    virtual OSObject *getObject(const OSSymbol *aKey) const;
 
-
-   /*!
+    /*!
     * @function getObject
     *
     * @abstract Returns the object stored under a given key.
@@ -735,10 +690,9 @@ public:
     * retain@/link</code>
     * on that object.
     */
-    virtual OSObject * getObject(const OSString * aKey) const;
+    virtual OSObject *getObject(const OSString *aKey) const;
 
-
-   /*!
+    /*!
     * @function getObject
     *
     * @abstract
@@ -759,10 +713,9 @@ public:
     * retain@/link</code>
     * on that object.
     */
-    virtual OSObject * getObject(const char * aKey) const;
+    virtual OSObject *getObject(const char *aKey) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract Tests the equality of two OSDictionary objects
@@ -787,12 +740,9 @@ public:
     * //apple_ref/cpp/instm/OSMetaClassBase/isEqualTo/virtualbool/(constOSMetaClassBase*)
     * isEqualTo@/link</code>.
     */
-    virtual bool isEqualTo(
-        const OSDictionary * aDictionary,
-        const OSCollection * keys) const;
+    virtual bool isEqualTo(const OSDictionary *aDictionary, const OSCollection *keys) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract Tests the equality of two OSDictionary objects.
@@ -811,10 +761,9 @@ public:
     * //apple_ref/cpp/instm/OSMetaClassBase/isEqualTo/virtualbool/(constOSMetaClassBase*)
     * isEqualTo@/link</code>.
     */
-    virtual bool isEqualTo(const OSDictionary * aDictionary) const;
+    virtual bool isEqualTo(const OSDictionary *aDictionary) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -830,10 +779,9 @@ public:
     * if that object is derived from OSDictionary
     * and contains the same or equivalent objects.
     */
-    virtual bool isEqualTo(const OSMetaClassBase * anObject) const;
+    virtual bool isEqualTo(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function serialize
     *
     * @abstract
@@ -845,10 +793,9 @@ public:
     * @result
     * <code>true</code> if serialization succeeds, <code>false</code> if not.
     */
-    virtual bool serialize(OSSerialize * serializer) const;
+    virtual bool serialize(OSSerialize *serializer) const;
 
-
-   /*!
+    /*!
     * @function setOptions
     *
     * @abstract
@@ -871,13 +818,9 @@ public:
     * Child collections' options are changed only if the receiving dictionary's
     * options actually change.
     */
-    virtual unsigned setOptions(
-        unsigned   options,
-        unsigned   mask,
-        void     * context = 0);
+    virtual unsigned setOptions(unsigned options, unsigned mask, void *context = 0);
 
-
-   /*!
+    /*!
     * @function copyCollection
     *
     * @abstract
@@ -900,8 +843,7 @@ public:
     * Objects that are not derived from OSCollection are retained
     * rather than copied.
     */
-    OSCollection * copyCollection(OSDictionary * cycleDict = 0);
-
+    OSCollection *copyCollection(OSDictionary *cycleDict = 0);
 
     OSMetaClassDeclareReservedUnused(OSDictionary, 0);
     OSMetaClassDeclareReservedUnused(OSDictionary, 1);

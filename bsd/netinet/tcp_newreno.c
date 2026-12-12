@@ -72,7 +72,7 @@
 #include <netinet/ip.h>
 
 #if INET6
-#include <netinet/ip6.h>
+    #include <netinet/ip6.h>
 #endif
 #include <netinet/ip_var.h>
 #include <netinet/tcp.h>
@@ -95,20 +95,18 @@ void tcp_newreno_after_timeout(struct tcpcb *tp);
 int tcp_newreno_delay_ack(struct tcpcb *tp, struct tcphdr *th);
 void tcp_newreno_switch_cc(struct tcpcb *tp, uint16_t old_index);
 
-struct tcp_cc_algo tcp_cc_newreno = {
-	.name = "newreno",
-	.init = tcp_newreno_init,
-	.cleanup = tcp_newreno_cleanup,
-	.cwnd_init = tcp_newreno_cwnd_init_or_reset,
-	.inseq_ack_rcvd = tcp_newreno_inseq_ack_rcvd,
-	.ack_rcvd = tcp_newreno_ack_rcvd,
-	.pre_fr = tcp_newreno_pre_fr,
-	.post_fr = tcp_newreno_post_fr,
-	.after_idle = tcp_newreno_cwnd_init_or_reset,
-	.after_timeout = tcp_newreno_after_timeout,
-	.delay_ack = tcp_newreno_delay_ack,
-	.switch_to = tcp_newreno_switch_cc
-};
+struct tcp_cc_algo tcp_cc_newreno = {.name = "newreno",
+                                     .init = tcp_newreno_init,
+                                     .cleanup = tcp_newreno_cleanup,
+                                     .cwnd_init = tcp_newreno_cwnd_init_or_reset,
+                                     .inseq_ack_rcvd = tcp_newreno_inseq_ack_rcvd,
+                                     .ack_rcvd = tcp_newreno_ack_rcvd,
+                                     .pre_fr = tcp_newreno_pre_fr,
+                                     .post_fr = tcp_newreno_post_fr,
+                                     .after_idle = tcp_newreno_cwnd_init_or_reset,
+                                     .after_timeout = tcp_newreno_after_timeout,
+                                     .delay_ack = tcp_newreno_delay_ack,
+                                     .switch_to = tcp_newreno_switch_cc};
 
 extern int tcp_do_rfc3465;
 extern int tcp_do_rfc3465_lim2;
@@ -116,51 +114,53 @@ extern int maxseg_unacked;
 extern u_int32_t tcp_autosndbuf_max;
 
 #define SET_SNDSB_IDEAL_SIZE(sndsb, size) \
-	sndsb->sb_idealsize = min(max(tcp_sendspace, tp->snd_ssthresh), \
-		tcp_autosndbuf_max); 
+    sndsb->sb_idealsize = min(max(tcp_sendspace, tp->snd_ssthresh), tcp_autosndbuf_max);
 
-void tcp_cc_resize_sndbuf(struct tcpcb *tp) {
-	struct sockbuf *sb;
-	/* If the send socket buffer size is bigger than ssthresh,
+void tcp_cc_resize_sndbuf(struct tcpcb *tp)
+{
+    struct sockbuf *sb;
+    /* If the send socket buffer size is bigger than ssthresh,
 	 * it is time to trim it because we do not want to hold
 	 * too many mbufs in the socket buffer
 	 */
-	sb = &(tp->t_inpcb->inp_socket->so_snd);
-	if (sb->sb_hiwat > tp->snd_ssthresh &&
-		(sb->sb_flags & SB_AUTOSIZE) != 0) {
-		if (sb->sb_idealsize > tp->snd_ssthresh) {
-			SET_SNDSB_IDEAL_SIZE(sb, tp->snd_ssthresh);
-		}
-		sb->sb_flags |= SB_TRIM;
-	}
+    sb = &(tp->t_inpcb->inp_socket->so_snd);
+    if (sb->sb_hiwat > tp->snd_ssthresh && (sb->sb_flags & SB_AUTOSIZE) != 0) {
+        if (sb->sb_idealsize > tp->snd_ssthresh) {
+            SET_SNDSB_IDEAL_SIZE(sb, tp->snd_ssthresh);
+        }
+        sb->sb_flags |= SB_TRIM;
+    }
 }
 
-void tcp_bad_rexmt_fix_sndbuf(struct tcpcb *tp) {
-	struct sockbuf *sb;
-	sb = &(tp->t_inpcb->inp_socket->so_snd);
-	if ((sb->sb_flags & (SB_TRIM|SB_AUTOSIZE)) == (SB_TRIM|SB_AUTOSIZE)) {
-		/* If there was a retransmission that was not necessary 
+void tcp_bad_rexmt_fix_sndbuf(struct tcpcb *tp)
+{
+    struct sockbuf *sb;
+    sb = &(tp->t_inpcb->inp_socket->so_snd);
+    if ((sb->sb_flags & (SB_TRIM | SB_AUTOSIZE)) == (SB_TRIM | SB_AUTOSIZE)) {
+        /* If there was a retransmission that was not necessary 
 		 * then the size of socket buffer can be restored to
 		 * what it was before
 		 */
-		SET_SNDSB_IDEAL_SIZE(sb, tp->snd_ssthresh);
-		if (sb->sb_hiwat <= sb->sb_idealsize) {
-			sbreserve(sb, sb->sb_idealsize);
-			sb->sb_flags &= ~SB_TRIM;
-		}
-	}
+        SET_SNDSB_IDEAL_SIZE(sb, tp->snd_ssthresh);
+        if (sb->sb_hiwat <= sb->sb_idealsize) {
+            sbreserve(sb, sb->sb_idealsize);
+            sb->sb_flags &= ~SB_TRIM;
+        }
+    }
 }
 
-int tcp_newreno_init(struct tcpcb *tp) {
+int tcp_newreno_init(struct tcpcb *tp)
+{
 #pragma unused(tp)
-	OSIncrementAtomic((volatile SInt32 *)&tcp_cc_newreno.num_sockets);
-	return 0;
+    OSIncrementAtomic((volatile SInt32 *)&tcp_cc_newreno.num_sockets);
+    return 0;
 }
 
-int tcp_newreno_cleanup(struct tcpcb *tp) {
+int tcp_newreno_cleanup(struct tcpcb *tp)
+{
 #pragma unused(tp)
-	OSDecrementAtomic((volatile SInt32 *)&tcp_cc_newreno.num_sockets);
-	return 0;
+    OSDecrementAtomic((volatile SInt32 *)&tcp_cc_newreno.num_sockets);
+    return 0;
 }
 
 /* Initialize the congestion window for a connection or
@@ -172,51 +172,50 @@ int tcp_newreno_cleanup(struct tcpcb *tp) {
  * Set the slow-start flight size depending on whether
  * this is a local network or not.
  */
-void
-tcp_newreno_cwnd_init_or_reset(struct tcpcb *tp) {
-	if ( tp->t_flags & TF_LOCAL )
-		tp->snd_cwnd = tp->t_maxseg * ss_fltsz_local;
-        else {
-		/* Calculate initial cwnd according to RFC3390,
+void tcp_newreno_cwnd_init_or_reset(struct tcpcb *tp)
+{
+    if (tp->t_flags & TF_LOCAL)
+        tp->snd_cwnd = tp->t_maxseg * ss_fltsz_local;
+    else {
+        /* Calculate initial cwnd according to RFC3390,
 		 * - On a standard link, this will result in a higher cwnd
 		 * and improve initial transfer rate.
 		 * - Keep the old ss_fltsz sysctl for ABI compabitility issues.
 		 * but it will be overriden if tcp_do_rfc3390 sysctl is set.
 		 */
 
-		if (tcp_do_rfc3390) 
-			tp->snd_cwnd = min(4 * tp->t_maxseg, max(2 * tp->t_maxseg, 4380));
+        if (tcp_do_rfc3390)
+            tp->snd_cwnd = min(4 * tp->t_maxseg, max(2 * tp->t_maxseg, 4380));
 
-		else
-			tp->snd_cwnd = tp->t_maxseg * ss_fltsz;
-	}
+        else
+            tp->snd_cwnd = tp->t_maxseg * ss_fltsz;
+    }
 }
-
 
 /* Function to handle an in-sequence ack during congestion avoidance phase.
  * This will get called from header prediction code.
  */
-void
-tcp_newreno_inseq_ack_rcvd(struct tcpcb *tp, struct tcphdr *th) {
-	int acked = 0;
-	acked = th->th_ack - tp->snd_una;
-	/*
+void tcp_newreno_inseq_ack_rcvd(struct tcpcb *tp, struct tcphdr *th)
+{
+    int acked = 0;
+    acked = th->th_ack - tp->snd_una;
+    /*
 	 * Grow the congestion window, if the
 	 * connection is cwnd bound.
 	 */
-	if (tp->snd_cwnd < tp->snd_wnd) {
-		tp->t_bytes_acked += acked;
-		if (tp->t_bytes_acked > tp->snd_cwnd) {
-			tp->t_bytes_acked -= tp->snd_cwnd;
-			tp->snd_cwnd += tp->t_maxseg;
-		}
-	}
+    if (tp->snd_cwnd < tp->snd_wnd) {
+        tp->t_bytes_acked += acked;
+        if (tp->t_bytes_acked > tp->snd_cwnd) {
+            tp->t_bytes_acked -= tp->snd_cwnd;
+            tp->snd_cwnd += tp->t_maxseg;
+        }
+    }
 }
 /* Function to process an ack.
  */
-void
-tcp_newreno_ack_rcvd(struct tcpcb *tp, struct tcphdr *th) {
-	/*
+void tcp_newreno_ack_rcvd(struct tcpcb *tp, struct tcphdr *th)
+{
+    /*
 	 * RFC 3465 - Appropriate Byte Counting.
 	 *
 	 * If the window is currently less than ssthresh,
@@ -229,72 +228,69 @@ tcp_newreno_ack_rcvd(struct tcpcb *tp, struct tcphdr *th) {
 	 * greater than or equal to the congestion window.
 	 */
 
-	register u_int cw = tp->snd_cwnd;
-	register u_int incr = tp->t_maxseg;
-	int acked = 0;
+    register u_int cw = tp->snd_cwnd;
+    register u_int incr = tp->t_maxseg;
+    int acked = 0;
 
-	acked = th->th_ack - tp->snd_una;
-	if (tcp_do_rfc3465) {
+    acked = th->th_ack - tp->snd_una;
+    if (tcp_do_rfc3465) {
 
-		if (cw >= tp->snd_ssthresh) {
-			tp->t_bytes_acked += acked;
-			if (tp->t_bytes_acked >= cw) {
-				/* Time to increase the window. */
-				tp->t_bytes_acked -= cw;
-			} else {
-				/* No need to increase yet. */
-				incr = 0;
-			}
-		} else {
-			/*
+        if (cw >= tp->snd_ssthresh) {
+            tp->t_bytes_acked += acked;
+            if (tp->t_bytes_acked >= cw) {
+                /* Time to increase the window. */
+                tp->t_bytes_acked -= cw;
+            } else {
+                /* No need to increase yet. */
+                incr = 0;
+            }
+        } else {
+            /*
 			 * If the user explicitly enables RFC3465
 			 * use 2*SMSS for the "L" param.  Otherwise
 			 * use the more conservative 1*SMSS.
 			 *
 			 * (See RFC 3465 2.3 Choosing the Limit)
 			 */
-			u_int abc_lim;
+            u_int abc_lim;
 
-			abc_lim = (tcp_do_rfc3465_lim2 &&
-				tp->snd_nxt == tp->snd_max) ? incr * 2 : incr;
+            abc_lim = (tcp_do_rfc3465_lim2 && tp->snd_nxt == tp->snd_max) ? incr * 2 : incr;
 
-			incr = lmin(acked, abc_lim);
-		}
-	} else {
-		/*
+            incr = lmin(acked, abc_lim);
+        }
+    } else {
+        /*
 		 * If the window gives us less than ssthresh packets
 		 * in flight, open exponentially (segsz per packet).
 		 * Otherwise open linearly: segsz per window
 		 * (segsz^2 / cwnd per packet).
 		 */
 
-		if (cw >= tp->snd_ssthresh)
-			incr = max((incr * incr / cw), 1);
-	}
-	tp->snd_cwnd = min(cw+incr, TCP_MAXWIN<<tp->snd_scale);
+        if (cw >= tp->snd_ssthresh)
+            incr = max((incr * incr / cw), 1);
+    }
+    tp->snd_cwnd = min(cw + incr, TCP_MAXWIN << tp->snd_scale);
 }
 
-void
-tcp_newreno_pre_fr(struct tcpcb *tp) {
+void tcp_newreno_pre_fr(struct tcpcb *tp)
+{
 
-	uint32_t win;
+    uint32_t win;
 
-	win = min(tp->snd_wnd, tp->snd_cwnd) / 
-		2 / tp->t_maxseg;
-	if ( win < 2 )
-		win = 2;
-	tp->snd_ssthresh = win * tp->t_maxseg; 
-	tcp_cc_resize_sndbuf(tp);
-
+    win = min(tp->snd_wnd, tp->snd_cwnd) / 2 / tp->t_maxseg;
+    if (win < 2)
+        win = 2;
+    tp->snd_ssthresh = win * tp->t_maxseg;
+    tcp_cc_resize_sndbuf(tp);
 }
 
-void
-tcp_newreno_post_fr(struct tcpcb *tp, struct tcphdr *th) {
-	int32_t ss;
+void tcp_newreno_post_fr(struct tcpcb *tp, struct tcphdr *th)
+{
+    int32_t ss;
 
-	ss = tp->snd_max - th->th_ack;
+    ss = tp->snd_max - th->th_ack;
 
-	/*
+    /*
 	 * Complete ack.  Inflate the congestion window to
 	 * ssthresh and exit fast recovery.
 	 *
@@ -303,19 +299,19 @@ tcp_newreno_post_fr(struct tcpcb *tp, struct tcphdr *th) {
 	 * would be inclined to send a burst, better to do
 	 * it via the slow start mechanism.
 	 */
-	if (ss < (int32_t)tp->snd_ssthresh)
-		tp->snd_cwnd = ss + tp->t_maxseg;
-	else
-		tp->snd_cwnd = tp->snd_ssthresh;
-	tp->t_bytes_acked = 0;
+    if (ss < (int32_t)tp->snd_ssthresh)
+        tp->snd_cwnd = ss + tp->t_maxseg;
+    else
+        tp->snd_cwnd = tp->snd_ssthresh;
+    tp->t_bytes_acked = 0;
 }
 
 /* Function to change the congestion window when the retransmit 
  * timer fires.
  */
-void
-tcp_newreno_after_timeout(struct tcpcb *tp) {
-	/*
+void tcp_newreno_after_timeout(struct tcpcb *tp)
+{
+    /*
 	 * Close the congestion window down to one segment
 	 * (we'll open it by one segment for each ack we get).
 	 * Since we probably have a window's worth of unacked
@@ -339,17 +335,17 @@ tcp_newreno_after_timeout(struct tcpcb *tp) {
 	 * growth is 2 mss.  We don't allow the threshhold
 	 * to go below this.)
 	 */
-	if (tp->t_state >=  TCPS_ESTABLISHED) {
-		u_int win = min(tp->snd_wnd, tp->snd_cwnd) / 2 / tp->t_maxseg;
-		if (win < 2)
-			win = 2;
-		tp->snd_cwnd = tp->t_maxseg;
-		tp->snd_ssthresh = win * tp->t_maxseg;
-		tp->t_bytes_acked = 0;
-		tp->t_dupacks = 0;
+    if (tp->t_state >= TCPS_ESTABLISHED) {
+        u_int win = min(tp->snd_wnd, tp->snd_cwnd) / 2 / tp->t_maxseg;
+        if (win < 2)
+            win = 2;
+        tp->snd_cwnd = tp->t_maxseg;
+        tp->snd_ssthresh = win * tp->t_maxseg;
+        tp->t_bytes_acked = 0;
+        tp->t_dupacks = 0;
 
-		tcp_cc_resize_sndbuf(tp);
-	}
+        tcp_cc_resize_sndbuf(tp);
+    }
 }
 
 /*
@@ -371,26 +367,23 @@ tcp_newreno_after_timeout(struct tcpcb *tp) {
  *      - if those criteria aren't met, it will ack every other packet.
  */
 
-int
-tcp_newreno_delay_ack(struct tcpcb *tp, struct tcphdr *th) {
-	switch (tcp_delack_enabled) {
-	case 1:
-	case 2:
-		if ((tp->t_flags & TF_RXWIN0SENT) == 0 &&
-			(th->th_flags & TH_PUSH) == 0 &&
-			(tp->t_unacksegs == 1))
-			return(1);
-		break;
-	case 3:
-		if ((tp->t_flags & TF_RXWIN0SENT) == 0 &&
-			(th->th_flags & TH_PUSH) == 0 &&
-			((tp->t_unacksegs == 1) ||
-			((tp->t_flags & TF_STRETCHACK) != 0 &&
-			tp->t_unacksegs < (maxseg_unacked))))
-			return(1);
-		break;
-	}
-	return(0);
+int tcp_newreno_delay_ack(struct tcpcb *tp, struct tcphdr *th)
+{
+    switch (tcp_delack_enabled) {
+    case 1:
+    case 2:
+        if ((tp->t_flags & TF_RXWIN0SENT) == 0 && (th->th_flags & TH_PUSH) == 0 &&
+            (tp->t_unacksegs == 1))
+            return (1);
+        break;
+    case 3:
+        if ((tp->t_flags & TF_RXWIN0SENT) == 0 && (th->th_flags & TH_PUSH) == 0 &&
+            ((tp->t_unacksegs == 1) ||
+             ((tp->t_flags & TF_STRETCHACK) != 0 && tp->t_unacksegs < (maxseg_unacked))))
+            return (1);
+        break;
+    }
+    return (0);
 }
 
 /* Switch to newreno from a different CC. If the connection is in
@@ -399,22 +392,22 @@ tcp_newreno_delay_ack(struct tcpcb *tp, struct tcphdr *th) {
  * if the connection is in slow-start, we will halve the congestion
  * window and let newreno work from there. 
  */
-void
-tcp_newreno_switch_cc(struct tcpcb *tp, uint16_t old_index) {
+void tcp_newreno_switch_cc(struct tcpcb *tp, uint16_t old_index)
+{
 #pragma unused(old_index)
 
-	uint32_t cwnd = min(tp->snd_wnd, tp->snd_cwnd);
-	if (tp->snd_cwnd >= tp->snd_ssthresh) {
-		cwnd = cwnd / tp->t_maxseg;
-	} else { 
-		cwnd = cwnd / 2 / tp->t_maxseg;
-	}
-	if (cwnd < 1)
-		cwnd = 1;
-	tp->snd_cwnd = cwnd * tp->t_maxseg;
+    uint32_t cwnd = min(tp->snd_wnd, tp->snd_cwnd);
+    if (tp->snd_cwnd >= tp->snd_ssthresh) {
+        cwnd = cwnd / tp->t_maxseg;
+    } else {
+        cwnd = cwnd / 2 / tp->t_maxseg;
+    }
+    if (cwnd < 1)
+        cwnd = 1;
+    tp->snd_cwnd = cwnd * tp->t_maxseg;
 
-	/* Start counting bytes for RFC 3465 again */
-	tp->t_bytes_acked = 0;
+    /* Start counting bytes for RFC 3465 again */
+    tp->t_bytes_acked = 0;
 
-	OSIncrementAtomic((volatile SInt32 *)&tcp_cc_newreno.num_sockets);
+    OSIncrementAtomic((volatile SInt32 *)&tcp_cc_newreno.num_sockets);
 }

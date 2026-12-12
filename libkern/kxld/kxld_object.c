@@ -88,7 +88,7 @@ struct kxld_object {
     KXLDSymtab *symtab;
     struct dysymtab_command *dysymtab_hdr;
     kxld_addr_t link_addr;
-    u_long    output_buffer_size;
+    u_long output_buffer_size;
     boolean_t is_kernel;
     boolean_t is_final_image;
     boolean_t is_linked;
@@ -109,58 +109,50 @@ struct kxld_object {
 * Prototypes
 *******************************************************************************/
 
-static kern_return_t get_target_machine_info(KXLDObject *object, 
-    cpu_type_t cputype, cpu_subtype_t cpusubtype);
-static kern_return_t get_macho_slice_for_arch(KXLDObject *object, 
-    u_char *file, u_long size);
+static kern_return_t get_target_machine_info(KXLDObject *object, cpu_type_t cputype,
+                                             cpu_subtype_t cpusubtype);
+static kern_return_t get_macho_slice_for_arch(KXLDObject *object, u_char *file, u_long size);
 
 static u_long get_macho_header_size(const KXLDObject *object);
 static u_long get_macho_data_size(const KXLDObject *object) __unused;
 
 static kern_return_t init_from_execute(KXLDObject *object);
-static kern_return_t init_from_final_linked_image(KXLDObject *object, 
-    u_int *filetype_out, struct symtab_command **symtab_hdr_out);
+static kern_return_t init_from_final_linked_image(KXLDObject *object, u_int *filetype_out,
+                                                  struct symtab_command **symtab_hdr_out);
 
-static boolean_t target_supports_protected_segments(const KXLDObject *object)
-    __attribute__((pure));
+static boolean_t target_supports_protected_segments(const KXLDObject *object) __attribute__((pure));
 static void set_is_object_linked(KXLDObject *object);
 
 #if KXLD_USER_OR_BUNDLE
-static boolean_t target_supports_bundle(const KXLDObject *object) 
-    __attribute((pure));
+static boolean_t target_supports_bundle(const KXLDObject *object) __attribute((pure));
 static kern_return_t init_from_bundle(KXLDObject *object);
 static kern_return_t process_relocs_from_tables(KXLDObject *object);
-static KXLDSeg *get_seg_by_base_addr(KXLDObject *object,
-    kxld_addr_t base_addr);
+static KXLDSeg *get_seg_by_base_addr(KXLDObject *object, kxld_addr_t base_addr);
 static kern_return_t process_symbol_pointers(KXLDObject *object);
 static void add_to_ptr(u_char *symptr, kxld_addr_t val, boolean_t is_32_bit);
 #endif /* KXLD_USER_OR_BUNDLE */
 
 #if KXLD_USER_OR_OBJECT
-static boolean_t target_supports_object(const KXLDObject *object) 
-    __attribute((pure));
+static boolean_t target_supports_object(const KXLDObject *object) __attribute((pure));
 static kern_return_t init_from_object(KXLDObject *object);
 static kern_return_t process_relocs_from_sections(KXLDObject *object);
 #endif /* KXLD_USER_OR_OBJECT */
 
 #if KXLD_PIC_KEXTS
 static boolean_t target_supports_slideable_kexts(const KXLDObject *object);
-#endif  /* KXLD_PIC_KEXTS */
+#endif /* KXLD_PIC_KEXTS */
 
-
-static kern_return_t export_macho_header(const KXLDObject *object, u_char *buf, 
-    u_int ncmds, u_long *header_offset, u_long header_size);
+static kern_return_t export_macho_header(const KXLDObject *object, u_char *buf, u_int ncmds,
+                                         u_long *header_offset, u_long header_size);
 #if KXLD_USER_OR_ILP32
-static u_long get_macho_cmd_data_32(u_char *file, u_long offset, 
-    u_int *filetype, u_int *ncmds);
-static kern_return_t export_macho_header_32(const KXLDObject *object, 
-    u_char *buf, u_int ncmds, u_long *header_offset, u_long header_size);
+static u_long get_macho_cmd_data_32(u_char *file, u_long offset, u_int *filetype, u_int *ncmds);
+static kern_return_t export_macho_header_32(const KXLDObject *object, u_char *buf, u_int ncmds,
+                                            u_long *header_offset, u_long header_size);
 #endif /* KXLD_USER_OR_ILP32 */
 #if KXLD_USER_OR_LP64
-static u_long get_macho_cmd_data_64(u_char *file, u_long offset,
-    u_int *filetype, u_int *ncmds);
-static kern_return_t export_macho_header_64(const KXLDObject *object, 
-    u_char *buf, u_int ncmds, u_long *header_offset, u_long header_size);
+static u_long get_macho_cmd_data_64(u_char *file, u_long offset, u_int *filetype, u_int *ncmds);
+static kern_return_t export_macho_header_64(const KXLDObject *object, u_char *buf, u_int ncmds,
+                                            u_long *header_offset, u_long header_size);
 #endif /* KXLD_USER_OR_LP64 */
 
 #if KXLD_USER_OR_GOT || KXLD_USER_OR_COMMON
@@ -185,28 +177,27 @@ static kern_return_t populate_kmod_info(KXLDObject *object);
 * Prototypes that may need to be exported
 *******************************************************************************/
 static boolean_t kxld_object_target_needs_swap(const KXLDObject *object __unused);
-static KXLDSeg * kxld_object_get_seg_by_name(const KXLDObject *object, const char *segname);
-static KXLDSect * kxld_object_get_sect_by_name(const KXLDObject *object, const char *segname, 
-    const char *sectname);
+static KXLDSeg *kxld_object_get_seg_by_name(const KXLDObject *object, const char *segname);
+static KXLDSect *kxld_object_get_sect_by_name(const KXLDObject *object, const char *segname,
+                                              const char *sectname);
 
 /*******************************************************************************
 *******************************************************************************/
-size_t 
-kxld_object_sizeof(void)
+size_t kxld_object_sizeof(void)
 {
     return sizeof(KXLDObject);
 }
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_object_init_from_macho(KXLDObject *object, u_char *file, u_long size,
-    const char *name, KXLDArray *section_order __unused, 
-    cpu_type_t cputype, cpu_subtype_t cpusubtype, KXLDFlags flags __unused)
+kern_return_t kxld_object_init_from_macho(KXLDObject *object, u_char *file, u_long size,
+                                          const char *name, KXLDArray *section_order __unused,
+                                          cpu_type_t cputype, cpu_subtype_t cpusubtype,
+                                          KXLDFlags flags __unused)
 {
-    kern_return_t       rval    = KERN_FAILURE;
-    KXLDSeg           * seg     = NULL;
-    u_int               i       = 0;
+    kern_return_t rval = KERN_FAILURE;
+    KXLDSeg *seg = NULL;
+    u_int i = 0;
 
     check(object);
     check(file);
@@ -220,7 +211,7 @@ kxld_object_init_from_macho(KXLDObject *object, u_char *file, u_long size,
 #if KXLD_PIC_KEXTS
     object->include_kaslr_relocs = ((flags & kKXLDFlagIncludeRelocs) == kKXLDFlagIncludeRelocs);
 #endif
-    
+
     /* Find the local architecture */
 
     rval = get_target_machine_info(object, cputype, cpusubtype);
@@ -235,15 +226,15 @@ kxld_object_init_from_macho(KXLDObject *object, u_char *file, u_long size,
 
     if (!object->symtab) {
         object->symtab = kxld_alloc(kxld_symtab_sizeof());
-        require_action(object->symtab, finish, rval=KERN_RESOURCE_SHORTAGE);
+        require_action(object->symtab, finish, rval = KERN_RESOURCE_SHORTAGE);
         bzero(object->symtab, kxld_symtab_sizeof());
     }
 
     /* Build the relocator */
 
-    rval = kxld_relocator_init(&object->relocator, object->file,
-        object->symtab, &object->sects, object->cputype, 
-        object->cpusubtype, kxld_object_target_needs_swap(object));
+    rval = kxld_relocator_init(&object->relocator, object->file, object->symtab, &object->sects,
+                               object->cputype, object->cpusubtype,
+                               kxld_object_target_needs_swap(object));
     require_noerr(rval, finish);
 
     /* There are four types of Mach-O files that we can support:
@@ -254,10 +245,10 @@ kxld_object_init_from_macho(KXLDObject *object, u_char *file, u_long size,
      */
 
     if (kxld_object_is_32_bit(object)) {
-        struct mach_header *mach_hdr = (struct mach_header *) ((void *) object->file);
+        struct mach_header *mach_hdr = (struct mach_header *)((void *)object->file);
         object->filetype = mach_hdr->filetype;
     } else {
-        struct mach_header_64 *mach_hdr = (struct mach_header_64 *) ((void *) object->file);
+        struct mach_header_64 *mach_hdr = (struct mach_header_64 *)((void *)object->file);
         object->filetype = mach_hdr->filetype;
     }
 
@@ -281,31 +272,29 @@ kxld_object_init_from_macho(KXLDObject *object, u_char *file, u_long size,
         break;
     default:
         rval = KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr,
-            kKxldLogFiletypeNotSupported, object->filetype);
+        kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogFiletypeNotSupported, object->filetype);
         goto finish;
     }
 
     if (!kxld_object_is_kernel(object)) {
         for (i = 0; i < object->segs.nitems; ++i) {
             seg = kxld_array_get_item(&object->segs, i);
-            kxld_seg_set_vm_protections(seg, 
-                target_supports_protected_segments(object));
+            kxld_seg_set_vm_protections(seg, target_supports_protected_segments(object));
         }
 
         seg = kxld_object_get_seg_by_name(object, SEG_LINKEDIT);
         if (seg) {
-            (void) kxld_seg_populate_linkedit(seg, object->symtab,
-                kxld_object_is_32_bit(object)
+            (void)kxld_seg_populate_linkedit(seg, object->symtab, kxld_object_is_32_bit(object)
 #if KXLD_PIC_KEXTS
-                , &object->locrelocs, &object->extrelocs,
-                target_supports_slideable_kexts(object)
+                                                                      ,
+                                             &object->locrelocs, &object->extrelocs,
+                                             target_supports_slideable_kexts(object)
 #endif
-                );
+            );
         }
     }
 
-    (void) set_is_object_linked(object);
+    (void)set_is_object_linked(object);
 
     rval = KERN_SUCCESS;
 finish:
@@ -314,35 +303,32 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-get_target_machine_info(KXLDObject *object, cpu_type_t cputype __unused, 
-    cpu_subtype_t cpusubtype __unused)
+kern_return_t get_target_machine_info(KXLDObject *object, cpu_type_t cputype __unused,
+                                      cpu_subtype_t cpusubtype __unused)
 {
 #if KERNEL
 
     /* Because the kernel can only link for its own architecture, we know what
      * the host and target architectures are at compile time, so we can use
      * a vastly simplified version of this function.
-     */ 
+     */
 
     check(object);
 
-#if defined(__i386__)
+    #if defined(__i386__)
     object->cputype = CPU_TYPE_I386;
     object->cpusubtype = CPU_SUBTYPE_I386_ALL;
     return KERN_SUCCESS;
-#elif defined(__x86_64__)
+    #elif defined(__x86_64__)
     object->cputype = CPU_TYPE_X86_64;
     object->cpusubtype = CPU_SUBTYPE_X86_64_ALL;
     return KERN_SUCCESS;
-#else 
-    kxld_log(kKxldLogLinking, kKxldLogErr, 
-        kKxldLogArchNotSupported, _mh_execute_header->cputype);
+    #else
+    kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogArchNotSupported, _mh_execute_header->cputype);
     return KERN_NOT_SUPPORTED;
-#endif /* Supported architecture defines */
+    #endif /* Supported architecture defines */
 
-
-#else /* !KERNEL */
+#else  /* !KERNEL */
 
     /* User-space must look up the architecture it's running on and the target
      * architecture at run-time.
@@ -354,7 +340,7 @@ get_target_machine_info(KXLDObject *object, cpu_type_t cputype __unused,
     check(object);
 
     host_arch = NXGetLocalArchInfo();
-    require_action(host_arch, finish, rval=KERN_FAILURE);
+    require_action(host_arch, finish, rval = KERN_FAILURE);
 
     object->host_order = host_arch->byteorder;
 
@@ -387,7 +373,7 @@ get_target_machine_info(KXLDObject *object, cpu_type_t cputype __unused,
      * endianness.
      */
 
-    switch(object->cputype) {
+    switch (object->cputype) {
     case CPU_TYPE_ARM:
     case CPU_TYPE_I386:
     case CPU_TYPE_X86_64:
@@ -395,8 +381,7 @@ get_target_machine_info(KXLDObject *object, cpu_type_t cputype __unused,
         break;
     default:
         rval = KERN_NOT_SUPPORTED;
-        kxld_log(kKxldLogLinking, kKxldLogErr, 
-            kKxldLogArchNotSupported, object->cputype);
+        kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogArchNotSupported, object->cputype);
         goto finish;
     }
 
@@ -409,14 +394,13 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-get_macho_slice_for_arch(KXLDObject *object, u_char *file, u_long size)
+static kern_return_t get_macho_slice_for_arch(KXLDObject *object, u_char *file, u_long size)
 {
     kern_return_t rval = KERN_FAILURE;
     struct mach_header *mach_hdr = NULL;
 #if !KERNEL
-    struct fat_header *fat = (struct fat_header *) ((void *) file);
-    struct fat_arch *archs = (struct fat_arch *) &fat[1];
+    struct fat_header *fat = (struct fat_header *)((void *)file);
+    struct fat_arch *archs = (struct fat_arch *)&fat[1];
     boolean_t swap = FALSE;
 #endif /* KERNEL */
 
@@ -430,38 +414,34 @@ get_macho_slice_for_arch(KXLDObject *object, u_char *file, u_long size)
     /* We are assuming that we will never receive a fat file in the kernel */
 
 #if !KERNEL
-    require_action(size >= sizeof(*fat), finish, 
-        rval=KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogTruncatedMachO));
+    require_action(size >= sizeof(*fat), finish, rval = KERN_FAILURE;
+                   kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogTruncatedMachO));
 
     /* The fat header is always big endian, so swap if necessary */
     if (fat->magic == FAT_CIGAM) {
-        (void) swap_fat_header(fat, object->host_order);
+        (void)swap_fat_header(fat, object->host_order);
         swap = TRUE;
     }
 
     if (fat->magic == FAT_MAGIC) {
         struct fat_arch *arch = NULL;
 
-        require_action(size >= (sizeof(*fat) + (fat->nfat_arch * sizeof(*archs))),
-            finish, 
-            rval=KERN_FAILURE;
-            kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogTruncatedMachO));
+        require_action(size >= (sizeof(*fat) + (fat->nfat_arch * sizeof(*archs))), finish,
+                       rval = KERN_FAILURE;
+                       kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogTruncatedMachO));
 
         /* Swap the fat_arch structures if necessary */
         if (swap) {
-            (void) swap_fat_arch(archs, fat->nfat_arch, object->host_order);
+            (void)swap_fat_arch(archs, fat->nfat_arch, object->host_order);
         }
 
         /* Locate the Mach-O for the requested architecture */
 
-        arch = NXFindBestFatArch(object->cputype, object->cpusubtype, archs, 
-            fat->nfat_arch);
-        require_action(arch, finish, rval=KERN_FAILURE;
-            kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogArchNotFound));
-        require_action(size >= arch->offset + arch->size, finish, 
-            rval=KERN_FAILURE;
-            kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogTruncatedMachO));
+        arch = NXFindBestFatArch(object->cputype, object->cpusubtype, archs, fat->nfat_arch);
+        require_action(arch, finish, rval = KERN_FAILURE;
+                       kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogArchNotFound));
+        require_action(size >= arch->offset + arch->size, finish, rval = KERN_FAILURE;
+                       kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogTruncatedMachO));
 
         object->file = file + arch->offset;
         object->size = arch->size;
@@ -472,22 +452,23 @@ get_macho_slice_for_arch(KXLDObject *object, u_char *file, u_long size)
     if (kxld_object_is_32_bit(object)) {
         rval = validate_and_swap_macho_32(object->file, object->size
 #if !KERNEL
-            , object->host_order
+                                          ,
+                                          object->host_order
 #endif /* !KERNEL */
-            );
+        );
     } else {
         rval = validate_and_swap_macho_64(object->file, object->size
 #if !KERNEL
-            , object->host_order
+                                          ,
+                                          object->host_order
 #endif /* !KERNEL */
-            );
+        );
     }
     require_noerr(rval, finish);
 
-    mach_hdr = (struct mach_header *) ((void *) object->file);
-    require_action(object->cputype == mach_hdr->cputype, finish,
-        rval=KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogTruncatedMachO));
+    mach_hdr = (struct mach_header *)((void *)object->file);
+    require_action(object->cputype == mach_hdr->cputype, finish, rval = KERN_FAILURE;
+                   kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogTruncatedMachO));
 
     rval = KERN_SUCCESS;
 finish:
@@ -496,9 +477,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-init_from_final_linked_image(KXLDObject *object, u_int *filetype_out,
-    struct symtab_command **symtab_hdr_out)
+static kern_return_t init_from_final_linked_image(KXLDObject *object, u_int *filetype_out,
+                                                  struct symtab_command **symtab_hdr_out)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSeg *seg = NULL;
@@ -520,44 +500,39 @@ init_from_final_linked_image(KXLDObject *object, u_int *filetype_out,
     u_int nsects = 0;
     u_int ncmds = 0;
 
-    KXLD_3264_FUNC(kxld_object_is_32_bit(object), base_offset,
-        get_macho_cmd_data_32, get_macho_cmd_data_64,
-        object->file, offset, &filetype, &ncmds);
+    KXLD_3264_FUNC(kxld_object_is_32_bit(object), base_offset, get_macho_cmd_data_32,
+                   get_macho_cmd_data_64, object->file, offset, &filetype, &ncmds);
 
     /* First pass to count segments and sections */
 
     offset = base_offset;
     for (i = 0; i < ncmds; ++i, offset += cmd_hdr->cmdsize) {
-        cmd_hdr = (struct load_command *) ((void *) (object->file + offset));
+        cmd_hdr = (struct load_command *)((void *)(object->file + offset));
 
-        switch(cmd_hdr->cmd) {
+        switch (cmd_hdr->cmd) {
 #if KXLD_USER_OR_ILP32
-        case LC_SEGMENT:
-            {
-                struct segment_command *seg_hdr = 
-                    (struct segment_command *) cmd_hdr;
+        case LC_SEGMENT: {
+            struct segment_command *seg_hdr = (struct segment_command *)cmd_hdr;
 
-                /* Ignore segments with no vm size */
-                if (!seg_hdr->vmsize) continue;
+            /* Ignore segments with no vm size */
+            if (!seg_hdr->vmsize)
+                continue;
 
-                ++nsegs;
-                nsects += seg_hdr->nsects;
-            }
-            break;
+            ++nsegs;
+            nsects += seg_hdr->nsects;
+        } break;
 #endif /* KXLD_USER_OR_ILP32 */
 #if KXLD_USER_OR_LP64
-        case LC_SEGMENT_64:
-            {
-                struct segment_command_64 *seg_hdr = 
-                    (struct segment_command_64 *) ((void *) cmd_hdr);
+        case LC_SEGMENT_64: {
+            struct segment_command_64 *seg_hdr = (struct segment_command_64 *)((void *)cmd_hdr);
 
-                /* Ignore segments with no vm size */
-                if (!seg_hdr->vmsize) continue;
+            /* Ignore segments with no vm size */
+            if (!seg_hdr->vmsize)
+                continue;
 
-                ++nsegs;
-                nsects += seg_hdr->nsects;
-            }
-            break;
+            ++nsegs;
+            nsects += seg_hdr->nsects;
+        } break;
 #endif /* KXLD_USER_OR_LP64 */
         default:
             continue;
@@ -578,72 +553,72 @@ init_from_final_linked_image(KXLDObject *object, u_int *filetype_out,
 
     offset = base_offset;
     for (i = 0; i < ncmds; ++i, offset += cmd_hdr->cmdsize) {
-        cmd_hdr = (struct load_command *) ((void *) (object->file + offset)); 
+        cmd_hdr = (struct load_command *)((void *)(object->file + offset));
         seg = NULL;
 
-        switch(cmd_hdr->cmd) {
+        switch (cmd_hdr->cmd) {
 #if KXLD_USER_OR_ILP32
-        case LC_SEGMENT:
-            {
-                struct segment_command *seg_hdr =
-                    (struct segment_command *) cmd_hdr;
+        case LC_SEGMENT: {
+            struct segment_command *seg_hdr = (struct segment_command *)cmd_hdr;
 
-                /* Ignore segments with no vm size */
-                if (!seg_hdr->vmsize) continue;
+            /* Ignore segments with no vm size */
+            if (!seg_hdr->vmsize)
+                continue;
 
-                seg = kxld_array_get_item(&object->segs, segi++);
+            seg = kxld_array_get_item(&object->segs, segi++);
 
-                rval = kxld_seg_init_from_macho_32(seg, seg_hdr);
-                require_noerr(rval, finish);
+            rval = kxld_seg_init_from_macho_32(seg, seg_hdr);
+            require_noerr(rval, finish);
 
-                sect_offset = offset + sizeof(*seg_hdr);
-            }
-            break;
+            sect_offset = offset + sizeof(*seg_hdr);
+        } break;
 #endif /* KXLD_USER_OR_ILP32 */
 #if KXLD_USER_OR_LP64
-        case LC_SEGMENT_64:
-            {
-                struct segment_command_64 *seg_hdr = 
-                    (struct segment_command_64 *) ((void *) cmd_hdr);
+        case LC_SEGMENT_64: {
+            struct segment_command_64 *seg_hdr = (struct segment_command_64 *)((void *)cmd_hdr);
 
-                /* Ignore segments with no vm size */
-                if (!seg_hdr->vmsize) continue;
+            /* Ignore segments with no vm size */
+            if (!seg_hdr->vmsize)
+                continue;
 
-                seg = kxld_array_get_item(&object->segs, segi++);
+            seg = kxld_array_get_item(&object->segs, segi++);
 
-                rval = kxld_seg_init_from_macho_64(seg, seg_hdr);
-                require_noerr(rval, finish);
+            rval = kxld_seg_init_from_macho_64(seg, seg_hdr);
+            require_noerr(rval, finish);
 
-                sect_offset = offset + sizeof(*seg_hdr);
-            }
-            break;
+            sect_offset = offset + sizeof(*seg_hdr);
+        } break;
 #endif /* KXLD_USER_OR_LP64 */
         case LC_SYMTAB:
-            symtab_hdr = (struct symtab_command *) cmd_hdr;
+            symtab_hdr = (struct symtab_command *)cmd_hdr;
             break;
         case LC_UUID:
-            uuid_hdr = (struct uuid_command *) cmd_hdr;
+            uuid_hdr = (struct uuid_command *)cmd_hdr;
             kxld_uuid_init_from_macho(&object->uuid, uuid_hdr);
             break;
         case LC_VERSION_MIN_MACOSX:
         case LC_VERSION_MIN_IPHONEOS:
-            versionmin_hdr = (struct version_min_command *) cmd_hdr;
+            versionmin_hdr = (struct version_min_command *)cmd_hdr;
             kxld_versionmin_init_from_macho(&object->versionmin, versionmin_hdr);
             break;
         case LC_SOURCE_VERSION:
-            source_version_hdr = (struct source_version_command *) (void *) cmd_hdr;
+            source_version_hdr = (struct source_version_command *)(void *)cmd_hdr;
             kxld_srcversion_init_from_macho(&object->srcversion, source_version_hdr);
             break;
         case LC_DYSYMTAB:
-            object->dysymtab_hdr = (struct dysymtab_command *) cmd_hdr;            
+            object->dysymtab_hdr = (struct dysymtab_command *)cmd_hdr;
 
-            rval = kxld_reloc_create_macho(&object->extrelocs, &object->relocator,
-                (struct relocation_info *) ((void *) (object->file + object->dysymtab_hdr->extreloff)), 
+            rval = kxld_reloc_create_macho(
+                &object->extrelocs, &object->relocator,
+                (struct relocation_info *)((void *)(object->file +
+                                                    object->dysymtab_hdr->extreloff)),
                 object->dysymtab_hdr->nextrel);
             require_noerr(rval, finish);
 
-            rval = kxld_reloc_create_macho(&object->locrelocs, &object->relocator,
-                (struct relocation_info *) ((void *) (object->file + object->dysymtab_hdr->locreloff)), 
+            rval = kxld_reloc_create_macho(
+                &object->locrelocs, &object->relocator,
+                (struct relocation_info *)((void *)(object->file +
+                                                    object->dysymtab_hdr->locreloff)),
                 object->dysymtab_hdr->nlocrel);
             require_noerr(rval, finish);
 
@@ -651,10 +626,10 @@ init_from_final_linked_image(KXLDObject *object, u_int *filetype_out,
         case LC_UNIXTHREAD:
         case LC_MAIN:
             /* Don't need to do anything with UNIXTHREAD or MAIN for the kernel */
-            require_action(kxld_object_is_kernel(object), 
-                finish, rval=KERN_FAILURE;
-                kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO
-                    "LC_UNIXTHREAD/LC_MAIN segment is not valid in a kext."));
+            require_action(kxld_object_is_kernel(object), finish, rval = KERN_FAILURE;
+                           kxld_log(kKxldLogLinking, kKxldLogErr,
+                                    kKxldLogMalformedMachO
+                                    "LC_UNIXTHREAD/LC_MAIN segment is not valid in a kext."));
             break;
         case LC_CODE_SIGNATURE:
         case LC_DYLD_INFO:
@@ -665,9 +640,10 @@ init_from_final_linked_image(KXLDObject *object, u_int *filetype_out,
             /* Various metadata that might be stored in the linkedit segment */
             break;
         default:
-            rval=KERN_FAILURE;
-            kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO
-                "Invalid segment type in MH_KEXT_BUNDLE kext: %u.", cmd_hdr->cmd);
+            rval = KERN_FAILURE;
+            kxld_log(kKxldLogLinking, kKxldLogErr,
+                     kKxldLogMalformedMachO "Invalid segment type in MH_KEXT_BUNDLE kext: %u.",
+                     cmd_hdr->cmd);
             goto finish;
         }
 
@@ -676,9 +652,9 @@ init_from_final_linked_image(KXLDObject *object, u_int *filetype_out,
             /* Initialize the sections */
             for (j = 0; j < seg->sects.nitems; ++j, ++secti) {
                 sect = kxld_array_get_item(&object->sects, secti);
-                KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval,
-                    kxld_sect_init_from_macho_32, kxld_sect_init_from_macho_64,
-                    sect, object->file, &sect_offset, secti, &object->relocator);
+                KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval, kxld_sect_init_from_macho_32,
+                               kxld_sect_init_from_macho_64, sect, object->file, &sect_offset,
+                               secti, &object->relocator);
                 require_noerr(rval, finish);
 
                 /* Add the section to the segment.  This will also make sure
@@ -692,8 +668,10 @@ init_from_final_linked_image(KXLDObject *object, u_int *filetype_out,
         }
     }
 
-    if (filetype_out) *filetype_out = filetype;
-    if (symtab_hdr_out) *symtab_hdr_out = symtab_hdr;
+    if (filetype_out)
+        *filetype_out = filetype;
+    if (symtab_hdr_out)
+        *symtab_hdr_out = symtab_hdr;
     object->is_final_image = TRUE;
     rval = KERN_SUCCESS;
 finish:
@@ -702,13 +680,12 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-init_from_execute(KXLDObject *object)
+static kern_return_t init_from_execute(KXLDObject *object)
 {
     kern_return_t rval = KERN_FAILURE;
     struct symtab_command *symtab_hdr = NULL;
     u_int filetype = 0;
-    KXLDSeg * kernel_linkedit_seg = NULL;  // used if running kernel
+    KXLDSeg *kernel_linkedit_seg = NULL; // used if running kernel
 #if KXLD_USER_OR_OBJECT
     KXLDSeg *seg = NULL;
     KXLDSect *sect = NULL;
@@ -718,28 +695,28 @@ init_from_execute(KXLDObject *object)
 
     check(object);
 
-    require_action(kxld_object_is_kernel(object), finish, rval=KERN_FAILURE);
+    require_action(kxld_object_is_kernel(object), finish, rval = KERN_FAILURE);
 
     rval = init_from_final_linked_image(object, &filetype, &symtab_hdr);
     require_noerr(rval, finish);
 
-    require_action(filetype == MH_EXECUTE, finish, rval=KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO 
-            "The kernel file is not of type MH_EXECUTE."));
+    require_action(filetype == MH_EXECUTE, finish, rval = KERN_FAILURE;
+                   kxld_log(kKxldLogLinking, kKxldLogErr,
+                            kKxldLogMalformedMachO "The kernel file is not of type MH_EXECUTE."));
 
-   /* Initialize the symbol table. If this is the running kernel
+    /* Initialize the symbol table. If this is the running kernel
     * we  will work from the in-memory linkedit segment;
     * otherwise we work from the whole mach-o image.
     */
 #if KERNEL
     kernel_linkedit_seg = kxld_object_get_seg_by_name(object, SEG_LINKEDIT);
-    require_action(kernel_linkedit_seg, finish, rval=KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO));
+    require_action(kernel_linkedit_seg, finish, rval = KERN_FAILURE;
+                   kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO));
 #endif
 
-    KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval,
-        kxld_symtab_init_from_macho_32, kxld_symtab_init_from_macho_64,
-        object->symtab, symtab_hdr, object->file, kernel_linkedit_seg);
+    KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval, kxld_symtab_init_from_macho_32,
+                   kxld_symtab_init_from_macho_64, object->symtab, symtab_hdr, object->file,
+                   kernel_linkedit_seg);
     require_noerr(rval, finish);
 
 #if KXLD_USER_OR_OBJECT
@@ -748,8 +725,8 @@ init_from_execute(KXLDObject *object)
      */
     if (target_supports_object(object)) {
 
-        rval = kxld_array_init(object->section_order, sizeof(KXLDSectionName), 
-            object->sects.nitems);
+        rval =
+            kxld_array_init(object->section_order, sizeof(KXLDSectionName), object->sects.nitems);
         require_noerr(rval, finish);
 
         /* Copy the section names into the section_order array for future kext
@@ -759,7 +736,7 @@ init_from_execute(KXLDObject *object)
             seg = kxld_array_get_item(&object->segs, i);
 
             for (j = 0; j < seg->sects.nitems; ++j, ++k) {
-                sect = *(KXLDSect **) kxld_array_get_item(&seg->sects, j);
+                sect = *(KXLDSect **)kxld_array_get_item(&seg->sects, j);
                 sname = kxld_array_get_item(object->section_order, k);
 
                 strlcpy(sname->segname, sect->segname, sizeof(sname->segname));
@@ -777,16 +754,14 @@ finish:
 #if KXLD_USER_OR_BUNDLE
 /*******************************************************************************
 *******************************************************************************/
-static boolean_t
-target_supports_bundle(const KXLDObject *object __unused)
+static boolean_t target_supports_bundle(const KXLDObject *object __unused)
 {
     return TRUE;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t 
-init_from_bundle(KXLDObject *object)
+static kern_return_t init_from_bundle(KXLDObject *object)
 {
     kern_return_t rval = KERN_FAILURE;
     struct symtab_command *symtab_hdr = NULL;
@@ -794,21 +769,17 @@ init_from_bundle(KXLDObject *object)
 
     check(object);
 
-    require_action(target_supports_bundle(object), finish,
-        rval=KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr,
-            kKxldLogFiletypeNotSupported, MH_KEXT_BUNDLE));
+    require_action(target_supports_bundle(object), finish, rval = KERN_FAILURE; kxld_log(
+                       kKxldLogLinking, kKxldLogErr, kKxldLogFiletypeNotSupported, MH_KEXT_BUNDLE));
 
     rval = init_from_final_linked_image(object, &filetype, &symtab_hdr);
     require_noerr(rval, finish);
 
-    require_action(filetype == MH_KEXT_BUNDLE, finish, 
-        rval=KERN_FAILURE);
+    require_action(filetype == MH_KEXT_BUNDLE, finish, rval = KERN_FAILURE);
 
-    KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval,
-        kxld_symtab_init_from_macho_32, kxld_symtab_init_from_macho_64,
-        object->symtab, symtab_hdr, object->file,
-        /* kernel_linkedit_seg */ NULL);
+    KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval, kxld_symtab_init_from_macho_32,
+                   kxld_symtab_init_from_macho_64, object->symtab, symtab_hdr, object->file,
+                   /* kernel_linkedit_seg */ NULL);
     require_noerr(rval, finish);
 
     rval = KERN_SUCCESS;
@@ -827,8 +798,7 @@ static boolean_t target_supports_object(const KXLDObject *object)
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t 
-init_from_object(KXLDObject *object)
+static kern_return_t init_from_object(KXLDObject *object)
 {
     kern_return_t rval = KERN_FAILURE;
     struct load_command *cmd_hdr = NULL;
@@ -845,16 +815,13 @@ init_from_object(KXLDObject *object)
 
     check(object);
 
-    require_action(target_supports_object(object),
-        finish, rval=KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr,
-            kKxldLogFiletypeNotSupported, MH_OBJECT));
+    require_action(target_supports_object(object), finish, rval = KERN_FAILURE;
+                   kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogFiletypeNotSupported, MH_OBJECT));
 
-    KXLD_3264_FUNC(kxld_object_is_32_bit(object), offset,
-        get_macho_cmd_data_32, get_macho_cmd_data_64,
-        object->file, offset, &filetype, &ncmds);
+    KXLD_3264_FUNC(kxld_object_is_32_bit(object), offset, get_macho_cmd_data_32,
+                   get_macho_cmd_data_64, object->file, offset, &filetype, &ncmds);
 
-    require_action(filetype == MH_OBJECT, finish, rval=KERN_FAILURE);
+    require_action(filetype == MH_OBJECT, finish, rval = KERN_FAILURE);
 
     /* MH_OBJECTs use one unnamed segment to contain all of the sections.  We
      * loop over all of the load commands to initialize the structures we
@@ -863,78 +830,69 @@ init_from_object(KXLDObject *object)
      */
 
     for (; i < ncmds; ++i, offset += cmd_hdr->cmdsize) {
-        cmd_hdr = (struct load_command *) ((void *) (object->file + offset));
+        cmd_hdr = (struct load_command *)((void *)(object->file + offset));
 
-        switch(cmd_hdr->cmd) {
-#if KXLD_USER_OR_ILP32
-        case LC_SEGMENT:
-            {
-                struct segment_command *seg_hdr = 
-                    (struct segment_command *) cmd_hdr;
+        switch (cmd_hdr->cmd) {
+    #if KXLD_USER_OR_ILP32
+        case LC_SEGMENT: {
+            struct segment_command *seg_hdr = (struct segment_command *)cmd_hdr;
 
-                /* Ignore segments with no vm size */
-                if (!seg_hdr->vmsize) continue;
+            /* Ignore segments with no vm size */
+            if (!seg_hdr->vmsize)
+                continue;
 
-                /* Ignore LINKEDIT segments */
-                if (streq_safe(seg_hdr->segname, SEG_LINKEDIT, 
-                        const_strlen(SEG_LINKEDIT))) 
-                {
-                    continue;
-                }
-
-                require_action(kxld_object_is_32_bit(object), finish, rval=KERN_FAILURE;
-                    kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO
-                        "LC_SEGMENT in 64-bit kext."));
-                require_action(!has_segment, finish, rval=KERN_FAILURE;
-                    kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO
-                        "Multiple segments in an MH_OBJECT kext."));
-
-                nsects = seg_hdr->nsects;
-                sect_offset = offset + sizeof(*seg_hdr);
-                has_segment = TRUE;
+            /* Ignore LINKEDIT segments */
+            if (streq_safe(seg_hdr->segname, SEG_LINKEDIT, const_strlen(SEG_LINKEDIT))) {
+                continue;
             }
-            break;
-#endif /* KXLD_USER_OR_ILP32 */
-#if KXLD_USER_OR_LP64
-        case LC_SEGMENT_64:
-            {
-                struct segment_command_64 *seg_hdr =
-                    (struct segment_command_64 *) ((void *) cmd_hdr);
 
-                /* Ignore segments with no vm size */
-                if (!seg_hdr->vmsize) continue;
+            require_action(kxld_object_is_32_bit(object), finish, rval = KERN_FAILURE;
+                           kxld_log(kKxldLogLinking, kKxldLogErr,
+                                    kKxldLogMalformedMachO "LC_SEGMENT in 64-bit kext."));
+            require_action(!has_segment, finish, rval = KERN_FAILURE; kxld_log(
+                kKxldLogLinking, kKxldLogErr,
+                kKxldLogMalformedMachO "Multiple segments in an MH_OBJECT kext."));
 
-                /* Ignore LINKEDIT segments */
-                if (streq_safe(seg_hdr->segname, SEG_LINKEDIT, 
-                        const_strlen(SEG_LINKEDIT))) 
-                {
-                    continue;
-                }
+            nsects = seg_hdr->nsects;
+            sect_offset = offset + sizeof(*seg_hdr);
+            has_segment = TRUE;
+        } break;
+    #endif /* KXLD_USER_OR_ILP32 */
+    #if KXLD_USER_OR_LP64
+        case LC_SEGMENT_64: {
+            struct segment_command_64 *seg_hdr = (struct segment_command_64 *)((void *)cmd_hdr);
 
-                require_action(!kxld_object_is_32_bit(object), finish, rval=KERN_FAILURE;
-                    kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO
-                        "LC_SEGMENT_64 in a 32-bit kext."));
-                require_action(!has_segment, finish, rval=KERN_FAILURE;
-                    kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO
-                        "Multiple segments in an MH_OBJECT kext."));
+            /* Ignore segments with no vm size */
+            if (!seg_hdr->vmsize)
+                continue;
 
-                nsects = seg_hdr->nsects;
-                sect_offset = offset + sizeof(*seg_hdr);
-                has_segment = TRUE;
+            /* Ignore LINKEDIT segments */
+            if (streq_safe(seg_hdr->segname, SEG_LINKEDIT, const_strlen(SEG_LINKEDIT))) {
+                continue;
             }
-            break;
-#endif /* KXLD_USER_OR_LP64 */
+
+            require_action(!kxld_object_is_32_bit(object), finish, rval = KERN_FAILURE;
+                           kxld_log(kKxldLogLinking, kKxldLogErr,
+                                    kKxldLogMalformedMachO "LC_SEGMENT_64 in a 32-bit kext."));
+            require_action(!has_segment, finish, rval = KERN_FAILURE; kxld_log(
+                kKxldLogLinking, kKxldLogErr,
+                kKxldLogMalformedMachO "Multiple segments in an MH_OBJECT kext."));
+
+            nsects = seg_hdr->nsects;
+            sect_offset = offset + sizeof(*seg_hdr);
+            has_segment = TRUE;
+        } break;
+    #endif /* KXLD_USER_OR_LP64 */
         case LC_SYMTAB:
-            symtab_hdr = (struct symtab_command *) cmd_hdr;
+            symtab_hdr = (struct symtab_command *)cmd_hdr;
 
-            KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval,
-                kxld_symtab_init_from_macho_32, kxld_symtab_init_from_macho_64,
-                object->symtab, symtab_hdr, object->file,
-                /* kernel_linkedit_seg */ NULL);
+            KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval, kxld_symtab_init_from_macho_32,
+                           kxld_symtab_init_from_macho_64, object->symtab, symtab_hdr, object->file,
+                           /* kernel_linkedit_seg */ NULL);
             require_noerr(rval, finish);
             break;
         case LC_UUID:
-            uuid_hdr = (struct uuid_command *) cmd_hdr;
+            uuid_hdr = (struct uuid_command *)cmd_hdr;
             kxld_uuid_init_from_macho(&object->uuid, uuid_hdr);
             break;
         case LC_UNIXTHREAD:
@@ -955,8 +913,9 @@ init_from_object(KXLDObject *object)
             /* Not supported for object files, fall through */
         default:
             rval = KERN_FAILURE;
-            kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO
-                "Invalid segment type in MH_OBJECT kext: %u.", cmd_hdr->cmd);
+            kxld_log(kKxldLogLinking, kKxldLogErr,
+                     kKxldLogMalformedMachO "Invalid segment type in MH_OBJECT kext: %u.",
+                     cmd_hdr->cmd);
             goto finish;
         }
     }
@@ -972,31 +931,31 @@ init_from_object(KXLDObject *object)
 
         for (i = 0; i < nsects; ++i) {
             sect = kxld_array_get_item(&object->sects, i);
-            KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval,
-                kxld_sect_init_from_macho_32, kxld_sect_init_from_macho_64,
-                sect, object->file, &sect_offset, i, &object->relocator); 
+            KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval, kxld_sect_init_from_macho_32,
+                           kxld_sect_init_from_macho_64, sect, object->file, &sect_offset, i,
+                           &object->relocator);
             require_noerr(rval, finish);
         }
 
         /* Create special sections */
 
-#if KXLD_USER_OR_GOT
+    #if KXLD_USER_OR_GOT
         rval = create_got(object);
         require_noerr(rval, finish);
-#endif /* KXLD_USER_OR_GOT */
+    #endif /* KXLD_USER_OR_GOT */
 
-#if KXLD_USER_OR_COMMON
+    #if KXLD_USER_OR_COMMON
         rval = resolve_common_symbols(object);
         require_noerr(rval, finish);
-#endif /* KXLD_USER_OR_COMMON */
+    #endif /* KXLD_USER_OR_COMMON */
 
         /* Create the segments from the section index */
 
         rval = kxld_seg_create_seg_from_sections(&object->segs, &object->sects);
         require_noerr(rval, finish);
 
-        rval = kxld_seg_finalize_object_segment(&object->segs, 
-            object->section_order, get_macho_header_size(object));
+        rval = kxld_seg_finalize_object_segment(&object->segs, object->section_order,
+                                                get_macho_header_size(object));
         require_noerr(rval, finish);
 
         rval = kxld_seg_init_linkedit(&object->segs);
@@ -1012,13 +971,14 @@ finish:
 #if KXLD_USER_OR_ILP32
 /*******************************************************************************
 *******************************************************************************/
-static u_long
-get_macho_cmd_data_32(u_char *file, u_long offset, u_int *filetype, u_int *ncmds)
+static u_long get_macho_cmd_data_32(u_char *file, u_long offset, u_int *filetype, u_int *ncmds)
 {
-    struct mach_header *mach_hdr = (struct mach_header *) ((void *) (file + offset));
+    struct mach_header *mach_hdr = (struct mach_header *)((void *)(file + offset));
 
-    if (filetype) *filetype = mach_hdr->filetype;
-    if (ncmds) *ncmds = mach_hdr->ncmds;
+    if (filetype)
+        *filetype = mach_hdr->filetype;
+    if (ncmds)
+        *ncmds = mach_hdr->ncmds;
 
     return sizeof(*mach_hdr);
 }
@@ -1028,13 +988,14 @@ get_macho_cmd_data_32(u_char *file, u_long offset, u_int *filetype, u_int *ncmds
 #if KXLD_USER_OR_LP64
 /*******************************************************************************
 *******************************************************************************/
-static u_long
-get_macho_cmd_data_64(u_char *file, u_long offset, u_int *filetype,  u_int *ncmds)
+static u_long get_macho_cmd_data_64(u_char *file, u_long offset, u_int *filetype, u_int *ncmds)
 {
-    struct mach_header_64 *mach_hdr = (struct mach_header_64 *) ((void *) (file + offset));
+    struct mach_header_64 *mach_hdr = (struct mach_header_64 *)((void *)(file + offset));
 
-    if (filetype) *filetype = mach_hdr->filetype;
-    if (ncmds) *ncmds = mach_hdr->ncmds;
+    if (filetype)
+        *filetype = mach_hdr->filetype;
+    if (ncmds)
+        *ncmds = mach_hdr->ncmds;
 
     return sizeof(*mach_hdr);
 }
@@ -1042,13 +1003,12 @@ get_macho_cmd_data_64(u_char *file, u_long offset, u_int *filetype,  u_int *ncmd
 
 /*******************************************************************************
 *******************************************************************************/
-static u_long
-get_macho_header_size(const KXLDObject *object)
+static u_long get_macho_header_size(const KXLDObject *object)
 {
     KXLDSeg *seg = NULL;
     u_long header_size = 0;
     u_int i = 0;
-    boolean_t   object_is_32_bit = kxld_object_is_32_bit(object);
+    boolean_t object_is_32_bit = kxld_object_is_32_bit(object);
 
     check(object);
 
@@ -1067,7 +1027,7 @@ get_macho_header_size(const KXLDObject *object)
     if (target_supports_slideable_kexts(object)) {
         header_size += kxld_reloc_get_macho_header_size();
     }
-#endif	/* KXLD_PIC_KEXTS */
+#endif /* KXLD_PIC_KEXTS */
 
     if (object->uuid.has_uuid) {
         header_size += kxld_uuid_get_macho_header_size();
@@ -1080,14 +1040,13 @@ get_macho_header_size(const KXLDObject *object)
     if (object->srcversion.has_srcversion) {
         header_size += kxld_srcversion_get_macho_header_size();
     }
-    
+
     return header_size;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static u_long
-get_macho_data_size(const KXLDObject *object)
+static u_long get_macho_data_size(const KXLDObject *object)
 {
     KXLDSeg *seg = NULL;
     u_long data_size = 0;
@@ -1098,7 +1057,7 @@ get_macho_data_size(const KXLDObject *object)
     /* total all segment vmsize values */
     for (i = 0; i < object->segs.nitems; ++i) {
         seg = kxld_array_get_item(&object->segs, i);
-        data_size += (u_long) kxld_seg_get_vmsize(seg);
+        data_size += (u_long)kxld_seg_get_vmsize(seg);
     }
 
 #if KXLD_PIC_KEXTS
@@ -1107,43 +1066,43 @@ get_macho_data_size(const KXLDObject *object)
          * appending the __DYSYMTAB data after the __LINKEDIT data will
          * not overflow the space allocated for the __LINKEDIT segment
          */
-        
-        u_long  seg_vmsize = 0;
-        u_long  symtab_size = 0;
-        u_long  reloc_size = 0;
-        
+
+        u_long seg_vmsize = 0;
+        u_long symtab_size = 0;
+        u_long reloc_size = 0;
+
         /* get current __LINKEDIT sizes */
         seg = kxld_object_get_seg_by_name(object, SEG_LINKEDIT);
-        seg_vmsize = (u_long) kxld_seg_get_vmsize(seg);
-        
+        seg_vmsize = (u_long)kxld_seg_get_vmsize(seg);
+
         /* get size of symbol table data that will eventually be dumped
          * into the __LINKEDIT segment
          */
-        symtab_size = kxld_symtab_get_macho_data_size(object->symtab, kxld_object_is_32_bit(object));
-        
+        symtab_size =
+            kxld_symtab_get_macho_data_size(object->symtab, kxld_object_is_32_bit(object));
+
         if (target_supports_slideable_kexts(object)) {
             /* get size of __DYSYMTAB relocation entries */
             reloc_size = kxld_reloc_get_macho_data_size(&object->locrelocs, &object->extrelocs);
         }
-        
+
         /* combine, and ensure they'll both fit within the page(s)
          * allocated for the __LINKEDIT segment. If they'd overflow,
          * increase the vmsize appropriately so no overflow will occur
          */
         if ((symtab_size + reloc_size) > seg_vmsize) {
-            u_long  overflow = (symtab_size + reloc_size) - seg_vmsize;
+            u_long overflow = (symtab_size + reloc_size) - seg_vmsize;
             data_size += round_page(overflow);
         }
     }
-#endif  // KXLD_PIC_KEXTS
+#endif // KXLD_PIC_KEXTS
 
     return data_size;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t 
-kxld_object_target_needs_swap(const KXLDObject *object __unused)
+boolean_t kxld_object_target_needs_swap(const KXLDObject *object __unused)
 {
 #if KERNEL
     return FALSE;
@@ -1154,8 +1113,7 @@ kxld_object_target_needs_swap(const KXLDObject *object __unused)
 
 /*******************************************************************************
 *******************************************************************************/
-KXLDSeg *
-kxld_object_get_seg_by_name(const KXLDObject *object, const char *segname)
+KXLDSeg *kxld_object_get_seg_by_name(const KXLDObject *object, const char *segname)
 {
     KXLDSeg *seg = NULL;
     u_int i = 0;
@@ -1163,7 +1121,8 @@ kxld_object_get_seg_by_name(const KXLDObject *object, const char *segname)
     for (i = 0; i < object->segs.nitems; ++i) {
         seg = kxld_array_get_item(&object->segs, i);
 
-        if (streq_safe(segname, seg->segname, sizeof(seg->segname))) break;
+        if (streq_safe(segname, seg->segname, sizeof(seg->segname)))
+            break;
 
         seg = NULL;
     }
@@ -1173,8 +1132,7 @@ kxld_object_get_seg_by_name(const KXLDObject *object, const char *segname)
 
 /*******************************************************************************
 *******************************************************************************/
-const KXLDRelocator * 
-kxld_object_get_relocator(const KXLDObject * object)
+const KXLDRelocator *kxld_object_get_relocator(const KXLDObject *object)
 {
     check(object);
 
@@ -1183,9 +1141,8 @@ kxld_object_get_relocator(const KXLDObject * object)
 
 /*******************************************************************************
 *******************************************************************************/
-KXLDSect *
-kxld_object_get_sect_by_name(const KXLDObject *object, const char *segname, 
-    const char *sectname)
+KXLDSect *kxld_object_get_sect_by_name(const KXLDObject *object, const char *segname,
+                                       const char *sectname)
 {
     KXLDSect *sect = NULL;
     u_int i = 0;
@@ -1193,9 +1150,8 @@ kxld_object_get_sect_by_name(const KXLDObject *object, const char *segname,
     for (i = 0; i < object->sects.nitems; ++i) {
         sect = kxld_array_get_item(&object->sects, i);
 
-        if (streq_safe(segname, sect->segname, sizeof(sect->segname)) && 
-            streq_safe(sectname, sect->sectname, sizeof(sect->sectname))) 
-        {
+        if (streq_safe(segname, sect->segname, sizeof(sect->segname)) &&
+            streq_safe(sectname, sect->sectname, sizeof(sect->sectname))) {
             break;
         }
 
@@ -1207,8 +1163,7 @@ kxld_object_get_sect_by_name(const KXLDObject *object, const char *segname,
 
 /*******************************************************************************
 *******************************************************************************/
-const KXLDReloc * 
-kxld_object_get_reloc_at_symbol(const KXLDObject *object, const KXLDSym *sym)
+const KXLDReloc *kxld_object_get_reloc_at_symbol(const KXLDObject *object, const KXLDSym *sym)
 {
     const KXLDReloc *reloc = NULL;
     const KXLDSect *sect = NULL;
@@ -1221,11 +1176,9 @@ kxld_object_get_reloc_at_symbol(const KXLDObject *object, const KXLDSym *sym)
     require(sect, finish);
 
     if (kxld_object_is_final_image(object)) {
-        reloc = kxld_reloc_get_reloc_by_offset(&object->extrelocs, 
-            sym->base_addr);
+        reloc = kxld_reloc_get_reloc_by_offset(&object->extrelocs, sym->base_addr);
         if (!reloc) {
-            reloc = kxld_reloc_get_reloc_by_offset(&object->locrelocs, 
-                sym->base_addr);
+            reloc = kxld_reloc_get_reloc_by_offset(&object->locrelocs, sym->base_addr);
         }
     } else {
         offset = kxld_sym_get_section_offset(sym, sect);
@@ -1238,9 +1191,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-const KXLDSym * 
-kxld_object_get_symbol_of_reloc(const KXLDObject *object, 
-    const KXLDReloc *reloc, const KXLDSect *sect)
+const KXLDSym *kxld_object_get_symbol_of_reloc(const KXLDObject *object, const KXLDReloc *reloc,
+                                               const KXLDSect *sect)
 {
     const KXLDSym *sym = NULL;
 
@@ -1255,11 +1207,10 @@ kxld_object_get_symbol_of_reloc(const KXLDObject *object,
 
 /*******************************************************************************
 *******************************************************************************/
-const KXLDSect * 
-kxld_object_get_section_by_index(const KXLDObject *object, u_int sectnum)
+const KXLDSect *kxld_object_get_section_by_index(const KXLDObject *object, u_int sectnum)
 {
     KXLDSect *sect = NULL;
-    
+
     check(object);
 
     if (sectnum < object->sects.nitems) {
@@ -1271,11 +1222,10 @@ kxld_object_get_section_by_index(const KXLDObject *object, u_int sectnum)
 
 /*******************************************************************************
 *******************************************************************************/
-const KXLDArray  * 
-kxld_object_get_extrelocs(const KXLDObject *object)
+const KXLDArray *kxld_object_get_extrelocs(const KXLDObject *object)
 {
     const KXLDArray *rval = NULL;
-    
+
     check(object);
 
     if (kxld_object_is_final_image(object)) {
@@ -1287,8 +1237,7 @@ kxld_object_get_extrelocs(const KXLDObject *object)
 
 /*******************************************************************************
 *******************************************************************************/
-const KXLDSymtab *
-kxld_object_get_symtab(const KXLDObject *object)
+const KXLDSymtab *kxld_object_get_symtab(const KXLDObject *object)
 {
     check(object);
 
@@ -1298,8 +1247,7 @@ kxld_object_get_symtab(const KXLDObject *object)
 #if KXLD_USER_OR_GOT || KXLD_USER_OR_COMMON
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-add_section(KXLDObject *object, KXLDSect **sect)
+static kern_return_t add_section(KXLDObject *object, KXLDSect **sect)
 {
     kern_return_t rval = KERN_FAILURE;
     u_int nsects = object->sects.nitems;
@@ -1322,8 +1270,7 @@ finish:
 * and create/grow the __DATA __common section to accommodate them.
 * Then, resolve them against that section.
 *******************************************************************************/
-static kern_return_t
-resolve_common_symbols(KXLDObject *object)
+static kern_return_t resolve_common_symbols(KXLDObject *object)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSymtabIterator iter;
@@ -1347,7 +1294,8 @@ resolve_common_symbols(KXLDObject *object)
         align = kxld_sym_get_common_align(sym);
         size = kxld_sym_get_common_size(sym);
 
-        if (align > max_align) max_align = align;
+        if (align > max_align)
+            max_align = align;
 
         total_size = kxld_align_address(total_size, align) + size;
     }
@@ -1367,8 +1315,7 @@ resolve_common_symbols(KXLDObject *object)
             rval = add_section(object, &sect);
             require_noerr(rval, finish);
 
-            kxld_sect_init_zerofill(sect, SEG_DATA, SECT_COMMON, 
-                total_size, max_align);
+            kxld_sect_init_zerofill(sect, SEG_DATA, SECT_COMMON, total_size, max_align);
         }
 
         /* Resolve the common symbols against the new section */
@@ -1397,8 +1344,7 @@ finish:
 #if KXLD_USER_OR_GOT
 /*******************************************************************************
 *******************************************************************************/
-static boolean_t
-target_has_got(const KXLDObject *object)
+static boolean_t target_has_got(const KXLDObject *object)
 {
     return FALSE:
 }
@@ -1406,8 +1352,7 @@ target_has_got(const KXLDObject *object)
 /*******************************************************************************
 * Create and initialize the Global Offset Table
 *******************************************************************************/
-static kern_return_t
-create_got(KXLDObject *object)
+static kern_return_t create_got(KXLDObject *object)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSect *sect = NULL;
@@ -1421,8 +1366,7 @@ create_got(KXLDObject *object)
 
     for (i = 0; i < object->sects.nitems; ++i) {
         sect = kxld_array_get_item(&object->sects, i);
-        ngots += kxld_sect_get_ngots(sect, &object->relocator, 
-            object->symtab);
+        ngots += kxld_sect_get_ngots(sect, &object->relocator, object->symtab);
     }
 
     rval = add_section(object, &sect);
@@ -1440,8 +1384,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-populate_got(KXLDObject *object)
+static kern_return_t populate_got(KXLDObject *object)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSect *sect = NULL;
@@ -1455,15 +1398,13 @@ populate_got(KXLDObject *object)
     for (i = 0; i < object->sects.nitems; ++i) {
         sect = kxld_array_get_item(&object->sects, i);
         if (streq_safe(sect->segname, KXLD_SEG_GOT, sizeof(KXLD_SEG_GOT)) &&
-            streq_safe(sect->sectname, KXLD_SECT_GOT, sizeof(KXLD_SECT_GOT)))
-        {
-            kxld_sect_populate_got(sect, object->symtab,
-                kxld_object_target_needs_swap(object));
+            streq_safe(sect->sectname, KXLD_SECT_GOT, sizeof(KXLD_SECT_GOT))) {
+            kxld_sect_populate_got(sect, object->symtab, kxld_object_target_needs_swap(object));
             break;
         }
     }
 
-    require_action(i < object->sects.nitems, finish, rval=KXLD_MISSING_GOT);
+    require_action(i < object->sects.nitems, finish, rval = KXLD_MISSING_GOT);
 
     rval = KERN_SUCCESS;
 
@@ -1474,17 +1415,14 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static boolean_t
-target_supports_protected_segments(const KXLDObject *object)
+static boolean_t target_supports_protected_segments(const KXLDObject *object)
 {
-    return (object->is_final_image && 
-            object->cputype == CPU_TYPE_X86_64);
+    return (object->is_final_image && object->cputype == CPU_TYPE_X86_64);
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static void
-set_is_object_linked(KXLDObject *object)
+static void set_is_object_linked(KXLDObject *object)
 {
     u_int i = 0;
 
@@ -1507,7 +1445,6 @@ set_is_object_linked(KXLDObject *object)
         }
     }
 }
-
 
 /*******************************************************************************
 *******************************************************************************/
@@ -1544,7 +1481,8 @@ void kxld_object_clear(KXLDObject *object __unused)
     kxld_versionmin_clear(&object->versionmin);
     kxld_srcversion_clear(&object->srcversion);
 
-    if (object->symtab) kxld_symtab_clear(object->symtab);
+    if (object->symtab)
+        kxld_symtab_clear(object->symtab);
 
     object->file = NULL;
     object->size = 0;
@@ -1606,8 +1544,7 @@ void kxld_object_deinit(KXLDObject *object __unused)
 
 /*******************************************************************************
 *******************************************************************************/
-const u_char *
-kxld_object_get_file(const KXLDObject *object)
+const u_char *kxld_object_get_file(const KXLDObject *object)
 {
     check(object);
 
@@ -1616,8 +1553,7 @@ kxld_object_get_file(const KXLDObject *object)
 
 /*******************************************************************************
 *******************************************************************************/
-const char *
-kxld_object_get_name(const KXLDObject *object)
+const char *kxld_object_get_name(const KXLDObject *object)
 {
     check(object);
 
@@ -1626,8 +1562,7 @@ kxld_object_get_name(const KXLDObject *object)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t 
-kxld_object_is_32_bit(const KXLDObject *object)
+boolean_t kxld_object_is_32_bit(const KXLDObject *object)
 {
     check(object);
 
@@ -1636,8 +1571,7 @@ kxld_object_is_32_bit(const KXLDObject *object)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t 
-kxld_object_is_final_image(const KXLDObject *object)
+boolean_t kxld_object_is_final_image(const KXLDObject *object)
 {
     check(object);
 
@@ -1646,8 +1580,7 @@ kxld_object_is_final_image(const KXLDObject *object)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t 
-kxld_object_is_kernel(const KXLDObject *object)
+boolean_t kxld_object_is_kernel(const KXLDObject *object)
 {
     check(object);
 
@@ -1656,8 +1589,7 @@ kxld_object_is_kernel(const KXLDObject *object)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t 
-kxld_object_is_linked(const KXLDObject *object)
+boolean_t kxld_object_is_linked(const KXLDObject *object)
 {
     check(object);
 
@@ -1666,8 +1598,7 @@ kxld_object_is_linked(const KXLDObject *object)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_object_target_supports_strict_patching(const KXLDObject *object)
+boolean_t kxld_object_target_supports_strict_patching(const KXLDObject *object)
 {
     check(object);
 
@@ -1676,8 +1607,7 @@ kxld_object_target_supports_strict_patching(const KXLDObject *object)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_object_target_supports_common_symbols(const KXLDObject *object)
+boolean_t kxld_object_target_supports_common_symbols(const KXLDObject *object)
 {
     check(object);
 
@@ -1686,9 +1616,7 @@ kxld_object_target_supports_common_symbols(const KXLDObject *object)
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_object_get_vmsize(const KXLDObject *object, u_long *header_size, 
-    u_long *vmsize)
+void kxld_object_get_vmsize(const KXLDObject *object, u_long *header_size, u_long *vmsize)
 {
     check(object);
     check(header_size);
@@ -1698,26 +1626,21 @@ kxld_object_get_vmsize(const KXLDObject *object, u_long *header_size,
 
     /* vmsize is the padded header page(s) + segment vmsizes */
 
-    *header_size = (object->is_final_image) ?
-        0 : round_page(get_macho_header_size(object));
+    *header_size = (object->is_final_image) ? 0 : round_page(get_macho_header_size(object));
     *vmsize = *header_size + get_macho_data_size(object);
-
 }
 
 /*******************************************************************************
  *******************************************************************************/
-void
-kxld_object_set_linked_object_size(KXLDObject *object, u_long vmsize)
+void kxld_object_set_linked_object_size(KXLDObject *object, u_long vmsize)
 {
-    object->output_buffer_size = vmsize;	/* cache this for use later */
+    object->output_buffer_size = vmsize; /* cache this for use later */
     return;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_object_export_linked_object(const KXLDObject *object, 
-    u_char *linked_object)
+kern_return_t kxld_object_export_linked_object(const KXLDObject *object, u_char *linked_object)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSeg *seg = NULL;
@@ -1727,7 +1650,7 @@ kxld_object_export_linked_object(const KXLDObject *object,
     u_long data_offset = 0;
     u_int ncmds = 0;
     u_int i = 0;
-    boolean_t   is_32bit_object = kxld_object_is_32_bit(object);
+    boolean_t is_32bit_object = kxld_object_is_32_bit(object);
 
     check(object);
     check(linked_object);
@@ -1748,7 +1671,7 @@ kxld_object_export_linked_object(const KXLDObject *object,
     if (target_supports_slideable_kexts(object)) {
         ncmds++; /* dysymtab */
     }
-#endif	/* KXLD_PIC_KEXTS */
+#endif /* KXLD_PIC_KEXTS */
 
     if (object->uuid.has_uuid == TRUE) {
         ncmds++;
@@ -1761,33 +1684,33 @@ kxld_object_export_linked_object(const KXLDObject *object,
     if (object->srcversion.has_srcversion == TRUE) {
         ncmds++;
     }
-    
+
     rval = export_macho_header(object, linked_object, ncmds, &header_offset, header_size);
     require_noerr(rval, finish);
 
     for (i = 0; i < object->segs.nitems; ++i) {
         seg = kxld_array_get_item(&object->segs, i);
 
-        rval = kxld_seg_export_macho_to_vm(seg, linked_object, &header_offset,
-            header_size, size, object->link_addr, is_32bit_object);
+        rval = kxld_seg_export_macho_to_vm(seg, linked_object, &header_offset, header_size, size,
+                                           object->link_addr, is_32bit_object);
         require_noerr(rval, finish);
     }
 
     seg = kxld_object_get_seg_by_name(object, SEG_LINKEDIT);
-    data_offset = (u_long) (seg->link_addr - object->link_addr);
-    
-    rval = kxld_symtab_export_macho(object->symtab, linked_object, &header_offset,
-        header_size, &data_offset, size, is_32bit_object);
+    data_offset = (u_long)(seg->link_addr - object->link_addr);
+
+    rval = kxld_symtab_export_macho(object->symtab, linked_object, &header_offset, header_size,
+                                    &data_offset, size, is_32bit_object);
     require_noerr(rval, finish);
 
 #if KXLD_PIC_KEXTS
     if (target_supports_slideable_kexts(object)) {
-        rval = kxld_reloc_export_macho(&object->relocator, &object->locrelocs,
-            &object->extrelocs, linked_object, &header_offset, header_size,
-            &data_offset, size);
+        rval =
+            kxld_reloc_export_macho(&object->relocator, &object->locrelocs, &object->extrelocs,
+                                    linked_object, &header_offset, header_size, &data_offset, size);
         require_noerr(rval, finish);
     }
-#endif	/* KXLD_PIC_KEXTS */
+#endif /* KXLD_PIC_KEXTS */
 
     if (object->uuid.has_uuid) {
         rval = kxld_uuid_export_macho(&object->uuid, linked_object, &header_offset, header_size);
@@ -1795,15 +1718,17 @@ kxld_object_export_linked_object(const KXLDObject *object,
     }
 
     if (object->versionmin.has_versionmin) {
-        rval = kxld_versionmin_export_macho(&object->versionmin, linked_object, &header_offset, header_size);
+        rval = kxld_versionmin_export_macho(&object->versionmin, linked_object, &header_offset,
+                                            header_size);
         require_noerr(rval, finish);
     }
 
     if (object->srcversion.has_srcversion) {
-        rval = kxld_srcversion_export_macho(&object->srcversion, linked_object, &header_offset, header_size);
+        rval = kxld_srcversion_export_macho(&object->srcversion, linked_object, &header_offset,
+                                            header_size);
         require_noerr(rval, finish);
     }
-    
+
 #if !KERNEL
     unswap_macho(linked_object, object->host_order, object->target_order);
 #endif /* KERNEL */
@@ -1816,9 +1741,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-export_macho_header(const KXLDObject *object, u_char *buf, u_int ncmds,
-    u_long *header_offset, u_long header_size)
+static kern_return_t export_macho_header(const KXLDObject *object, u_char *buf, u_int ncmds,
+                                         u_long *header_offset, u_long header_size)
 {
     kern_return_t rval = KERN_FAILURE;
 
@@ -1826,9 +1750,8 @@ export_macho_header(const KXLDObject *object, u_char *buf, u_int ncmds,
     check(buf);
     check(header_offset);
 
-    KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval, 
-        export_macho_header_32, export_macho_header_64, 
-        object, buf, ncmds, header_offset, header_size);
+    KXLD_3264_FUNC(kxld_object_is_32_bit(object), rval, export_macho_header_32,
+                   export_macho_header_64, object, buf, ncmds, header_offset, header_size);
     require_noerr(rval, finish);
 
     rval = KERN_SUCCESS;
@@ -1840,9 +1763,8 @@ finish:
 #if KXLD_USER_OR_ILP32
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-export_macho_header_32(const KXLDObject *object, u_char *buf, u_int ncmds,
-    u_long *header_offset, u_long header_size)
+static kern_return_t export_macho_header_32(const KXLDObject *object, u_char *buf, u_int ncmds,
+                                            u_long *header_offset, u_long header_size)
 {
     kern_return_t rval = KERN_FAILURE;
     struct mach_header *mach = NULL;
@@ -1851,16 +1773,15 @@ export_macho_header_32(const KXLDObject *object, u_char *buf, u_int ncmds,
     check(buf);
     check(header_offset);
 
-    require_action(sizeof(*mach) <= header_size - *header_offset, finish,
-        rval=KERN_FAILURE);
-    mach = (struct mach_header *) ((void *) (buf + *header_offset));
+    require_action(sizeof(*mach) <= header_size - *header_offset, finish, rval = KERN_FAILURE);
+    mach = (struct mach_header *)((void *)(buf + *header_offset));
 
     mach->magic = MH_MAGIC;
     mach->cputype = object->cputype;
     mach->cpusubtype = object->cpusubtype;
     mach->filetype = object->filetype;
     mach->ncmds = ncmds;
-    mach->sizeofcmds = (uint32_t) (header_size - sizeof(*mach));
+    mach->sizeofcmds = (uint32_t)(header_size - sizeof(*mach));
     mach->flags = MH_NOUNDEFS;
 
     *header_offset += sizeof(*mach);
@@ -1875,9 +1796,8 @@ finish:
 #if KXLD_USER_OR_LP64
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-export_macho_header_64(const KXLDObject *object, u_char *buf, u_int ncmds,
-    u_long *header_offset, u_long header_size)
+static kern_return_t export_macho_header_64(const KXLDObject *object, u_char *buf, u_int ncmds,
+                                            u_long *header_offset, u_long header_size)
 {
     kern_return_t rval = KERN_FAILURE;
     struct mach_header_64 *mach = NULL;
@@ -1885,17 +1805,16 @@ export_macho_header_64(const KXLDObject *object, u_char *buf, u_int ncmds,
     check(object);
     check(buf);
     check(header_offset);
-    
-    require_action(sizeof(*mach) <= header_size - *header_offset, finish,
-        rval=KERN_FAILURE);
-    mach = (struct mach_header_64 *) ((void *) (buf + *header_offset));
-    
+
+    require_action(sizeof(*mach) <= header_size - *header_offset, finish, rval = KERN_FAILURE);
+    mach = (struct mach_header_64 *)((void *)(buf + *header_offset));
+
     mach->magic = MH_MAGIC_64;
     mach->cputype = object->cputype;
     mach->cpusubtype = object->cpusubtype;
     mach->filetype = object->filetype;
     mach->ncmds = ncmds;
-    mach->sizeofcmds = (uint32_t) (header_size - sizeof(*mach));
+    mach->sizeofcmds = (uint32_t)(header_size - sizeof(*mach));
     mach->flags = MH_NOUNDEFS;
 
     *header_offset += sizeof(*mach);
@@ -1909,24 +1828,21 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_object_index_symbols_by_name(KXLDObject *object)
+kern_return_t kxld_object_index_symbols_by_name(KXLDObject *object)
 {
     return kxld_symtab_index_symbols_by_name(object->symtab);
 }
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_object_index_cxx_symbols_by_value(KXLDObject *object)
+kern_return_t kxld_object_index_cxx_symbols_by_value(KXLDObject *object)
 {
     return kxld_symtab_index_cxx_symbols_by_value(object->symtab);
 }
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_object_relocate(KXLDObject *object, kxld_addr_t link_address)
+kern_return_t kxld_object_relocate(KXLDObject *object, kxld_addr_t link_address)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSeg *seg = NULL;
@@ -1953,8 +1869,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static KXLDSym *
-get_mutable_sym(const KXLDObject *object, const KXLDSym *sym)
+static KXLDSym *get_mutable_sym(const KXLDObject *object, const KXLDSym *sym)
 {
     KXLDSym *rval = NULL;
     kern_return_t result = KERN_FAILURE;
@@ -1964,7 +1879,7 @@ get_mutable_sym(const KXLDObject *object, const KXLDSym *sym)
     require_noerr(result, finish);
 
     rval = kxld_symtab_get_symbol_by_index(object->symtab, i);
-    require_action(rval == sym, finish, rval=NULL);
+    require_action(rval == sym, finish, rval = NULL);
 
 finish:
     return rval;
@@ -1972,15 +1887,13 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_object_resolve_symbol(KXLDObject *object, 
-    const KXLDSym *sym, kxld_addr_t addr)
+kern_return_t kxld_object_resolve_symbol(KXLDObject *object, const KXLDSym *sym, kxld_addr_t addr)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSym *resolved_sym = NULL;
 
     resolved_sym = get_mutable_sym(object, sym);
-    require_action(resolved_sym, finish, rval=KERN_FAILURE);
+    require_action(resolved_sym, finish, rval = KERN_FAILURE);
 
     rval = kxld_sym_resolve(resolved_sym, addr);
     require_noerr(rval, finish);
@@ -1992,16 +1905,15 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_object_patch_symbol(KXLDObject *object, const struct kxld_sym *sym)
+kern_return_t kxld_object_patch_symbol(KXLDObject *object, const struct kxld_sym *sym)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSym *patched_sym = NULL;
 
     patched_sym = get_mutable_sym(object, sym);
-    require_action(patched_sym, finish, rval=KERN_FAILURE);
+    require_action(patched_sym, finish, rval = KERN_FAILURE);
 
-    (void) kxld_sym_patch(patched_sym);
+    (void)kxld_sym_patch(patched_sym);
     rval = KERN_SUCCESS;
 finish:
     return rval;
@@ -2009,9 +1921,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_object_add_symbol(KXLDObject *object, char *name, kxld_addr_t link_addr, 
-    const KXLDSym **sym_out)
+kern_return_t kxld_object_add_symbol(KXLDObject *object, char *name, kxld_addr_t link_addr,
+                                     const KXLDSym **sym_out)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSym *sym = NULL;
@@ -2027,13 +1938,11 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_object_process_relocations(KXLDObject *object, 
-    const KXLDDict *patched_vtables)
+kern_return_t kxld_object_process_relocations(KXLDObject *object, const KXLDDict *patched_vtables)
 {
     kern_return_t rval = KERN_FAILURE;
 
-    (void) kxld_relocator_set_vtables(&object->relocator, patched_vtables);
+    (void)kxld_relocator_set_vtables(&object->relocator, patched_vtables);
 
     /* Process relocation entries and populate the global offset table.
      *
@@ -2053,7 +1962,7 @@ kxld_object_process_relocations(KXLDObject *object,
         rval = process_relocs_from_tables(object);
         require_noerr(rval, finish);
 #else
-        require_action(FALSE, finish, rval=KERN_FAILURE);
+        require_action(FALSE, finish, rval = KERN_FAILURE);
 #endif /* KXLD_USER_OR_BUNDLE */
     } else {
 #if KXLD_USER_OR_GOT
@@ -2065,14 +1974,14 @@ kxld_object_process_relocations(KXLDObject *object,
         rval = process_relocs_from_sections(object);
         require_noerr(rval, finish);
 #else
-        require_action(FALSE, finish, rval=KERN_FAILURE);
+        require_action(FALSE, finish, rval = KERN_FAILURE);
 #endif /* KXLD_USER_OR_OBJECT */
     }
 
     /* Populate kmod info structure */
     rval = populate_kmod_info(object);
     require_noerr(rval, finish);
- 
+
     rval = KERN_SUCCESS;
 finish:
     return rval;
@@ -2080,7 +1989,7 @@ finish:
 
 #if KXLD_USER_OR_BUNDLE
 
-#define SECT_SYM_PTRS "__nl_symbol_ptr"
+    #define SECT_SYM_PTRS "__nl_symbol_ptr"
 
 /*******************************************************************************
 * Final linked images create an __nl_symbol_ptr section for the global offset
@@ -2089,8 +1998,7 @@ finish:
 * into the symbol table corresponding to the entries of this section.  This
 * function populates the section with the relocated addresses of those symbols.
 *******************************************************************************/
-static kern_return_t
-process_symbol_pointers(KXLDObject *object)
+static kern_return_t process_symbol_pointers(KXLDObject *object)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSect *sect = NULL;
@@ -2104,8 +2012,7 @@ process_symbol_pointers(KXLDObject *object)
 
     check(object);
 
-    require_action(object->is_final_image && object->dysymtab_hdr, 
-        finish, rval=KERN_FAILURE);
+    require_action(object->is_final_image && object->dysymtab_hdr, finish, rval = KERN_FAILURE);
 
     /* Get the __DATA,__nl_symbol_ptr section.  If it doesn't exist, we have
      * nothing to do.
@@ -2125,13 +2032,13 @@ process_symbol_pointers(KXLDObject *object)
         symptrsize = sizeof(uint64_t);
     }
 
-    nsyms = (u_int) (sect->size / symptrsize);
+    nsyms = (u_int)(sect->size / symptrsize);
     firstsym = sect->reserved1;
 
-    require_action(firstsym + nsyms <= object->dysymtab_hdr->nindirectsyms,
-        finish, rval=KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO
-            "firstsym + nsyms > object->dysymtab_hdr->nindirectsyms"));
+    require_action(
+        firstsym + nsyms <= object->dysymtab_hdr->nindirectsyms, finish, rval = KERN_FAILURE;
+        kxld_log(kKxldLogLinking, kKxldLogErr,
+                 kKxldLogMalformedMachO "firstsym + nsyms > object->dysymtab_hdr->nindirectsyms"));
 
     /* Iterate through the indirect symbol table and fill in the section of
      * symbol pointers.  There are three cases:
@@ -2143,17 +2050,18 @@ process_symbol_pointers(KXLDObject *object)
      *      action is required.
      */
 
-    symidx = (int32_t *) ((void *) (object->file + object->dysymtab_hdr->indirectsymoff));
+    symidx = (int32_t *)((void *)(object->file + object->dysymtab_hdr->indirectsymoff));
     symidx += firstsym;
     symptr = sect->data;
-    for (i = 0; i < nsyms; ++i, ++symidx, symptr+=symptrsize) {
+    for (i = 0; i < nsyms; ++i, ++symidx, symptr += symptrsize) {
         if (*symidx & INDIRECT_SYMBOL_LOCAL) {
-            if (*symidx & INDIRECT_SYMBOL_ABS) continue;
+            if (*symidx & INDIRECT_SYMBOL_ABS)
+                continue;
 
             add_to_ptr(symptr, object->link_addr, kxld_object_is_32_bit(object));
         } else {
             sym = kxld_symtab_get_symbol_by_index(object->symtab, *symidx);
-            require_action(sym, finish, rval=KERN_FAILURE);
+            require_action(sym, finish, rval = KERN_FAILURE);
 
             add_to_ptr(symptr, sym->link_addr, kxld_object_is_32_bit(object));
         }
@@ -2166,8 +2074,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static KXLDSeg *
-get_seg_by_base_addr(KXLDObject *object, kxld_addr_t base_addr)
+static KXLDSeg *get_seg_by_base_addr(KXLDObject *object, kxld_addr_t base_addr)
 {
     KXLDSeg *seg = NULL;
     kxld_addr_t start = 0;
@@ -2179,7 +2086,8 @@ get_seg_by_base_addr(KXLDObject *object, kxld_addr_t base_addr)
         start = seg->base_addr;
         end = seg->base_addr + seg->vmsize;
 
-        if (start <= base_addr && base_addr < end) return seg;
+        if (start <= base_addr && base_addr < end)
+            return seg;
     }
 
     return NULL;
@@ -2187,8 +2095,7 @@ get_seg_by_base_addr(KXLDObject *object, kxld_addr_t base_addr)
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-process_relocs_from_tables(KXLDObject *object)
+static kern_return_t process_relocs_from_tables(KXLDObject *object)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDReloc *reloc = NULL;
@@ -2200,10 +2107,10 @@ process_relocs_from_tables(KXLDObject *object)
         reloc = kxld_array_get_item(&object->extrelocs, i);
 
         seg = get_seg_by_base_addr(object, reloc->address);
-        require_action(seg, finish, rval=KERN_FAILURE);
+        require_action(seg, finish, rval = KERN_FAILURE);
 
-        rval = kxld_relocator_process_table_reloc(&object->relocator, reloc,
-            seg, object->link_addr);
+        rval =
+            kxld_relocator_process_table_reloc(&object->relocator, reloc, seg, object->link_addr);
         require_noerr(rval, finish);
     }
 
@@ -2212,10 +2119,10 @@ process_relocs_from_tables(KXLDObject *object)
         reloc = kxld_array_get_item(&object->locrelocs, i);
 
         seg = get_seg_by_base_addr(object, reloc->address);
-        require_action(seg, finish, rval=KERN_FAILURE);
+        require_action(seg, finish, rval = KERN_FAILURE);
 
-        rval = kxld_relocator_process_table_reloc(&object->relocator, reloc,
-            seg, object->link_addr);
+        rval =
+            kxld_relocator_process_table_reloc(&object->relocator, reloc, seg, object->link_addr);
         require_noerr(rval, finish);
     }
 
@@ -2226,15 +2133,14 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static void
-add_to_ptr(u_char *symptr, kxld_addr_t val, boolean_t is_32_bit)
+static void add_to_ptr(u_char *symptr, kxld_addr_t val, boolean_t is_32_bit)
 {
     if (is_32_bit) {
-        uint32_t *ptr = (uint32_t *) ((void *) symptr);
-        *ptr += (uint32_t) val;
+        uint32_t *ptr = (uint32_t *)((void *)symptr);
+        *ptr += (uint32_t)val;
     } else {
-        uint64_t *ptr = (uint64_t *) ((void *) symptr);
-        *ptr += (uint64_t) val;
+        uint64_t *ptr = (uint64_t *)((void *)symptr);
+        *ptr += (uint64_t)val;
     }
 }
 #endif /* KXLD_USER_OR_BUNDLE */
@@ -2242,8 +2148,7 @@ add_to_ptr(u_char *symptr, kxld_addr_t val, boolean_t is_32_bit)
 #if KXLD_USER_OR_OBJECT
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-process_relocs_from_sections(KXLDObject *object)
+static kern_return_t process_relocs_from_sections(KXLDObject *object)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSect *sect = NULL;
@@ -2263,8 +2168,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-populate_kmod_info(KXLDObject *object)
+static kern_return_t populate_kmod_info(KXLDObject *object)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSect *kmodsect = NULL;
@@ -2281,20 +2185,19 @@ populate_kmod_info(KXLDObject *object)
 
     kxld_object_get_vmsize(object, &header_size, &size);
 
-    kmodsym = kxld_symtab_get_locally_defined_symbol_by_name(object->symtab, 
-        KXLD_KMOD_INFO_SYMBOL);
-    require_action(kmodsym, finish, rval=KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogNoKmodInfo));
- 
+    kmodsym = kxld_symtab_get_locally_defined_symbol_by_name(object->symtab, KXLD_KMOD_INFO_SYMBOL);
+    require_action(kmodsym, finish, rval = KERN_FAILURE;
+                   kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogNoKmodInfo));
+
     kmodsect = kxld_array_get_item(&object->sects, kmodsym->sectnum);
-    kmod_offset = (u_long) (kmodsym->base_addr -  kmodsect->base_addr);
-    kmod_info = (kmod_info_t *) ((void *) (kmodsect->data + kmod_offset));
+    kmod_offset = (u_long)(kmodsym->base_addr - kmodsect->base_addr);
+    kmod_info = (kmod_info_t *)((void *)(kmodsect->data + kmod_offset));
 
     if (kxld_object_is_32_bit(object)) {
-        kmod_info_32_v1_t *kmod = (kmod_info_32_v1_t *) (kmod_info);
-        kmod->address = (uint32_t) object->link_addr;
-        kmod->size = (uint32_t) size;
-        kmod->hdr_size = (uint32_t) header_size;
+        kmod_info_32_v1_t *kmod = (kmod_info_32_v1_t *)(kmod_info);
+        kmod->address = (uint32_t)object->link_addr;
+        kmod->size = (uint32_t)size;
+        kmod->hdr_size = (uint32_t)header_size;
 
 #if !KERNEL
         if (kxld_object_target_needs_swap(object)) {
@@ -2304,7 +2207,7 @@ populate_kmod_info(KXLDObject *object)
         }
 #endif /* !KERNEL */
     } else {
-        kmod_info_64_v1_t *kmod = (kmod_info_64_v1_t *) (kmod_info);
+        kmod_info_64_v1_t *kmod = (kmod_info_64_v1_t *)(kmod_info);
         kmod->address = object->link_addr;
         kmod->size = size;
         kmod->hdr_size = header_size;
@@ -2318,7 +2221,6 @@ populate_kmod_info(KXLDObject *object)
 #endif /* !KERNEL */
     }
 
-
     rval = KERN_SUCCESS;
 
 finish:
@@ -2328,13 +2230,10 @@ finish:
 #if KXLD_PIC_KEXTS
 /*******************************************************************************
  *******************************************************************************/
-static boolean_t
-target_supports_slideable_kexts(const KXLDObject *object)
+static boolean_t target_supports_slideable_kexts(const KXLDObject *object)
 {
     check(object);
 
-    return (   object->cputype != CPU_TYPE_I386
-            && object->include_kaslr_relocs
-           );
+    return (object->cputype != CPU_TYPE_I386 && object->include_kaslr_relocs);
 }
-#endif  /* KXLD_PIC_KEXTS */
+#endif /* KXLD_PIC_KEXTS */

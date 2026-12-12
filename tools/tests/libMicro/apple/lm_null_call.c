@@ -26,7 +26,6 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-
 /*
  *	Order of Execution
  *
@@ -52,13 +51,9 @@
  *	benchmark_fini
  */
 
-
-
-#ifdef	__sun
-#pragma ident	"@(#)socket.c	1.3	05/08/04 Apple Inc."
+#ifdef __sun
+    #pragma ident "@(#)socket.c	1.3	05/08/04 Apple Inc."
 #endif
-
-
 
 #include <unistd.h>
 #include <stdlib.h>
@@ -70,34 +65,31 @@
  *	Your state variables should live in the tsd_t struct below
  */
 typedef struct {
-	int fd;
-	char* file;
+    int fd;
+    char *file;
 } tsd_t;
 
 /*ARGSUSED*/
-int
-benchmark_initbatch(void *tsd)
+int benchmark_initbatch(void *tsd)
 {
-	return (0);
+    return (0);
 }
 
-int
-benchmark_finirun()
+int benchmark_finirun()
 {
-	return (0);
+    return (0);
 }
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	/* 
+    /* 
 	 *	the lm_optstr must be defined here or no options for you
 	 *
 	 * 	...and the framework will throw an error
 	 *
 	 */
-	(void) sprintf(lm_optstr, "t:");
-	/*
+    (void)sprintf(lm_optstr, "t:");
+    /*
 	 *	working hypothesis:
 	 *	
 	 * 	tsd_t is the struct that we can pass around our
@@ -106,80 +98,71 @@ benchmark_init()
 	 *	 will allocate the space we need for this
 	 *	structure throughout the rest of the framework
 	 */
-	lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
 
-	(void) sprintf(lm_usage,
-	    "       [-t int (default 1)]\n"
-	    "notes: measures nothing\n");
-	return (0);
+    (void)sprintf(lm_usage, "       [-t int (default 1)]\n"
+                            "notes: measures nothing\n");
+    return (0);
 }
 
-int
-benchmark_fini()
+int benchmark_fini()
 {
-	(void) fprintf(stderr, "benchmark_fini\n");
-	return (0);
+    (void)fprintf(stderr, "benchmark_fini\n");
+    return (0);
 }
 
-int
-benchmark_finibatch(void *tsd)
+int benchmark_finibatch(void *tsd)
 {
-	return (0);
+    return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-	static char		result = '\0';
-	(void) fprintf(stderr, "null_call (getppid)\n");
-	return (&result);
+    static char result = '\0';
+    (void)fprintf(stderr, "null_call (getppid)\n");
+    return (&result);
 }
 
-int
-benchmark_finiworker(void *tsd)
+int benchmark_finiworker(void *tsd)
 {
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	return (0);
+    return (0);
 }
 
-int
-benchmark_initworker(void *tsd)
+int benchmark_initworker(void *tsd)
 {
-	/*
+    /*
 	 *	initialize your state variables here first
 	 */
-	return (0);
+    return (0);
 }
 
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
-	return (0);
+    return (0);
 }
 
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	/* 
+    /* 
 	 *	initialize your state variables here last
 	 * 
 	 * 	and realize that you are paying for your initialization here
 	 *	and it is really a bad idea
 	 */
-	int			i;
-	
-	for (i = 0; i < lm_optB; i++) {
-		/*
+    int i;
+
+    for (i = 0; i < lm_optB; i++) {
+        /*
 		 *	just to show that ts really contains state
 		 */
-		getppid();
-	}
-	res->re_count = i;
+        getppid();
+    }
+    res->re_count = i;
 
-	return (0);
+    return (0);
 }

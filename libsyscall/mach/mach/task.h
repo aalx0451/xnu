@@ -26,9 +26,9 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 #if defined(__i386__)
-#include <mach/i386/task.h>
+    #include <mach/i386/task.h>
 #elif defined(__x86_64__)
-#include <mach/x86_64/task.h>
+    #include <mach/x86_64/task.h>
 #else
-#error unknown architecture
-#endif 
+    #error unknown architecture
+#endif

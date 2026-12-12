@@ -6,22 +6,22 @@ export MakeInc_dir=${SRCROOT}/makedefs/MakeInc.dir
 include $(MakeInc_cmd)
 include $(MakeInc_def)
 
-INSTINC_SUBDIRS = machine
-INSTINC_SUBDIRS_ARM = arm
-INSTINC_SUBDIRS_I386 = i386
+INSTINC_SUBDIRS        = machine
+INSTINC_SUBDIRS_ARM    = arm
+INSTINC_SUBDIRS_I386   = i386
 INSTINC_SUBDIRS_X86_64 = i386
 
-EXPINC_SUBDIRS = machine
-EXPINC_SUBDIRS_I386 = i386
+EXPINC_SUBDIRS        = machine
+EXPINC_SUBDIRS_I386   = i386
 EXPINC_SUBDIRS_X86_64 = i386
-EXPINC_SUBDIRS_ARM = arm
+EXPINC_SUBDIRS_ARM    = arm
 
 MIG_TYPES = \
 	clock_types.defs \
 	mach_types.defs \
 	std_types.defs
 
-MIG_DEFS =	\
+MIG_DEFS = \
 	audit_triggers.defs \
 	clock.defs \
 	clock_priv.defs \
@@ -43,7 +43,6 @@ MIG_DEFS =	\
 	task_access.defs \
 	thread_act.defs \
 	vm_map.defs
-
 
 MACH_PRIVATE_DEFS = \
 	mach_notify.defs \
@@ -94,60 +93,60 @@ DATAFILES = \
         boolean.h \
         clock_types.h \
         error.h \
-	exception.h \
-	exception_types.h \
-	host_notify.h \
+        exception.h \
+        exception_types.h \
+        host_notify.h \
         host_info.h \
-	host_reboot.h \
-	host_special_ports.h \
-	kern_return.h \
+        host_reboot.h \
+        host_special_ports.h \
+        kern_return.h \
         kmod.h \
         mach_param.h \
-	mach_time.h \
-	mach_traps.h \
+        mach_time.h \
+        mach_traps.h \
         mach_types.h \
-	machine.h \
+        machine.h \
         mach_syscalls.h \
         memory_object_types.h \
         message.h \
-	mig.h \
-	mig_errors.h \
-	ndr.h \
+        mig.h \
+        mig_errors.h \
+        ndr.h \
         notify.h \
-	policy.h \
-	port.h \
+        policy.h \
+        port.h \
         processor_info.h \
-	rpc.h \
-	sdt.h \
+        rpc.h \
+        sdt.h \
         semaphore.h \
-	shared_memory_server.h \
-	shared_region.h \
-	std_types.h \
-	sync_policy.h \
+        shared_memory_server.h \
+        shared_region.h \
+        std_types.h \
+        sync_policy.h \
         syscall_sw.h \
-	task_info.h \
-	task_policy.h \
-	task_special_ports.h \
+        task_info.h \
+        task_policy.h \
+        task_special_ports.h \
         thread_info.h \
-	thread_policy.h \
-	thread_special_ports.h \
+        thread_policy.h \
+        thread_special_ports.h \
         thread_status.h \
-	thread_switch.h \
-	time_value.h \
+        thread_switch.h \
+        time_value.h \
         vm_attributes.h \
         vm_behavior.h \
-	vm_inherit.h \
-	vm_param.h \
+        vm_inherit.h \
+        vm_param.h \
         vm_prot.h \
-	vm_purgable.h \
+        vm_purgable.h \
         vm_region.h \
-	vm_statistics.h \
-	vm_sync.h \
-	vm_types.h \
-	${MIG_TYPES} \
-	${MIG_DEFS}
+        vm_statistics.h \
+        vm_sync.h \
+        vm_types.h \
+        ${MIG_TYPES} \
+        ${MIG_DEFS}
 
-INSTALL_MI_LIST	= \
+INSTALL_MI_LIST = \
 	bootstrap.h \
 	${DATAFILES}
 
@@ -163,7 +162,7 @@ INSTALL_MI_GEN_LIST =
 
 INSTALL_MI_DIR = mach
 
-EXPORT_MI_LIST	= \
+EXPORT_MI_LIST = \
 	branch_predicates.h \
 	mach_interface.h \
 	${DATAFILES}
@@ -175,30 +174,30 @@ EXPORT_MI_DIR = mach
 
 .ORDER: ${MIGINCLUDES}
 
-${MIGINCLUDES} : ${MIG_TYPES}
+${MIGINCLUDES}: ${MIG_TYPES}
 
 .ORDER: ${MIG_UUHDRS}
 
-${MIG_UUHDRS} : \
+${MIG_UUHDRS}: \
 	%.h : %.defs
 	@echo MIG $@
 	$(_v)$(MIG) $(MIGFLAGS)		\
-		-server /dev/null	\
-		-user /dev/null		\
-		-header $@ 		\
-		$<
+	-server /dev/null \
+	-user /dev/null \
+	-header $@ \
+	$<
 
 .ORDER: ${MIG_USHDRS}
 
-${MIG_USHDRS} : \
+${MIG_USHDRS}: \
 	%_server.h : %.defs
 	@echo MIG $@
 	$(_v)$(MIG) $(MIGFLAGS)		\
-		-server /dev/null	\
-		-user /dev/null		\
-		-header /dev/null	\
-		-sheader $@ 		\
-		$<
+	-server /dev/null \
+	-user /dev/null \
+	-header /dev/null \
+	-sheader $@ \
+	$<
 
 #
 # Build path
@@ -206,10 +205,10 @@ ${MIG_USHDRS} : \
 COMP_SUBDIRS_I386 = \
 	i386
 
-INCFLAGS_MAKEFILE= -I..
+INCFLAGS_MAKEFILE = -I..
 
-MIGKSFLAGS      = -DMACH_KERNEL_PRIVATE -DKERNEL_SERVER=1
-MIGKUFLAGS      = -DMACH_KERNEL_PRIVATE -DKERNEL_USER=1 -maxonstack 1024
+MIGKSFLAGS = -DMACH_KERNEL_PRIVATE -DKERNEL_SERVER=1
+MIGKUFLAGS = -DMACH_KERNEL_PRIVATE -DKERNEL_USER=1 -maxonstack 1024
 #
 # MIG-generated headers that are traditionally used by kernel
 # level code.
@@ -310,31 +309,31 @@ MIG_KSSRC = \
 #
 COMP_FILES = ${MIG_KUSRC} ${MIG_KSSRC}
 
-${COMP_FILES} : ${MIG_TYPES}
-        
-.ORDER: ${MIG_KUSRC}                           
+${COMP_FILES}: ${MIG_TYPES}
 
-${MIG_KUSRC} : \
+.ORDER: ${MIG_KUSRC}
+
+${MIG_KUSRC}: \
 	%_user.c : %.defs
 	@echo MIG $@
 	$(_v)${MIG} ${MIGFLAGS} ${MIGKUFLAGS}        \
-		-user    $*_user.c              \
-		-header  $*.h              \
-		-server  /dev/null		\
-		-sheader /dev/null		\
-		$<
+	-user    $*_user.c \
+	-header  $*.h \
+	-server  /dev/null \
+	-sheader /dev/null \
+	$<
 
-.ORDER: ${MIG_KSSRC}                           
-        
+.ORDER: ${MIG_KSSRC}
+
 ${MIG_KSSRC}: \
 	%_server.c : %.defs
 	@echo MIG $@
 	$(_v)${MIG} ${MIGFLAGS} ${MIGKSFLAGS}        \
-		-user    /dev/null              \
-		-header  /dev/null              \
-		-server  $*_server.c		\
-		-sheader $*_server.h		\
-		$<
+	-user    /dev/null \
+	-header  /dev/null \
+	-server  $*_server.c \
+	-sheader $*_server.h \
+	$<
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)

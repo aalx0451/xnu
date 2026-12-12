@@ -43,38 +43,36 @@ static char *convert_cfstring(CFStringRef the_string);
 
 /******************************************************************************
 ******************************************************************************/
-static void
-usage(void)
+static void usage(void)
 {
     printf("usage: %s [path to kext]\n\n"
            "This program validates the copyright string in a kext's info "
-           "dictionary.\n\n", gProgname);
+           "dictionary.\n\n",
+           gProgname);
 
     printFormat();
 }
 
 /******************************************************************************
 ******************************************************************************/
-static void
-printFormat(void)
+static void printFormat(void)
 {
-    fprintf(stderr, 
-        "The copyright string should be contained in the NSHumanReadableCopyright key.\n"
-        "It should be of the format:\n"
-        "\tCopyright © [year(s) of publication] Apple Inc. All rights reserved.\n\n"
-        "where [year(s) of publication] is a comma-separated list of years and/or\n"
-        "year ranges, e.g., 2004, 2006-2008.  Years must be four digits.  Year ranges\n"
-        "may not contain spaces and must use four digits for both years.\n\n"
-        "The following are examples of valid copyright strings:\n"
-        "\tCopyright © 2008 Apple Inc. All rights reserved.\n"
-        "\tCopyright © 2004-2008 Apple Inc. All rights reserved.\n"
-        "\tCopyright © 1998,2000-2002,2004,2006-2008 Apple Inc. All rights reserved.\n");
+    fprintf(stderr,
+            "The copyright string should be contained in the NSHumanReadableCopyright key.\n"
+            "It should be of the format:\n"
+            "\tCopyright © [year(s) of publication] Apple Inc. All rights reserved.\n\n"
+            "where [year(s) of publication] is a comma-separated list of years and/or\n"
+            "year ranges, e.g., 2004, 2006-2008.  Years must be four digits.  Year ranges\n"
+            "may not contain spaces and must use four digits for both years.\n\n"
+            "The following are examples of valid copyright strings:\n"
+            "\tCopyright © 2008 Apple Inc. All rights reserved.\n"
+            "\tCopyright © 2004-2008 Apple Inc. All rights reserved.\n"
+            "\tCopyright © 1998,2000-2002,2004,2006-2008 Apple Inc. All rights reserved.\n");
 }
 
 /******************************************************************************
 ******************************************************************************/
-char *
-convert_cfstring(CFStringRef the_string)
+char *convert_cfstring(CFStringRef the_string)
 {
     char *result = NULL;
     CFDataRef the_data = NULL;
@@ -83,8 +81,8 @@ convert_cfstring(CFStringRef the_string)
     u_long converted_len = 0;
     u_long bytes_copied = 0;
 
-    the_data = CFStringCreateExternalRepresentation(kCFAllocatorDefault,
-        the_string, kCFStringEncodingUTF8, 0);
+    the_data = CFStringCreateExternalRepresentation(kCFAllocatorDefault, the_string,
+                                                    kCFStringEncodingUTF8, 0);
     if (!the_data) {
         fprintf(stderr, "Failed to convert string\n");
         goto finish;
@@ -103,8 +101,9 @@ convert_cfstring(CFStringRef the_string)
         goto finish;
     }
 
-    bytes_copied = strlcpy(converted_string, (const char *) data_bytes, 
-        converted_len) + 1; // +1 for nul
+    bytes_copied = strlcpy(converted_string, (const char *)data_bytes,
+                           converted_len) +
+                   1; // +1 for nul
     if (bytes_copied != converted_len) {
         fprintf(stderr, "Failed to copy converted string\n");
         goto finish;
@@ -118,8 +117,7 @@ finish:
 
 /******************************************************************************
 ******************************************************************************/
-int
-main(int argc, const char *argv[])
+int main(int argc, const char *argv[])
 {
     int result = 1;
     boolean_t infoCopyrightIsValid = false;
@@ -139,8 +137,8 @@ main(int argc, const char *argv[])
         goto finish;
     }
 
-    anURL = CFURLCreateFromFileSystemRepresentation(kCFAllocatorDefault,
-        (const UInt8 *) argv[1], strlen(argv[1]), /* isDirectory */ FALSE);
+    anURL = CFURLCreateFromFileSystemRepresentation(kCFAllocatorDefault, (const UInt8 *)argv[1],
+                                                    strlen(argv[1]), /* isDirectory */ FALSE);
     if (!anURL) {
         fprintf(stderr, "Can't create path from %s\n", argv[1]);
         goto finish;
@@ -167,42 +165,50 @@ main(int argc, const char *argv[])
     }
 
     if (infoCopyrightString) {
-        fprintf(stderr, "Warning: This kext has a value for CFBundleGetInfoString.\n"
-            "This key is obsolete, and may be removed from the kext's Info.plist.\n"
-            "It has been replaced by CFBundleVersion and NSHumanReadableCopyright.\n\n");
+        fprintf(stderr,
+                "Warning: This kext has a value for CFBundleGetInfoString.\n"
+                "This key is obsolete, and may be removed from the kext's Info.plist.\n"
+                "It has been replaced by CFBundleVersion and NSHumanReadableCopyright.\n\n");
 
         infoStr = convert_cfstring(infoCopyrightString);
-        if (!infoStr) goto finish;
+        if (!infoStr)
+            goto finish;
 
-        infoCopyrightIsValid = kxld_validate_copyright_string(infoStr); 
+        infoCopyrightIsValid = kxld_validate_copyright_string(infoStr);
     }
 
     if (readableCopyrightString) {
         readableStr = convert_cfstring(readableCopyrightString);
-        if (!readableStr) goto finish;
+        if (!readableStr)
+            goto finish;
 
         readableCopyrightIsValid = kxld_validate_copyright_string(readableStr);
     }
 
     if (!readableCopyrightIsValid) {
         if (infoCopyrightIsValid) {
-            fprintf(stderr, "Warning: The copyright string in NSHumanReadableCopyright is invalid,\n"
-                    "but the string in CFBundleGetInfoString is valid.  CFBundleGetInfoString is\n"
-                    "obsolete.  Please migrate your copyright string to NSHumanReadableCopyright.\n\n");
+            fprintf(
+                stderr,
+                "Warning: The copyright string in NSHumanReadableCopyright is invalid,\n"
+                "but the string in CFBundleGetInfoString is valid.  CFBundleGetInfoString is\n"
+                "obsolete.  Please migrate your copyright string to NSHumanReadableCopyright.\n\n");
         } else {
             fprintf(stderr, "Error: There is no valid copyright string for this kext.\n\n");
-            printFormat(); 
+            printFormat();
             goto finish;
         }
     }
 
     result = 0;
 finish:
-    if (anURL) CFRelease(anURL);
-    if (aBundle) CFRelease(aBundle);
-    if (infoStr) free(infoStr);
-    if (readableStr) free(readableStr);
+    if (anURL)
+        CFRelease(anURL);
+    if (aBundle)
+        CFRelease(aBundle);
+    if (infoStr)
+        free(infoStr);
+    if (readableStr)
+        free(readableStr);
 
     return result;
 }
-

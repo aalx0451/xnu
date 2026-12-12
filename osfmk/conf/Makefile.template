@@ -13,7 +13,7 @@ export IDENT
 #
 # XXX: INCFLAGS to include libsa prototypes
 #
-INCFLAGS_MAKEFILE= -I$(SOURCE)libsa
+INCFLAGS_MAKEFILE = -I$(SOURCE)libsa
 
 export MakeInc_cmd=${SRCROOT}/makedefs/MakeInc.cmd
 export MakeInc_def=${SRCROOT}/makedefs/MakeInc.def
@@ -26,7 +26,7 @@ include $(MakeInc_def)
 #
 # XXX: CFLAGS
 #
-CFLAGS+= -include meta_features.h -DMACH_KERNEL_PRIVATE $(CFLAGS_INLINE_CONFIG)
+CFLAGS += -include meta_features.h -DMACH_KERNEL_PRIVATE $(CFLAGS_INLINE_CONFIG)
 
 #
 # Directories for mig generated files
@@ -81,29 +81,28 @@ COMP_SUBDIRS_X86_64 = \
 #
 ${OBJS}: ${OBJSDEPS}
 
-
 %LOAD
 
 LDOBJS = $(OBJS)
 
 $(COMPONENT).filelist: $(LDOBJS) assym.s
 	$(_v)if [ $(BUILD_MACHO_OBJ) -eq 1 ]; then \
-	for hib_file in ${HIB_FILES};		\
-	do	\
-                $(SEG_HACK) __HIB $${hib_file} -o $${hib_file}__; \
-                mv $${hib_file}__ $${hib_file} ; \
+	for hib_file in ${HIB_FILES}; \
+		do \
+		$(SEG_HACK) __HIB $${hib_file} -o $${hib_file}__; \
+		mv $${hib_file}__ $${hib_file} ; \
 	done; \
 	fi
 	@echo LDFILELIST $(COMPONENT)
 	$(_v)( for obj in ${LDOBJS}; do	\
-		 echo $(TARGET)$(COMP_OBJ_DIR)/$(KERNEL_CONFIG)/$${obj}; \
+	echo $(TARGET)$(COMP_OBJ_DIR)/$(KERNEL_CONFIG)/$${obj}; \
 	done; ) > $(COMPONENT).filelist
 
 do_all: $(COMPONENT).filelist
 
 do_depend: do_all
 	$(_v)${MD} -u Makedep -f -d `ls *.d`;
-	
+
 do_build_all: do_depend
 
 # genassym.o actually is an assembly file,
@@ -113,7 +112,7 @@ do_build_all: do_depend
 GENASSYM_LOCATION = $(ARCH_CONFIG_LC)
 
 ifeq ($(ARCH_CONFIG_LC),x86_64)
-GENASSYM_LOCATION = i386
+    GENASSYM_LOCATION = i386
 endif
 
 genassym.o: $(SOURCE_DIR)/$(COMPONENT)/$(GENASSYM_LOCATION)/genassym.c
@@ -123,7 +122,6 @@ assym.s: genassym.o
 	$(_v)sed -e '/#DEFINITION#/!d' -e 's/^.*#DEFINITION#//' -e 's/\$$//' -e 'p' -e 's/#//2' -e 's/[^A-Za-z0-9_]*\([A-Za-z0-9_]*\)/ \1_NUM/2' genassym.o > ${@}
 
 ${SOBJS}: assym.s
-
 
 %RULES
 

@@ -6,8 +6,8 @@ export MakeInc_dir=${SRCROOT}/makedefs/MakeInc.dir
 include $(MakeInc_cmd)
 include $(MakeInc_def)
 
-INSTINC_SUBDIRS = \
-	mach	\
+INSTINC_SUBDIRS        = \
+	mach \
 	device \
 	default_pager \
 	mach_debug \
@@ -23,16 +23,16 @@ INSTINC_SUBDIRS = \
 	kdp \
 	pmc \
 	kperf
-INSTINC_SUBDIRS_I386 = \
-	mach	\
+INSTINC_SUBDIRS_I386   = \
+	mach \
 	i386
 INSTINC_SUBDIRS_X86_64 = \
-	mach	\
-	i386	\
+	mach \
+	i386 \
 	x86_64
 
 EXPINC_SUBDIRS = \
-	mach	\
+	mach \
 	device \
 	default_pager \
 	mach_debug \
@@ -51,21 +51,20 @@ EXPINC_SUBDIRS = \
 	pmc \
 	kperf
 
-EXPINC_SUBDIRS_I386 = \
-	mach	\
+EXPINC_SUBDIRS_I386   = \
+	mach \
 	i386
 EXPINC_SUBDIRS_X86_64 = \
-	mach	\
-	i386	\
+	mach \
+	i386 \
 	x86_64
 
 SETUP_SUBDIRS =
 
-COMP_SUBDIRS = 	\
+COMP_SUBDIRS = \
 	conf
 
-INST_SUBDIRS =	\
-
+INST_SUBDIRS = \
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)

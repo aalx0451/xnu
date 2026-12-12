@@ -32,13 +32,13 @@ DATAFILES = \
 
 INSTALL_MI_LIST =
 
-INSTALL_MI_LCL_LIST	= ${DATAFILES} 
+INSTALL_MI_LCL_LIST = ${DATAFILES} 
 
 INSTALL_MI_GEN_LIST =
 
 INSTALL_MI_DIR = UserNotification
 
-EXPORT_MI_LIST	= \
+EXPORT_MI_LIST = \
 	KUNCUserNotifications.h \
 	${DATAFILES}
 
@@ -48,11 +48,11 @@ EXPORT_MI_DIR = UserNotification
 
 #
 # Build path
-#       
-INCFLAGS_MAKEFILE= -I..
+#
+INCFLAGS_MAKEFILE = -I..
 
-MIGKSFLAGS	= -DMACH_KERNEL_PRIVATE -DKERNEL_SERVER=1
-MIGKUFLAGS	= -DMACH_KERNEL_PRIVATE -DKERNEL_USER=1 -maxonstack 1024
+MIGKSFLAGS = -DMACH_KERNEL_PRIVATE -DKERNEL_SERVER=1
+MIGKUFLAGS = -DMACH_KERNEL_PRIVATE -DKERNEL_USER=1 -maxonstack 1024
 
 MIG_KUHDRS = \
 	UNDRequest.h
@@ -68,28 +68,27 @@ MIG_KSSRC = \
 
 COMP_FILES = ${MIG_KUSRC} ${MIG_KSSRC} 
 
-${COMP_FILES} : ${MIG_TYPES}
-        
-${MIG_KUSRC} : \
+${COMP_FILES}: ${MIG_TYPES}
+
+${MIG_KUSRC}: \
 	%.c : %.defs
 	@echo MIG $@
 	$(_v)${MIG} ${MIGFLAGS} ${MIGKUFLAGS}        \
-		-user    $*.c              \
-		-header  $*.h              \
-		-server  /dev/null		\
-		-sheader /dev/null		\
-		$<
+	-user    $*.c \
+	-header  $*.h \
+	-server  /dev/null \
+	-sheader /dev/null \
+	$<
 
 ${MIG_KSSRC}: \
 	%Server.c : %.defs
 	@echo MIG $@
 	$(_v)${MIG} ${MIGFLAGS} ${MIGKSFLAGS}        \
-		-user    /dev/null              \
-		-header  /dev/null              \
-		-server  $*Server.c		\
-		-sheader $*Server.h		\
-		$<
-
+	-user    /dev/null \
+	-header  /dev/null \
+	-server  $*Server.c \
+	-sheader $*Server.h \
+	$<
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)

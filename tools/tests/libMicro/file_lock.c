@@ -41,66 +41,62 @@
 
 #include "libmicro.h"
 
-static int 			file;
+static int file;
 
-int
-block(int index)
+int block(int index)
 {
-	struct flock		fl;
+    struct flock fl;
 
-	fl.l_type = F_WRLCK;
-	fl.l_whence = SEEK_SET;
-	fl.l_start = index;
-	fl.l_len = 1;
-	return (fcntl(file, F_SETLKW, &fl) == -1);
+    fl.l_type = F_WRLCK;
+    fl.l_whence = SEEK_SET;
+    fl.l_start = index;
+    fl.l_len = 1;
+    return (fcntl(file, F_SETLKW, &fl) == -1);
 }
 
-int
-unblock(int index)
+int unblock(int index)
 {
-	struct flock		fl;
+    struct flock fl;
 
-	fl.l_type = F_UNLCK;
-	fl.l_whence = SEEK_SET;
-	fl.l_start = index;
-	fl.l_len = 1;
-	return (fcntl(file, F_SETLK, &fl) == -1);
+    fl.l_type = F_UNLCK;
+    fl.l_whence = SEEK_SET;
+    fl.l_start = index;
+    fl.l_len = 1;
+    return (fcntl(file, F_SETLK, &fl) == -1);
 }
-int
-benchmark_init()
+int benchmark_init()
 {
-	char			fname[80];
-	int	errors = 0;
+    char fname[80];
+    int errors = 0;
 
-	(void) sprintf(fname, "/private/tmp/oneflock.%ld", getpid());
+    (void)sprintf(fname, "/private/tmp/oneflock.%ld", getpid());
 
-	file = open(fname, O_CREAT | O_TRUNC | O_RDWR, 0600);
+    file = open(fname, O_CREAT | O_TRUNC | O_RDWR, 0600);
 
-	if (file == -1) {
-		errors++;
-	}
-	if (unlink(fname)) {
-		errors++;
-	}
+    if (file == -1) {
+        errors++;
+    }
+    if (unlink(fname)) {
+        errors++;
+    }
 
-	lm_tsdsize = 0;
+    lm_tsdsize = 0;
 
-	return (errors);
+    return (errors);
 }
 
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int			i;
-	int			e = 0;
+    int i;
+    int e = 0;
 
-	for (i = 0; i < lm_optB; i ++) {
-		e += block(0);
-		e += unblock(0);
-	}
-	res->re_count = i;
-	res->re_errors = e;
+    for (i = 0; i < lm_optB; i++) {
+        e += block(0);
+        e += unblock(0);
+    }
+    res->re_count = i;
+    res->re_errors = e;
 
-	return (0);
+    return (0);
 }

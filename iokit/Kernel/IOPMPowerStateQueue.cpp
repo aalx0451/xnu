@@ -25,19 +25,17 @@
  * 
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
- 
+
 #include "IOPMPowerStateQueue.h"
 
 #define super IOEventSource
-OSDefineMetaClassAndStructors( IOPMPowerStateQueue, IOEventSource )
+OSDefineMetaClassAndStructors(IOPMPowerStateQueue, IOEventSource)
 
-IOPMPowerStateQueue * IOPMPowerStateQueue::PMPowerStateQueue(
-    OSObject * inOwner, Action inAction )
+IOPMPowerStateQueue *IOPMPowerStateQueue::PMPowerStateQueue(OSObject *inOwner, Action inAction)
 {
-    IOPMPowerStateQueue * me = new IOPMPowerStateQueue;
+    IOPMPowerStateQueue *me = new IOPMPowerStateQueue;
 
-    if (me && !me->init(inOwner, inAction))
-    {
+    if (me && !me->init(inOwner, inAction)) {
         me->release();
         return NULL;
     }
@@ -45,12 +43,12 @@ IOPMPowerStateQueue * IOPMPowerStateQueue::PMPowerStateQueue(
     return me;
 }
 
-bool IOPMPowerStateQueue::init( OSObject * inOwner, Action inAction )
+bool IOPMPowerStateQueue::init(OSObject *inOwner, Action inAction)
 {
     if (!inAction || !(super::init(inOwner, inAction)))
         return false;
 
-    queue_init( &queueHead );
+    queue_init(&queueHead);
 
     queueLock = IOLockAlloc();
     if (!queueLock)
@@ -59,12 +57,9 @@ bool IOPMPowerStateQueue::init( OSObject * inOwner, Action inAction )
     return true;
 }
 
-bool IOPMPowerStateQueue::submitPowerEvent(
-     uint32_t eventType,
-     void *   arg0,
-     uint64_t arg1 )
+bool IOPMPowerStateQueue::submitPowerEvent(uint32_t eventType, void *arg0, uint64_t arg1)
 {
-    PowerEventEntry * entry;
+    PowerEventEntry *entry;
 
     entry = IONew(PowerEventEntry, 1);
     if (!entry)
@@ -82,23 +77,22 @@ bool IOPMPowerStateQueue::submitPowerEvent(
     return true;
 }
 
-bool IOPMPowerStateQueue::checkForWork( void )
+bool IOPMPowerStateQueue::checkForWork(void)
 {
-    IOPMPowerStateQueueAction queueAction = (IOPMPowerStateQueueAction) action;
-    PowerEventEntry * entry;
+    IOPMPowerStateQueueAction queueAction = (IOPMPowerStateQueueAction)action;
+    PowerEventEntry *entry;
 
-	IOLockLock(queueLock);
-	while (!queue_empty(&queueHead))
-	{
-		queue_remove_first(&queueHead, entry, PowerEventEntry *, chain);		
-		IOLockUnlock(queueLock);
+    IOLockLock(queueLock);
+    while (!queue_empty(&queueHead)) {
+        queue_remove_first(&queueHead, entry, PowerEventEntry *, chain);
+        IOLockUnlock(queueLock);
 
-        (*queueAction)(owner, entry->eventType, entry->arg0, entry->arg1);        
+        (*queueAction)(owner, entry->eventType, entry->arg0, entry->arg1);
         IODelete(entry, PowerEventEntry, 1);
 
         IOLockLock(queueLock);
-	}
-	IOLockUnlock(queueLock);
+    }
+    IOLockUnlock(queueLock);
 
     return false;
 }

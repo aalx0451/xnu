@@ -33,26 +33,24 @@
 #include <net/dlil.h>
 
 #ifndef _NET_NDRV_H
-#define _NET_NDRV_H
-#include <sys/appleapiopts.h>
+    #define _NET_NDRV_H
+    #include <sys/appleapiopts.h>
 
-
-struct sockaddr_ndrv
-{
+struct sockaddr_ndrv {
     unsigned char snd_len;
-	unsigned char snd_family;
-	unsigned char snd_name[IFNAMSIZ]; /* from if.h */
+    unsigned char snd_family;
+    unsigned char snd_name[IFNAMSIZ]; /* from if.h */
 };
 
 /*
  * Support for user-mode protocol handlers
  */
 
-#define NDRV_DEMUXTYPE_ETHERTYPE	4
-#define	NDRV_DEMUXTYPE_SAP			5
-#define NDRV_DEMUXTYPE_SNAP			6
+    #define NDRV_DEMUXTYPE_ETHERTYPE 4
+    #define NDRV_DEMUXTYPE_SAP 5
+    #define NDRV_DEMUXTYPE_SNAP 6
 
-#define	NDRVPROTO_NDRV				0
+    #define NDRVPROTO_NDRV 0
 
 /*
  * Struct: ndrv_demux_desc
@@ -86,20 +84,18 @@ struct sockaddr_ndrv
  *    desc.data.snap[3] = 80;
  *    desc.data.snap[4] = 9B;
  */
-struct ndrv_demux_desc
-{
-    u_int16_t	type;
-    u_int16_t	length;
-    union
-    {
-        u_int16_t	ether_type;
-        u_int8_t	sap[3];
-        u_int8_t	snap[5];
-        u_int8_t	other[28];
+struct ndrv_demux_desc {
+    u_int16_t type;
+    u_int16_t length;
+    union {
+        u_int16_t ether_type;
+        u_int8_t sap[3];
+        u_int8_t snap[5];
+        u_int8_t other[28];
     } data;
 };
 
-#define NDRV_PROTOCOL_DESC_VERS	1
+    #define NDRV_PROTOCOL_DESC_VERS 1
 
 /*
  * Struct: ndrv_protocol_desc
@@ -112,41 +108,40 @@ struct ndrv_demux_desc
  *	demux_count	:	number of demux_list descriptors in demux_list; maximum of 10
  *	demux_list	:	pointer to array of demux descriptors
  */
-struct ndrv_protocol_desc
-{
-    u_int32_t				version;
-    u_int32_t				protocol_family;
-    u_int32_t				demux_count;
-    struct ndrv_demux_desc		*demux_list;
+struct ndrv_protocol_desc {
+    u_int32_t version;
+    u_int32_t protocol_family;
+    u_int32_t demux_count;
+    struct ndrv_demux_desc *demux_list;
 };
 
-#ifdef KERNEL_PRIVATE
+    #ifdef KERNEL_PRIVATE
 /* LP64 version of ndrv_protocol_desc.  all pointers 
  * grow when we're dealing with a 64-bit process.
  * WARNING - keep in sync with ndrv_protocol_desc
  */
 struct ndrv_protocol_desc64 {
-    u_int32_t				version;
-    u_int32_t				protocol_family;
-    u_int32_t				demux_count;
-    user64_addr_t			demux_list __attribute__((aligned(8)));
+    u_int32_t version;
+    u_int32_t protocol_family;
+    u_int32_t demux_count;
+    user64_addr_t demux_list __attribute__((aligned(8)));
 };
 
 struct ndrv_protocol_desc32 {
-    u_int32_t				version;
-    u_int32_t				protocol_family;
-    u_int32_t				demux_count;
-    user32_addr_t			demux_list;
+    u_int32_t version;
+    u_int32_t protocol_family;
+    u_int32_t demux_count;
+    user32_addr_t demux_list;
 };
-#endif /* KERNEL_PRIVATE */
+    #endif /* KERNEL_PRIVATE */
 
-#define SOL_NDRVPROTO		NDRVPROTO_NDRV	/* Use this socket level */
-#define NDRV_DELDMXSPEC		0x02			/* Delete the registered protocol */
-#define NDRV_SETDMXSPEC		0x04			/* Set the protocol spec */
-#define	NDRV_ADDMULTICAST	0x05			/* Add a physical multicast address */
-#define NDRV_DELMULTICAST	0x06			/* Delete a phyiscal multicast */
+    #define SOL_NDRVPROTO NDRVPROTO_NDRV /* Use this socket level */
+    #define NDRV_DELDMXSPEC 0x02         /* Delete the registered protocol */
+    #define NDRV_SETDMXSPEC 0x04         /* Set the protocol spec */
+    #define NDRV_ADDMULTICAST 0x05       /* Add a physical multicast address */
+    #define NDRV_DELMULTICAST 0x06       /* Delete a phyiscal multicast */
 
-/*
+    /*
  * SOL_NDRVPROTO - use this for the socket level when calling setsocketopt
  * NDRV_DELDMXSPEC - removes the registered protocol and all related demuxes
  * NDRV_SETDMXSPEC - set the protocol to receive, use struct ndrv_protocol_desc
@@ -169,12 +164,12 @@ struct ndrv_protocol_desc32 {
  * you a second or two.
  */
 
-/* Max number of descriptions allowed by default */
-#define NDRV_DMUX_MAX_DESCR	1024
- 
-/*
+    /* Max number of descriptions allowed by default */
+    #define NDRV_DMUX_MAX_DESCR 1024
+
+    /*
  * sysctl MIB tags at the kern.ipc.nrdv level
  */
-#define NRDV_MULTICAST_ADDRS_PER_SOCK 1	/* to toggle NDRV_DMUX_MAX_DESCR value */
+    #define NRDV_MULTICAST_ADDRS_PER_SOCK 1 /* to toggle NDRV_DMUX_MAX_DESCR value */
 
-#endif	/* _NET_NDRV_H */
+#endif /* _NET_NDRV_H */

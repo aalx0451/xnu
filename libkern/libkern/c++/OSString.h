@@ -35,21 +35,18 @@
 
 class OSData;
 
-
 /*!
  * @header
  *
  * @abstract
  * This header declares the OSString container class.
  */
- 
- 
- /* Not to be included in headerdoc.
+
+/* Not to be included in headerdoc.
   *
   * For internal use.
   */
- enum { kOSStringNoCopy = 0x00000001 };
-
+enum { kOSStringNoCopy = 0x00000001 };
 
 /*!
  * @class OSString
@@ -104,15 +101,13 @@ class OSString : public OSObject
 {
     OSDeclareDefaultStructors(OSString)
 
-protected:
-    unsigned int   flags;
-    unsigned int   length;
-    char         * string;
+  protected:
+    unsigned int flags;
+    unsigned int length;
+    char *string;
 
-public:
-
-
-   /*!
+  public:
+    /*!
     * @function withString
     *
     * @abstract
@@ -132,10 +127,9 @@ public:
     * with the reference count incremented.
     * Changes to one will not be reflected in the other.
     */
-    static OSString * withString(const OSString * aString);
+    static OSString *withString(const OSString *aString);
 
-
-   /*!
+    /*!
     * @function withCString
     *
     * @abstract
@@ -149,10 +143,9 @@ public:
     * and with a reference count of 1;
     * <code>NULL</code> on failure.
     */
-    static OSString * withCString(const char * cString);
+    static OSString *withCString(const char *cString);
 
-
-   /*!
+    /*!
     * @function withCStringNoCopy
     *
     * @abstract
@@ -178,10 +171,9 @@ public:
     * An OSString object created with this function does not
     * allow changing the string via <code>@link setChar setChar@/link</code>.
     */
-    static OSString * withCStringNoCopy(const char * cString);
+    static OSString *withCStringNoCopy(const char *cString);
 
-
-   /*!
+    /*!
     * @function initWithString
     *
     * @abstract
@@ -196,10 +188,9 @@ public:
     * Not for general use. Use the static instance creation method
     * <code>@link withString withString@/link</code> instead.
     */
-    virtual bool initWithString(const OSString * aString);
+    virtual bool initWithString(const OSString *aString);
 
-
-   /*!
+    /*!
     * @function initWithCString
     *
     * @abstract
@@ -214,10 +205,9 @@ public:
     * Not for general use. Use the static instance creation method
     * <code>@link withCString withCString@/link</code> instead.
     */
-    virtual bool initWithCString(const char * cString);
+    virtual bool initWithCString(const char *cString);
 
-
-   /*!
+    /*!
     * @function initWithCStringNoCopy
     *
     * @abstract
@@ -244,10 +234,9 @@ public:
     * An OSString object created with this function does not
     * allow changing the string via <code>@link setChar setChar@/link</code>.
     */
-    virtual bool initWithCStringNoCopy(const char * cString);
+    virtual bool initWithCStringNoCopy(const char *cString);
 
-
-   /*!
+    /*!
     * @function free
     *
     * @abstract
@@ -264,8 +253,7 @@ public:
     */
     virtual void free();
 
-
-   /*!
+    /*!
     * @function getLength
     *
     * @abstract
@@ -276,8 +264,7 @@ public:
     */
     virtual unsigned int getLength() const;
 
-
-   /*!
+    /*!
     * @function getChar
     *
     * @abstract
@@ -291,8 +278,7 @@ public:
     */
     virtual char getChar(unsigned int index) const;
 
-
-   /*!
+    /*!
     * @function setChar
     *
     * @abstract
@@ -308,8 +294,7 @@ public:
     */
     virtual bool setChar(char aChar, unsigned int index);
 
-
-   /*!
+    /*!
     * @function getCStringNoCopy
     *
     * @abstract
@@ -318,10 +303,9 @@ public:
     * @result
     * A pointer to the internal C string buffer.
     */
-    virtual const char * getCStringNoCopy() const;
+    virtual const char *getCStringNoCopy() const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -337,10 +321,9 @@ public:
     * Two OSString objects are considered equal if they have same length
     * and if their byte buffers hold the same contents.
     */
-    virtual bool isEqualTo(const OSString * aString) const;
+    virtual bool isEqualTo(const OSString *aString) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -353,10 +336,9 @@ public:
     * are equivalent to the C string's,
     * <code>false</code> otherwise.
     */
-    virtual bool isEqualTo(const char * cString) const;
+    virtual bool isEqualTo(const char *cString) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -373,10 +355,9 @@ public:
     * if that object is derived from OSString
     * and contains the equivalent bytes of the same length.
     */
-    virtual bool isEqualTo(const OSMetaClassBase * anObject) const;
+    virtual bool isEqualTo(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -398,10 +379,9 @@ public:
     * or  <'u', 's', 'b'>
     * will compare as equal to the OSString containing "usb".
     */
-    virtual bool isEqualTo(const OSData * aDataObject) const;
+    virtual bool isEqualTo(const OSData *aDataObject) const;
 
-
-   /*!
+    /*!
     * @function serialize
     *
     * @abstract
@@ -413,18 +393,18 @@ public:
     * @result
     * <code>true</code> if serialization succeeds, <code>false</code> if not.
     */
-    virtual bool serialize(OSSerialize * serializer) const;
+    virtual bool serialize(OSSerialize *serializer) const;
 
-    OSMetaClassDeclareReservedUnused(OSString,  0);
-    OSMetaClassDeclareReservedUnused(OSString,  1);
-    OSMetaClassDeclareReservedUnused(OSString,  2);
-    OSMetaClassDeclareReservedUnused(OSString,  3);
-    OSMetaClassDeclareReservedUnused(OSString,  4);
-    OSMetaClassDeclareReservedUnused(OSString,  5);
-    OSMetaClassDeclareReservedUnused(OSString,  6);
-    OSMetaClassDeclareReservedUnused(OSString,  7);
-    OSMetaClassDeclareReservedUnused(OSString,  8);
-    OSMetaClassDeclareReservedUnused(OSString,  9);
+    OSMetaClassDeclareReservedUnused(OSString, 0);
+    OSMetaClassDeclareReservedUnused(OSString, 1);
+    OSMetaClassDeclareReservedUnused(OSString, 2);
+    OSMetaClassDeclareReservedUnused(OSString, 3);
+    OSMetaClassDeclareReservedUnused(OSString, 4);
+    OSMetaClassDeclareReservedUnused(OSString, 5);
+    OSMetaClassDeclareReservedUnused(OSString, 6);
+    OSMetaClassDeclareReservedUnused(OSString, 7);
+    OSMetaClassDeclareReservedUnused(OSString, 8);
+    OSMetaClassDeclareReservedUnused(OSString, 9);
     OSMetaClassDeclareReservedUnused(OSString, 10);
     OSMetaClassDeclareReservedUnused(OSString, 11);
     OSMetaClassDeclareReservedUnused(OSString, 12);

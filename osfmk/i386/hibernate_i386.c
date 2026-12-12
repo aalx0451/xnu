@@ -46,130 +46,124 @@
 
 extern ppnum_t max_ppnum;
 
-#define MAX_BANKS	32
+#define MAX_BANKS 32
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-hibernate_page_list_t *
-hibernate_page_list_allocate(boolean_t log)
+hibernate_page_list_t *hibernate_page_list_allocate(boolean_t log)
 {
-    ppnum_t		    base, num;
-    vm_size_t               size;
-    uint32_t                bank, num_banks;
-    uint32_t		    pages, page_count;
-    hibernate_page_list_t * list;
-    hibernate_bitmap_t *    bitmap;
+    ppnum_t base, num;
+    vm_size_t size;
+    uint32_t bank, num_banks;
+    uint32_t pages, page_count;
+    hibernate_page_list_t *list;
+    hibernate_bitmap_t *bitmap;
 
-    EfiMemoryRange *	    mptr;
-    uint32_t		    mcount, msize, i;
-    hibernate_bitmap_t	    dram_ranges[MAX_BANKS];
-    boot_args *		    args = (boot_args *) PE_state.bootArgs;
+    EfiMemoryRange *mptr;
+    uint32_t mcount, msize, i;
+    hibernate_bitmap_t dram_ranges[MAX_BANKS];
+    boot_args *args = (boot_args *)PE_state.bootArgs;
 
     mptr = (EfiMemoryRange *)ml_static_ptovirt(args->MemoryMap);
     if (args->MemoryMapDescriptorSize == 0)
-	panic("Invalid memory map descriptor size");
+        panic("Invalid memory map descriptor size");
     msize = args->MemoryMapDescriptorSize;
     mcount = args->MemoryMapSize / msize;
 
     num_banks = 0;
-    for (i = 0; i < mcount; i++, mptr = (EfiMemoryRange *)(((vm_offset_t)mptr) + msize))
-    {
-	base = (ppnum_t) (mptr->PhysicalStart >> I386_PGSHIFT);
-	num = (ppnum_t) mptr->NumberOfPages;
+    for (i = 0; i < mcount; i++, mptr = (EfiMemoryRange *)(((vm_offset_t)mptr) + msize)) {
+        base = (ppnum_t)(mptr->PhysicalStart >> I386_PGSHIFT);
+        num = (ppnum_t)mptr->NumberOfPages;
 
-	if (base > max_ppnum)
-		continue;
-	if ((base + num - 1) > max_ppnum)
-		num = max_ppnum - base + 1;
-	if (!num)
-		continue;
+        if (base > max_ppnum)
+            continue;
+        if ((base + num - 1) > max_ppnum)
+            num = max_ppnum - base + 1;
+        if (!num)
+            continue;
 
-	switch (mptr->Type)
-	{
-	    // any kind of dram
-	    case kEfiLoaderCode:
-	    case kEfiLoaderData:
-	    case kEfiBootServicesCode:
-	    case kEfiBootServicesData:
-	    case kEfiConventionalMemory:
-	    case kEfiACPIMemoryNVS:
-	    case kEfiPalCode:
+        switch (mptr->Type) {
+        // any kind of dram
+        case kEfiLoaderCode:
+        case kEfiLoaderData:
+        case kEfiBootServicesCode:
+        case kEfiBootServicesData:
+        case kEfiConventionalMemory:
+        case kEfiACPIMemoryNVS:
+        case kEfiPalCode:
 
-		for (bank = 0; bank < num_banks; bank++)
-		{
-		    if (dram_ranges[bank].first_page <= base)
-			continue;
-		    if ((base + num) == dram_ranges[bank].first_page)
-		    {
-			dram_ranges[bank].first_page = base;
-			num = 0;
-		    }
-		    break;
-		}
-		if (!num) break;
-		
-		if (bank && (base == (1 + dram_ranges[bank - 1].last_page)))
-		    bank--;
-		else
-		{
-		    num_banks++;
-		    if (num_banks >= MAX_BANKS) break;
-		    bcopy(&dram_ranges[bank], 
-			  &dram_ranges[bank + 1], 
-			  (num_banks - bank - 1) * sizeof(hibernate_bitmap_t));
-		    dram_ranges[bank].first_page = base;
-		}
-		dram_ranges[bank].last_page = base + num - 1;
-		break;
+            for (bank = 0; bank < num_banks; bank++) {
+                if (dram_ranges[bank].first_page <= base)
+                    continue;
+                if ((base + num) == dram_ranges[bank].first_page) {
+                    dram_ranges[bank].first_page = base;
+                    num = 0;
+                }
+                break;
+            }
+            if (!num)
+                break;
 
-	    // runtime services will be restarted, so no save
-	    case kEfiRuntimeServicesCode:
-	    case kEfiRuntimeServicesData:
-	    // contents are volatile once the platform expert starts
-	    case kEfiACPIReclaimMemory:
-	    // non dram
-	    case kEfiReservedMemoryType:
-	    case kEfiUnusableMemory:
-	    case kEfiMemoryMappedIO:
-	    case kEfiMemoryMappedIOPortSpace:
-	    default:
-		break;
-	}
+            if (bank && (base == (1 + dram_ranges[bank - 1].last_page)))
+                bank--;
+            else {
+                num_banks++;
+                if (num_banks >= MAX_BANKS)
+                    break;
+                bcopy(&dram_ranges[bank], &dram_ranges[bank + 1],
+                      (num_banks - bank - 1) * sizeof(hibernate_bitmap_t));
+                dram_ranges[bank].first_page = base;
+            }
+            dram_ranges[bank].last_page = base + num - 1;
+            break;
+
+        // runtime services will be restarted, so no save
+        case kEfiRuntimeServicesCode:
+        case kEfiRuntimeServicesData:
+        // contents are volatile once the platform expert starts
+        case kEfiACPIReclaimMemory:
+        // non dram
+        case kEfiReservedMemoryType:
+        case kEfiUnusableMemory:
+        case kEfiMemoryMappedIO:
+        case kEfiMemoryMappedIOPortSpace:
+        default:
+            break;
+        }
     }
 
     if (num_banks >= MAX_BANKS)
-	return (NULL);
+        return (NULL);
 
     // size the hibernation bitmap
 
     size = sizeof(hibernate_page_list_t);
     page_count = 0;
     for (bank = 0; bank < num_banks; bank++) {
-	pages = dram_ranges[bank].last_page + 1 - dram_ranges[bank].first_page;
-	page_count += pages;
+        pages = dram_ranges[bank].last_page + 1 - dram_ranges[bank].first_page;
+        page_count += pages;
         size += sizeof(hibernate_bitmap_t) + ((pages + 31) >> 5) * sizeof(uint32_t);
     }
 
     list = (hibernate_page_list_t *)kalloc(size);
     if (!list)
-	return (list);
-	
-    list->list_size  = (uint32_t)size;
+        return (list);
+
+    list->list_size = (uint32_t)size;
     list->page_count = page_count;
     list->bank_count = num_banks;
 
     // convert to hibernation bitmap.
 
     bitmap = &list->bank_bitmap[0];
-    for (bank = 0; bank < num_banks; bank++)
-    {
+    for (bank = 0; bank < num_banks; bank++) {
         bitmap->first_page = dram_ranges[bank].first_page;
-        bitmap->last_page  = dram_ranges[bank].last_page;
-        bitmap->bitmapwords = (bitmap->last_page + 1
-                               - bitmap->first_page + 31) >> 5;
-        if (log) kprintf("hib bank[%d]: 0x%x000 end 0x%xfff\n",
-        		  bank, bitmap->first_page, bitmap->last_page);
-	bitmap = (hibernate_bitmap_t *) &bitmap->bitmap[bitmap->bitmapwords];
+        bitmap->last_page = dram_ranges[bank].last_page;
+        bitmap->bitmapwords = (bitmap->last_page + 1 - bitmap->first_page + 31) >> 5;
+        if (log)
+            kprintf("hib bank[%d]: 0x%x000 end 0x%xfff\n", bank, bitmap->first_page,
+                    bitmap->last_page);
+        bitmap = (hibernate_bitmap_t *)&bitmap->bitmap[bitmap->bitmapwords];
     }
 
     return (list);
@@ -177,47 +171,39 @@ hibernate_page_list_allocate(boolean_t log)
 
 // mark pages not to be saved, but available for scratch usage during restore
 
-void
-hibernate_page_list_setall_machine( __unused hibernate_page_list_t * page_list,
-                                    __unused hibernate_page_list_t * page_list_wired,
-                                    __unused boolean_t preflight,
-                                    __unused uint32_t * pagesOut)
+void hibernate_page_list_setall_machine(__unused hibernate_page_list_t *page_list,
+                                        __unused hibernate_page_list_t *page_list_wired,
+                                        __unused boolean_t preflight, __unused uint32_t *pagesOut)
 {
 }
 
 // mark pages not to be saved and not for scratch usage during restore
-void
-hibernate_page_list_set_volatile( hibernate_page_list_t * page_list,
-				  hibernate_page_list_t * page_list_wired,
-				  uint32_t * pagesOut)
+void hibernate_page_list_set_volatile(hibernate_page_list_t *page_list,
+                                      hibernate_page_list_t *page_list_wired, uint32_t *pagesOut)
 {
-    boot_args * args = (boot_args *) PE_state.bootArgs;
+    boot_args *args = (boot_args *)PE_state.bootArgs;
 
 #if !defined(x86_64)
-    hibernate_set_page_state(page_list, page_list_wired, 
-		I386_HIB_PAGETABLE, I386_HIB_PAGETABLE_COUNT, 
-		kIOHibernatePageStateFree);
+    hibernate_set_page_state(page_list, page_list_wired, I386_HIB_PAGETABLE,
+                             I386_HIB_PAGETABLE_COUNT, kIOHibernatePageStateFree);
     *pagesOut -= I386_HIB_PAGETABLE_COUNT;
 #endif
 
-    if (args->efiRuntimeServicesPageStart)
-    {
-	hibernate_set_page_state(page_list, page_list_wired, 
-		    args->efiRuntimeServicesPageStart, args->efiRuntimeServicesPageCount, 
-		    kIOHibernatePageStateFree);
-	*pagesOut -= args->efiRuntimeServicesPageCount;
+    if (args->efiRuntimeServicesPageStart) {
+        hibernate_set_page_state(page_list, page_list_wired, args->efiRuntimeServicesPageStart,
+                                 args->efiRuntimeServicesPageCount, kIOHibernatePageStateFree);
+        *pagesOut -= args->efiRuntimeServicesPageCount;
     }
 }
 
-kern_return_t 
-hibernate_processor_setup(IOHibernateImageHeader * header)
+kern_return_t hibernate_processor_setup(IOHibernateImageHeader *header)
 {
-    boot_args * args = (boot_args *) PE_state.bootArgs;
+    boot_args *args = (boot_args *)PE_state.bootArgs;
 
     cpu_datap(0)->cpu_hibernate = 1;
     header->processorFlags = 0;
 
-    header->runtimePages     = args->efiRuntimeServicesPageStart;
+    header->runtimePages = args->efiRuntimeServicesPageStart;
     header->runtimePageCount = args->efiRuntimeServicesPageCount;
     header->runtimeVirtualPages = args->efiRuntimeServicesVirtualPageStart;
     header->performanceDataStart = args->performanceDataStart;
@@ -226,14 +212,14 @@ hibernate_processor_setup(IOHibernateImageHeader * header)
     return (KERN_SUCCESS);
 }
 
-void
-hibernate_vm_lock(void)
+void hibernate_vm_lock(void)
 {
-    if (current_cpu_datap()->cpu_hibernate) hibernate_vm_lock_queues();
+    if (current_cpu_datap()->cpu_hibernate)
+        hibernate_vm_lock_queues();
 }
 
-void
-hibernate_vm_unlock(void)
+void hibernate_vm_unlock(void)
 {
-    if (current_cpu_datap()->cpu_hibernate)  hibernate_vm_unlock_queues();
+    if (current_cpu_datap()->cpu_hibernate)
+        hibernate_vm_unlock_queues();
 }

@@ -26,7 +26,7 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-#ifndef	LIBKERN_LOCKS_H
+#ifndef LIBKERN_LOCKS_H
 #define LIBKERN_LOCKS_H
 
 #include <sys/cdefs.h>
@@ -37,4 +37,4 @@ __BEGIN_DECLS
 
 __END_DECLS
 
-#endif	/* LIBKERN_LOCKS_H */
+#endif /* LIBKERN_LOCKS_H */

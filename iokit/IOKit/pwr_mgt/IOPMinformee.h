@@ -35,20 +35,20 @@ class IOPMinformee : public OSObject
 {
     OSDeclareDefaultStructors(IOPMinformee)
     friend class IOPMinformeeList;
-    
-public:
-    static IOPMinformee * withObject( IOService * theObject );
 
-    void initialize( IOService * theObject );
+  public:
+    static IOPMinformee *withObject(IOService *theObject);
 
-    void free( void );
+    void initialize(IOService *theObject);
 
-public:
-    IOService *     whatObject;     // interested driver  
-    int32_t         timer;          // -1, 0, or positive number of ticks
-    IOPMinformee *  nextInList;     // linkage pointer
-    AbsoluteTime    startTime;      // start time of last inform
-    bool            active;         // enable flag
+    void free(void);
+
+  public:
+    IOService *whatObject;    // interested driver
+    int32_t timer;            // -1, 0, or positive number of ticks
+    IOPMinformee *nextInList; // linkage pointer
+    AbsoluteTime startTime;   // start time of last inform
+    bool active;              // enable flag
 };
 
 #endif /* !_IOKIT_IOPMINFORMEE_H */

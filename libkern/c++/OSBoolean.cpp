@@ -44,11 +44,11 @@ OSMetaClassDefineReservedUnused(OSBoolean, 5);
 OSMetaClassDefineReservedUnused(OSBoolean, 6);
 OSMetaClassDefineReservedUnused(OSBoolean, 7);
 
-static OSBoolean * gOSBooleanTrue  = 0;
-static OSBoolean * gOSBooleanFalse = 0;
+static OSBoolean *gOSBooleanTrue = 0;
+static OSBoolean *gOSBooleanFalse = 0;
 
-OSBoolean * const & kOSBooleanTrue  = gOSBooleanTrue;
-OSBoolean * const & kOSBooleanFalse = gOSBooleanFalse;
+OSBoolean *const &kOSBooleanTrue = gOSBooleanTrue;
+OSBoolean *const &kOSBooleanFalse = gOSBooleanFalse;
 
 void OSBoolean::initialize()
 {
@@ -82,17 +82,26 @@ void OSBoolean::free()
     assert(false);
 }
 
-void OSBoolean::taggedRetain(__unused const void *tag) const { }
-void OSBoolean::taggedRelease(__unused const void *tag, __unused const int when) const { }
+void OSBoolean::taggedRetain(__unused const void *tag) const {}
+void OSBoolean::taggedRelease(__unused const void *tag, __unused const int when) const {}
 
 OSBoolean *OSBoolean::withBoolean(bool inValue)
 {
     return (inValue) ? kOSBooleanTrue : kOSBooleanFalse;
 }
 
-bool OSBoolean::isTrue() const { return value; }
-bool OSBoolean::isFalse() const { return !value; }
-bool OSBoolean::getValue() const { return value; }
+bool OSBoolean::isTrue() const
+{
+    return value;
+}
+bool OSBoolean::isFalse() const
+{
+    return !value;
+}
+bool OSBoolean::getValue() const
+{
+    return value;
+}
 
 bool OSBoolean::isEqualTo(const OSBoolean *boolean) const
 {
@@ -101,11 +110,11 @@ bool OSBoolean::isEqualTo(const OSBoolean *boolean) const
 
 bool OSBoolean::isEqualTo(const OSMetaClassBase *obj) const
 {
-    OSBoolean *	boolean;
+    OSBoolean *boolean;
     if ((boolean = OSDynamicCast(OSBoolean, obj)))
-	return isEqualTo(boolean);
+        return isEqualTo(boolean);
     else
-	return false;
+        return false;
 }
 
 bool OSBoolean::serialize(OSSerialize *s) const

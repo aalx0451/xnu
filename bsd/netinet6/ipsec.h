@@ -41,18 +41,20 @@
 
 #include <net/pfkeyv2.h>
 #ifdef KERNEL_PRIVATE
-#include <netkey/keydb.h>
+    #include <netkey/keydb.h>
 
 /* lock for IPSec stats */
-extern lck_grp_t         *sadb_stat_mutex_grp;
-extern lck_grp_attr_t    *sadb_stat_mutex_grp_attr;
-extern lck_attr_t        *sadb_stat_mutex_attr;
-extern lck_mtx_t         *sadb_stat_mutex;
+extern lck_grp_t *sadb_stat_mutex_grp;
+extern lck_grp_attr_t *sadb_stat_mutex_grp_attr;
+extern lck_attr_t *sadb_stat_mutex_attr;
+extern lck_mtx_t *sadb_stat_mutex;
 
-
-#define IPSEC_STAT_INCREMENT(x)	\
-	{lck_mtx_lock(sadb_stat_mutex); (x)++; lck_mtx_unlock(sadb_stat_mutex);}
-
+    #define IPSEC_STAT_INCREMENT(x)          \
+        {                                    \
+            lck_mtx_lock(sadb_stat_mutex);   \
+            (x)++;                           \
+            lck_mtx_unlock(sadb_stat_mutex); \
+        }
 
 /*
  * Security Policy Index
@@ -61,101 +63,101 @@ extern lck_mtx_t         *sadb_stat_mutex;
  * specifies ICMPv6 type, and the port field in "dst" specifies ICMPv6 code.
  */
 struct secpolicyindex {
-	u_int8_t dir;			/* direction of packet flow, see blow */
-	struct sockaddr_storage src;	/* IP src address for SP */
-	struct sockaddr_storage dst;	/* IP dst address for SP */
-	u_int8_t prefs;			/* prefix length in bits for src */
-	u_int8_t prefd;			/* prefix length in bits for dst */
-	u_int16_t ul_proto;		/* upper layer Protocol */
-#ifdef notyet
-	uid_t uids;
-	uid_t uidd;
-	gid_t gids;
-	gid_t gidd;
-#endif
+    u_int8_t dir;                /* direction of packet flow, see blow */
+    struct sockaddr_storage src; /* IP src address for SP */
+    struct sockaddr_storage dst; /* IP dst address for SP */
+    u_int8_t prefs;              /* prefix length in bits for src */
+    u_int8_t prefd;              /* prefix length in bits for dst */
+    u_int16_t ul_proto;          /* upper layer Protocol */
+    #ifdef notyet
+    uid_t uids;
+    uid_t uidd;
+    gid_t gids;
+    gid_t gidd;
+    #endif
 };
 
 /* Security Policy Data Base */
 struct secpolicy {
-	LIST_ENTRY(secpolicy) chain;
+    LIST_ENTRY(secpolicy) chain;
 
-	int refcnt;			/* reference count */
-	struct secpolicyindex spidx;	/* selector */
-	u_int32_t id;			/* It's unique number on the system. */
-	u_int state;			/* 0: dead, others: alive */
-#define IPSEC_SPSTATE_DEAD	0
-#define IPSEC_SPSTATE_ALIVE	1
+    int refcnt;                  /* reference count */
+    struct secpolicyindex spidx; /* selector */
+    u_int32_t id;                /* It's unique number on the system. */
+    u_int state;                 /* 0: dead, others: alive */
+    #define IPSEC_SPSTATE_DEAD 0
+    #define IPSEC_SPSTATE_ALIVE 1
 
-	u_int policy;		/* DISCARD, NONE or IPSEC, see keyv2.h */
-	struct ipsecrequest *req;
-				/* pointer to the ipsec request tree, */
-				/* if policy == IPSEC else this value == NULL.*/
+    u_int policy; /* DISCARD, NONE or IPSEC, see keyv2.h */
+    struct ipsecrequest *req;
+    /* pointer to the ipsec request tree, */
+    /* if policy == IPSEC else this value == NULL.*/
 
-	/*
+    /*
 	 * lifetime handler.
 	 * the policy can be used without limitiation if both lifetime and
 	 * validtime are zero.
 	 * "lifetime" is passed by sadb_lifetime.sadb_lifetime_addtime.
 	 * "validtime" is passed by sadb_lifetime.sadb_lifetime_usetime.
 	 */
-	long created;		/* time created the policy */
-	long lastused;		/* updated every when kernel sends a packet */
-	long lifetime;		/* duration of the lifetime of this policy */
-	long validtime;		/* duration this policy is valid without use */
+    long created;   /* time created the policy */
+    long lastused;  /* updated every when kernel sends a packet */
+    long lifetime;  /* duration of the lifetime of this policy */
+    long validtime; /* duration this policy is valid without use */
 };
 
 /* Request for IPsec */
 struct ipsecrequest {
-	struct ipsecrequest *next;
-				/* pointer to next structure */
-				/* If NULL, it means the end of chain. */
-	struct secasindex saidx;/* hint for search proper SA */
-				/* if __ss_len == 0 then no address specified.*/
-	u_int level;		/* IPsec level defined below. */
+    struct ipsecrequest *next;
+    /* pointer to next structure */
+    /* If NULL, it means the end of chain. */
+    struct secasindex saidx; /* hint for search proper SA */
+                             /* if __ss_len == 0 then no address specified.*/
+    u_int level;             /* IPsec level defined below. */
 
-	struct secpolicy *sp;	/* back pointer to SP */
+    struct secpolicy *sp; /* back pointer to SP */
 };
 
 /* security policy in PCB */
 struct inpcbpolicy {
-	struct secpolicy *sp_in;
-	struct secpolicy *sp_out;
-	int priv;			/* privileged socket ? */
+    struct secpolicy *sp_in;
+    struct secpolicy *sp_out;
+    int priv; /* privileged socket ? */
 };
 
 /* SP acquiring list table. */
 struct secspacq {
-	LIST_ENTRY(secspacq) chain;
+    LIST_ENTRY(secspacq) chain;
 
-	struct secpolicyindex spidx;
+    struct secpolicyindex spidx;
 
-	long created;		/* for lifetime */
-	int count;		/* for lifetime */
-	/* XXX: here is mbuf place holder to be sent ? */
+    long created; /* for lifetime */
+    int count;    /* for lifetime */
+                  /* XXX: here is mbuf place holder to be sent ? */
 };
 #endif /* KERNEL_PRIVATE */
 
 /* according to IANA assignment, port 0x0000 and proto 0xff are reserved. */
-#define IPSEC_PORT_ANY		0
-#define IPSEC_ULPROTO_ANY	255
-#define IPSEC_PROTO_ANY		255
+#define IPSEC_PORT_ANY 0
+#define IPSEC_ULPROTO_ANY 255
+#define IPSEC_PROTO_ANY 255
 
 /* mode of security protocol */
 /* NOTE: DON'T use IPSEC_MODE_ANY at SPD.  It's only use in SAD */
-#define	IPSEC_MODE_ANY		0	/* i.e. wildcard. */
-#define	IPSEC_MODE_TRANSPORT	1
-#define	IPSEC_MODE_TUNNEL	2
+#define IPSEC_MODE_ANY 0 /* i.e. wildcard. */
+#define IPSEC_MODE_TRANSPORT 1
+#define IPSEC_MODE_TUNNEL 2
 
 /*
  * Direction of security policy.
  * NOTE: Since INVALID is used just as flag.
  * The other are used for loop counter too.
  */
-#define IPSEC_DIR_ANY		0
-#define IPSEC_DIR_INBOUND	1
-#define IPSEC_DIR_OUTBOUND	2
-#define IPSEC_DIR_MAX		3
-#define IPSEC_DIR_INVALID	4
+#define IPSEC_DIR_ANY 0
+#define IPSEC_DIR_INBOUND 1
+#define IPSEC_DIR_OUTBOUND 2
+#define IPSEC_DIR_MAX 3
+#define IPSEC_DIR_INVALID 4
 
 /* Policy level */
 /*
@@ -163,21 +165,22 @@ struct secspacq {
  * DISCARD, IPSEC and NONE are allowed for setkey() in SPD.
  * DISCARD and NONE are allowed for system default.
  */
-#define IPSEC_POLICY_DISCARD	0	/* discarding packet */
-#define IPSEC_POLICY_NONE	1	/* through IPsec engine */
-#define IPSEC_POLICY_IPSEC	2	/* do IPsec */
-#define IPSEC_POLICY_ENTRUST	3	/* consulting SPD if present. */
-#define IPSEC_POLICY_BYPASS	4	/* only for privileged socket. */
-#define IPSEC_POLICY_GENERATE   5       /* same as discard - IKE daemon can override with generated policy */
+#define IPSEC_POLICY_DISCARD 0 /* discarding packet */
+#define IPSEC_POLICY_NONE 1    /* through IPsec engine */
+#define IPSEC_POLICY_IPSEC 2   /* do IPsec */
+#define IPSEC_POLICY_ENTRUST 3 /* consulting SPD if present. */
+#define IPSEC_POLICY_BYPASS 4  /* only for privileged socket. */
+#define IPSEC_POLICY_GENERATE \
+    5 /* same as discard - IKE daemon can override with generated policy */
 
 /* Security protocol level */
-#define	IPSEC_LEVEL_DEFAULT	0	/* reference to system default */
-#define	IPSEC_LEVEL_USE		1	/* use SA if present. */
-#define	IPSEC_LEVEL_REQUIRE	2	/* require SA. */
-#define	IPSEC_LEVEL_UNIQUE	3	/* unique SA. */
+#define IPSEC_LEVEL_DEFAULT 0 /* reference to system default */
+#define IPSEC_LEVEL_USE 1     /* use SA if present. */
+#define IPSEC_LEVEL_REQUIRE 2 /* require SA. */
+#define IPSEC_LEVEL_UNIQUE 3  /* unique SA. */
 
-#define IPSEC_MANUAL_REQID_MAX	0x3fff
-				/*
+#define IPSEC_MANUAL_REQID_MAX 0x3fff
+/*
 				 * if security policy level == unique, this id
 				 * indicate to a relative SA for use, else is
 				 * zero.
@@ -187,111 +190,113 @@ struct secspacq {
 				 * Note that this id doesn't identify SA
 				 * by only itself.
 				 */
-#define IPSEC_REPLAYWSIZE  32
+#define IPSEC_REPLAYWSIZE 32
 
 /* statistics for ipsec processing */
 struct ipsecstat {
-	u_quad_t in_success;  /* succeeded inbound process */
-	u_quad_t in_polvio;
-			/* security policy violation for inbound process */
-	u_quad_t in_nosa;     /* inbound SA is unavailable */
-	u_quad_t in_inval;    /* inbound processing failed due to EINVAL */
-	u_quad_t in_nomem;    /* inbound processing failed due to ENOBUFS */
-	u_quad_t in_badspi;   /* failed getting a SPI */
-	u_quad_t in_ahreplay; /* AH replay check failed */
-	u_quad_t in_espreplay; /* ESP replay check failed */
-	u_quad_t in_ahauthsucc; /* AH authentication success */
-	u_quad_t in_ahauthfail; /* AH authentication failure */
-	u_quad_t in_espauthsucc; /* ESP authentication success */
-	u_quad_t in_espauthfail; /* ESP authentication failure */
-	u_quad_t in_esphist[256];
-	u_quad_t in_ahhist[256];
-	u_quad_t in_comphist[256];
-	u_quad_t out_success; /* succeeded outbound process */
-	u_quad_t out_polvio;
-			/* security policy violation for outbound process */
-	u_quad_t out_nosa;    /* outbound SA is unavailable */
-	u_quad_t out_inval;   /* outbound process failed due to EINVAL */
-	u_quad_t out_nomem;    /* inbound processing failed due to ENOBUFS */
-	u_quad_t out_noroute; /* there is no route */
-	u_quad_t out_esphist[256];
-	u_quad_t out_ahhist[256];
-	u_quad_t out_comphist[256];
+    u_quad_t in_success; /* succeeded inbound process */
+    u_quad_t in_polvio;
+    /* security policy violation for inbound process */
+    u_quad_t in_nosa;        /* inbound SA is unavailable */
+    u_quad_t in_inval;       /* inbound processing failed due to EINVAL */
+    u_quad_t in_nomem;       /* inbound processing failed due to ENOBUFS */
+    u_quad_t in_badspi;      /* failed getting a SPI */
+    u_quad_t in_ahreplay;    /* AH replay check failed */
+    u_quad_t in_espreplay;   /* ESP replay check failed */
+    u_quad_t in_ahauthsucc;  /* AH authentication success */
+    u_quad_t in_ahauthfail;  /* AH authentication failure */
+    u_quad_t in_espauthsucc; /* ESP authentication success */
+    u_quad_t in_espauthfail; /* ESP authentication failure */
+    u_quad_t in_esphist[256];
+    u_quad_t in_ahhist[256];
+    u_quad_t in_comphist[256];
+    u_quad_t out_success; /* succeeded outbound process */
+    u_quad_t out_polvio;
+    /* security policy violation for outbound process */
+    u_quad_t out_nosa;    /* outbound SA is unavailable */
+    u_quad_t out_inval;   /* outbound process failed due to EINVAL */
+    u_quad_t out_nomem;   /* inbound processing failed due to ENOBUFS */
+    u_quad_t out_noroute; /* there is no route */
+    u_quad_t out_esphist[256];
+    u_quad_t out_ahhist[256];
+    u_quad_t out_comphist[256];
 };
 
 #ifdef KERNEL_PRIVATE
-/*
+    /*
  * Definitions for IPsec & Key sysctl operations.
  */
-/*
+    /*
  * Names for IPsec & Key sysctl objects
  */
-#define IPSECCTL_STATS			1	/* stats */
-#define IPSECCTL_DEF_POLICY		2
-#define IPSECCTL_DEF_ESP_TRANSLEV	3	/* int; ESP transport mode */
-#define IPSECCTL_DEF_ESP_NETLEV		4	/* int; ESP tunnel mode */
-#define IPSECCTL_DEF_AH_TRANSLEV	5	/* int; AH transport mode */
-#define IPSECCTL_DEF_AH_NETLEV		6	/* int; AH tunnel mode */
-#if 0	/* obsolete, do not reuse */
-#define IPSECCTL_INBOUND_CALL_IKE	7
-#endif
-#define	IPSECCTL_AH_CLEARTOS		8
-#define	IPSECCTL_AH_OFFSETMASK		9
-#define	IPSECCTL_DFBIT			10
-#define	IPSECCTL_ECN			11
-#define	IPSECCTL_DEBUG			12
-#define	IPSECCTL_ESP_RANDPAD		13
-#define IPSECCTL_MAXID			14
+    #define IPSECCTL_STATS 1 /* stats */
+    #define IPSECCTL_DEF_POLICY 2
+    #define IPSECCTL_DEF_ESP_TRANSLEV 3 /* int; ESP transport mode */
+    #define IPSECCTL_DEF_ESP_NETLEV 4   /* int; ESP tunnel mode */
+    #define IPSECCTL_DEF_AH_TRANSLEV 5  /* int; AH transport mode */
+    #define IPSECCTL_DEF_AH_NETLEV 6    /* int; AH tunnel mode */
+    #if 0                               /* obsolete, do not reuse */
+        #define IPSECCTL_INBOUND_CALL_IKE 7
+    #endif
+    #define IPSECCTL_AH_CLEARTOS 8
+    #define IPSECCTL_AH_OFFSETMASK 9
+    #define IPSECCTL_DFBIT 10
+    #define IPSECCTL_ECN 11
+    #define IPSECCTL_DEBUG 12
+    #define IPSECCTL_ESP_RANDPAD 13
+    #define IPSECCTL_MAXID 14
 
-#define IPSECCTL_NAMES { \
-	{ 0, 0 }, \
-	{ 0, 0 }, \
-	{ "def_policy", CTLTYPE_INT }, \
-	{ "esp_trans_deflev", CTLTYPE_INT }, \
-	{ "esp_net_deflev", CTLTYPE_INT }, \
-	{ "ah_trans_deflev", CTLTYPE_INT }, \
-	{ "ah_net_deflev", CTLTYPE_INT }, \
-	{ 0, 0 }, \
-	{ "ah_cleartos", CTLTYPE_INT }, \
-	{ "ah_offsetmask", CTLTYPE_INT }, \
-	{ "dfbit", CTLTYPE_INT }, \
-	{ "ecn", CTLTYPE_INT }, \
-	{ "debug", CTLTYPE_INT }, \
-	{ "esp_randpad", CTLTYPE_INT }, \
-}
+    #define IPSECCTL_NAMES                     \
+        {                                      \
+            {0, 0},                            \
+            {0, 0},                            \
+            {"def_policy", CTLTYPE_INT},       \
+            {"esp_trans_deflev", CTLTYPE_INT}, \
+            {"esp_net_deflev", CTLTYPE_INT},   \
+            {"ah_trans_deflev", CTLTYPE_INT},  \
+            {"ah_net_deflev", CTLTYPE_INT},    \
+            {0, 0},                            \
+            {"ah_cleartos", CTLTYPE_INT},      \
+            {"ah_offsetmask", CTLTYPE_INT},    \
+            {"dfbit", CTLTYPE_INT},            \
+            {"ecn", CTLTYPE_INT},              \
+            {"debug", CTLTYPE_INT},            \
+            {"esp_randpad", CTLTYPE_INT},      \
+        }
 
-#define IPSEC6CTL_NAMES { \
-	{ 0, 0 }, \
-	{ 0, 0 }, \
-	{ "def_policy", CTLTYPE_INT }, \
-	{ "esp_trans_deflev", CTLTYPE_INT }, \
-	{ "esp_net_deflev", CTLTYPE_INT }, \
-	{ "ah_trans_deflev", CTLTYPE_INT }, \
-	{ "ah_net_deflev", CTLTYPE_INT }, \
-	{ 0, 0 }, \
-	{ 0, 0 }, \
-	{ 0, 0 }, \
-	{ 0, 0 }, \
-	{ "ecn", CTLTYPE_INT }, \
-	{ "debug", CTLTYPE_INT }, \
-	{ "esp_randpad", CTLTYPE_INT }, \
-}
+    #define IPSEC6CTL_NAMES                    \
+        {                                      \
+            {0, 0},                            \
+            {0, 0},                            \
+            {"def_policy", CTLTYPE_INT},       \
+            {"esp_trans_deflev", CTLTYPE_INT}, \
+            {"esp_net_deflev", CTLTYPE_INT},   \
+            {"ah_trans_deflev", CTLTYPE_INT},  \
+            {"ah_net_deflev", CTLTYPE_INT},    \
+            {0, 0},                            \
+            {0, 0},                            \
+            {0, 0},                            \
+            {0, 0},                            \
+            {"ecn", CTLTYPE_INT},              \
+            {"debug", CTLTYPE_INT},            \
+            {"esp_randpad", CTLTYPE_INT},      \
+        }
 
-#ifdef KERNEL
+    #ifdef KERNEL
 
-#define IPSEC_IS_P2ALIGNED(p)        1
-#define IPSEC_GET_P2UNALIGNED_OFS(p) 0
+        #define IPSEC_IS_P2ALIGNED(p) 1
+        #define IPSEC_GET_P2UNALIGNED_OFS(p) 0
 
 struct ipsec_output_state {
     int tunneled;
-	struct mbuf *m;
-	struct route ro;
-	struct sockaddr *dst;
+    struct mbuf *m;
+    struct route ro;
+    struct sockaddr *dst;
 };
 
 struct ipsec_history {
-	int ih_proto;
-	u_int32_t ih_spi;
+    int ih_proto;
+    u_int32_t ih_spi;
 };
 
 extern int ipsec_debug;
@@ -308,22 +313,22 @@ extern int ip4_ipsec_dfbit;
 extern int ip4_ipsec_ecn;
 extern int ip4_esp_randpad;
 
-#define ipseclog(x)	do { if (ipsec_debug) log x; } while (0)
+        #define ipseclog(x)      \
+            do {                 \
+                if (ipsec_debug) \
+                    log x;       \
+            } while (0)
 
-extern struct secpolicy *ipsec4_getpolicybysock(struct mbuf *, u_int,
-						struct socket *, int *);
-extern struct secpolicy *ipsec4_getpolicybyaddr(struct mbuf *, u_int, int,
-						int *);
+extern struct secpolicy *ipsec4_getpolicybysock(struct mbuf *, u_int, struct socket *, int *);
+extern struct secpolicy *ipsec4_getpolicybyaddr(struct mbuf *, u_int, int, int *);
 
 struct inpcb;
 extern int ipsec_init_policy(struct socket *so, struct inpcbpolicy **);
 extern int ipsec_copy_policy(struct inpcbpolicy *, struct inpcbpolicy *);
 extern u_int ipsec_get_reqlevel(struct ipsecrequest *);
 
-extern int ipsec4_set_policy(struct inpcb *inp, int optname,
-	caddr_t request, size_t len, int priv);
-extern int ipsec4_get_policy(struct inpcb *inpcb, caddr_t request,
-	size_t len, struct mbuf **mp);
+extern int ipsec4_set_policy(struct inpcb *inp, int optname, caddr_t request, size_t len, int priv);
+extern int ipsec4_get_policy(struct inpcb *inpcb, caddr_t request, size_t len, struct mbuf **mp);
 extern int ipsec4_delete_pcbpolicy(struct inpcb *);
 extern int ipsec4_in_reject_so(struct mbuf *, struct socket *);
 extern int ipsec4_in_reject(struct mbuf *, struct inpcb *);
@@ -344,26 +349,26 @@ extern const char *ipsec_logsastr(struct secasvar *);
 extern void ipsec_dumpmbuf(struct mbuf *);
 
 extern int ipsec4_output(struct ipsec_output_state *, struct secpolicy *, int);
-#if INET
-extern struct mbuf * ipsec4_splithdr(struct mbuf *);
+        #if INET
+extern struct mbuf *ipsec4_splithdr(struct mbuf *);
 extern int ipsec4_encapsulate(struct mbuf *, struct secasvar *);
 extern int ipsec4_encapsulate_utun_esp_keepalive(struct mbuf **, struct secasvar *);
-#endif
-#if INET6
-extern struct mbuf * ipsec6_splithdr(struct mbuf *);
+        #endif
+        #if INET6
+extern struct mbuf *ipsec6_splithdr(struct mbuf *);
 extern int ipsec6_encapsulate(struct mbuf *, struct secasvar *);
 extern int ipsec6_encapsulate_utun_esp_keepalive(struct mbuf **, struct secasvar *);
-#endif
+        #endif
 extern int ipsec4_tunnel_validate(struct mbuf *, int, u_int, struct secasvar *, sa_family_t *);
 extern struct mbuf *ipsec_copypkt(struct mbuf *);
 extern void ipsec_delaux(struct mbuf *);
 extern int ipsec_setsocket(struct mbuf *, struct socket *);
 extern struct socket *ipsec_getsocket(struct mbuf *);
-extern int ipsec_addhist(struct mbuf *, int, u_int32_t); 
+extern int ipsec_addhist(struct mbuf *, int, u_int32_t);
 extern struct ipsec_history *ipsec_gethist(struct mbuf *, int *);
 extern void ipsec_clearhist(struct mbuf *);
-#endif /* KERNEL */
-#endif /* KERNEL_PRIVATE */
+    #endif /* KERNEL */
+#endif     /* KERNEL_PRIVATE */
 
 #ifndef KERNEL
 __BEGIN_DECLS

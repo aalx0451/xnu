@@ -64,18 +64,18 @@
  *	errRefNum		bad connection refnum
  *	errState		connection is not closed
  */
-int adspNewCID(sp, pb)		/* (DSPPBPtr pb) */
-    CCBPtr		sp;
-    struct adspcmd *pb;
+int adspNewCID(sp, pb) /* (DSPPBPtr pb) */
+CCBPtr sp;
+struct adspcmd *pb;
 {
     if (sp == 0) {
-	pb->ioResult = errRefNum;
-	return EINVAL;
+        pb->ioResult = errRefNum;
+        return EINVAL;
     }
 
-    if (sp->state != sClosed) {	/* Can only assign to a closed connection */
-	pb->ioResult = errState;
-	return EINVAL;
+    if (sp->state != sClosed) { /* Can only assign to a closed connection */
+        pb->ioResult = errState;
+        return EINVAL;
     }
 
     /*

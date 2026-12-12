@@ -36,38 +36,35 @@
 
 #include "libmicro.h"
 
-int
-benchmark_init()
+int benchmark_init()
 {
 
-	lm_tsdsize = 0;
+    lm_tsdsize = 0;
 
-	(void) sprintf(lm_usage,
-	    "notes: measures times()\n");
+    (void)sprintf(lm_usage, "notes: measures times()\n");
 
-	return (0);
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int			i;
-	struct tms 		buf;
+    int i;
+    struct tms buf;
 
-	for (i = 0; i < lm_optB; i += 10) {
-		(void) times(&buf);
-		(void) times(&buf);
-		(void) times(&buf);
-		(void) times(&buf);
-		(void) times(&buf);
-		(void) times(&buf);
-		(void) times(&buf);
-		(void) times(&buf);
-		(void) times(&buf);
-		(void) times(&buf);
-	}
-	res->re_count += i;
+    for (i = 0; i < lm_optB; i += 10) {
+        (void)times(&buf);
+        (void)times(&buf);
+        (void)times(&buf);
+        (void)times(&buf);
+        (void)times(&buf);
+        (void)times(&buf);
+        (void)times(&buf);
+        (void)times(&buf);
+        (void)times(&buf);
+        (void)times(&buf);
+    }
+    res->re_count += i;
 
-	return (0);
+    return (0);
 }

@@ -41,7 +41,6 @@ class OSString;
  * @abstract
  * This header declares the <code>OSUnserializeXML</code> function.
  */
- 
 
 /*!
  * @function OSUnserializeXML
@@ -63,12 +62,10 @@ class OSString;
  * @discussion
  * <b>Not safe</b> to call in a primary interrupt handler.
  */
-extern OSObject * OSUnserializeXML(
-    const char  * buffer,
-    OSString   ** errorString = 0);
+extern OSObject *OSUnserializeXML(const char *buffer, OSString **errorString = 0);
 
 #ifdef __APPLE_API_OBSOLETE
-extern OSObject* OSUnserialize(const char *buffer, OSString **errorString = 0);
+extern OSObject *OSUnserialize(const char *buffer, OSString **errorString = 0);
 #endif /* __APPLE_API_OBSOLETE */
 
 #endif /* _OS_OSUNSERIALIZE_H */

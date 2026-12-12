@@ -52,12 +52,12 @@
 
 #if defined(KERNEL) && defined(__cplusplus)
 
-#include <kern/kern_types.h>
-#include <kern/queue.h>
-#include <IOKit/IOCommand.h>
-#include <IOKit/IOCommandGate.h>
-#include <IOKit/IOService.h>
-#include <IOKit/IOWorkLoop.h>
+    #include <kern/kern_types.h>
+    #include <kern/queue.h>
+    #include <IOKit/IOCommand.h>
+    #include <IOKit/IOCommandGate.h>
+    #include <IOKit/IOService.h>
+    #include <IOKit/IOWorkLoop.h>
 
 /*!
  * @class IOCommandPool
@@ -74,22 +74,21 @@
 
 class IOCommandPool : public OSObject
 {
-	
+
     OSDeclareDefaultStructors(IOCommandPool)
-    
-    
-protected:
 
-    queue_head_t fQueueHead;	/* head of the queue of elements available */
-    UInt32 fSleepers;		/* Count of threads sleeping on this pool */
-    IOCommandGate *fSerializer;	/* command gate used for serializing pool access */
+  protected:
+    queue_head_t fQueueHead;    /* head of the queue of elements available */
+    UInt32 fSleepers;           /* Count of threads sleeping on this pool */
+    IOCommandGate *fSerializer; /* command gate used for serializing pool access */
 
-/*! @struct ExpansionData
+    /*! @struct ExpansionData
     @discussion This structure will be used to expand the capablilties of the IOEventSource in the future.
-    */    
-    struct ExpansionData { };
+    */
+    struct ExpansionData {
+    };
 
-/*! @var reserved
+    /*! @var reserved
     Reserved for future use.  (Internal use only)  */
     ExpansionData *reserved;
 
@@ -103,16 +102,14 @@ protected:
      */
 
     static const UInt32 kIOCommandPoolDefaultSize = 2;
-    
+
     /*
      * Free all of this object's outstanding resources.
      */
 
     virtual void free(void);
-    
-    
-public:
 
+  public:
     /*!
      * @function initWithWorkLoop
      * @abstract Primary initializer for an IOCommandPool object.
@@ -143,19 +140,16 @@ public:
      * @function init
      * @abstract Should never be used, obsolete. See initWithWorkLoop.
      */
-    virtual bool init(IOService *inOwner,
-                      IOWorkLoop *inWorkLoop,
+    virtual bool init(IOService *inOwner, IOWorkLoop *inWorkLoop,
                       UInt32 inSize = kIOCommandPoolDefaultSize);
 
     /*!
      * @function withWorkLoop
      * @abstract Should never be used, obsolete. See IOCommandPool::withWorkLoop.
      */
-    static IOCommandPool *commandPool(IOService *inOwner,
-                                        IOWorkLoop *inWorkLoop,
-                                        UInt32 inSize = kIOCommandPoolDefaultSize);
-    
-    
+    static IOCommandPool *commandPool(IOService *inOwner, IOWorkLoop *inWorkLoop,
+                                      UInt32 inSize = kIOCommandPoolDefaultSize);
+
     /*!
      * @function getCommand
      * @discussion The getCommand method is used to get a pointer to an object of type IOCommand from the pool.
@@ -170,7 +164,7 @@ public:
      */
 
     virtual IOCommand *getCommand(bool blockForCommand = true);
-    
+
     /*!
      * @function returnCommand
      * @discussion
@@ -179,11 +173,10 @@ public:
      * @param commmand
      * The command to place in the pool.
      */
-    
+
     virtual void returnCommand(IOCommand *command);
-    
-protected:
-    
+
+  protected:
     /*!
      * @function gatedGetCommand
      * @discussion
@@ -201,7 +194,7 @@ protected:
      * kIOReturnSuccess if the vCommand argument is valid.
      */
     virtual IOReturn gatedGetCommand(IOCommand **command, bool blockForCommand);
-    
+
     /*!
      * @function gatedReturnCommand
      * @discussion
@@ -214,7 +207,7 @@ protected:
      */
     virtual IOReturn gatedReturnCommand(IOCommand *command);
 
-private:
+  private:
     OSMetaClassDeclareReservedUnused(IOCommandPool, 0);
     OSMetaClassDeclareReservedUnused(IOCommandPool, 1);
     OSMetaClassDeclareReservedUnused(IOCommandPool, 2);
@@ -225,6 +218,6 @@ private:
     OSMetaClassDeclareReservedUnused(IOCommandPool, 7);
 };
 
-#endif	/* defined(KERNEL) && defined(__cplusplus) */
+#endif /* defined(KERNEL) && defined(__cplusplus) */
 
-#endif	/* _IOKIT_IO_COMMAND_POOL_H_ */
+#endif /* _IOKIT_IO_COMMAND_POOL_H_ */

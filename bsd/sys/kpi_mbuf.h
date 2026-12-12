@@ -70,18 +70,18 @@
 		being passed to any interface filters.
 */
 enum {
-	MBUF_EXT	= 0x0001,	/* has associated external storage */
-	MBUF_PKTHDR	= 0x0002,	/* start of record */
-	MBUF_EOR	= 0x0004,	/* end of record */
-	MBUF_LOOP	= 0x0040,	/* packet is looped back */
+    MBUF_EXT = 0x0001,    /* has associated external storage */
+    MBUF_PKTHDR = 0x0002, /* start of record */
+    MBUF_EOR = 0x0004,    /* end of record */
+    MBUF_LOOP = 0x0040,   /* packet is looped back */
 
-	MBUF_BCAST	= 0x0100,	/* send/received as link-level broadcast */
-	MBUF_MCAST	= 0x0200,	/* send/received as link-level multicast */
-	MBUF_FRAG	= 0x0400,	/* packet is a fragment of a larger packet */
-	MBUF_FIRSTFRAG	= 0x0800,	/* packet is first fragment */
-	MBUF_LASTFRAG	= 0x1000,	/* packet is last fragment */
-	MBUF_PROMISC	= 0x2000,	/* packet is promiscuous */
-	MBUF_HASFCS	= 0x4000	/* packet has FCS */
+    MBUF_BCAST = 0x0100,     /* send/received as link-level broadcast */
+    MBUF_MCAST = 0x0200,     /* send/received as link-level multicast */
+    MBUF_FRAG = 0x0400,      /* packet is a fragment of a larger packet */
+    MBUF_FIRSTFRAG = 0x0800, /* packet is first fragment */
+    MBUF_LASTFRAG = 0x1000,  /* packet is last fragment */
+    MBUF_PROMISC = 0x2000,   /* packet is promiscuous */
+    MBUF_HASFCS = 0x4000     /* packet has FCS */
 };
 typedef u_int32_t mbuf_flags_t;
 
@@ -115,21 +115,21 @@ typedef u_int32_t mbuf_flags_t;
 	@constant MBUF_MT_OOBDATA Out of band data.
 */
 enum {
-	MBUF_TYPE_FREE		= 0,	/* should be on free list */
-	MBUF_TYPE_DATA		= 1,	/* dynamic (data) allocation */
-	MBUF_TYPE_HEADER	= 2,	/* packet header */
-	MBUF_TYPE_SOCKET	= 3,	/* socket structure */
-	MBUF_TYPE_PCB		= 4,	/* protocol control block */
-	MBUF_TYPE_RTABLE	= 5,	/* routing tables */
-	MBUF_TYPE_HTABLE	= 6,	/* IMP host tables */
-	MBUF_TYPE_ATABLE	= 7,	/* address resolution tables */
-	MBUF_TYPE_SONAME	= 8,	/* socket name */
-	MBUF_TYPE_SOOPTS	= 10,	/* socket options */
-	MBUF_TYPE_FTABLE	= 11,	/* fragment reassembly header */
-	MBUF_TYPE_RIGHTS	= 12,	/* access rights */
-	MBUF_TYPE_IFADDR	= 13,	/* interface address */
-	MBUF_TYPE_CONTROL	= 14,	/* extra-data protocol message */
-	MBUF_TYPE_OOBDATA	= 15	/* expedited data  */
+    MBUF_TYPE_FREE = 0,     /* should be on free list */
+    MBUF_TYPE_DATA = 1,     /* dynamic (data) allocation */
+    MBUF_TYPE_HEADER = 2,   /* packet header */
+    MBUF_TYPE_SOCKET = 3,   /* socket structure */
+    MBUF_TYPE_PCB = 4,      /* protocol control block */
+    MBUF_TYPE_RTABLE = 5,   /* routing tables */
+    MBUF_TYPE_HTABLE = 6,   /* IMP host tables */
+    MBUF_TYPE_ATABLE = 7,   /* address resolution tables */
+    MBUF_TYPE_SONAME = 8,   /* socket name */
+    MBUF_TYPE_SOOPTS = 10,  /* socket options */
+    MBUF_TYPE_FTABLE = 11,  /* fragment reassembly header */
+    MBUF_TYPE_RIGHTS = 12,  /* access rights */
+    MBUF_TYPE_IFADDR = 13,  /* interface address */
+    MBUF_TYPE_CONTROL = 14, /* extra-data protocol message */
+    MBUF_TYPE_OOBDATA = 15  /* expedited data  */
 };
 typedef u_int32_t mbuf_type_t;
 
@@ -153,21 +153,18 @@ typedef u_int32_t mbuf_type_t;
 	@constant MBUF_CSUM_REQ_UDPIPV6 Indicates the UDP checksum for IPv6
 		has not been calculated yet.
 */
-enum {
-	MBUF_TSO_IPV4		= 0x100000,
-	MBUF_TSO_IPV6		= 0x200000
-};
+enum { MBUF_TSO_IPV4 = 0x100000, MBUF_TSO_IPV6 = 0x200000 };
 typedef u_int32_t mbuf_tso_request_flags_t;
 
 enum {
 #ifdef KERNEL_PRIVATE
-	MBUF_CSUM_REQ_SUM16	= 0x1000, /* Weird apple hardware checksum */
-#endif /* KERNEL_PRIVATE */
-	MBUF_CSUM_REQ_IP	= 0x0001,
-	MBUF_CSUM_REQ_TCP	= 0x0002,
-	MBUF_CSUM_REQ_UDP	= 0x0004,
-	MBUF_CSUM_REQ_TCPIPV6	= 0x0020,
-	MBUF_CSUM_REQ_UDPIPV6	= 0x0040
+    MBUF_CSUM_REQ_SUM16 = 0x1000, /* Weird apple hardware checksum */
+#endif                            /* KERNEL_PRIVATE */
+    MBUF_CSUM_REQ_IP = 0x0001,
+    MBUF_CSUM_REQ_TCP = 0x0002,
+    MBUF_CSUM_REQ_UDP = 0x0004,
+    MBUF_CSUM_REQ_TCPIPV6 = 0x0020,
+    MBUF_CSUM_REQ_UDPIPV6 = 0x0040
 };
 typedef u_int32_t mbuf_csum_request_flags_t;
 
@@ -196,12 +193,12 @@ typedef u_int32_t mbuf_csum_request_flags_t;
 */
 enum {
 #ifdef KERNEL_PRIVATE
-	MBUF_CSUM_TCP_SUM16	= MBUF_CSUM_REQ_SUM16,	/* Weird apple hardware checksum */
-#endif /* KERNEL_PRIVATE */
-	MBUF_CSUM_DID_IP	= 0x0100,
-	MBUF_CSUM_IP_GOOD	= 0x0200,
-	MBUF_CSUM_DID_DATA	= 0x0400,
-	MBUF_CSUM_PSEUDO_HDR	= 0x0800
+    MBUF_CSUM_TCP_SUM16 = MBUF_CSUM_REQ_SUM16, /* Weird apple hardware checksum */
+#endif                                         /* KERNEL_PRIVATE */
+    MBUF_CSUM_DID_IP = 0x0100,
+    MBUF_CSUM_IP_GOOD = 0x0200,
+    MBUF_CSUM_DID_DATA = 0x0400,
+    MBUF_CSUM_PSEUDO_HDR = 0x0800
 };
 typedef u_int32_t mbuf_csum_performed_flags_t;
 
@@ -219,13 +216,13 @@ typedef u_int32_t mbuf_csum_performed_flags_t;
 		block, if blocking is necessary fail and return immediately.
 */
 enum {
-	MBUF_WAITOK	= 0,	/* Ok to block to get memory */
-	MBUF_DONTWAIT	= 1	/* Don't block, fail if blocking would be required */
+    MBUF_WAITOK = 0,  /* Ok to block to get memory */
+    MBUF_DONTWAIT = 1 /* Don't block, fail if blocking would be required */
 };
 typedef u_int32_t mbuf_how_t;
 
 typedef u_int32_t mbuf_tag_id_t;
-typedef	u_int16_t mbuf_tag_type_t;
+typedef u_int16_t mbuf_tag_type_t;
 
 /*!
 	@struct mbuf_stat
@@ -250,27 +247,27 @@ typedef	u_int16_t mbuf_tag_type_t;
 	@field bigmclbytes Length of a big mbuf cluster.
 */
 struct mbuf_stat {
-	u_int32_t	mbufs;		/* mbufs obtained from page pool */
-	u_int32_t	clusters;	/* clusters obtained from page pool */
-	u_int32_t	clfree;		/* free clusters */
-	u_int32_t	drops;		/* times failed to find space */
-	u_int32_t	wait;		/* times waited for space */
-	u_int32_t	drain;		/* times drained protocols for space */
-	u_short		mtypes[256];	/* type specific mbuf allocations */
-	u_int32_t	mcfail;		/* times m_copym failed */
-	u_int32_t	mpfail;		/* times m_pullup failed */
-	u_int32_t	msize;		/* length of an mbuf */
-	u_int32_t	mclbytes;	/* length of an mbuf cluster */
-	u_int32_t	minclsize;	/* min length of data to allocate a cluster */
-	u_int32_t	mlen;		/* length of data in an mbuf */
-	u_int32_t	mhlen;		/* length of data in a header mbuf */
-	u_int32_t	bigclusters;	/* number of big clusters */
-	u_int32_t	bigclfree;	/* number of big clustser free */
-	u_int32_t	bigmclbytes;	/* length of data in a big cluster */
+    u_int32_t mbufs;       /* mbufs obtained from page pool */
+    u_int32_t clusters;    /* clusters obtained from page pool */
+    u_int32_t clfree;      /* free clusters */
+    u_int32_t drops;       /* times failed to find space */
+    u_int32_t wait;        /* times waited for space */
+    u_int32_t drain;       /* times drained protocols for space */
+    u_short mtypes[256];   /* type specific mbuf allocations */
+    u_int32_t mcfail;      /* times m_copym failed */
+    u_int32_t mpfail;      /* times m_pullup failed */
+    u_int32_t msize;       /* length of an mbuf */
+    u_int32_t mclbytes;    /* length of an mbuf cluster */
+    u_int32_t minclsize;   /* min length of data to allocate a cluster */
+    u_int32_t mlen;        /* length of data in an mbuf */
+    u_int32_t mhlen;       /* length of data in a header mbuf */
+    u_int32_t bigclusters; /* number of big clusters */
+    u_int32_t bigclfree;   /* number of big clustser free */
+    u_int32_t bigmclbytes; /* length of data in a big cluster */
 };
 
 /* Parameter for m_copym to copy all bytes */
-#define	MBUF_COPYALL	1000000000
+#define MBUF_COPYALL 1000000000
 
 __BEGIN_DECLS
 /* Data access */
@@ -355,7 +352,6 @@ extern errno_t mbuf_align_32(mbuf_t mbuf, size_t len);
  */
 extern addr64_t mbuf_data_to_physical(void *ptr);
 
-
 /* Allocation */
 
 /*!
@@ -406,9 +402,9 @@ extern errno_t mbuf_gethdr(mbuf_how_t how, mbuf_type_t type, mbuf_t *mbuf);
 		EINVAL - Invalid parameter
 		ENOMEM - Not enough memory available
  */
-extern errno_t mbuf_attachcluster(mbuf_how_t how, mbuf_type_t type,
-    mbuf_t *mbuf, caddr_t extbuf, void (*extfree)(caddr_t , u_int, caddr_t),
-    size_t extsize, caddr_t extarg);
+extern errno_t mbuf_attachcluster(mbuf_how_t how, mbuf_type_t type, mbuf_t *mbuf, caddr_t extbuf,
+                                  void (*extfree)(caddr_t, u_int, caddr_t), size_t extsize,
+                                  caddr_t extarg);
 
 /*!
 	@function mbuf_alloccluster
@@ -473,8 +469,7 @@ extern void mbuf_freecluster(caddr_t addr, size_t size);
 		    In this case, the caller is advised to use 4096 bytes or
 		    smaller during subsequent requests.
  */
-extern errno_t mbuf_getcluster(mbuf_how_t how, mbuf_type_t type, size_t size,
-    mbuf_t *mbuf);
+extern errno_t mbuf_getcluster(mbuf_how_t how, mbuf_type_t type, size_t size, mbuf_t *mbuf);
 
 /*!
 	@function mbuf_mclget
@@ -528,8 +523,8 @@ extern errno_t mbuf_mclget(mbuf_how_t how, mbuf_type_t type, mbuf_t *mbuf);
 		ENOBUFS - Buffers not big enough for the maximum number of
 		    chunks requested
 */
-extern errno_t mbuf_allocpacket(mbuf_how_t how, size_t packetlen,
-    unsigned int * maxchunks, mbuf_t *mbuf);
+extern errno_t mbuf_allocpacket(mbuf_how_t how, size_t packetlen, unsigned int *maxchunks,
+                                mbuf_t *mbuf);
 
 /*!
 	@function mbuf_allocpacket_list
@@ -567,9 +562,8 @@ extern errno_t mbuf_allocpacket(mbuf_how_t how, size_t packetlen,
 		ENOBUFS - Buffers not big enough for the maximum number of
 		    chunks requested
 */
-extern errno_t mbuf_allocpacket_list(unsigned int numpkts, mbuf_how_t how,
-    size_t packetlen, unsigned int * maxchunks, mbuf_t *mbuf);
-
+extern errno_t mbuf_allocpacket_list(unsigned int numpkts, mbuf_how_t how, size_t packetlen,
+                                     unsigned int *maxchunks, mbuf_t *mbuf);
 
 /*!
 	@function mbuf_getpacket
@@ -640,8 +634,8 @@ extern size_t mbuf_trailingspace(const mbuf_t mbuf);
 	@param new_mbuf Upon success, the newly allocated mbuf.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_copym(const mbuf_t src, size_t offset, size_t len,
-    mbuf_how_t how, mbuf_t *new_mbuf);
+extern errno_t mbuf_copym(const mbuf_t src, size_t offset, size_t len, mbuf_how_t how,
+                          mbuf_t *new_mbuf);
 
 /*!
 	@function mbuf_dup
@@ -684,8 +678,7 @@ extern errno_t mbuf_prepend(mbuf_t *mbuf, size_t len, mbuf_how_t how);
 		failure, the original mbuf chain passed in to src will be
 		preserved.
  */
-extern errno_t mbuf_split(mbuf_t src, size_t offset, mbuf_how_t how,
-    mbuf_t *new_mbuf);
+extern errno_t mbuf_split(mbuf_t src, size_t offset, mbuf_how_t how, mbuf_t *new_mbuf);
 
 /*!
 	@function mbuf_pullup
@@ -718,8 +711,7 @@ extern errno_t mbuf_pullup(mbuf_t *mbuf, size_t len);
 		in.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_pulldown(mbuf_t src, size_t *offset, size_t length,
-    mbuf_t *location);
+extern errno_t mbuf_pulldown(mbuf_t src, size_t *offset, size_t length, mbuf_t *location);
 
 /*!
 	@function mbuf_adj
@@ -776,8 +768,7 @@ extern mbuf_t mbuf_concatenate(mbuf_t dst, mbuf_t src);
 		copied.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_copydata(const mbuf_t mbuf, size_t offset, size_t length,
-    void *out_data);
+extern errno_t mbuf_copydata(const mbuf_t mbuf, size_t offset, size_t length, void *out_data);
 
 /*!
 	@function mbuf_copyback
@@ -801,8 +792,8 @@ extern errno_t mbuf_copydata(const mbuf_t mbuf, size_t offset, size_t length,
 	@param how Blocking or non-blocking.
 	@result 0 upon success, EINVAL or ENOBUFS upon failure.
  */
-extern errno_t mbuf_copyback(mbuf_t mbuf, size_t offset, size_t length,
-    const void *data, mbuf_how_t how);
+extern errno_t mbuf_copyback(mbuf_t mbuf, size_t offset, size_t length, const void *data,
+                             mbuf_how_t how);
 
 /*!
 	@function mbuf_mclhasreference
@@ -813,7 +804,6 @@ extern errno_t mbuf_copyback(mbuf_t mbuf, size_t offset, size_t length,
 	@result 0 if there is no reference by another mbuf, 1 otherwise.
  */
 extern int mbuf_mclhasreference(mbuf_t mbuf);
-
 
 /* mbuf header */
 
@@ -922,8 +912,7 @@ extern errno_t mbuf_setflags(mbuf_t mbuf, mbuf_flags_t flags);
 	@param mask The mask controlling which flags will be modified.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_setflags_mask(mbuf_t mbuf, mbuf_flags_t flags,
-    mbuf_flags_t mask);
+extern errno_t mbuf_setflags_mask(mbuf_t mbuf, mbuf_flags_t flags, mbuf_flags_t mask);
 
 /*!
 	@function mbuf_copy_pkthdr
@@ -1052,8 +1041,7 @@ extern void mbuf_inbound_modified(mbuf_t mbuf);
 		protocol header. For an IP packet with an ethernet header, this
 		would be the length of an ethernet header.
  */
-extern void mbuf_outbound_finalize(mbuf_t mbuf, u_int32_t protocol_family,
-    size_t protocol_offset);
+extern void mbuf_outbound_finalize(mbuf_t mbuf, u_int32_t protocol_family, size_t protocol_offset);
 
 /*!
 	@function mbuf_set_vlan_tag
@@ -1104,8 +1092,8 @@ extern errno_t mbuf_clear_vlan_tag(mbuf_t mbuf);
 	@param value This parameter is currently unsupported.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_set_csum_requested(mbuf_t mbuf,
-    mbuf_csum_request_flags_t request, u_int32_t value);
+extern errno_t mbuf_set_csum_requested(mbuf_t mbuf, mbuf_csum_request_flags_t request,
+                                       u_int32_t value);
 #endif /* KERNEL_PRIVATE */
 
 /*!
@@ -1118,8 +1106,8 @@ extern errno_t mbuf_set_csum_requested(mbuf_t mbuf,
 	@param value This parameter is currently unsupported.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_get_csum_requested(mbuf_t mbuf,
-    mbuf_csum_request_flags_t *request, u_int32_t *value);
+extern errno_t mbuf_get_csum_requested(mbuf_t mbuf, mbuf_csum_request_flags_t *request,
+                                       u_int32_t *value);
 
 /*!
 	@function mbuf_get_tso_requested
@@ -1131,8 +1119,8 @@ extern errno_t mbuf_get_csum_requested(mbuf_t mbuf,
 	@param value The requested value.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_get_tso_requested(mbuf_t mbuf,
-    mbuf_tso_request_flags_t *request, u_int32_t *value);
+extern errno_t mbuf_get_tso_requested(mbuf_t mbuf, mbuf_tso_request_flags_t *request,
+                                      u_int32_t *value);
 
 /*!
 	@function mbuf_clear_csum_requested
@@ -1154,8 +1142,8 @@ extern errno_t mbuf_clear_csum_requested(mbuf_t mbuf);
 		hardware.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_set_csum_performed(mbuf_t mbuf,
-    mbuf_csum_performed_flags_t flags, u_int32_t value);
+extern errno_t mbuf_set_csum_performed(mbuf_t mbuf, mbuf_csum_performed_flags_t flags,
+                                       u_int32_t value);
 
 #ifdef KERNEL_PRIVATE
 /*
@@ -1170,8 +1158,8 @@ extern errno_t mbuf_set_csum_performed(mbuf_t mbuf,
 		hardware.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_get_csum_performed(mbuf_t mbuf,
-    mbuf_csum_performed_flags_t *flags, u_int32_t *value);
+extern errno_t mbuf_get_csum_performed(mbuf_t mbuf, mbuf_csum_performed_flags_t *flags,
+                                       u_int32_t *value);
 #endif /* KERNEL_PRIVATE */
 
 /*!
@@ -1235,8 +1223,8 @@ extern errno_t mbuf_clear_csum_performed(mbuf_t mbuf);
 		this variable.  The caller must set it to a non-NULL value.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_inet_cksum(mbuf_t mbuf, int protocol, u_int32_t offset,
-    u_int32_t length, u_int16_t *csum);
+extern errno_t mbuf_inet_cksum(mbuf_t mbuf, int protocol, u_int32_t offset, u_int32_t length,
+                               u_int16_t *csum);
 
 /*!
 	@function mbuf_inet6_cksum
@@ -1264,8 +1252,8 @@ extern errno_t mbuf_inet_cksum(mbuf_t mbuf, int protocol, u_int32_t offset,
 		this variable.  The caller must set it to a non-NULL value.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_inet6_cksum(mbuf_t mbuf, int protocol, u_int32_t offset,
-    u_int32_t length, u_int16_t *csum);
+extern errno_t mbuf_inet6_cksum(mbuf_t mbuf, int protocol, u_int32_t offset, u_int32_t length,
+                                u_int16_t *csum);
 
 /* mbuf tags */
 
@@ -1287,8 +1275,7 @@ extern errno_t mbuf_inet6_cksum(mbuf_t mbuf, int protocol, u_int32_t offset,
 		is rebooted.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_tag_id_find(const char *module_string,
-    mbuf_tag_id_t *module_id);
+extern errno_t mbuf_tag_id_find(const char *module_string, mbuf_tag_id_t *module_id);
 
 /*!
 	@function mbuf_tag_allocate
@@ -1311,8 +1298,8 @@ extern errno_t mbuf_tag_id_find(const char *module_string,
 		buffer allocated for the mtag.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_tag_allocate(mbuf_t mbuf, mbuf_tag_id_t module_id,
-    mbuf_tag_type_t type, size_t length, mbuf_how_t how, void **data_p);
+extern errno_t mbuf_tag_allocate(mbuf_t mbuf, mbuf_tag_id_t module_id, mbuf_tag_type_t type,
+                                 size_t length, mbuf_how_t how, void **data_p);
 
 /*!
 	@function mbuf_tag_find
@@ -1326,8 +1313,8 @@ extern errno_t mbuf_tag_allocate(mbuf_t mbuf, mbuf_tag_id_t module_id,
 		buffer allocated for the mtag.
 	@result 0 upon success otherwise the errno error.
  */
-extern errno_t mbuf_tag_find(mbuf_t mbuf, mbuf_tag_id_t module_id,
-    mbuf_tag_type_t type, size_t *length, void **data_p);
+extern errno_t mbuf_tag_find(mbuf_t mbuf, mbuf_tag_id_t module_id, mbuf_tag_type_t type,
+                             size_t *length, void **data_p);
 
 /*!
 	@function mbuf_tag_free
@@ -1336,8 +1323,7 @@ extern errno_t mbuf_tag_find(mbuf_t mbuf, mbuf_tag_id_t module_id,
 	@param module_id The ID of the tag to free.
 	@param type The type of the tag to free.
  */
-extern void mbuf_tag_free(mbuf_t mbuf, mbuf_tag_id_t module_id,
-    mbuf_tag_type_t type);
+extern void mbuf_tag_free(mbuf_t mbuf, mbuf_tag_id_t module_id, mbuf_tag_type_t type);
 
 /* mbuf stats */
 
@@ -1347,7 +1333,6 @@ extern void mbuf_tag_free(mbuf_t mbuf, mbuf_tag_id_t module_id,
 	@param stats Storage to copy the stats in to.
  */
 extern void mbuf_stats(struct mbuf_stat *stats);
-
 
 /*!
 	@enum mbuf_traffic_class_t
@@ -1361,15 +1346,15 @@ extern void mbuf_stats(struct mbuf_stat *stats);
 */
 typedef enum {
 #ifdef XNU_KERNEL_PRIVATE
-	MBUF_TC_UNSPEC	= -1,		/* Internal: not specified */
+    MBUF_TC_UNSPEC = -1, /* Internal: not specified */
 #endif
-	MBUF_TC_BE		= 0,
-	MBUF_TC_BK		= 1,
-	MBUF_TC_VI		= 2,
-	MBUF_TC_VO		= 3
+    MBUF_TC_BE = 0,
+    MBUF_TC_BK = 1,
+    MBUF_TC_VI = 2,
+    MBUF_TC_VO = 3
 #ifdef XNU_KERNEL_PRIVATE
-        ,
-	MBUF_TC_MAX		= 4	/* Internal: traffic class count */
+    ,
+    MBUF_TC_MAX = 4 /* Internal: traffic class count */
 #endif
 } mbuf_traffic_class_t;
 
@@ -1440,22 +1425,22 @@ extern int mbuf_is_traffic_class_privileged(mbuf_t mbuf);
 		tolerant, inelastic flow, rate is short & burst, variable size.
 */
 typedef enum {
-#ifdef XNU_KERNEL_PRIVATE
-	MBUF_SC_UNSPEC		= -1,		/* Internal: not specified */
-#endif
-	MBUF_SC_BK_SYS		= 0x00080090,	/* lowest class */
-	MBUF_SC_BK		= 0x00100080,
+    #ifdef XNU_KERNEL_PRIVATE
+    MBUF_SC_UNSPEC = -1, /* Internal: not specified */
+    #endif
+    MBUF_SC_BK_SYS = 0x00080090, /* lowest class */
+    MBUF_SC_BK = 0x00100080,
 
-	MBUF_SC_BE		= 0x00000000,
-	MBUF_SC_RD		= 0x00180010,
-	MBUF_SC_OAM		= 0x00200020,
+    MBUF_SC_BE = 0x00000000,
+    MBUF_SC_RD = 0x00180010,
+    MBUF_SC_OAM = 0x00200020,
 
-	MBUF_SC_AV		= 0x00280120,
-	MBUF_SC_RV		= 0x00300110,
-	MBUF_SC_VI		= 0x00380100,
+    MBUF_SC_AV = 0x00280120,
+    MBUF_SC_RV = 0x00300110,
+    MBUF_SC_VI = 0x00380100,
 
-	MBUF_SC_VO		= 0x00400180,
-	MBUF_SC_CTL		= 0x00480190,	/* highest class */
+    MBUF_SC_VO = 0x00400180,
+    MBUF_SC_CTL = 0x00480190, /* highest class */
 } mbuf_svc_class_t;
 
 /*!
@@ -1496,8 +1481,8 @@ extern int mbuf_is_service_class_privileged(mbuf_t mbuf);
 		the default IPv6 router.
  */
 enum {
-	MBUF_PKTAUXF_INET_RESOLVE_RTR	= 0x0004,
-	MBUF_PKTAUXF_INET6_RESOLVE_RTR	= 0x0008,
+    MBUF_PKTAUXF_INET_RESOLVE_RTR = 0x0004,
+    MBUF_PKTAUXF_INET6_RESOLVE_RTR = 0x0008,
 };
 typedef u_int32_t mbuf_pkthdr_aux_flags_t;
 
@@ -1508,39 +1493,41 @@ typedef u_int32_t mbuf_pkthdr_aux_flags_t;
 	@param paux_flags Pointer to mbuf_pkthdr_aux_flags_t variable.
 	@result 0 upon success otherwise the errno error.
 */
-extern errno_t mbuf_pkthdr_aux_flags(mbuf_t mbuf,
-    mbuf_pkthdr_aux_flags_t *paux_flags);
+extern errno_t mbuf_pkthdr_aux_flags(mbuf_t mbuf, mbuf_pkthdr_aux_flags_t *paux_flags);
 #endif /* KERNEL_PRIVATE */
 
 /* IF_QUEUE interaction */
 
-#define IF_ENQUEUE_MBUF(ifq, m) {					\
-	mbuf_setnextpkt((m), 0);					\
-	if ((ifq)->ifq_tail == 0)					\
-		(ifq)->ifq_head = (m);					\
-	else								\
-		mbuf_setnextpkt((mbuf_t)(ifq)->ifq_tail, (m));		\
-	(ifq)->ifq_tail = (m);						\
-	(ifq)->ifq_len++;						\
-}
+#define IF_ENQUEUE_MBUF(ifq, m)                            \
+    {                                                      \
+        mbuf_setnextpkt((m), 0);                           \
+        if ((ifq)->ifq_tail == 0)                          \
+            (ifq)->ifq_head = (m);                         \
+        else                                               \
+            mbuf_setnextpkt((mbuf_t)(ifq)->ifq_tail, (m)); \
+        (ifq)->ifq_tail = (m);                             \
+        (ifq)->ifq_len++;                                  \
+    }
 
-#define	IF_PREPEND_MBUF(ifq, m) {					\
-	mbuf_setnextpkt((m), (ifq)->ifq_head);				\
-	if ((ifq)->ifq_tail == 0)					\
-		(ifq)->ifq_tail = (m);					\
-	(ifq)->ifq_head = (m);						\
-	(ifq)->ifq_len++;						\
-}
+#define IF_PREPEND_MBUF(ifq, m)                \
+    {                                          \
+        mbuf_setnextpkt((m), (ifq)->ifq_head); \
+        if ((ifq)->ifq_tail == 0)              \
+            (ifq)->ifq_tail = (m);             \
+        (ifq)->ifq_head = (m);                 \
+        (ifq)->ifq_len++;                      \
+    }
 
-#define	IF_DEQUEUE_MBUF(ifq, m) {					\
-	(m) = (ifq)->ifq_head;						\
-	if (m) {							\
-		if (((ifq)->ifq_head = mbuf_nextpkt((m))) == 0)		\
-			(ifq)->ifq_tail = 0;				\
-		mbuf_setnextpkt((m), 0);				\
-		(ifq)->ifq_len--;					\
-	}								\
-}
+#define IF_DEQUEUE_MBUF(ifq, m)                             \
+    {                                                       \
+        (m) = (ifq)->ifq_head;                              \
+        if (m) {                                            \
+            if (((ifq)->ifq_head = mbuf_nextpkt((m))) == 0) \
+                (ifq)->ifq_tail = 0;                        \
+            mbuf_setnextpkt((m), 0);                        \
+            (ifq)->ifq_len--;                               \
+        }                                                   \
+    }
 
 __END_DECLS
 #endif /* __KPI_MBUF__ */

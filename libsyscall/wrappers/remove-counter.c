@@ -29,13 +29,12 @@ static int64_t __remove_counter = 0;
 static int32_t __remove_counter = 0;
 #endif
 
-__uint64_t
-__get_remove_counter(void) {
-	return __sync_add_and_fetch(&__remove_counter, 0);
+__uint64_t __get_remove_counter(void)
+{
+    return __sync_add_and_fetch(&__remove_counter, 0);
 }
 
-void
-__inc_remove_counter(void)
+void __inc_remove_counter(void)
 {
-	__sync_add_and_fetch(&__remove_counter, 1);
+    __sync_add_and_fetch(&__remove_counter, 1);
 }

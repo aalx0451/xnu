@@ -44,145 +44,121 @@ extern int uuid_get_ethernet(u_int8_t *);
 
 UUID_DEFINE(UUID_NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-static void
-read_node(uint8_t *node)
+static void read_node(uint8_t *node)
 {
 #if NETWORKING
-	if (uuid_get_ethernet(node) == 0)
-		return;
+    if (uuid_get_ethernet(node) == 0)
+        return;
 #endif /* NETWORKING */
 
-	read_random(node, 6);
-	node[0] |= 0x01;
+    read_random(node, 6);
+    node[0] |= 0x01;
 }
 
-static uint64_t
-read_time(void)
+static uint64_t read_time(void)
 {
-	struct timespec tv;
+    struct timespec tv;
 
-	nanotime(&tv);
+    nanotime(&tv);
 
-	return (tv.tv_sec * 10000000ULL) + (tv.tv_nsec / 100ULL) + 0x01B21DD213814000ULL;
+    return (tv.tv_sec * 10000000ULL) + (tv.tv_nsec / 100ULL) + 0x01B21DD213814000ULL;
 }
 
-void
-uuid_clear(uuid_t uu)
+void uuid_clear(uuid_t uu)
 {
-	memset(uu, 0, sizeof(uuid_t));
+    memset(uu, 0, sizeof(uuid_t));
 }
 
-int
-uuid_compare(const uuid_t uu1, const uuid_t uu2)
+int uuid_compare(const uuid_t uu1, const uuid_t uu2)
 {
-	return memcmp(uu1, uu2, sizeof(uuid_t));
+    return memcmp(uu1, uu2, sizeof(uuid_t));
 }
 
-void
-uuid_copy(uuid_t dst, const uuid_t src)
+void uuid_copy(uuid_t dst, const uuid_t src)
 {
-	memcpy(dst, src, sizeof(uuid_t));
+    memcpy(dst, src, sizeof(uuid_t));
 }
 
-void
-uuid_generate_random(uuid_t out)
+void uuid_generate_random(uuid_t out)
 {
-	read_random(out, sizeof(uuid_t));
+    read_random(out, sizeof(uuid_t));
 
-	out[6] = (out[6] & 0x0F) | 0x40;
-	out[8] = (out[8] & 0x3F) | 0x80;
+    out[6] = (out[6] & 0x0F) | 0x40;
+    out[8] = (out[8] & 0x3F) | 0x80;
 }
 
-void
-uuid_generate_time(uuid_t out)
+void uuid_generate_time(uuid_t out)
 {
-	uint64_t time;
+    uint64_t time;
 
-	read_node(&out[10]);
-	read_random(&out[8], 2);
+    read_node(&out[10]);
+    read_random(&out[8], 2);
 
-	time = read_time();
-	out[0] = (uint8_t)(time >> 24);
-	out[1] = (uint8_t)(time >> 16);
-	out[2] = (uint8_t)(time >> 8);
-	out[3] = (uint8_t)time;
-	out[4] = (uint8_t)(time >> 40);
-	out[5] = (uint8_t)(time >> 32);
-	out[6] = (uint8_t)(time >> 56);
-	out[7] = (uint8_t)(time >> 48);
- 
-	out[6] = (out[6] & 0x0F) | 0x10;
-	out[8] = (out[8] & 0x3F) | 0x80;
+    time = read_time();
+    out[0] = (uint8_t)(time >> 24);
+    out[1] = (uint8_t)(time >> 16);
+    out[2] = (uint8_t)(time >> 8);
+    out[3] = (uint8_t)time;
+    out[4] = (uint8_t)(time >> 40);
+    out[5] = (uint8_t)(time >> 32);
+    out[6] = (uint8_t)(time >> 56);
+    out[7] = (uint8_t)(time >> 48);
+
+    out[6] = (out[6] & 0x0F) | 0x10;
+    out[8] = (out[8] & 0x3F) | 0x80;
 }
 
-void
-uuid_generate(uuid_t out)
+void uuid_generate(uuid_t out)
 {
-	uuid_generate_random(out);
+    uuid_generate_random(out);
 }
 
-int
-uuid_is_null(const uuid_t uu)
+int uuid_is_null(const uuid_t uu)
 {
-	return !memcmp(uu, UUID_NULL, sizeof(uuid_t));
+    return !memcmp(uu, UUID_NULL, sizeof(uuid_t));
 }
 
-int
-uuid_parse(const uuid_string_t in, uuid_t uu)
+int uuid_parse(const uuid_string_t in, uuid_t uu)
 {
-	int n = 0;
+    int n = 0;
 
-	sscanf(in,
-		"%2hhx%2hhx%2hhx%2hhx-"
-		"%2hhx%2hhx-"
-		"%2hhx%2hhx-"
-		"%2hhx%2hhx-"
-		"%2hhx%2hhx%2hhx%2hhx%2hhx%2hhx%n",
-		&uu[0], &uu[1], &uu[2], &uu[3],
-		&uu[4], &uu[5],
-		&uu[6], &uu[7],
-		&uu[8], &uu[9],
-		&uu[10], &uu[11], &uu[12], &uu[13], &uu[14], &uu[15], &n);
+    sscanf(in,
+           "%2hhx%2hhx%2hhx%2hhx-"
+           "%2hhx%2hhx-"
+           "%2hhx%2hhx-"
+           "%2hhx%2hhx-"
+           "%2hhx%2hhx%2hhx%2hhx%2hhx%2hhx%n",
+           &uu[0], &uu[1], &uu[2], &uu[3], &uu[4], &uu[5], &uu[6], &uu[7], &uu[8], &uu[9], &uu[10],
+           &uu[11], &uu[12], &uu[13], &uu[14], &uu[15], &n);
 
-	return (n != 36 || in[n] != '\0' ? -1 : 0);
+    return (n != 36 || in[n] != '\0' ? -1 : 0);
 }
 
-void
-uuid_unparse_lower(const uuid_t uu, uuid_string_t out)
+void uuid_unparse_lower(const uuid_t uu, uuid_string_t out)
 {
-	snprintf(out,
-		sizeof(uuid_string_t),
-		"%02x%02x%02x%02x-"
-		"%02x%02x-"
-		"%02x%02x-"
-		"%02x%02x-"
-		"%02x%02x%02x%02x%02x%02x",
-		uu[0], uu[1], uu[2], uu[3],
-		uu[4], uu[5],
-		uu[6], uu[7],
-		uu[8], uu[9],
-		uu[10], uu[11], uu[12], uu[13], uu[14], uu[15]);
+    snprintf(out, sizeof(uuid_string_t),
+             "%02x%02x%02x%02x-"
+             "%02x%02x-"
+             "%02x%02x-"
+             "%02x%02x-"
+             "%02x%02x%02x%02x%02x%02x",
+             uu[0], uu[1], uu[2], uu[3], uu[4], uu[5], uu[6], uu[7], uu[8], uu[9], uu[10], uu[11],
+             uu[12], uu[13], uu[14], uu[15]);
 }
 
-void
-uuid_unparse_upper(const uuid_t uu, uuid_string_t out)
+void uuid_unparse_upper(const uuid_t uu, uuid_string_t out)
 {
-	snprintf(out,
-		sizeof(uuid_string_t),
-		"%02X%02X%02X%02X-"
-		"%02X%02X-"
-		"%02X%02X-"
-		"%02X%02X-"
-		"%02X%02X%02X%02X%02X%02X",
-		uu[0], uu[1], uu[2], uu[3],
-		uu[4], uu[5],
-		uu[6], uu[7],
-		uu[8], uu[9],
-		uu[10], uu[11], uu[12], uu[13], uu[14], uu[15]);
+    snprintf(out, sizeof(uuid_string_t),
+             "%02X%02X%02X%02X-"
+             "%02X%02X-"
+             "%02X%02X-"
+             "%02X%02X-"
+             "%02X%02X%02X%02X%02X%02X",
+             uu[0], uu[1], uu[2], uu[3], uu[4], uu[5], uu[6], uu[7], uu[8], uu[9], uu[10], uu[11],
+             uu[12], uu[13], uu[14], uu[15]);
 }
 
-void
-uuid_unparse(const uuid_t uu, uuid_string_t out)
+void uuid_unparse(const uuid_t uu, uuid_string_t out)
 {
-	uuid_unparse_upper(uu, out);
+    uuid_unparse_upper(uu, out);
 }

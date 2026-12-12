@@ -38,10 +38,7 @@
 struct version_min_command;
 typedef struct kxld_versionmin KXLDversionmin;
 
-enum kxld_versionmin_platforms {
-    kKxldVersionMinMacOSX,
-    kKxldVersionMiniPhoneOS
-};
+enum kxld_versionmin_platforms { kKxldVersionMinMacOSX, kKxldVersionMiniPhoneOS };
 
 struct kxld_versionmin {
     enum kxld_versionmin_platforms platform;
@@ -63,13 +60,10 @@ void kxld_versionmin_clear(KXLDversionmin *versionmin)
 * Accessors
 *******************************************************************************/
 
-u_long kxld_versionmin_get_macho_header_size(void)
-    __attribute__((pure, visibility("hidden")));
+u_long kxld_versionmin_get_macho_header_size(void) __attribute__((pure, visibility("hidden")));
 
-kern_return_t
-kxld_versionmin_export_macho(const KXLDversionmin *versionmin, u_char *buf, 
-    u_long *header_offset, u_long header_size)
+kern_return_t kxld_versionmin_export_macho(const KXLDversionmin *versionmin, u_char *buf,
+                                           u_long *header_offset, u_long header_size)
     __attribute__((pure, nonnull, visibility("hidden")));
 
 #endif /* _KXLD_VERSIONMIN_H_ */
-

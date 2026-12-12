@@ -46,40 +46,40 @@
 
 #define UNKNOWNUID ((uid_t)99)
 #define UNKNOWNGID ((gid_t)99)
-#define UNKNOWNPERMISSIONS (S_IRWXU | S_IROTH | S_IXOTH)		/* 705 */
+#define UNKNOWNPERMISSIONS (S_IRWXU | S_IROTH | S_IXOTH) /* 705 */
 
 #ifdef __APPLE_API_UNSTABLE
 struct hfs_mount_args {
-#ifndef KERNEL
-	char	*fspec;			/* block special device to mount */
-#endif
-	uid_t	hfs_uid;		/* uid that owns hfs files (standard HFS only) */
-	gid_t	hfs_gid;		/* gid that owns hfs files (standard HFS only) */
-	mode_t	hfs_mask;		/* mask to be applied for hfs perms  (standard HFS only) */
-	u_int32_t hfs_encoding;	/* encoding for this volume (standard HFS only) */
-	struct	timezone hfs_timezone;	/* user time zone info (standard HFS only) */
-	int		flags;			/* mounting flags, see below */
-	int     journal_tbuffer_size;   /* size in bytes of the journal transaction buffer */
-	int		journal_flags;          /* flags to pass to journal_open/create */
-	int		journal_disable;        /* don't use journaling (potentially dangerous) */
+    #ifndef KERNEL
+    char *fspec; /* block special device to mount */
+    #endif
+    uid_t hfs_uid;                /* uid that owns hfs files (standard HFS only) */
+    gid_t hfs_gid;                /* gid that owns hfs files (standard HFS only) */
+    mode_t hfs_mask;              /* mask to be applied for hfs perms  (standard HFS only) */
+    u_int32_t hfs_encoding;       /* encoding for this volume (standard HFS only) */
+    struct timezone hfs_timezone; /* user time zone info (standard HFS only) */
+    int flags;                    /* mounting flags, see below */
+    int journal_tbuffer_size;     /* size in bytes of the journal transaction buffer */
+    int journal_flags;            /* flags to pass to journal_open/create */
+    int journal_disable;          /* don't use journaling (potentially dangerous) */
 };
 
-#define HFSFSMNT_NOXONFILES	0x1	/* disable execute permissions for files */
-#define HFSFSMNT_WRAPPER	0x2	/* mount HFS wrapper (if it exists) */
-#define HFSFSMNT_EXTENDED_ARGS  0x4     /* indicates new fields after "flags" are valid */
+    #define HFSFSMNT_NOXONFILES 0x1    /* disable execute permissions for files */
+    #define HFSFSMNT_WRAPPER 0x2       /* mount HFS wrapper (if it exists) */
+    #define HFSFSMNT_EXTENDED_ARGS 0x4 /* indicates new fields after "flags" are valid */
 
-/*
+    /*
  * Sysctl values for HFS
  */
-#define HFS_ENCODINGBIAS	1	    /* encoding matching CJK bias */
-#define HFS_EXTEND_FS		2
-#define HFS_ENCODINGHINT	3	    /* guess encoding for string */
-#define HFS_ENABLE_JOURNALING   0x082969
-#define HFS_DISABLE_JOURNALING  0x031272
-#define HFS_GET_JOURNAL_INFO    0x6a6e6c69
-#define HFS_SET_PKG_EXTENSIONS  0x121031
-#define HFS_REPLAY_JOURNAL	0x6a6e6c72
-#define HFS_ENABLE_RESIZE_DEBUG 4	/* enable debug code for volume resizing */
+    #define HFS_ENCODINGBIAS 1 /* encoding matching CJK bias */
+    #define HFS_EXTEND_FS 2
+    #define HFS_ENCODINGHINT 3 /* guess encoding for string */
+    #define HFS_ENABLE_JOURNALING 0x082969
+    #define HFS_DISABLE_JOURNALING 0x031272
+    #define HFS_GET_JOURNAL_INFO 0x6a6e6c69
+    #define HFS_SET_PKG_EXTENSIONS 0x121031
+    #define HFS_REPLAY_JOURNAL 0x6a6e6c72
+    #define HFS_ENABLE_RESIZE_DEBUG 4 /* enable debug code for volume resizing */
 
 #endif /* __APPLE_API_UNSTABLE */
 

@@ -28,52 +28,35 @@
  *
  */
 
-#ifndef	_ARCHITECTURE_BYTE_ORDER_H_
+#ifndef _ARCHITECTURE_BYTE_ORDER_H_
 #define _ARCHITECTURE_BYTE_ORDER_H_
- 
+
 #include <libkern/OSByteOrder.h>
 
 typedef unsigned long NXSwappedFloat;
 typedef unsigned long long NXSwappedDouble;
 
-static __inline__
-unsigned short 
-NXSwapShort(
-    unsigned short inv
-)
+static __inline__ unsigned short NXSwapShort(unsigned short inv)
 {
     return (unsigned short)OSSwapInt16((uint16_t)inv);
 }
 
-static __inline__
-unsigned int
-NXSwapInt(
-    unsigned int inv
-)
+static __inline__ unsigned int NXSwapInt(unsigned int inv)
 {
     return (unsigned int)OSSwapInt32((uint32_t)inv);
 }
 
-static __inline__
-unsigned long
-NXSwapLong(
-    unsigned long inv
-)
+static __inline__ unsigned long NXSwapLong(unsigned long inv)
 {
     return (unsigned long)OSSwapInt32((uint32_t)inv);
 }
 
-static __inline__
-unsigned long long
-NXSwapLongLong(
-    unsigned long long inv
-)
+static __inline__ unsigned long long NXSwapLongLong(unsigned long long inv)
 {
     return (unsigned long long)OSSwapInt64((uint64_t)inv);
 }
 
-static __inline__ NXSwappedFloat
-NXConvertHostFloatToSwapped(float x)
+static __inline__ NXSwappedFloat NXConvertHostFloatToSwapped(float x)
 {
     union fconv {
         float number;
@@ -83,8 +66,7 @@ NXConvertHostFloatToSwapped(float x)
     return u.sf;
 }
 
-static __inline__ float
-NXConvertSwappedFloatToHost(NXSwappedFloat x)
+static __inline__ float NXConvertSwappedFloatToHost(NXSwappedFloat x)
 {
     union fconv {
         float number;
@@ -94,8 +76,7 @@ NXConvertSwappedFloatToHost(NXSwappedFloat x)
     return u.number;
 }
 
-static __inline__ NXSwappedDouble
-NXConvertHostDoubleToSwapped(double x)
+static __inline__ NXSwappedDouble NXConvertHostDoubleToSwapped(double x)
 {
     union dconv {
         double number;
@@ -105,8 +86,7 @@ NXConvertHostDoubleToSwapped(double x)
     return u.sd;
 }
 
-static __inline__ double
-NXConvertSwappedDoubleToHost(NXSwappedDouble x)
+static __inline__ double NXConvertSwappedDoubleToHost(NXSwappedDouble x)
 {
     union dconv {
         double number;
@@ -116,15 +96,13 @@ NXConvertSwappedDoubleToHost(NXSwappedDouble x)
     return u.number;
 }
 
-static __inline__ NXSwappedFloat
-NXSwapFloat(NXSwappedFloat x)
-{ 
-    return (NXSwappedFloat)OSSwapInt32((uint32_t)x);  
+static __inline__ NXSwappedFloat NXSwapFloat(NXSwappedFloat x)
+{
+    return (NXSwappedFloat)OSSwapInt32((uint32_t)x);
 }
 
-static __inline__ NXSwappedDouble   
-NXSwapDouble(NXSwappedDouble x)
-{  
+static __inline__ NXSwappedDouble NXSwapDouble(NXSwappedDouble x)
+{
     return (NXSwappedDouble)OSSwapInt64((uint64_t)x);
 }
 
@@ -133,15 +111,9 @@ NXSwapDouble(NXSwappedDouble x)
  * of the current host.
  */
 
-enum NXByteOrder {
-    NX_UnknownByteOrder,
-    NX_LittleEndian,
-    NX_BigEndian
-};
+enum NXByteOrder { NX_UnknownByteOrder, NX_LittleEndian, NX_BigEndian };
 
-static __inline__
-enum NXByteOrder
-NXHostByteOrder(void)
+static __inline__ enum NXByteOrder NXHostByteOrder(void)
 {
 #if defined(__LITTLE_ENDIAN__)
     return NX_LittleEndian;
@@ -152,220 +124,124 @@ NXHostByteOrder(void)
 #endif
 }
 
-static __inline__
-unsigned short
-NXSwapBigShortToHost(
-    unsigned short	x
-)
+static __inline__ unsigned short NXSwapBigShortToHost(unsigned short x)
 {
     return (unsigned short)OSSwapBigToHostInt16((uint16_t)x);
 }
 
-static __inline__
-unsigned int
-NXSwapBigIntToHost(
-    unsigned int	x
-)
+static __inline__ unsigned int NXSwapBigIntToHost(unsigned int x)
 {
     return (unsigned int)OSSwapBigToHostInt32((uint32_t)x);
 }
 
-static __inline__
-unsigned long
-NXSwapBigLongToHost(
-    unsigned long	x
-)
+static __inline__ unsigned long NXSwapBigLongToHost(unsigned long x)
 {
     return (unsigned long)OSSwapBigToHostInt32((uint32_t)x);
 }
 
-static __inline__
-unsigned long long
-NXSwapBigLongLongToHost(
-    unsigned long long	x
-)
+static __inline__ unsigned long long NXSwapBigLongLongToHost(unsigned long long x)
 {
     return (unsigned long long)OSSwapBigToHostInt64((uint64_t)x);
 }
 
-static __inline__
-double
-NXSwapBigDoubleToHost(
-    NXSwappedDouble	x
-)
+static __inline__ double NXSwapBigDoubleToHost(NXSwappedDouble x)
 {
     return NXConvertSwappedDoubleToHost((NXSwappedDouble)OSSwapBigToHostInt64((uint64_t)x));
 }
 
-static __inline__
-float
-NXSwapBigFloatToHost(
-    NXSwappedFloat	x
-)
+static __inline__ float NXSwapBigFloatToHost(NXSwappedFloat x)
 {
     return NXConvertSwappedFloatToHost((NXSwappedFloat)OSSwapBigToHostInt32((uint32_t)x));
 }
 
-static __inline__
-unsigned short
-NXSwapHostShortToBig(
-    unsigned short	x
-)
+static __inline__ unsigned short NXSwapHostShortToBig(unsigned short x)
 {
     return (unsigned short)OSSwapHostToBigInt16((uint16_t)x);
 }
 
-static __inline__
-unsigned int
-NXSwapHostIntToBig(
-    unsigned int	x
-)
+static __inline__ unsigned int NXSwapHostIntToBig(unsigned int x)
 {
     return (unsigned int)OSSwapHostToBigInt32((uint32_t)x);
 }
 
-static __inline__
-unsigned long
-NXSwapHostLongToBig(
-    unsigned long	x
-)
+static __inline__ unsigned long NXSwapHostLongToBig(unsigned long x)
 {
     return (unsigned long)OSSwapHostToBigInt32((uint32_t)x);
 }
 
-static __inline__
-unsigned long long
-NXSwapHostLongLongToBig(
-    unsigned long long	x
-)
+static __inline__ unsigned long long NXSwapHostLongLongToBig(unsigned long long x)
 {
     return (unsigned long long)OSSwapHostToBigInt64((uint64_t)x);
 }
 
-static __inline__
-NXSwappedDouble
-NXSwapHostDoubleToBig(
-    double	x
-)
+static __inline__ NXSwappedDouble NXSwapHostDoubleToBig(double x)
 {
     return (NXSwappedDouble)OSSwapHostToBigInt64((uint64_t)NXConvertHostDoubleToSwapped(x));
 }
 
-static __inline__
-NXSwappedFloat
-NXSwapHostFloatToBig(
-    float	x
-)
+static __inline__ NXSwappedFloat NXSwapHostFloatToBig(float x)
 {
     return (NXSwappedFloat)OSSwapHostToBigInt32((uint32_t)NXConvertHostFloatToSwapped(x));
 }
 
-static __inline__
-unsigned short
-NXSwapLittleShortToHost(
-    unsigned short	x
-)
+static __inline__ unsigned short NXSwapLittleShortToHost(unsigned short x)
 {
     return (unsigned short)OSSwapLittleToHostInt16((uint16_t)x);
 }
 
-static __inline__
-unsigned int
-NXSwapLittleIntToHost(
-    unsigned int	x
-)
+static __inline__ unsigned int NXSwapLittleIntToHost(unsigned int x)
 {
     return (unsigned int)OSSwapLittleToHostInt32((uint32_t)x);
 }
 
-static __inline__
-unsigned long
-NXSwapLittleLongToHost(
-    unsigned long	x
-)
+static __inline__ unsigned long NXSwapLittleLongToHost(unsigned long x)
 {
     return (unsigned long)OSSwapLittleToHostInt32((uint32_t)x);
 }
 
-static __inline__
-unsigned long long
-NXSwapLittleLongLongToHost(
-    unsigned long long	x
-)
+static __inline__ unsigned long long NXSwapLittleLongLongToHost(unsigned long long x)
 {
     return (unsigned long long)OSSwapLittleToHostInt64((uint64_t)x);
 }
 
-static __inline__
-double
-NXSwapLittleDoubleToHost(
-    NXSwappedDouble	x
-)
+static __inline__ double NXSwapLittleDoubleToHost(NXSwappedDouble x)
 {
     return NXConvertSwappedDoubleToHost((NXSwappedDouble)OSSwapLittleToHostInt64((uint64_t)x));
 }
 
-static __inline__
-float
-NXSwapLittleFloatToHost(
-    NXSwappedFloat	x
-)
+static __inline__ float NXSwapLittleFloatToHost(NXSwappedFloat x)
 {
     return NXConvertSwappedFloatToHost((NXSwappedFloat)OSSwapLittleToHostInt32((uint32_t)x));
 }
 
-static __inline__
-unsigned short
-NXSwapHostShortToLittle(
-    unsigned short	x
-)
+static __inline__ unsigned short NXSwapHostShortToLittle(unsigned short x)
 {
     return (unsigned short)OSSwapHostToLittleInt16((uint16_t)x);
 }
 
-static __inline__
-unsigned int
-NXSwapHostIntToLittle(
-    unsigned int	x
-)
+static __inline__ unsigned int NXSwapHostIntToLittle(unsigned int x)
 {
     return (unsigned int)OSSwapHostToLittleInt32((uint32_t)x);
 }
 
-static __inline__
-unsigned long
-NXSwapHostLongToLittle(
-    unsigned long	x
-)
+static __inline__ unsigned long NXSwapHostLongToLittle(unsigned long x)
 {
     return (unsigned long)OSSwapHostToLittleInt32((uint32_t)x);
 }
 
-static __inline__
-unsigned long long
-NXSwapHostLongLongToLittle(
-    unsigned long long	x
-)
+static __inline__ unsigned long long NXSwapHostLongLongToLittle(unsigned long long x)
 {
     return (unsigned long long)OSSwapHostToLittleInt64((uint64_t)x);
 }
 
-static __inline__
-NXSwappedDouble
-NXSwapHostDoubleToLittle(
-    double	x
-)
+static __inline__ NXSwappedDouble NXSwapHostDoubleToLittle(double x)
 {
     return (NXSwappedDouble)OSSwapHostToLittleInt64((uint64_t)NXConvertHostDoubleToSwapped(x));
 }
 
-static __inline__
-NXSwappedFloat
-NXSwapHostFloatToLittle(
-    float	x
-)
+static __inline__ NXSwappedFloat NXSwapHostFloatToLittle(float x)
 {
     return (NXSwappedFloat)OSSwapHostToLittleInt32((uint32_t)NXConvertHostFloatToSwapped(x));
 }
 
-#endif	/* _ARCHITECTURE_BYTE_ORDER_H_ */
+#endif /* _ARCHITECTURE_BYTE_ORDER_H_ */

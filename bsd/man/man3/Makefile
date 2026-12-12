@@ -8,14 +8,14 @@ include $(MakeInc_def)
 
 DATAFILES = \
 	queue.3 \
-	posix_spawn_file_actions_addclose.3  \
-	posix_spawn_file_actions_init.3  \
-	posix_spawnattr_init.3  \
-	posix_spawnattr_setbinpref_np.3  \
-	posix_spawnattr_setflags.3  \
-	posix_spawnattr_setpgroup.3  \
-	posix_spawnattr_setsigdefault.3  \
-	posix_spawnattr_setsigmask.3  \
+	posix_spawn_file_actions_addclose.3 \
+	posix_spawn_file_actions_init.3 \
+	posix_spawnattr_init.3 \
+	posix_spawnattr_setbinpref_np.3 \
+	posix_spawnattr_setflags.3 \
+	posix_spawnattr_setpgroup.3 \
+	posix_spawnattr_setsigdefault.3 \
+	posix_spawnattr_setsigmask.3 \
 	posix_spawnattr_setspecialport_np.3 
 
 INSTALL_MAN_LIST = ${DATAFILES}
@@ -59,4 +59,3 @@ INSTALL_MAN_DIR = man3
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)
-

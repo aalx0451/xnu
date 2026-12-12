@@ -55,7 +55,6 @@
 #include <netat/adsp.h>
 #include <netat/adsp_internal.h>
 
-
 int FillSendQueue(CCBPtr, struct adspcmd *);
 
 /*
@@ -66,69 +65,69 @@ int FillSendQueue(CCBPtr, struct adspcmd *);
  * OUTPUTS:
  * 		none
  */
-int FillSendQueue(		/* (CCBPtr sp) */
-    register CCBPtr sp,
-    register struct adspcmd *pb) /* The write PB we're playing with */
+int FillSendQueue(/* (CCBPtr sp) */
+                  register CCBPtr sp,
+                  register struct adspcmd *pb) /* The write PB we're playing with */
 {
-	gbuf_t *mb, *nmb;
-	int eom;		/* True if should set eom in header */
-	int cnt;		/* # of bytes in this write */
-	int err = 0;
+    gbuf_t *mb, *nmb;
+    int eom; /* True if should set eom in header */
+    int cnt; /* # of bytes in this write */
+    int err = 0;
 
-	cnt = pb->u.ioParams.reqCount - pb->u.ioParams.actCount;
-	eom = pb->u.ioParams.eom ? F_EOM : 0;
+    cnt = pb->u.ioParams.reqCount - pb->u.ioParams.actCount;
+    eom = pb->u.ioParams.eom ? F_EOM : 0;
 
-	if (cnt == 0 && eom == 0)	/* Nothing to do here, complete it */
-	  	goto unlink;
+    if (cnt == 0 && eom == 0) /* Nothing to do here, complete it */
+        goto unlink;
 
-	/* The 1st mbuf in the pb->mp chain (mb) is the adspcmd structure. 
+    /* The 1st mbuf in the pb->mp chain (mb) is the adspcmd structure. 
 	   The 2nd mbuf (nmb) will be the beginning of the data. */
-	mb = pb->mp;
-	nmb = gbuf_cont(mb);
-	if (gbuf_len(mb) > sizeof(struct adspcmd)) {
-	    if ((nmb = gbuf_dupb(mb)) == 0) {
-		gbuf_wset(mb,sizeof(struct adspcmd));
-		err = errDSPQueueSize;
-		goto unlink;
-	    }
-	    gbuf_wset(mb,sizeof(struct adspcmd));
-	    gbuf_rinc(nmb,sizeof(struct adspcmd));
-	    gbuf_cont(nmb) = gbuf_cont(mb);
-	} else if (nmb == 0) {
-	    if ((nmb = gbuf_alloc(1, PRI_LO)) == 0) {
-		err = errENOBUFS;
-		goto unlink;
-	    }
-	}
-	gbuf_cont(mb) = 0;
+    mb = pb->mp;
+    nmb = gbuf_cont(mb);
+    if (gbuf_len(mb) > sizeof(struct adspcmd)) {
+        if ((nmb = gbuf_dupb(mb)) == 0) {
+            gbuf_wset(mb, sizeof(struct adspcmd));
+            err = errDSPQueueSize;
+            goto unlink;
+        }
+        gbuf_wset(mb, sizeof(struct adspcmd));
+        gbuf_rinc(nmb, sizeof(struct adspcmd));
+        gbuf_cont(nmb) = gbuf_cont(mb);
+    } else if (nmb == 0) {
+        if ((nmb = gbuf_alloc(1, PRI_LO)) == 0) {
+            err = errENOBUFS;
+            goto unlink;
+        }
+    }
+    gbuf_cont(mb) = 0;
 
-	sp->sData = 1;		/* note that there is data to send */
-	if ((mb = sp->csbuf_mb)) {	/* add to the current message */
-	    gbuf_linkb(mb, nmb);
-	} else
-	    sp->csbuf_mb = nmb;	/* mark the buffer we are currently filling */
-	if (eom) {
-	    if ((mb = sp->sbuf_mb)) {
-		while (gbuf_next(mb))
-		    mb = gbuf_next(mb);
-		gbuf_next(mb) = sp->csbuf_mb; /* add the current item */
-	    } else
-		sp->sbuf_mb = sp->csbuf_mb;
-	    sp->csbuf_mb = 0;	/* if its done, no current buffer */
-	}
-	pb->u.ioParams.actCount += cnt; /* Update count field in param blk */
-	
-	if (pb->u.ioParams.actCount == pb->u.ioParams.reqCount) {
-	    /* Write is complete */
-unlink:
-	    if (pb->u.ioParams.flush) /* flush the send Q? */
-		sp->writeFlush = 1;
-		
-	    pb->ioResult = err;
-	    if (err)
-	        atalk_notify(sp->gref, EIO);
-	    gbuf_freem(pb->mp);
-	}
+    sp->sData = 1;             /* note that there is data to send */
+    if ((mb = sp->csbuf_mb)) { /* add to the current message */
+        gbuf_linkb(mb, nmb);
+    } else
+        sp->csbuf_mb = nmb; /* mark the buffer we are currently filling */
+    if (eom) {
+        if ((mb = sp->sbuf_mb)) {
+            while (gbuf_next(mb))
+                mb = gbuf_next(mb);
+            gbuf_next(mb) = sp->csbuf_mb; /* add the current item */
+        } else
+            sp->sbuf_mb = sp->csbuf_mb;
+        sp->csbuf_mb = 0; /* if its done, no current buffer */
+    }
+    pb->u.ioParams.actCount += cnt; /* Update count field in param blk */
+
+    if (pb->u.ioParams.actCount == pb->u.ioParams.reqCount) {
+        /* Write is complete */
+    unlink:
+        if (pb->u.ioParams.flush) /* flush the send Q? */
+            sp->writeFlush = 1;
+
+        pb->ioResult = err;
+        if (err)
+            atalk_notify(sp->gref, EIO);
+        gbuf_freem(pb->mp);
+    }
 
     return 0;
 } /* FillSendQueue */
@@ -150,92 +149,87 @@ unlink:
  *		errState	connection is not open
  *		errAborted	request aborted by Remove or Close call
  */
-int adspWrite(sp, pb)		/* (DSPPBPtr pb) */
-    CCBPtr sp;
-    struct adspcmd *pb;
+int adspWrite(sp, pb) /* (DSPPBPtr pb) */
+CCBPtr sp;
+struct adspcmd *pb;
 {
-	
-    if (sp == 0) {
-	pb->ioResult = errRefNum;
-	return EINVAL;		/* no stream, so drop the message */
-    }
-	
-    if (sp->state != sOpen) {	/* Not allowed */
-	pb->ioResult = errState;
-	atalk_notify(sp->gref, ENOTCONN);
-	gbuf_freem(pb->mp);
-	return 0;
-    }
-	
-    pb->u.ioParams.actCount = 0; /* Set # of bytes so far to zero */
-    
-    FillSendQueue(sp, pb);	/* Copy from write param block to send queue */
 
-    CheckSend(sp);		/* See if we should send anything */
+    if (sp == 0) {
+        pb->ioResult = errRefNum;
+        return EINVAL; /* no stream, so drop the message */
+    }
+
+    if (sp->state != sOpen) { /* Not allowed */
+        pb->ioResult = errState;
+        atalk_notify(sp->gref, ENOTCONN);
+        gbuf_freem(pb->mp);
+        return 0;
+    }
+
+    pb->u.ioParams.actCount = 0; /* Set # of bytes so far to zero */
+
+    FillSendQueue(sp, pb); /* Copy from write param block to send queue */
+
+    CheckSend(sp); /* See if we should send anything */
     return 0;
 }
 
 #ifdef notdef
 int adsp_check = 1;
 
-CheckQueue(sp)
-    CCBPtr sp;
+CheckQueue(sp) CCBPtr sp;
 {
     register gbuf_t *mp, *tmp;
     unsigned char current;
     int current_valid = 0;
 
     if (adsp_check == 0)
-	return;
+        return;
     if (mp = sp->sbuf_mb) {
-	current = *mp->b_rptr;
-	current_valid = 1;
-	while (mp) {
-	    tmp = mp;
-	    while (tmp) {
-		current = CheckData(tmp->b_rptr, tmp->b_wptr - tmp->b_rptr, 
-				    current);
-		tmp = tmp->b_cont;
-	    }
-	    mp = mp->b_next;
-	}
+        current = *mp->b_rptr;
+        current_valid = 1;
+        while (mp) {
+            tmp = mp;
+            while (tmp) {
+                current = CheckData(tmp->b_rptr, tmp->b_wptr - tmp->b_rptr, current);
+                tmp = tmp->b_cont;
+            }
+            mp = mp->b_next;
+        }
     }
     if (mp = sp->csbuf_mb) {
-	if (current_valid == 0)
-	    current = *mp->b_rptr;
-	tmp = mp;
-	while (tmp) {
-	    current = CheckData(tmp->b_rptr, tmp->b_wptr - tmp->b_rptr, 
-				    current);
-	    tmp = tmp->b_cont;
-	}
+        if (current_valid == 0)
+            current = *mp->b_rptr;
+        tmp = mp;
+        while (tmp) {
+            current = CheckData(tmp->b_rptr, tmp->b_wptr - tmp->b_rptr, current);
+            tmp = tmp->b_cont;
+        }
     }
 }
-
 
 int adsp_bad_block_count;
 char *adsp_bad_block;
 
-CheckData(block, size, current)
-    char *block;
-    int size;
-    u_char current;
+CheckData(block, size, current) char *block;
+int size;
+u_char current;
 {
     register int anError = 0;
     register int i;
 
     for (i = 0; i < size; i++) {
-	if ((block[i] & 0xff) != (current & 0xff)) {
-	    if (!anError) {
-		adsp_bad_block = block;
-	    }
-	    anError++;
-	}
-	current++;
+        if ((block[i] & 0xff) != (current & 0xff)) {
+            if (!anError) {
+                adsp_bad_block = block;
+            }
+            anError++;
+        }
+        current++;
     }
 
     if (anError) {
-	adsp_bad_block_count++;
+        adsp_bad_block_count++;
     }
     return current;
 }

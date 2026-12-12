@@ -61,8 +61,8 @@
  *	@(#)signalvar.h	8.3 (Berkeley) 1/4/94
  */
 
-#ifndef	_SYS_SIGNALVAR_H_		/* tmp for user.h */
-#define	_SYS_SIGNALVAR_H_
+#ifndef _SYS_SIGNALVAR_H_ /* tmp for user.h */
+#define _SYS_SIGNALVAR_H_
 
 #include <sys/appleapiopts.h>
 
@@ -76,158 +76,153 @@
  * Process signal actions and state, needed only within the process
  * (not necessarily resident).
  */
-struct	sigacts {
-	user_addr_t	ps_sigact[NSIG];	/* disposition of signals */
-	user_addr_t 	ps_trampact[NSIG];	/* disposition of signals */
-	sigset_t ps_catchmask[NSIG];	/* signals to be blocked */
-	sigset_t ps_sigonstack;		/* signals to take on sigstack */
-	sigset_t ps_sigintr;		/* signals that interrupt syscalls */
-	sigset_t ps_sigreset;		/* signals that reset when caught */
-	sigset_t ps_signodefer;		/* signals not masked while handled */
-	sigset_t ps_siginfo;		/* signals that want SA_SIGINFO args */
-	sigset_t ps_oldmask;		/* saved mask from before sigpause */
-	int	ps_flags;		/* signal flags, below */
-	struct kern_sigaltstack ps_sigstk;	/* sp, length & flags */
-	int	ps_sig;			/* for core dump/debugger XXX */
-	int	ps_code;		/* for core dump/debugger XXX */
-	int	ps_addr;		/* for core dump/debugger XXX */
-	sigset_t ps_usertramp;		/* SunOS compat; libc sigtramp XXX */
-	sigset_t ps_64regset;		/* signals that want SA_EXSIGINFO args */
+struct sigacts {
+    user_addr_t ps_sigact[NSIG];       /* disposition of signals */
+    user_addr_t ps_trampact[NSIG];     /* disposition of signals */
+    sigset_t ps_catchmask[NSIG];       /* signals to be blocked */
+    sigset_t ps_sigonstack;            /* signals to take on sigstack */
+    sigset_t ps_sigintr;               /* signals that interrupt syscalls */
+    sigset_t ps_sigreset;              /* signals that reset when caught */
+    sigset_t ps_signodefer;            /* signals not masked while handled */
+    sigset_t ps_siginfo;               /* signals that want SA_SIGINFO args */
+    sigset_t ps_oldmask;               /* saved mask from before sigpause */
+    int ps_flags;                      /* signal flags, below */
+    struct kern_sigaltstack ps_sigstk; /* sp, length & flags */
+    int ps_sig;                        /* for core dump/debugger XXX */
+    int ps_code;                       /* for core dump/debugger XXX */
+    int ps_addr;                       /* for core dump/debugger XXX */
+    sigset_t ps_usertramp;             /* SunOS compat; libc sigtramp XXX */
+    sigset_t ps_64regset;              /* signals that want SA_EXSIGINFO args */
 };
 
-/* signal flags */
-#define	SAS_OLDMASK	0x01		/* need to restore mask before pause */
-#define	SAS_ALTSTACK	0x02		/* have alternate signal stack */
+    /* signal flags */
+    #define SAS_OLDMASK 0x01  /* need to restore mask before pause */
+    #define SAS_ALTSTACK 0x02 /* have alternate signal stack */
 
-/*
+    /*
  * Additional signal action values, used only temporarily/internally; these
  * values should be non-intersecting with values defined in signal.h, e.g.:
  * SIG_IGN, SIG_DFL, SIG_ERR, SIG_IGN.
  */
-#define	KERN_SIG_CATCH	(void (*)(int))2
-#define	KERN_SIG_HOLD	(void (*)(int))3
-#define	KERN_SIG_WAIT	(void (*)(int))4
+    #define KERN_SIG_CATCH (void (*)(int))2
+    #define KERN_SIG_HOLD (void (*)(int))3
+    #define KERN_SIG_WAIT (void (*)(int))4
 
-/*
+    /*
  * get signal action for process and signal; currently only for current process
  */
-#define SIGACTION(p, sig)	(p->p_sigacts->ps_sigact[(sig)])
+    #define SIGACTION(p, sig) (p->p_sigacts->ps_sigact[(sig)])
 
-/*
+    /*
  *	Check for per-process and per thread signals.
  */
-#define SHOULDissignal(p,uthreadp) \
-	 (((uthreadp)->uu_siglist)	\
-	  & ~((((uthreadp)->uu_sigmask) \
-	       | (((p)->p_lflag & P_LTRACED) ? 0 : (p)->p_sigignore)) \
-	      & ~sigcantmask))
+    #define SHOULDissignal(p, uthreadp)                                                       \
+        (((uthreadp)->uu_siglist) &                                                           \
+         ~((((uthreadp)->uu_sigmask) | (((p)->p_lflag & P_LTRACED) ? 0 : (p)->p_sigignore)) & \
+           ~sigcantmask))
 
-/*
+    /*
  *	Check for signals and per-thread signals.  
  *  Use in trap() and syscall() before
  *	exiting kernel.
  */
-#define	CHECK_SIGNALS(p, thread, uthreadp)	\
-	(!thread_should_halt(thread)	\
-	 && (SHOULDissignal(p,uthreadp)))
+    #define CHECK_SIGNALS(p, thread, uthreadp) \
+        (!thread_should_halt(thread) && (SHOULDissignal(p, uthreadp)))
 
-/*
+    /*
  * Signal properties and actions.
  * The array below categorizes the signals and their default actions
  * according to the following properties:
  */
-#define	SA_KILL		0x01		/* terminates process by default */
-#define	SA_CORE		0x02		/* ditto and coredumps */
-#define	SA_STOP		0x04		/* suspend process */
-#define	SA_TTYSTOP	0x08		/* ditto, from tty */
-#define	SA_IGNORE	0x10		/* ignore by default */
-#define	SA_CONT		0x20		/* continue if suspended */
-#define	SA_CANTMASK	0x40		/* non-maskable, catchable */
+    #define SA_KILL 0x01     /* terminates process by default */
+    #define SA_CORE 0x02     /* ditto and coredumps */
+    #define SA_STOP 0x04     /* suspend process */
+    #define SA_TTYSTOP 0x08  /* ditto, from tty */
+    #define SA_IGNORE 0x10   /* ignore by default */
+    #define SA_CONT 0x20     /* continue if suspended */
+    #define SA_CANTMASK 0x40 /* non-maskable, catchable */
 
-#ifdef	SIGPROP
+    #ifdef SIGPROP
 int sigprop[NSIG + 1] = {
-	0,			/* unused */
-	SA_KILL,		/* SIGHUP */
-	SA_KILL,		/* SIGINT */
-	SA_KILL|SA_CORE,	/* SIGQUIT */
-	SA_KILL|SA_CORE,	/* SIGILL */
-	SA_KILL|SA_CORE,	/* SIGTRAP */
-	SA_KILL|SA_CORE,	/* SIGABRT */
-	SA_KILL|SA_CORE,	/* SIGEMT */
-	SA_KILL|SA_CORE,	/* SIGFPE */
-	SA_KILL,		/* SIGKILL */
-	SA_KILL|SA_CORE,	/* SIGBUS */
-	SA_KILL|SA_CORE,	/* SIGSEGV */
-	SA_KILL|SA_CORE,	/* SIGSYS */
-	SA_KILL,		/* SIGPIPE */
-	SA_KILL,		/* SIGALRM */
-	SA_KILL,		/* SIGTERM */
-	SA_IGNORE,		/* SIGURG */
-	SA_STOP,		/* SIGSTOP */
-	SA_STOP|SA_TTYSTOP,	/* SIGTSTP */
-	SA_IGNORE|SA_CONT,	/* SIGCONT */
-	SA_IGNORE,		/* SIGCHLD */
-	SA_STOP|SA_TTYSTOP,	/* SIGTTIN */
-	SA_STOP|SA_TTYSTOP,	/* SIGTTOU */
-	SA_IGNORE,		/* SIGIO */
-	SA_KILL,		/* SIGXCPU */
-	SA_KILL,		/* SIGXFSZ */
-	SA_KILL,		/* SIGVTALRM */
-	SA_KILL,		/* SIGPROF */
-	SA_IGNORE,		/* SIGWINCH  */
-	SA_IGNORE,		/* SIGINFO */
-	SA_KILL,		/* SIGUSR1 */
-	SA_KILL,		/* SIGUSR2 */
+    0,                    /* unused */
+    SA_KILL,              /* SIGHUP */
+    SA_KILL,              /* SIGINT */
+    SA_KILL | SA_CORE,    /* SIGQUIT */
+    SA_KILL | SA_CORE,    /* SIGILL */
+    SA_KILL | SA_CORE,    /* SIGTRAP */
+    SA_KILL | SA_CORE,    /* SIGABRT */
+    SA_KILL | SA_CORE,    /* SIGEMT */
+    SA_KILL | SA_CORE,    /* SIGFPE */
+    SA_KILL,              /* SIGKILL */
+    SA_KILL | SA_CORE,    /* SIGBUS */
+    SA_KILL | SA_CORE,    /* SIGSEGV */
+    SA_KILL | SA_CORE,    /* SIGSYS */
+    SA_KILL,              /* SIGPIPE */
+    SA_KILL,              /* SIGALRM */
+    SA_KILL,              /* SIGTERM */
+    SA_IGNORE,            /* SIGURG */
+    SA_STOP,              /* SIGSTOP */
+    SA_STOP | SA_TTYSTOP, /* SIGTSTP */
+    SA_IGNORE | SA_CONT,  /* SIGCONT */
+    SA_IGNORE,            /* SIGCHLD */
+    SA_STOP | SA_TTYSTOP, /* SIGTTIN */
+    SA_STOP | SA_TTYSTOP, /* SIGTTOU */
+    SA_IGNORE,            /* SIGIO */
+    SA_KILL,              /* SIGXCPU */
+    SA_KILL,              /* SIGXFSZ */
+    SA_KILL,              /* SIGVTALRM */
+    SA_KILL,              /* SIGPROF */
+    SA_IGNORE,            /* SIGWINCH  */
+    SA_IGNORE,            /* SIGINFO */
+    SA_KILL,              /* SIGUSR1 */
+    SA_KILL,              /* SIGUSR2 */
 };
 
-#define	contsigmask	(sigmask(SIGCONT))
-#define	stopsigmask	(sigmask(SIGSTOP) | sigmask(SIGTSTP) | \
-			    sigmask(SIGTTIN) | sigmask(SIGTTOU))
+        #define contsigmask (sigmask(SIGCONT))
+        #define stopsigmask \
+            (sigmask(SIGSTOP) | sigmask(SIGTSTP) | sigmask(SIGTTIN) | sigmask(SIGTTOU))
 
-#endif /* SIGPROP */
+    #endif /* SIGPROP */
 
-#define	sigcantmask	(sigmask(SIGKILL) | sigmask(SIGSTOP))
+    #define sigcantmask (sigmask(SIGKILL) | sigmask(SIGSTOP))
 
 /*
  * Machine-independent functions:
  */
-int	coredump(struct proc *p);
-void	execsigs(struct proc *p, thread_t thread);
-void	gsignal(int pgid, int sig);
-int	issignal_locked(struct proc *p);
-int	CURSIG(struct proc *p);
+int coredump(struct proc *p);
+void execsigs(struct proc *p, thread_t thread);
+void gsignal(int pgid, int sig);
+int issignal_locked(struct proc *p);
+int CURSIG(struct proc *p);
 int clear_procsiglist(struct proc *p, int bit, int in_signalstart);
 int set_procsigmask(struct proc *p, int bit);
-void	postsig_locked(int sig);
-void	siginit(struct proc *p) __attribute__((section("__TEXT, initcode")));
-void	trapsignal(struct proc *p, int sig, unsigned code);
-void	pt_setrunnable(struct proc *p);
-int	hassigprop(int sig, int prop);
+void postsig_locked(int sig);
+void siginit(struct proc *p) __attribute__((section("__TEXT, initcode")));
+void trapsignal(struct proc *p, int sig, unsigned code);
+void pt_setrunnable(struct proc *p);
+int hassigprop(int sig, int prop);
 
 /*
  * Machine-dependent functions:
  */
-void	sendsig(struct proc *, /*sig_t*/ user_addr_t  action, int sig,
-	int returnmask, uint32_t code);
+void sendsig(struct proc *, /*sig_t*/ user_addr_t action, int sig, int returnmask, uint32_t code);
 
-void	psignal(struct proc *p, int sig);
-void	psignal_locked(struct proc *, int);
-void	pgsignal(struct pgrp *pgrp, int sig, int checkctty);
-void	tty_pgsignal(struct tty * tp, int sig, int checkctty);
-void	threadsignal(thread_t sig_actthread, int signum, 
-		mach_exception_code_t code);
-int	thread_issignal(proc_t p, thread_t th, sigset_t mask);
-void	psignal_vfork(struct proc *p, task_t new_task, thread_t thread,
-		int signum);
-void	psignal_vtalarm(struct proc *);
-void	psignal_xcpu(struct proc *);
-void	psignal_sigprof(struct proc *);
-void	signal_setast(thread_t sig_actthread);
-void	pgsigio(pid_t pgid, int signalnum);
+void psignal(struct proc *p, int sig);
+void psignal_locked(struct proc *, int);
+void pgsignal(struct pgrp *pgrp, int sig, int checkctty);
+void tty_pgsignal(struct tty *tp, int sig, int checkctty);
+void threadsignal(thread_t sig_actthread, int signum, mach_exception_code_t code);
+int thread_issignal(proc_t p, thread_t th, sigset_t mask);
+void psignal_vfork(struct proc *p, task_t new_task, thread_t thread, int signum);
+void psignal_vtalarm(struct proc *);
+void psignal_xcpu(struct proc *);
+void psignal_sigprof(struct proc *);
+void signal_setast(thread_t sig_actthread);
+void pgsigio(pid_t pgid, int signalnum);
 
 void sig_lock_to_exit(struct proc *p);
 int sig_try_locked(struct proc *p);
 
-#endif	/* BSD_KERNEL_PRIVATE */
+#endif /* BSD_KERNEL_PRIVATE */
 
-#endif	/* !_SYS_SIGNALVAR_H_ */
+#endif /* !_SYS_SIGNALVAR_H_ */

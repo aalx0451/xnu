@@ -36,4 +36,3 @@ extern unsigned long __stack_chk_guard;
 extern void __stack_chk_fail(void);
 
 #endif // _STACK_PROTECTOR_H_
-

@@ -42,4 +42,3 @@ void kext_free(vm_offset_t addr, vm_size_t size);
 __END_DECLS
 
 #endif /* _KEXT_ALLOC_H_ */
-

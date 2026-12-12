@@ -55,13 +55,13 @@
  *	Items provided by the Mach environment initialization.
  */
 
-#ifndef	_MACH_INIT_
-#define	_MACH_INIT_	1
+#ifndef _MACH_INIT_
+    #define _MACH_INIT_ 1
 
-#include <mach/mach_types.h>
-#include <stdarg.h>
+    #include <mach/mach_types.h>
+    #include <stdarg.h>
 
-#include <sys/cdefs.h>
+    #include <sys/cdefs.h>
 
 /*
  *	Kernel-related ports; how a task/thread controls itself
@@ -72,48 +72,48 @@ extern mach_port_t mach_host_self(void);
 extern mach_port_t mach_thread_self(void);
 extern kern_return_t host_page_size(host_t, vm_size_t *);
 
-extern mach_port_t	mach_task_self_;
-#define	mach_task_self() mach_task_self_
-#define	current_task()	mach_task_self()
+extern mach_port_t mach_task_self_;
+    #define mach_task_self() mach_task_self_
+    #define current_task() mach_task_self()
 
 __END_DECLS
-#include <mach/mach_traps.h>
+    #include <mach/mach_traps.h>
 __BEGIN_DECLS
 
 /*
  *	Other important ports in the Mach user environment
  */
 
-extern	mach_port_t	bootstrap_port;
+extern mach_port_t bootstrap_port;
 
 /*
  *	Where these ports occur in the "mach_ports_register"
  *	collection... only servers or the runtime library need know.
  */
 
-#define	NAME_SERVER_SLOT	0
-#define	ENVIRONMENT_SLOT	1
-#define SERVICE_SLOT		2
+    #define NAME_SERVER_SLOT 0
+    #define ENVIRONMENT_SLOT 1
+    #define SERVICE_SLOT 2
 
-#define	MACH_PORTS_SLOTS_USED	3
+    #define MACH_PORTS_SLOTS_USED 3
 
 /*
  *	Globally interesting numbers.
  *	These macros assume vm_page_size is a power-of-2.
  */
 
-extern	vm_size_t	vm_page_size;
-extern	vm_size_t	vm_page_mask;
-extern	int		vm_page_shift;
+extern vm_size_t vm_page_size;
+extern vm_size_t vm_page_mask;
+extern int vm_page_shift;
 
-#define trunc_page(x)	((x) & (~(vm_page_size - 1)))
-#define round_page(x)	trunc_page((x) + (vm_page_size - 1))
+    #define trunc_page(x) ((x) & (~(vm_page_size - 1)))
+    #define round_page(x) trunc_page((x) + (vm_page_size - 1))
 
-/*
+    /*
  *	Page-size rounding macros for the fixed-width VM types.
  */
-#define mach_vm_trunc_page(x) ((mach_vm_offset_t)(x) & ~((signed)PAGE_MASK))
-#define mach_vm_round_page(x) (((mach_vm_offset_t)(x) + PAGE_MASK) & ~((signed)PAGE_MASK))
+    #define mach_vm_trunc_page(x) ((mach_vm_offset_t)(x) & ~((signed)PAGE_MASK))
+    #define mach_vm_round_page(x) (((mach_vm_offset_t)(x) + PAGE_MASK) & ~((signed)PAGE_MASK))
 
 /*
  *	fprintf_stderr uses vprintf_stderr_func to produce
@@ -124,4 +124,4 @@ extern int (*vprintf_stderr_func)(const char *format, va_list ap);
 
 __END_DECLS
 
-#endif	/* _MACH_INIT_ */
+#endif /* _MACH_INIT_ */

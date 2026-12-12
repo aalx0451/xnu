@@ -33,4 +33,4 @@
 int __getpid(void);
 int __kill(int pid, int signum, int posix);
 
-#define abort()	__kill(__getpid(), __SIGABRT, 0)
+#define abort() __kill(__getpid(), __SIGABRT, 0)

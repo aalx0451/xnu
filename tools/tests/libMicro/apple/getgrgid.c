@@ -40,11 +40,10 @@
 #include <grp.h>
 
 #if DEBUG
-# define debug(fmt, args...)    (void) fprintf(stderr, fmt "\n" , ##args)
+    #define debug(fmt, args...) (void)fprintf(stderr, fmt "\n", ##args)
 #else
-# define debug(fmt, args...)
+    #define debug(fmt, args...)
 #endif
-
 
 // Correct use case
 //
@@ -71,33 +70,29 @@ typedef struct {
 
 // temporary buffer size
 #define BUFSIZE 200
-#define INVALID_ID  -1
+#define INVALID_ID -1
 
-static gid_t  gid_min = INVALID_ID;
-static int    gid_range = 0;  // gid_max = gid_min + gid_range
+static gid_t gid_min = INVALID_ID;
+static int gid_range = 0; // gid_max = gid_min + gid_range
 
-int
-benchmark_init()
+int benchmark_init()
 {
     debug("benchmark_init");
-    (void) sprintf(lm_optstr,  "l:g:");
+    (void)sprintf(lm_optstr, "l:g:");
 
-    lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
     lm_defB = 100;
 
-    (void) sprintf(lm_usage,
-                "\n     ------- getgrgid specific options (default: *)\n"
-                "       [-g GID range (min-max)]\n"
-                "\n" );
+    (void)sprintf(lm_usage, "\n     ------- getgrgid specific options (default: *)\n"
+                            "       [-g GID range (min-max)]\n"
+                            "\n");
     return (0);
 }
 
-
-int
-parse_range(gid_t *min, int *offset, char *buf)
+int parse_range(gid_t *min, int *offset, char *buf)
 {
     char *value, *tmp_ptr = strdup(buf);
-    int range=0;
+    int range = 0;
     debug("parse_range");
 
     value = strsep(&tmp_ptr, "-");
@@ -112,21 +107,18 @@ parse_range(gid_t *min, int *offset, char *buf)
         }
         *offset = range - *min + 1;
         debug("range = %d", *offset);
-    }
-    else {
+    } else {
         printf("argument should be in the form of min-max\n");
         return -1;
     }
 
     return 0;
-
 }
 
 /*
  * This is where you parse your lower-case arguments.
  */
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
     debug("benchmark_optswitch");
 
@@ -134,9 +126,9 @@ benchmark_optswitch(int opt, char *optarg)
     case 'l':
         gL1CacheEnabled = atoi(optarg);
         break;
-            
-    case 'g':    // GID range
-        return parse_range( &gid_min, &gid_range, optarg);
+
+    case 'g': // GID range
+        return parse_range(&gid_min, &gid_range, optarg);
         break;
 
     default:
@@ -146,30 +138,26 @@ benchmark_optswitch(int opt, char *optarg)
     return 0;
 }
 
-
 // Initialize all structures that will be used in benchmark()
 // moved template init from benchmark_initworker -> benchmark_initrun
 //
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
     debug("\nbenchmark_initrun");
 
     return (0);
 }
 
-
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-    int         i, err;
+    int i, err;
     struct group *grp = NULL;
 
     res->re_errors = 0;
 
     debug("in to benchmark - optB = %i", lm_optB);
     for (i = 0; i < lm_optB; i++) {
-        gid_t gid = gid_min + random() % gid_range ;
+        gid_t gid = gid_min + random() % gid_range;
 
         if (lm_optT > 1) {
             struct group gd;
@@ -177,26 +165,23 @@ benchmark(void *tsd, result_t *res)
             struct group *tmp_ptr;
             char gbuf[BUFSIZE];
 
-            err = getgrgid_r( gid, grp_ptr, gbuf, BUFSIZE, &tmp_ptr);
+            err = getgrgid_r(gid, grp_ptr, gbuf, BUFSIZE, &tmp_ptr);
             if (err) {
                 debug("error: GID %d -> %s", gid, strerror(err));
                 res->re_errors++;
-            }
-            else if (!tmp_ptr) {
+            } else if (!tmp_ptr) {
                 debug("not found: GID %d", gid);
                 res->re_errors++;
             }
-        }
-        else {
+        } else {
             errno = 0;
-            grp = getgrgid( gid );
+            grp = getgrgid(gid);
 
             if (!grp) {
                 if (errno) {
                     debug("error: GID %d -> %s", gid, strerror(errno));
                     res->re_errors++;
-                }
-                else {
+                } else {
                     debug("not found: GID %d", gid);
                     res->re_errors++;
                 }
@@ -209,8 +194,7 @@ benchmark(void *tsd, result_t *res)
 }
 
 // We need to release all the structures we allocated in benchmark_initrun()
-int
-benchmark_finirun(void *tsd)
+int benchmark_finirun(void *tsd)
 {
     // tsd_t    *ts = (tsd_t *)tsd;
     debug("benchmark_finirun ");
@@ -218,11 +202,9 @@ benchmark_finirun(void *tsd)
     return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-    static char    result = '\0';
+    static char result = '\0';
     debug("benchmark_result");
     return (&result);
 }
-

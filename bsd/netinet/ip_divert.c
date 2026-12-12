@@ -61,7 +61,7 @@
  */
 
 #if !INET
-#error "IPDIVERT requires INET."
+    #error "IPDIVERT requires INET."
 #endif
 
 #include <sys/param.h>
@@ -101,8 +101,8 @@
 /*
  * Allocate enough space to hold a full IP packet
  */
-#define	DIVSNDQ		(65536 + 100)
-#define	DIVRCVQ		(65536 + 100)
+#define DIVSNDQ (65536 + 100)
+#define DIVRCVQ (65536 + 100)
 
 /*
  * Divert sockets work in conjunction with ipfw, see the divert(4)
@@ -132,55 +132,54 @@
 static struct inpcbhead divcb;
 static struct inpcbinfo divcbinfo;
 
-static u_int32_t	div_sendspace = DIVSNDQ;	/* XXX sysctl ? */
-static u_int32_t	div_recvspace = DIVRCVQ;	/* XXX sysctl ? */
+static u_int32_t div_sendspace = DIVSNDQ; /* XXX sysctl ? */
+static u_int32_t div_recvspace = DIVRCVQ; /* XXX sysctl ? */
 
 /* Optimization: have this preinitialized */
-static struct sockaddr_in divsrc = { sizeof(divsrc), AF_INET, 0, { 0 }, { 0,0,0,0,0,0,0,0 } };
+static struct sockaddr_in divsrc = {sizeof(divsrc), AF_INET, 0, {0}, {0, 0, 0, 0, 0, 0, 0, 0}};
 
 /* Internal functions */
-static int div_output(struct socket *so,
-		struct mbuf *m, struct sockaddr *addr, struct mbuf *control);
+static int div_output(struct socket *so, struct mbuf *m, struct sockaddr *addr,
+                      struct mbuf *control);
 
 extern int load_ipfw(void);
 /*
  * Initialize divert connection block queue.
  */
-void
-div_init(void)
+void div_init(void)
 {
-	struct inpcbinfo *pcbinfo;
-	LIST_INIT(&divcb);
-	divcbinfo.listhead = &divcb;
-	/*
+    struct inpcbinfo *pcbinfo;
+    LIST_INIT(&divcb);
+    divcbinfo.listhead = &divcb;
+    /*
 	 * XXX We don't use the hash list for divert IP, but it's easier
 	 * to allocate a one entry hash list than it is to check all
 	 * over the place for hashbase == NULL.
 	 */
-	divcbinfo.hashbase = hashinit(1, M_PCB, &divcbinfo.hashmask);
-	divcbinfo.porthashbase = hashinit(1, M_PCB, &divcbinfo.porthashmask);
-	divcbinfo.ipi_zone = (void *) zinit(sizeof(struct inpcb),(maxsockets * sizeof(struct inpcb)),
-				   4096, "divzone");
-	pcbinfo = &divcbinfo;
-        /*
+    divcbinfo.hashbase = hashinit(1, M_PCB, &divcbinfo.hashmask);
+    divcbinfo.porthashbase = hashinit(1, M_PCB, &divcbinfo.porthashmask);
+    divcbinfo.ipi_zone =
+        (void *)zinit(sizeof(struct inpcb), (maxsockets * sizeof(struct inpcb)), 4096, "divzone");
+    pcbinfo = &divcbinfo;
+    /*
 	 * allocate lock group attribute and group for udp pcb mutexes
 	 */
-	pcbinfo->mtx_grp_attr = lck_grp_attr_alloc_init();
+    pcbinfo->mtx_grp_attr = lck_grp_attr_alloc_init();
 
-	pcbinfo->mtx_grp = lck_grp_alloc_init("divcb", pcbinfo->mtx_grp_attr);
-		
-	/*
+    pcbinfo->mtx_grp = lck_grp_alloc_init("divcb", pcbinfo->mtx_grp_attr);
+
+    /*
 	 * allocate the lock attribute for divert pcb mutexes
 	 */
-	pcbinfo->mtx_attr = lck_attr_alloc_init();
+    pcbinfo->mtx_attr = lck_attr_alloc_init();
 
-	if ((pcbinfo->mtx = lck_rw_alloc_init(pcbinfo->mtx_grp, pcbinfo->mtx_attr)) == NULL)
-		return;	/* pretty much dead if this fails... */
+    if ((pcbinfo->mtx = lck_rw_alloc_init(pcbinfo->mtx_grp, pcbinfo->mtx_attr)) == NULL)
+        return; /* pretty much dead if this fails... */
 
 #if IPFIREWALL
-	if (!IPFW_LOADED) {
-		load_ipfw();
-	}
+    if (!IPFW_LOADED) {
+        load_ipfw();
+    }
 #endif
 }
 
@@ -188,11 +187,10 @@ div_init(void)
  * IPPROTO_DIVERT is not a real IP protocol; don't allow any packets
  * with that protocol number to enter the system from the outside.
  */
-void
-div_input(struct mbuf *m, __unused int off)
+void div_input(struct mbuf *m, __unused int off)
 {
-	OSAddAtomic(1, &ipstat.ips_noproto);
-	m_freem(m);
+    OSAddAtomic(1, &ipstat.ips_noproto);
+    m_freem(m);
 }
 
 /*
@@ -202,58 +200,55 @@ div_input(struct mbuf *m, __unused int off)
  * then pass them along with mbuf chain.
  * ###LOCK  called in ip_mutex from ip_output/ip_input
  */
-void
-divert_packet(struct mbuf *m, int incoming, int port, int rule)
+void divert_packet(struct mbuf *m, int incoming, int port, int rule)
 {
-	struct ip *ip;
-	struct inpcb *inp;
-	struct socket *sa;
-	u_int16_t nport;
+    struct ip *ip;
+    struct inpcb *inp;
+    struct socket *sa;
+    u_int16_t nport;
 
-	/* Sanity check */
-	KASSERT(port != 0, ("%s: port=0", __FUNCTION__));
+    /* Sanity check */
+    KASSERT(port != 0, ("%s: port=0", __FUNCTION__));
 
-	divsrc.sin_port = rule;		/* record matching rule */
+    divsrc.sin_port = rule; /* record matching rule */
 
-	/* Assure header */
-	if (m->m_len < sizeof(struct ip) &&
-	    (m = m_pullup(m, sizeof(struct ip))) == 0) {
-		return;
-	}
-	ip = mtod(m, struct ip *);
+    /* Assure header */
+    if (m->m_len < sizeof(struct ip) && (m = m_pullup(m, sizeof(struct ip))) == 0) {
+        return;
+    }
+    ip = mtod(m, struct ip *);
 
-	/*
+    /*
 	 * Record receive interface address, if any.
 	 * But only for incoming packets.
 	 */
-	divsrc.sin_addr.s_addr = 0;
-	if (incoming) {
-		struct ifaddr *ifa;
+    divsrc.sin_addr.s_addr = 0;
+    if (incoming) {
+        struct ifaddr *ifa;
 
-		/* Sanity check */
-		KASSERT((m->m_flags & M_PKTHDR), ("%s: !PKTHDR", __FUNCTION__));
+        /* Sanity check */
+        KASSERT((m->m_flags & M_PKTHDR), ("%s: !PKTHDR", __FUNCTION__));
 
-		/* Find IP address for receive interface */
-		ifnet_lock_shared(m->m_pkthdr.rcvif);
-		TAILQ_FOREACH(ifa, &m->m_pkthdr.rcvif->if_addrhead, ifa_link) {
-			IFA_LOCK(ifa);
-			if (ifa->ifa_addr->sa_family != AF_INET) {
-				IFA_UNLOCK(ifa);
-				continue;
-			}
-			divsrc.sin_addr =
-			    ((struct sockaddr_in *)(void *) ifa->ifa_addr)->sin_addr;
-			IFA_UNLOCK(ifa);
-			break;
-		}
-		ifnet_lock_done(m->m_pkthdr.rcvif);
-	}
-	/*
+        /* Find IP address for receive interface */
+        ifnet_lock_shared(m->m_pkthdr.rcvif);
+        TAILQ_FOREACH (ifa, &m->m_pkthdr.rcvif->if_addrhead, ifa_link) {
+            IFA_LOCK(ifa);
+            if (ifa->ifa_addr->sa_family != AF_INET) {
+                IFA_UNLOCK(ifa);
+                continue;
+            }
+            divsrc.sin_addr = ((struct sockaddr_in *)(void *)ifa->ifa_addr)->sin_addr;
+            IFA_UNLOCK(ifa);
+            break;
+        }
+        ifnet_lock_done(m->m_pkthdr.rcvif);
+    }
+    /*
 	 * Record the incoming interface name whenever we have one.
 	 */
-	bzero(&divsrc.sin_zero, sizeof(divsrc.sin_zero));
-	if (m->m_pkthdr.rcvif) {
-		/*
+    bzero(&divsrc.sin_zero, sizeof(divsrc.sin_zero));
+    if (m->m_pkthdr.rcvif) {
+        /*
 		 * Hide the actual interface name in there in the 
 		 * sin_zero array. XXX This needs to be moved to a
 		 * different sockaddr type for divert, e.g.
@@ -270,34 +265,32 @@ divert_packet(struct mbuf *m, int incoming, int port, int rule)
 		 * and re-uses the sockaddr_in as suggested in the man pages,
 		 * this iface name will come along for the ride.
 		 * (see div_output for the other half of this.)
-		 */ 
-		snprintf(divsrc.sin_zero, sizeof(divsrc.sin_zero),
-			"%s%d", m->m_pkthdr.rcvif->if_name,
-			m->m_pkthdr.rcvif->if_unit);
-	}
+		 */
+        snprintf(divsrc.sin_zero, sizeof(divsrc.sin_zero), "%s%d", m->m_pkthdr.rcvif->if_name,
+                 m->m_pkthdr.rcvif->if_unit);
+    }
 
-	/* Put packet on socket queue, if any */
-	sa = NULL;
-	nport = htons((u_int16_t)port);
-	lck_rw_lock_shared(divcbinfo.mtx); 	
-	LIST_FOREACH(inp, &divcb, inp_list) {
-		if (inp->inp_lport == nport)
-			sa = inp->inp_socket;
-	}
-	if (sa) {
-		int error = 0;
-		
-		socket_lock(sa, 1);
-		if (sbappendaddr(&sa->so_rcv, (struct sockaddr *)&divsrc,
-				m, (struct mbuf *)0, &error) != 0)
-			sorwakeup(sa);
-		socket_unlock(sa, 1);
-	} else {
-		m_freem(m);
-		OSAddAtomic(1, &ipstat.ips_noproto);
-		OSAddAtomic(-1, &ipstat.ips_delivered);
-        }
-	lck_rw_done(divcbinfo.mtx); 	
+    /* Put packet on socket queue, if any */
+    sa = NULL;
+    nport = htons((u_int16_t)port);
+    lck_rw_lock_shared(divcbinfo.mtx);
+    LIST_FOREACH (inp, &divcb, inp_list) {
+        if (inp->inp_lport == nport)
+            sa = inp->inp_socket;
+    }
+    if (sa) {
+        int error = 0;
+
+        socket_lock(sa, 1);
+        if (sbappendaddr(&sa->so_rcv, (struct sockaddr *)&divsrc, m, (struct mbuf *)0, &error) != 0)
+            sorwakeup(sa);
+        socket_unlock(sa, 1);
+    } else {
+        m_freem(m);
+        OSAddAtomic(1, &ipstat.ips_noproto);
+        OSAddAtomic(-1, &ipstat.ips_delivered);
+    }
+    lck_rw_done(divcbinfo.mtx);
 }
 
 /*
@@ -308,40 +301,39 @@ divert_packet(struct mbuf *m, int incoming, int port, int rule)
  * the interface with that address.
  * ###LOCK  called in inet_proto mutex when from div_send. 
  */
-static int
-div_output(struct socket *so, struct mbuf *m, struct sockaddr *addr,
-	   struct mbuf *control)
+static int div_output(struct socket *so, struct mbuf *m, struct sockaddr *addr,
+                      struct mbuf *control)
 {
-	struct inpcb *const inp = sotoinpcb(so);
-	struct ip *const ip = mtod(m, struct ip *);
-	struct sockaddr_in *sin = (struct sockaddr_in *)(void *)addr;
-	int error = 0;
-	mbuf_svc_class_t msc = MBUF_SC_UNSPEC;
+    struct inpcb *const inp = sotoinpcb(so);
+    struct ip *const ip = mtod(m, struct ip *);
+    struct sockaddr_in *sin = (struct sockaddr_in *)(void *)addr;
+    int error = 0;
+    mbuf_svc_class_t msc = MBUF_SC_UNSPEC;
 
-	if (control != NULL) {
-		msc = mbuf_service_class_from_control(control);
+    if (control != NULL) {
+        msc = mbuf_service_class_from_control(control);
 
-		m_freem(control);		/* XXX */
-	}
-	/* Loopback avoidance and state recovery */
-	if (sin) {
-		struct m_tag *mtag;
-		struct divert_tag *dt;
-		int	len = 0;
-		char	*c = sin->sin_zero;
+        m_freem(control); /* XXX */
+    }
+    /* Loopback avoidance and state recovery */
+    if (sin) {
+        struct m_tag *mtag;
+        struct divert_tag *dt;
+        int len = 0;
+        char *c = sin->sin_zero;
 
-		mtag = m_tag_create(KERNEL_MODULE_TAG_ID, KERNEL_TAG_TYPE_DIVERT,
-				sizeof(struct divert_tag), M_NOWAIT, m);
-		if (mtag == NULL) {
-			error = ENOBUFS;
-			goto cantsend;
-		}
-		dt = (struct divert_tag *)(mtag+1);
-		dt->info = 0;
-		dt->cookie = sin->sin_port;
-		m_tag_prepend(m, mtag);
+        mtag = m_tag_create(KERNEL_MODULE_TAG_ID, KERNEL_TAG_TYPE_DIVERT, sizeof(struct divert_tag),
+                            M_NOWAIT, m);
+        if (mtag == NULL) {
+            error = ENOBUFS;
+            goto cantsend;
+        }
+        dt = (struct divert_tag *)(mtag + 1);
+        dt->info = 0;
+        dt->cookie = sin->sin_port;
+        m_tag_prepend(m, mtag);
 
-		/*
+        /*
 		 * Find receive interface with the given name or IP address.
 		 * The name is user supplied data so don't trust it's size or 
 		 * that it is zero terminated. The name has priority.
@@ -350,209 +342,200 @@ div_output(struct socket *so, struct mbuf *m, struct sockaddr *addr,
 		 * to 16 bytes in total. the name is stuffed (if it exists)
 		 * in the sin_zero[] field.
 		 */
-		while (*c++ && (len++ < sizeof(sin->sin_zero)));
-		if ((len > 0) && (len < sizeof(sin->sin_zero)))
-			m->m_pkthdr.rcvif = ifunit(sin->sin_zero);
-	}
+        while (*c++ && (len++ < sizeof(sin->sin_zero)))
+            ;
+        if ((len > 0) && (len < sizeof(sin->sin_zero)))
+            m->m_pkthdr.rcvif = ifunit(sin->sin_zero);
+    }
 
-	/* Reinject packet into the system as incoming or outgoing */
-	if (!sin || sin->sin_addr.s_addr == 0) {
-		struct ip_out_args ipoa =
-		    { IFSCOPE_NONE, { 0 }, IPOAF_SELECT_SRCIF };
-		struct route ro;
-		struct ip_moptions *imo;
+    /* Reinject packet into the system as incoming or outgoing */
+    if (!sin || sin->sin_addr.s_addr == 0) {
+        struct ip_out_args ipoa = {IFSCOPE_NONE, {0}, IPOAF_SELECT_SRCIF};
+        struct route ro;
+        struct ip_moptions *imo;
 
-		/*
+        /*
 		 * Don't allow both user specified and setsockopt options,
 		 * and don't allow packet length sizes that will crash
 		 */
-		if (((ip->ip_hl != (sizeof (*ip) >> 2)) && inp->inp_options) ||
-		     ((u_short)ntohs(ip->ip_len) > m->m_pkthdr.len)) {
-			error = EINVAL;
-			goto cantsend;
-		}
+        if (((ip->ip_hl != (sizeof(*ip) >> 2)) && inp->inp_options) ||
+            ((u_short)ntohs(ip->ip_len) > m->m_pkthdr.len)) {
+            error = EINVAL;
+            goto cantsend;
+        }
 
-		/* Convert fields to host order for ip_output() */
+        /* Convert fields to host order for ip_output() */
 #if BYTE_ORDER != BIG_ENDIAN
-		NTOHS(ip->ip_len);
-		NTOHS(ip->ip_off);
+        NTOHS(ip->ip_len);
+        NTOHS(ip->ip_off);
 #endif
 
-		OSAddAtomic(1, &ipstat.ips_rawout);
-		/* Copy the cached route and take an extra reference */
-		inp_route_copyout(inp, &ro);
+        OSAddAtomic(1, &ipstat.ips_rawout);
+        /* Copy the cached route and take an extra reference */
+        inp_route_copyout(inp, &ro);
 
-		set_packet_service_class(m, so, msc, 0);
+        set_packet_service_class(m, so, msc, 0);
 
-		imo = inp->inp_moptions;
-		if (imo != NULL)
-			IMO_ADDREF(imo);
-		socket_unlock(so, 0);
+        imo = inp->inp_moptions;
+        if (imo != NULL)
+            IMO_ADDREF(imo);
+        socket_unlock(so, 0);
 #if CONFIG_MACF_NET
-		mac_mbuf_label_associate_inpcb(inp, m);
+        mac_mbuf_label_associate_inpcb(inp, m);
 #endif
-		/* Send packet to output processing */
-		error = ip_output(m, inp->inp_options, &ro,
-			(so->so_options & SO_DONTROUTE) |
-			IP_ALLOWBROADCAST | IP_RAWOUTPUT | IP_OUTARGS,
-			imo, &ipoa);
+        /* Send packet to output processing */
+        error = ip_output(m, inp->inp_options, &ro,
+                          (so->so_options & SO_DONTROUTE) | IP_ALLOWBROADCAST | IP_RAWOUTPUT |
+                              IP_OUTARGS,
+                          imo, &ipoa);
 
-		socket_lock(so, 0);
-		if (imo != NULL)
-			IMO_REMREF(imo);
-		/* Synchronize cached PCB route */
-		inp_route_copyin(inp, &ro);
-	} else {
-		struct	ifaddr *ifa;
+        socket_lock(so, 0);
+        if (imo != NULL)
+            IMO_REMREF(imo);
+        /* Synchronize cached PCB route */
+        inp_route_copyin(inp, &ro);
+    } else {
+        struct ifaddr *ifa;
 
-		/* If no luck with the name above. check by IP address.  */
-		if (m->m_pkthdr.rcvif == NULL) {
-			/*
+        /* If no luck with the name above. check by IP address.  */
+        if (m->m_pkthdr.rcvif == NULL) {
+            /*
 			 * Make sure there are no distractions
 			 * for ifa_ifwithaddr. Clear the port and the ifname.
 			 * Maybe zap all 8 bytes at once using a 64bit write?
 			 */
-			bzero(sin->sin_zero, sizeof(sin->sin_zero));
-			/* *((u_int64_t *)sin->sin_zero) = 0; */ /* XXX ?? */
-			sin->sin_port = 0;
-			if (!(ifa = ifa_ifwithaddr((struct sockaddr *) sin))) {
-				error = EADDRNOTAVAIL;
-				goto cantsend;
-			}
-			m->m_pkthdr.rcvif = ifa->ifa_ifp;
-			IFA_REMREF(ifa);
-		}
+            bzero(sin->sin_zero, sizeof(sin->sin_zero));
+            /* *((u_int64_t *)sin->sin_zero) = 0; */ /* XXX ?? */
+            sin->sin_port = 0;
+            if (!(ifa = ifa_ifwithaddr((struct sockaddr *)sin))) {
+                error = EADDRNOTAVAIL;
+                goto cantsend;
+            }
+            m->m_pkthdr.rcvif = ifa->ifa_ifp;
+            IFA_REMREF(ifa);
+        }
 #if CONFIG_MACF_NET
-		mac_mbuf_label_associate_socket(so, m);
+        mac_mbuf_label_associate_socket(so, m);
 #endif
-		/* Send packet to input processing */
-		proto_inject(PF_INET, m);
-	}
+        /* Send packet to input processing */
+        proto_inject(PF_INET, m);
+    }
 
-	return error;
+    return error;
 
 cantsend:
-	m_freem(m);
-	return error;
+    m_freem(m);
+    return error;
 }
 
-static int
-div_attach(struct socket *so, int proto, struct proc *p)
+static int div_attach(struct socket *so, int proto, struct proc *p)
 {
-	struct inpcb *inp;
-	int error;
+    struct inpcb *inp;
+    int error;
 
+    inp = sotoinpcb(so);
+    if (inp)
+        panic("div_attach");
+    if ((error = proc_suser(p)) != 0)
+        return error;
 
-	inp  = sotoinpcb(so);
-	if (inp)
-		panic("div_attach");
-	if ((error = proc_suser(p)) != 0)
-		return error;
-
-	error = soreserve(so, div_sendspace, div_recvspace);
-	if (error)
-		return error;
-	error = in_pcballoc(so, &divcbinfo, p);
-	if (error)
-		return error;
-	inp = (struct inpcb *)so->so_pcb;
-	inp->inp_ip_p = proto;
-	inp->inp_vflag |= INP_IPV4;
-	inp->inp_flags |= INP_HDRINCL;
-	/* The socket is always "connected" because
+    error = soreserve(so, div_sendspace, div_recvspace);
+    if (error)
+        return error;
+    error = in_pcballoc(so, &divcbinfo, p);
+    if (error)
+        return error;
+    inp = (struct inpcb *)so->so_pcb;
+    inp->inp_ip_p = proto;
+    inp->inp_vflag |= INP_IPV4;
+    inp->inp_flags |= INP_HDRINCL;
+    /* The socket is always "connected" because
 	   we always know "where" to send the packet */
-	so->so_state |= SS_ISCONNECTED;
+    so->so_state |= SS_ISCONNECTED;
 
 #ifdef MORE_DICVLOCK_DEBUG
-	printf("div_attach: so=%p sopcb=%p lock=%x ref=%x\n",
-			so, so->so_pcb, &(((struct inpcb *)so->so_pcb)->inpcb_mtx), so->so_usecount);
+    printf("div_attach: so=%p sopcb=%p lock=%x ref=%x\n", so, so->so_pcb,
+           &(((struct inpcb *)so->so_pcb)->inpcb_mtx), so->so_usecount);
 #endif
-	return 0;
+    return 0;
 }
 
-static int
-div_detach(struct socket *so)
+static int div_detach(struct socket *so)
 {
-	struct inpcb *inp;
+    struct inpcb *inp;
 
 #ifdef MORE_DICVLOCK_DEBUG
-	printf("div_detach: so=%p sopcb=%p lock=%x ref=%x\n",
-			so, so->so_pcb, &(((struct inpcb *)so->so_pcb)->inpcb_mtx), so->so_usecount);
+    printf("div_detach: so=%p sopcb=%p lock=%x ref=%x\n", so, so->so_pcb,
+           &(((struct inpcb *)so->so_pcb)->inpcb_mtx), so->so_usecount);
 #endif
-	inp = sotoinpcb(so);
-	if (inp == 0)
-		panic("div_detach: so=%p null inp\n", so);
-	in_pcbdetach(inp);
-	inp->inp_state = INPCB_STATE_DEAD;
-	return 0;
+    inp = sotoinpcb(so);
+    if (inp == 0)
+        panic("div_detach: so=%p null inp\n", so);
+    in_pcbdetach(inp);
+    inp->inp_state = INPCB_STATE_DEAD;
+    return 0;
 }
 
-static int
-div_abort(struct socket *so)
+static int div_abort(struct socket *so)
 {
-	soisdisconnected(so);
-	return div_detach(so);
+    soisdisconnected(so);
+    return div_detach(so);
 }
 
-static int
-div_disconnect(struct socket *so)
+static int div_disconnect(struct socket *so)
 {
-	if ((so->so_state & SS_ISCONNECTED) == 0)
-		return ENOTCONN;
-	return div_abort(so);
+    if ((so->so_state & SS_ISCONNECTED) == 0)
+        return ENOTCONN;
+    return div_abort(so);
 }
 
-static int
-div_bind(struct socket *so, struct sockaddr *nam, struct proc *p)
+static int div_bind(struct socket *so, struct sockaddr *nam, struct proc *p)
 {
-	struct inpcb *inp;
-	int error;
+    struct inpcb *inp;
+    int error;
 
-	inp = sotoinpcb(so);
-	/* in_pcbbind assumes that the socket is a sockaddr_in
+    inp = sotoinpcb(so);
+    /* in_pcbbind assumes that the socket is a sockaddr_in
 	* and in_pcbbind requires a valid address. Since divert
 	* sockets don't we need to make sure the address is
 	* filled in properly.
 	* XXX -- divert should not be abusing in_pcbind
 	* and should probably have its own family.
 	*/
-	if (nam->sa_family != AF_INET) {
-		error = EAFNOSUPPORT;
-	} else {
-               ((struct sockaddr_in *)(void *)nam)->sin_addr.s_addr = INADDR_ANY;
-		error = in_pcbbind(inp, nam, p);
-	}
-	return error;
+    if (nam->sa_family != AF_INET) {
+        error = EAFNOSUPPORT;
+    } else {
+        ((struct sockaddr_in *)(void *)nam)->sin_addr.s_addr = INADDR_ANY;
+        error = in_pcbbind(inp, nam, p);
+    }
+    return error;
 }
 
-static int
-div_shutdown(struct socket *so)
+static int div_shutdown(struct socket *so)
 {
-	socantsendmore(so);
-	return 0;
+    socantsendmore(so);
+    return 0;
 }
 
-static int
-div_send(struct socket *so, __unused int flags, struct mbuf *m, struct sockaddr *nam,
-	 struct mbuf *control, __unused struct proc *p)
+static int div_send(struct socket *so, __unused int flags, struct mbuf *m, struct sockaddr *nam,
+                    struct mbuf *control, __unused struct proc *p)
 {
-	/* Packet must have a header (but that's about it) */
-	if (m->m_len < sizeof (struct ip) &&
-	    (m = m_pullup(m, sizeof (struct ip))) == 0) {
-		OSAddAtomic(1, &ipstat.ips_toosmall);
-		m_freem(m);
-		return EINVAL;
-	}
+    /* Packet must have a header (but that's about it) */
+    if (m->m_len < sizeof(struct ip) && (m = m_pullup(m, sizeof(struct ip))) == 0) {
+        OSAddAtomic(1, &ipstat.ips_toosmall);
+        m_freem(m);
+        return EINVAL;
+    }
 
-	/* Send packet */
-	return div_output(so, m, nam, control);
+    /* Send packet */
+    return div_output(so, m, nam, control);
 }
 
 #if 0
 static int
 div_pcblist SYSCTL_HANDLER_ARGS
 {
-#pragma unused(oidp, arg1, arg2)
+    #pragma unused(oidp, arg1, arg2)
 	int error, i, n;
 	struct inpcb *inp, **inp_list;
 	inp_gen_t gencnt;
@@ -601,11 +584,11 @@ div_pcblist SYSCTL_HANDLER_ARGS
 	
 	for (inp = LIST_FIRST(divcbinfo.listhead), i = 0; inp && i < n;
 	     inp = LIST_NEXT(inp, inp_list)) {
-#ifdef __APPLE__
+    #ifdef __APPLE__
 		if (inp->inp_gencnt <= gencnt && inp->inp_state != INPCB_STATE_DEAD)
-#else
+    #else
 		if (inp->inp_gencnt <= gencnt && !prison_xinpcb(req->p, inp))
-#endif
+    #endif
 			inp_list[i++] = inp;
 	}
 	n = i;
@@ -646,116 +629,108 @@ div_pcblist SYSCTL_HANDLER_ARGS
 }
 #endif
 
-__private_extern__ int
-div_lock(struct socket *so, int refcount, void *lr)
+__private_extern__ int div_lock(struct socket *so, int refcount, void *lr)
 {
-	void *lr_saved;
+    void *lr_saved;
 
-	if (lr == NULL)
-		lr_saved = __builtin_return_address(0);
-	else
-		lr_saved = lr;
+    if (lr == NULL)
+        lr_saved = __builtin_return_address(0);
+    else
+        lr_saved = lr;
 
 #ifdef MORE_DICVLOCK_DEBUG
-	printf("div_lock: so=%p sopcb=%p lock=%p ref=%x lr=%p\n",
-	    so, so->so_pcb, so->so_pcb ?
-	    &(((struct inpcb *)so->so_pcb)->inpcb_mtx) : NULL,
-	    so->so_usecount, lr_saved);
+    printf("div_lock: so=%p sopcb=%p lock=%p ref=%x lr=%p\n", so, so->so_pcb,
+           so->so_pcb ? &(((struct inpcb *)so->so_pcb)->inpcb_mtx) : NULL, so->so_usecount,
+           lr_saved);
 #endif
-	if (so->so_pcb) {
-		lck_mtx_lock(&((struct inpcb *)so->so_pcb)->inpcb_mtx);
-	} else  {
-		panic("div_lock: so=%p NO PCB! lr=%p lrh= lrh= %s\n", 
-		    so, lr_saved, solockhistory_nr(so));
-		/* NOTREACHED */
-	}
+    if (so->so_pcb) {
+        lck_mtx_lock(&((struct inpcb *)so->so_pcb)->inpcb_mtx);
+    } else {
+        panic("div_lock: so=%p NO PCB! lr=%p lrh= lrh= %s\n", so, lr_saved, solockhistory_nr(so));
+        /* NOTREACHED */
+    }
 
-	if (so->so_usecount < 0) {
-		panic("div_lock: so=%p so_pcb=%p lr=%p ref=%x lrh= %s\n",
-		    so, so->so_pcb, lr_saved, so->so_usecount,
-		    solockhistory_nr(so));
-		/* NOTREACHED */
-	}
+    if (so->so_usecount < 0) {
+        panic("div_lock: so=%p so_pcb=%p lr=%p ref=%x lrh= %s\n", so, so->so_pcb, lr_saved,
+              so->so_usecount, solockhistory_nr(so));
+        /* NOTREACHED */
+    }
 
-	if (refcount)
-		so->so_usecount++;
-	so->lock_lr[so->next_lock_lr] = lr_saved;
-	so->next_lock_lr = (so->next_lock_lr+1) % SO_LCKDBG_MAX;
+    if (refcount)
+        so->so_usecount++;
+    so->lock_lr[so->next_lock_lr] = lr_saved;
+    so->next_lock_lr = (so->next_lock_lr + 1) % SO_LCKDBG_MAX;
 
-	return (0);
+    return (0);
 }
 
-__private_extern__ int
-div_unlock(struct socket *so, int refcount, void *lr)
+__private_extern__ int div_unlock(struct socket *so, int refcount, void *lr)
 {
-	void *lr_saved;
-	lck_mtx_t * mutex_held;
-	struct inpcb *inp = sotoinpcb(so);
+    void *lr_saved;
+    lck_mtx_t *mutex_held;
+    struct inpcb *inp = sotoinpcb(so);
 
-	if (lr == NULL)
-		lr_saved = __builtin_return_address(0);
-	else
-		lr_saved = lr;
+    if (lr == NULL)
+        lr_saved = __builtin_return_address(0);
+    else
+        lr_saved = lr;
 
 #ifdef MORE_DICVLOCK_DEBUG
-	printf("div_unlock: so=%p sopcb=%p lock=%p ref=%x lr=%p\n",
-	    so, so->so_pcb, so->so_pcb ?
-	    &(((struct inpcb *)so->so_pcb)->inpcb_mtx) : NULL,
-	    so->so_usecount, lr_saved);
+    printf("div_unlock: so=%p sopcb=%p lock=%p ref=%x lr=%p\n", so, so->so_pcb,
+           so->so_pcb ? &(((struct inpcb *)so->so_pcb)->inpcb_mtx) : NULL, so->so_usecount,
+           lr_saved);
 #endif
-	if (refcount)
-		so->so_usecount--;
+    if (refcount)
+        so->so_usecount--;
 
-	if (so->so_usecount < 0) {
-		panic("div_unlock: so=%p usecount=%x lrh= %s\n", 
-		    so, so->so_usecount, solockhistory_nr(so));
-		/* NOTREACHED */
-	}
-	if (so->so_pcb == NULL) {
-		panic("div_unlock: so=%p NO PCB usecount=%x lr=%p lrh= %s\n",
-		    so, so->so_usecount, lr_saved, solockhistory_nr(so));
-		/* NOTREACHED */
-	}
-	mutex_held = &((struct inpcb *)so->so_pcb)->inpcb_mtx;
+    if (so->so_usecount < 0) {
+        panic("div_unlock: so=%p usecount=%x lrh= %s\n", so, so->so_usecount, solockhistory_nr(so));
+        /* NOTREACHED */
+    }
+    if (so->so_pcb == NULL) {
+        panic("div_unlock: so=%p NO PCB usecount=%x lr=%p lrh= %s\n", so, so->so_usecount, lr_saved,
+              solockhistory_nr(so));
+        /* NOTREACHED */
+    }
+    mutex_held = &((struct inpcb *)so->so_pcb)->inpcb_mtx;
 
-	if (so->so_usecount == 0 && (inp->inp_wantcnt == WNT_STOPUSING)) {
-		lck_rw_lock_exclusive(divcbinfo.mtx);
-		if (inp->inp_state != INPCB_STATE_DEAD)
-			in_pcbdetach(inp);
-		in_pcbdispose(inp);
-		lck_rw_done(divcbinfo.mtx);
-		return (0);
-	}
-	lck_mtx_assert(mutex_held, LCK_MTX_ASSERT_OWNED);
-	so->unlock_lr[so->next_unlock_lr] = lr_saved;
-	so->next_unlock_lr = (so->next_unlock_lr+1) % SO_LCKDBG_MAX;
-	lck_mtx_unlock(mutex_held);
-	return (0);
+    if (so->so_usecount == 0 && (inp->inp_wantcnt == WNT_STOPUSING)) {
+        lck_rw_lock_exclusive(divcbinfo.mtx);
+        if (inp->inp_state != INPCB_STATE_DEAD)
+            in_pcbdetach(inp);
+        in_pcbdispose(inp);
+        lck_rw_done(divcbinfo.mtx);
+        return (0);
+    }
+    lck_mtx_assert(mutex_held, LCK_MTX_ASSERT_OWNED);
+    so->unlock_lr[so->next_unlock_lr] = lr_saved;
+    so->next_unlock_lr = (so->next_unlock_lr + 1) % SO_LCKDBG_MAX;
+    lck_mtx_unlock(mutex_held);
+    return (0);
 }
 
-__private_extern__ lck_mtx_t *
-div_getlock(struct socket *so, __unused int locktype)
+__private_extern__ lck_mtx_t *div_getlock(struct socket *so, __unused int locktype)
 {
-	struct inpcb *inpcb = (struct inpcb *)so->so_pcb;
-	
-	if (so->so_pcb)  {
-		if (so->so_usecount < 0)
-			panic("div_getlock: so=%p usecount=%x lrh= %s\n", 
-			    so, so->so_usecount, solockhistory_nr(so));
-		return(&inpcb->inpcb_mtx);
-	} else {
-		panic("div_getlock: so=%p NULL NO PCB lrh= %s\n", 
-		    so, solockhistory_nr(so));
-		return (so->so_proto->pr_domain->dom_mtx);
-	}
+    struct inpcb *inpcb = (struct inpcb *)so->so_pcb;
+
+    if (so->so_pcb) {
+        if (so->so_usecount < 0)
+            panic("div_getlock: so=%p usecount=%x lrh= %s\n", so, so->so_usecount,
+                  solockhistory_nr(so));
+        return (&inpcb->inpcb_mtx);
+    } else {
+        panic("div_getlock: so=%p NULL NO PCB lrh= %s\n", so, solockhistory_nr(so));
+        return (so->so_proto->pr_domain->dom_mtx);
+    }
 }
 
-
-struct pr_usrreqs div_usrreqs = {
-	div_abort, pru_accept_notsupp, div_attach, div_bind,
-	pru_connect_notsupp, pru_connect2_notsupp, in_control, div_detach,
-	div_disconnect, pru_listen_notsupp, in_setpeeraddr, pru_rcvd_notsupp,
-	pru_rcvoob_notsupp, div_send, pru_sense_null, div_shutdown,
-	in_setsockaddr, sosend, soreceive, pru_sopoll_notsupp
-};
-
+struct pr_usrreqs div_usrreqs = {div_abort,           pru_accept_notsupp,
+                                 div_attach,          div_bind,
+                                 pru_connect_notsupp, pru_connect2_notsupp,
+                                 in_control,          div_detach,
+                                 div_disconnect,      pru_listen_notsupp,
+                                 in_setpeeraddr,      pru_rcvd_notsupp,
+                                 pru_rcvoob_notsupp,  div_send,
+                                 pru_sense_null,      div_shutdown,
+                                 in_setsockaddr,      sosend,
+                                 soreceive,           pru_sopoll_notsupp};

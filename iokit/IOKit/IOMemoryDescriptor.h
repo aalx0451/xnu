@@ -45,15 +45,15 @@ class IOService;
  */
 #ifdef __LP64__
 enum
-#else /* !__LP64__ */
+#else  /* !__LP64__ */
 enum IODirection
 #endif /* !__LP64__ */
 {
-    kIODirectionNone  = 0x0,	//                    same as VM_PROT_NONE
-    kIODirectionIn    = 0x1,	// User land 'read',  same as VM_PROT_READ
-    kIODirectionOut   = 0x2,	// User land 'write', same as VM_PROT_WRITE
+    kIODirectionNone = 0x0, //                    same as VM_PROT_NONE
+    kIODirectionIn = 0x1,   // User land 'read',  same as VM_PROT_READ
+    kIODirectionOut = 0x2,  // User land 'write', same as VM_PROT_WRITE
     kIODirectionOutIn = kIODirectionOut | kIODirectionIn,
-    kIODirectionInOut = kIODirectionIn  | kIODirectionOut
+    kIODirectionInOut = kIODirectionIn | kIODirectionOut
 };
 #ifdef __LP64__
 typedef IOOptionBits IODirection;
@@ -63,83 +63,77 @@ typedef IOOptionBits IODirection;
  * IOOptionBits used in the withOptions variant
  */
 enum {
-    kIOMemoryDirectionMask	= 0x00000007,
+    kIOMemoryDirectionMask = 0x00000007,
 #ifdef XNU_KERNEL_PRIVATE
-    kIOMemoryAutoPrepare	= 0x00000008,	// Shared with Buffer MD
+    kIOMemoryAutoPrepare = 0x00000008, // Shared with Buffer MD
 #endif
 
-    kIOMemoryTypeVirtual	= 0x00000010,
-    kIOMemoryTypePhysical	= 0x00000020,
-    kIOMemoryTypeUPL		= 0x00000030,
-    kIOMemoryTypePersistentMD	= 0x00000040,	// Persistent Memory Descriptor
-    kIOMemoryTypeUIO		= 0x00000050,
+    kIOMemoryTypeVirtual = 0x00000010,
+    kIOMemoryTypePhysical = 0x00000020,
+    kIOMemoryTypeUPL = 0x00000030,
+    kIOMemoryTypePersistentMD = 0x00000040, // Persistent Memory Descriptor
+    kIOMemoryTypeUIO = 0x00000050,
 #ifdef __LP64__
-    kIOMemoryTypeVirtual64	= kIOMemoryTypeVirtual,
-    kIOMemoryTypePhysical64	= kIOMemoryTypePhysical,
-#else /* !__LP64__ */
-    kIOMemoryTypeVirtual64	= 0x00000060,
-    kIOMemoryTypePhysical64	= 0x00000070,
+    kIOMemoryTypeVirtual64 = kIOMemoryTypeVirtual,
+    kIOMemoryTypePhysical64 = kIOMemoryTypePhysical,
+#else  /* !__LP64__ */
+    kIOMemoryTypeVirtual64 = 0x00000060,
+    kIOMemoryTypePhysical64 = 0x00000070,
 #endif /* !__LP64__ */
-    kIOMemoryTypeMask		= 0x000000f0,
+    kIOMemoryTypeMask = 0x000000f0,
 
-    kIOMemoryAsReference	= 0x00000100,
-    kIOMemoryBufferPageable	= 0x00000400,
-    kIOMemoryMapperNone		= 0x00000800,	// Shared with Buffer MD
-    kIOMemoryHostOnly           = 0x00001000,   // Never DMA accessible
+    kIOMemoryAsReference = 0x00000100,
+    kIOMemoryBufferPageable = 0x00000400,
+    kIOMemoryMapperNone = 0x00000800, // Shared with Buffer MD
+    kIOMemoryHostOnly = 0x00001000,   // Never DMA accessible
 #ifdef XNU_KERNEL_PRIVATE
-    kIOMemoryRedirected		= 0x00004000,
-    kIOMemoryPreparedReadOnly	= 0x00008000,
+    kIOMemoryRedirected = 0x00004000,
+    kIOMemoryPreparedReadOnly = 0x00008000,
 #endif
-    kIOMemoryPersistent		= 0x00010000,
+    kIOMemoryPersistent = 0x00010000,
 #ifdef XNU_KERNEL_PRIVATE
-    kIOMemoryReserved6156215	= 0x00020000,
+    kIOMemoryReserved6156215 = 0x00020000,
 #endif
-    kIOMemoryThreadSafe		= 0x00100000,	// Shared with Buffer MD
-    kIOMemoryClearEncrypt	= 0x00200000,	// Shared with Buffer MD
+    kIOMemoryThreadSafe = 0x00100000,   // Shared with Buffer MD
+    kIOMemoryClearEncrypt = 0x00200000, // Shared with Buffer MD
 };
 
-#define kIOMapperSystem	((IOMapper *) 0)
+#define kIOMapperSystem ((IOMapper *)0)
 
-enum 
-{
+enum {
     kIOMemoryPurgeableKeepCurrent = 1,
     kIOMemoryPurgeableNonVolatile = 2,
-    kIOMemoryPurgeableVolatile    = 3,
-    kIOMemoryPurgeableEmpty       = 4
+    kIOMemoryPurgeableVolatile = 3,
+    kIOMemoryPurgeableEmpty = 4
 };
-enum 
-{
-    kIOMemoryIncoherentIOFlush	 = 1,
-    kIOMemoryIncoherentIOStore	 = 2,
+enum {
+    kIOMemoryIncoherentIOFlush = 1,
+    kIOMemoryIncoherentIOStore = 2,
 
-    kIOMemoryClearEncrypted      = 50,
-    kIOMemorySetEncrypted        = 51,
-};
-
-#define	IOMEMORYDESCRIPTOR_SUPPORTS_DMACOMMAND	1
-
-struct IODMAMapSpecification
-{
-	uint64_t    alignment;
-	IOService * device;
-	uint32_t    options;
-	uint8_t     numAddressBits;
-	uint8_t     resvA[3];
-	uint32_t    resvB[4];
+    kIOMemoryClearEncrypted = 50,
+    kIOMemorySetEncrypted = 51,
 };
 
-enum
-{
-    kIODMAMapWriteAccess          = 0x00000002,
+#define IOMEMORYDESCRIPTOR_SUPPORTS_DMACOMMAND 1
+
+struct IODMAMapSpecification {
+    uint64_t alignment;
+    IOService *device;
+    uint32_t options;
+    uint8_t numAddressBits;
+    uint8_t resvA[3];
+    uint32_t resvB[4];
+};
+
+enum {
+    kIODMAMapWriteAccess = 0x00000002,
     kIODMAMapPhysicallyContiguous = 0x00000010,
-    kIODMAMapDeviceMemory         = 0x00000020,
-    kIODMAMapPagingPath           = 0x00000040,
-    kIODMAMapIdentityMap          = 0x00000080,
+    kIODMAMapDeviceMemory = 0x00000020,
+    kIODMAMapPagingPath = 0x00000040,
+    kIODMAMapIdentityMap = 0x00000080,
 };
 
-
-enum 
-{
+enum {
     kIOPreparationIDUnprepared = 0,
     kIOPreparationIDUnsupported = 1,
     kIOPreparationIDAlwaysPrepared = 2,
@@ -155,52 +149,47 @@ class IOMemoryDescriptor : public OSObject
 
     OSDeclareDefaultStructors(IOMemoryDescriptor);
 
-protected:
-
-/*! @var reserved
+  protected:
+    /*! @var reserved
     Reserved for future use.  (Internal use only)  */
-    struct IOMemoryDescriptorReserved * reserved;
+    struct IOMemoryDescriptorReserved *reserved;
 
-protected:
-    OSSet *		_mappings;
-    IOOptionBits 	_flags;
-    void *		_memEntry;
+  protected:
+    OSSet *_mappings;
+    IOOptionBits _flags;
+    void *_memEntry;
 
 #ifdef __LP64__
-    uint64_t		__iomd_reserved1;
-    uint64_t		__iomd_reserved2;
-    uint64_t		__iomd_reserved3;
-    uint64_t		__iomd_reserved4;
-#else /* !__LP64__ */
-    IODirection         _direction;        /* use _flags instead */
-#endif /* !__LP64__ */
-    IOByteCount         _length;           /* length of all ranges */
-    IOOptionBits 	_tag;
+    uint64_t __iomd_reserved1;
+    uint64_t __iomd_reserved2;
+    uint64_t __iomd_reserved3;
+    uint64_t __iomd_reserved4;
+#else                    /* !__LP64__ */
+    IODirection _direction; /* use _flags instead */
+#endif                   /* !__LP64__ */
+    IOByteCount _length; /* length of all ranges */
+    IOOptionBits _tag;
 
-public:
-typedef IOOptionBits DMACommandOps;
+  public:
+    typedef IOOptionBits DMACommandOps;
 #ifndef __LP64__
-    virtual IOPhysicalAddress getSourceSegment( IOByteCount offset,
-						IOByteCount * length ) APPLE_KEXT_DEPRECATED;
+    virtual IOPhysicalAddress getSourceSegment(IOByteCount offset,
+                                               IOByteCount *length) APPLE_KEXT_DEPRECATED;
 #endif /* !__LP64__ */
 
-/*! @function initWithOptions
+    /*! @function initWithOptions
     @abstract Master initialiser for all variants of memory descriptors.  For a more complete description see IOMemoryDescriptor::withOptions.
     @discussion Note this function can be used to re-init a previously created memory descriptor.
     @result true on success, false on failure. */
-    virtual bool initWithOptions(void *		buffers,
-                                 UInt32		count,
-                                 UInt32		offset,
-                                 task_t		task,
-                                 IOOptionBits	options,
-                                 IOMapper *	mapper = kIOMapperSystem);
+    virtual bool initWithOptions(void *buffers, UInt32 count, UInt32 offset, task_t task,
+                                 IOOptionBits options, IOMapper *mapper = kIOMapperSystem);
 
 #ifndef __LP64__
-    virtual addr64_t getPhysicalSegment64( IOByteCount offset,
-                                            IOByteCount * length ) APPLE_KEXT_DEPRECATED; /* use getPhysicalSegment() and kIOMemoryMapperNone instead */
-#endif /* !__LP64__ */
+    virtual addr64_t getPhysicalSegment64(IOByteCount offset, IOByteCount *length)
+        APPLE_KEXT_DEPRECATED; /* use getPhysicalSegment() and kIOMemoryMapperNone instead */
+#endif                         /* !__LP64__ */
 
-/*! @function setPurgeable
+    /*! @function setPurgeable
     @abstract Control the purgeable status of a memory descriptors memory.
     @discussion Buffers may be allocated with the ability to have their purgeable status changed - IOBufferMemoryDescriptor with the kIOMemoryPurgeable option, VM_FLAGS_PURGEABLE may be passed to vm_allocate() in user space to allocate such buffers. The purgeable status of such a buffer may be controlled with setPurgeable(). The process of making a purgeable memory descriptor non-volatile and determining its previous state is atomic - if a purgeable memory descriptor is made nonvolatile and the old state is returned as kIOMemoryPurgeableVolatile, then the memory's previous contents are completely intact and will remain so until the memory is made volatile again.  If the old state is returned as kIOMemoryPurgeableEmpty then the memory was reclaimed while it was in a volatile state and its previous contents have been lost.
     @param newState - the desired new purgeable state of the memory:<br>
@@ -214,10 +203,9 @@ typedef IOOptionBits DMACommandOps;
     kIOMemoryPurgeableEmpty       - the memory was volatile and has been discarded by the VM system.<br>
     @result An IOReturn code. */
 
-    virtual IOReturn setPurgeable( IOOptionBits newState,
-                                    IOOptionBits * oldState );
+    virtual IOReturn setPurgeable(IOOptionBits newState, IOOptionBits *oldState);
 
-/*! @function performOperation
+    /*! @function performOperation
     @abstract Perform an operation on the memory descriptor's memory.
     @discussion This method performs some operation on a range of the memory descriptor's memory. When a memory descriptor's memory is not mapped, it should be more efficient to use this method than mapping the memory to perform the operation virtually.
     @param options The operation to perform on the memory:<br>
@@ -227,13 +215,12 @@ typedef IOOptionBits DMACommandOps;
     @param length The length of the data range.
     @result An IOReturn code. */
 
-    virtual IOReturn performOperation( IOOptionBits options,
-                                        IOByteCount offset, IOByteCount length );
+    virtual IOReturn performOperation(IOOptionBits options, IOByteCount offset, IOByteCount length);
 
     // Used for dedicated communications for IODMACommand
     virtual IOReturn dmaCommandOperation(DMACommandOps op, void *vData, UInt dataSize) const;
 
-/*! @function getPhysicalSegment
+    /*! @function getPhysicalSegment
     @abstract Break a memory descriptor into its physically contiguous segments.
     @discussion This method returns the physical address of the byte at the given offset into the memory, and optionally the length of the physically contiguous segment from that offset.
     @param offset A byte offset into the memory whose physical address to return.
@@ -241,30 +228,23 @@ typedef IOOptionBits DMACommandOps;
     @result A physical address, or zero if the offset is beyond the length of the memory. */
 
 #ifdef __LP64__
-    virtual addr64_t getPhysicalSegment( IOByteCount   offset,
-                                         IOByteCount * length,
-                                         IOOptionBits  options = 0 ) = 0;
-#else /* !__LP64__ */
-    virtual addr64_t getPhysicalSegment( IOByteCount   offset,
-                                         IOByteCount * length,
-                                         IOOptionBits  options );
+    virtual addr64_t getPhysicalSegment(IOByteCount offset, IOByteCount *length,
+                                        IOOptionBits options = 0) = 0;
+#else  /* !__LP64__ */
+    virtual addr64_t getPhysicalSegment(IOByteCount offset, IOByteCount *length,
+                                        IOOptionBits options);
 #endif /* !__LP64__ */
 
-    virtual uint64_t getPreparationID( void );
-    void             setPreparationID( void );
+    virtual uint64_t getPreparationID(void);
+    void setPreparationID(void);
 
 #ifdef XNU_KERNEL_PRIVATE
-    IOMemoryDescriptorReserved * getKernelReserved( void );
-    IOReturn dmaMap(
-	IOMapper                    * mapper,
-	const IODMAMapSpecification * mapSpec,
-	uint64_t                      offset,
-	uint64_t                      length,
-	uint64_t                    * address,
-	ppnum_t                     * mapPages);
+    IOMemoryDescriptorReserved *getKernelReserved(void);
+    IOReturn dmaMap(IOMapper *mapper, const IODMAMapSpecification *mapSpec, uint64_t offset,
+                    uint64_t length, uint64_t *address, ppnum_t *mapPages);
 #endif
-	
-private:
+
+  private:
     OSMetaClassDeclareReservedUsed(IOMemoryDescriptor, 0);
 #ifdef __LP64__
     OSMetaClassDeclareReservedUnused(IOMemoryDescriptor, 1);
@@ -274,7 +254,7 @@ private:
     OSMetaClassDeclareReservedUnused(IOMemoryDescriptor, 5);
     OSMetaClassDeclareReservedUnused(IOMemoryDescriptor, 6);
     OSMetaClassDeclareReservedUnused(IOMemoryDescriptor, 7);
-#else /* !__LP64__ */
+#else  /* !__LP64__ */
     OSMetaClassDeclareReservedUsed(IOMemoryDescriptor, 1);
     OSMetaClassDeclareReservedUsed(IOMemoryDescriptor, 2);
     OSMetaClassDeclareReservedUsed(IOMemoryDescriptor, 3);
@@ -292,13 +272,14 @@ private:
     OSMetaClassDeclareReservedUnused(IOMemoryDescriptor, 14);
     OSMetaClassDeclareReservedUnused(IOMemoryDescriptor, 15);
 
-protected:
+  protected:
     virtual void free();
-public:
-    static void initialize( void );
 
-public:
-/*! @function withAddress
+  public:
+    static void initialize(void);
+
+  public:
+    /*! @function withAddress
     @abstract Create an IOMemoryDescriptor to describe one virtual range of the kernel task.
     @discussion This method creates and initializes an IOMemoryDescriptor for memory consisting of a single virtual memory range mapped into the kernel map.  This memory descriptor needs to be prepared before it can be used to extract data from the memory described.
     @param address The virtual address of the first byte in the memory.
@@ -306,18 +287,16 @@ public:
     @param withDirection An I/O direction to be associated with the descriptor, which may affect the operation of the prepare and complete methods on some architectures.
     @result The created IOMemoryDescriptor on success, to be released by the caller, or zero on failure. */
 
-    static IOMemoryDescriptor * withAddress(void *       address,
-                                            IOByteCount  withLength,
-                                            IODirection  withDirection);
+    static IOMemoryDescriptor *withAddress(void *address, IOByteCount withLength,
+                                           IODirection withDirection);
 
 #ifndef __LP64__
-    static IOMemoryDescriptor * withAddress(IOVirtualAddress address,
-                                            IOByteCount  withLength,
-                                            IODirection  withDirection,
-                                            task_t       withTask) APPLE_KEXT_DEPRECATED; /* use withAddressRange() and prepare() instead */
-#endif /* !__LP64__ */
+    static IOMemoryDescriptor *withAddress(IOVirtualAddress address, IOByteCount withLength,
+                                           IODirection withDirection, task_t withTask)
+        APPLE_KEXT_DEPRECATED; /* use withAddressRange() and prepare() instead */
+#endif                         /* !__LP64__ */
 
-/*! @function withPhysicalAddress
+    /*! @function withPhysicalAddress
     @abstract Create an IOMemoryDescriptor to describe one physical range.
     @discussion This method creates and initializes an IOMemoryDescriptor for memory consisting of a single physical memory range.
     @param address The physical address of the first byte in the memory.
@@ -325,20 +304,17 @@ public:
     @param withDirection An I/O direction to be associated with the descriptor, which may affect the operation of the prepare and complete methods on some architectures.
     @result The created IOMemoryDescriptor on success, to be released by the caller, or zero on failure. */
 
-    static IOMemoryDescriptor * withPhysicalAddress(
-				IOPhysicalAddress	address,
-				IOByteCount		withLength,
-				IODirection      	withDirection );
+    static IOMemoryDescriptor *withPhysicalAddress(IOPhysicalAddress address,
+                                                   IOByteCount withLength,
+                                                   IODirection withDirection);
 
 #ifndef __LP64__
-     static IOMemoryDescriptor * withRanges(IOVirtualRange * ranges,
-                                            UInt32           withCount,
-                                            IODirection      withDirection,
-                                            task_t           withTask,
-                                            bool             asReference = false) APPLE_KEXT_DEPRECATED; /* use withAddressRanges() instead */
-#endif /* !__LP64__ */
+    static IOMemoryDescriptor *withRanges(
+        IOVirtualRange *ranges, UInt32 withCount, IODirection withDirection, task_t withTask,
+        bool asReference = false) APPLE_KEXT_DEPRECATED; /* use withAddressRanges() instead */
+#endif                                                   /* !__LP64__ */
 
-/*! @function withAddressRange
+    /*! @function withAddressRange
     @abstract Create an IOMemoryDescriptor to describe one virtual range of the specified map.
     @discussion This method creates and initializes an IOMemoryDescriptor for memory consisting of a single virtual memory range mapped into the specified map.  This memory descriptor needs to be prepared before it can be used to extract data from the memory described.
     @param address The virtual address of the first byte in the memory.
@@ -348,13 +324,10 @@ public:
     @param task The task the virtual ranges are mapped into. Note that unlike IOMemoryDescriptor::withAddress(), kernel_task memory must be explicitly prepared when passed to this api. The task argument may be NULL to specify memory by physical address.
     @result The created IOMemoryDescriptor on success, to be released by the caller, or zero on failure. */
 
-    static IOMemoryDescriptor * withAddressRange(
-					mach_vm_address_t address,
-					mach_vm_size_t	  length,
-					IOOptionBits      options,
-					task_t            task);
+    static IOMemoryDescriptor *withAddressRange(mach_vm_address_t address, mach_vm_size_t length,
+                                                IOOptionBits options, task_t task);
 
-/*! @function withAddressRanges
+    /*! @function withAddressRanges
     @abstract Create an IOMemoryDescriptor to describe one or more virtual ranges.
     @discussion This method creates and initializes an IOMemoryDescriptor for memory consisting of an array of virtual memory ranges each mapped into a specified source task.  This memory descriptor needs to be prepared before it can be used to extract data from the memory described.
     @param ranges An array of IOAddressRange structures which specify the virtual ranges in the specified map which make up the memory to be described. IOAddressRange is the 64bit version of IOVirtualRange.
@@ -365,13 +338,10 @@ public:
     @param task The task each of the virtual ranges are mapped into. Note that unlike IOMemoryDescriptor::withAddress(), kernel_task memory must be explicitly prepared when passed to this api. The task argument may be NULL to specify memory by physical address.
     @result The created IOMemoryDescriptor on success, to be released by the caller, or zero on failure. */
 
-    static IOMemoryDescriptor * withAddressRanges(
-					IOAddressRange * ranges,
-					UInt32           rangeCount,
-					IOOptionBits     options,
-					task_t           task);
+    static IOMemoryDescriptor *withAddressRanges(IOAddressRange *ranges, UInt32 rangeCount,
+                                                 IOOptionBits options, task_t task);
 
-/*! @function withOptions
+    /*! @function withOptions
     @abstract Master initialiser for all variants of memory descriptors.
     @discussion This method creates and initializes an IOMemoryDescriptor for memory it has three main variants: Virtual, Physical & mach UPL.  These variants are selected with the options parameter, see below.  This memory descriptor needs to be prepared before it can be used to extract data from the memory described.
 
@@ -394,90 +364,78 @@ public:
 
     @result The created IOMemoryDescriptor on success, to be released by the caller, or zero on failure. */
 
-    static IOMemoryDescriptor *withOptions(void *	buffers,
-                                           UInt32	count,
-                                           UInt32	offset,
-                                           task_t	task,
-                                           IOOptionBits	options,
-                                           IOMapper *	mapper = kIOMapperSystem);
+    static IOMemoryDescriptor *withOptions(void *buffers, UInt32 count, UInt32 offset, task_t task,
+                                           IOOptionBits options,
+                                           IOMapper *mapper = kIOMapperSystem);
 
 #ifndef __LP64__
-    static IOMemoryDescriptor * withPhysicalRanges(
-                                            IOPhysicalRange *	ranges,
-                                            UInt32		withCount,
-                                            IODirection 	withDirection,
-                                            bool		asReference = false) APPLE_KEXT_DEPRECATED; /* use withOptions() and kIOMemoryTypePhysical instead */
-#endif /* !__LP64__ */
+    static IOMemoryDescriptor *withPhysicalRanges(IOPhysicalRange *ranges, UInt32 withCount,
+                                                  IODirection withDirection,
+                                                  bool asReference = false)
+        APPLE_KEXT_DEPRECATED; /* use withOptions() and kIOMemoryTypePhysical instead */
+#endif                         /* !__LP64__ */
 
 #ifndef __LP64__
-    static IOMemoryDescriptor *	withSubRange(IOMemoryDescriptor *of,
-					     IOByteCount offset,
-					     IOByteCount length,
-					     IODirection withDirection) APPLE_KEXT_DEPRECATED; /* use IOSubMemoryDescriptor::withSubRange() and kIOMemoryThreadSafe instead */
-#endif /* !__LP64__ */
+    static IOMemoryDescriptor *withSubRange(IOMemoryDescriptor *of, IOByteCount offset,
+                                            IOByteCount length, IODirection withDirection)
+        APPLE_KEXT_DEPRECATED; /* use IOSubMemoryDescriptor::withSubRange() and kIOMemoryThreadSafe instead */
+#endif                         /* !__LP64__ */
 
-/*! @function withPersistentMemoryDescriptor
+    /*! @function withPersistentMemoryDescriptor
     @abstract Copy constructor that generates a new memory descriptor if the backing memory for the same task's virtual address and length has changed.
     @discussion If the original memory descriptor's address and length is still backed by the same real memory, i.e. the user hasn't deallocated and the reallocated memory at the same address then the original memory descriptor is returned with a additional reference.  Otherwise we build a totally new memory descriptor with the same characteristics as the previous one but with a new view of the vm.  Note not legal to call this function with anything except an IOGeneralMemoryDescriptor that was created with the kIOMemoryPersistent option.
     @param originalMD The memory descriptor to be duplicated.
     @result Either the original memory descriptor with an additional retain or a new memory descriptor, 0 for a bad original memory descriptor or some other resource shortage. */
-    static IOMemoryDescriptor *
-	withPersistentMemoryDescriptor(IOMemoryDescriptor *originalMD);
+    static IOMemoryDescriptor *withPersistentMemoryDescriptor(IOMemoryDescriptor *originalMD);
 
 #ifndef __LP64__
-	// obsolete initializers
-	// - initWithOptions is the designated initializer 
-    virtual bool initWithAddress(void *       address,
-                                 IOByteCount  withLength,
-                                 IODirection  withDirection) APPLE_KEXT_DEPRECATED; /* use initWithOptions() instead */
-    virtual bool initWithAddress(IOVirtualAddress address,
-                                 IOByteCount  withLength,
-                                 IODirection  withDirection,
-                                 task_t       withTask) APPLE_KEXT_DEPRECATED; /* use initWithOptions() instead */
-    virtual bool initWithPhysicalAddress(
-				 IOPhysicalAddress	address,
-				 IOByteCount		withLength,
-				 IODirection      	withDirection ) APPLE_KEXT_DEPRECATED; /* use initWithOptions() instead */
-    virtual bool initWithRanges(IOVirtualRange * ranges,
-                                UInt32           withCount,
-                                IODirection      withDirection,
-                                task_t           withTask,
-                                bool             asReference = false) APPLE_KEXT_DEPRECATED; /* use initWithOptions() instead */
-    virtual bool initWithPhysicalRanges(IOPhysicalRange * ranges,
-                                        UInt32           withCount,
-                                        IODirection      withDirection,
-                                        bool             asReference = false) APPLE_KEXT_DEPRECATED; /* use initWithOptions() instead */
-#endif /* __LP64__ */
+    // obsolete initializers
+    // - initWithOptions is the designated initializer
+    virtual bool initWithAddress(void *address, IOByteCount withLength, IODirection withDirection)
+        APPLE_KEXT_DEPRECATED; /* use initWithOptions() instead */
+    virtual bool
+    initWithAddress(IOVirtualAddress address, IOByteCount withLength, IODirection withDirection,
+                    task_t withTask) APPLE_KEXT_DEPRECATED; /* use initWithOptions() instead */
+    virtual bool initWithPhysicalAddress(IOPhysicalAddress address, IOByteCount withLength,
+                                         IODirection withDirection)
+        APPLE_KEXT_DEPRECATED; /* use initWithOptions() instead */
+    virtual bool initWithRanges(IOVirtualRange *ranges, UInt32 withCount, IODirection withDirection,
+                                task_t withTask, bool asReference = false)
+        APPLE_KEXT_DEPRECATED; /* use initWithOptions() instead */
+    virtual bool initWithPhysicalRanges(IOPhysicalRange *ranges, UInt32 withCount,
+                                        IODirection withDirection, bool asReference = false)
+        APPLE_KEXT_DEPRECATED; /* use initWithOptions() instead */
+#endif                         /* __LP64__ */
 
-/*! @function getDirection
+    /*! @function getDirection
     @abstract Accessor to get the direction the memory descriptor was created with.
     @discussion This method returns the direction the memory descriptor was created with.
     @result The direction. */
 
     virtual IODirection getDirection() const;
 
-/*! @function getLength
+    /*! @function getLength
     @abstract Accessor to get the length of the memory descriptor (over all its ranges).
     @discussion This method returns the total length of the memory described by the descriptor, ie. the sum of its ranges' lengths.
     @result The byte count. */
 
     virtual IOByteCount getLength() const;
 
-/*! @function setTag
+    /*! @function setTag
     @abstract Set the tag for the memory descriptor.
     @discussion This method sets the tag for the memory descriptor. Tag bits are not interpreted by IOMemoryDescriptor.
     @param tag The tag. */
 
-    virtual void setTag( IOOptionBits tag );
+    virtual void setTag(IOOptionBits tag);
 
-/*! @function getTag
+    /*! @function getTag
     @abstract Accessor to the retrieve the tag for the memory descriptor.
     @discussion This method returns the tag for the memory descriptor. Tag bits are not interpreted by IOMemoryDescriptor.
     @result The tag. */
 
-    virtual IOOptionBits getTag( void );
+    virtual IOOptionBits getTag(void);
 
-/*! @function readBytes
+    /*! @function readBytes
     @abstract Copy data from the memory descriptor's buffer to the specified buffer.
     @discussion This method copies data from the memory descriptor's memory at the given offset, to the caller's buffer.  The memory descriptor MUST have the kIODirectionOut direcction bit set  and be prepared.  kIODirectionOut means that this memory descriptor will be output to an external device, so readBytes is used to get memory into a local buffer for a PIO transfer to the device.
     @param offset A byte offset into the memory descriptor's memory.
@@ -485,10 +443,9 @@ public:
     @param withLength The length of the data to copy.
     @result The number of bytes copied, zero will be returned if the specified offset is beyond the length of the descriptor. Development/debug kernel builds will assert if the offset is beyond the length of the descriptor. */
 
-    virtual IOByteCount readBytes(IOByteCount offset,
-				void * bytes, IOByteCount withLength);
+    virtual IOByteCount readBytes(IOByteCount offset, void *bytes, IOByteCount withLength);
 
-/*! @function writeBytes
+    /*! @function writeBytes
     @abstract Copy data to the memory descriptor's buffer from the specified buffer.
     @discussion This method copies data to the memory descriptor's memory at the given offset, from the caller's buffer.  The memory descriptor MUST have the kIODirectionIn direcction bit set  and be prepared.  kIODirectionIn means that this memory descriptor will be input from an external device, so writeBytes is used to write memory into the descriptor for PIO drivers.
     @param offset A byte offset into the memory descriptor's memory.
@@ -496,15 +453,13 @@ public:
     @param withLength The length of the data to copy.
     @result The number of bytes copied, zero will be returned if the specified offset is beyond the length of the descriptor. Development/debug kernel builds will assert if the offset is beyond the length of the descriptor. */
 
-    virtual IOByteCount writeBytes(IOByteCount offset,
-				const void * bytes, IOByteCount withLength);
+    virtual IOByteCount writeBytes(IOByteCount offset, const void *bytes, IOByteCount withLength);
 
 #ifndef __LP64__
-    virtual IOPhysicalAddress getPhysicalSegment(IOByteCount offset,
-						 IOByteCount * length);
+    virtual IOPhysicalAddress getPhysicalSegment(IOByteCount offset, IOByteCount *length);
 #endif /* !__LP64__ */
 
-/*! @function getPhysicalAddress
+    /*! @function getPhysicalAddress
     @abstract Return the physical address of the first byte in the memory.
     @discussion This method returns the physical address of the  first byte in the memory. It is most useful on memory known to be physically contiguous.
     @result A physical address. */
@@ -512,11 +467,11 @@ public:
     IOPhysicalAddress getPhysicalAddress();
 
 #ifndef __LP64__
-    virtual void * getVirtualSegment(IOByteCount offset,
-					IOByteCount * length) APPLE_KEXT_DEPRECATED; /* use map() and getVirtualAddress() instead */
-#endif /* !__LP64__ */
+    virtual void *getVirtualSegment(IOByteCount offset, IOByteCount *length)
+        APPLE_KEXT_DEPRECATED; /* use map() and getVirtualAddress() instead */
+#endif                         /* !__LP64__ */
 
-/*! @function prepare
+    /*! @function prepare
     @abstract Prepare the memory for an I/O transfer.
     @discussion This involves paging in the memory, if necessary, and wiring it down for the duration of the transfer.  The complete() method completes the processing of the memory after the I/O transfer finishes.  Note that the prepare call is not thread safe and it is expected that the client will more easily be able to guarantee single threading a particular memory descriptor.
     @param forDirection The direction of the I/O just completed, or kIODirectionNone for the direction specified by the memory descriptor.
@@ -524,7 +479,7 @@ public:
 
     virtual IOReturn prepare(IODirection forDirection = kIODirectionNone) = 0;
 
-/*! @function complete
+    /*! @function complete
     @abstract Complete processing of the memory after an I/O transfer finishes.
     @discussion This method should not be called unless a prepare was previously issued; the prepare() and complete() must occur in pairs, before and after an I/O transfer involving pageable memory.  In 10.3 or greater systems the direction argument to complete is not longer respected.  The direction is totally determined at prepare() time.
     @param forDirection DEPRECATED The direction of the I/O just completed, or kIODirectionNone for the direction specified by the memory descriptor.
@@ -536,7 +491,7 @@ public:
      * Mapping functions.
      */
 
-/*! @function createMappingInTask
+    /*! @function createMappingInTask
     @abstract Maps a IOMemoryDescriptor into a task.
     @discussion This is the general purpose method to map all or part of the memory described by a memory descriptor into a task at any available address, or at a fixed address if possible. Caching & read-only options may be set for the mapping. The mapping is represented as a returned reference to a IOMemoryMap object, which may be shared if the mapping is compatible with an existing mapping of the IOMemoryDescriptor. The IOMemoryMap object returned should be released only when the caller has finished accessing the mapping, as freeing the object destroys the mapping. 
     @param intoTask Sets the target task for the mapping. Pass kernel_task for the kernel address space.
@@ -552,32 +507,25 @@ public:
     @param length Is the length of the mapping requested for a subset of the IOMemoryDescriptor. Zero is the default to map all the memory.
     @result A reference to an IOMemoryMap object representing the mapping, which can supply the virtual address of the mapping and other information. The mapping may be shared with multiple callers - multiple maps are avoided if a compatible one exists. The IOMemoryMap object returned should be released only when the caller has finished accessing the mapping, as freeing the object destroys the mapping. The IOMemoryMap instance also retains the IOMemoryDescriptor it maps while it exists. */
 
-    IOMemoryMap * 	createMappingInTask(
-	task_t			intoTask,
-	mach_vm_address_t	atAddress,
-	IOOptionBits		options,
-	mach_vm_size_t		offset = 0,
-	mach_vm_size_t		length = 0 );
+    IOMemoryMap *createMappingInTask(task_t intoTask, mach_vm_address_t atAddress,
+                                     IOOptionBits options, mach_vm_size_t offset = 0,
+                                     mach_vm_size_t length = 0);
 
 #ifndef __LP64__
-    virtual IOMemoryMap * 	map(
-	task_t		intoTask,
-	IOVirtualAddress	atAddress,
-	IOOptionBits		options,
-	IOByteCount		offset = 0,
-	IOByteCount		length = 0 ) APPLE_KEXT_DEPRECATED; /* use createMappingInTask() instead */
-#endif /* !__LP64__ */
+    virtual IOMemoryMap *
+    map(task_t intoTask, IOVirtualAddress atAddress, IOOptionBits options, IOByteCount offset = 0,
+        IOByteCount length = 0) APPLE_KEXT_DEPRECATED; /* use createMappingInTask() instead */
+#endif                                                 /* !__LP64__ */
 
-/*! @function map
+    /*! @function map
     @abstract Maps a IOMemoryDescriptor into the kernel map.
     @discussion This is a shortcut method to map all the memory described by a memory descriptor into the kernel map at any available address. See the full version of the createMappingInTask method for further details.
     @param options Mapping options as in the full version of the createMappingInTask method, with kIOMapAnywhere assumed.
     @result See the full version of the createMappingInTask method. */
 
-    virtual IOMemoryMap * 	map(
-	IOOptionBits		options = 0 );
+    virtual IOMemoryMap *map(IOOptionBits options = 0);
 
-/*! @function setMapping
+    /*! @function setMapping
     @abstract Establishes an already existing mapping.
     @discussion This method tells the IOMemoryDescriptor about a mapping that exists, but was created elsewhere. It allows later callers of the map method to share this externally created mapping. The IOMemoryMap object returned is created to represent it. This method is not commonly needed.
     @param task Address space in which the mapping exists.
@@ -585,52 +533,32 @@ public:
     @param options Caching and read-only attributes of the mapping.
     @result A IOMemoryMap object created to represent the mapping. */
 
-    virtual IOMemoryMap * 	setMapping(
-	task_t		task,
-	IOVirtualAddress	mapAddress,
-	IOOptionBits		options = 0 );
+    virtual IOMemoryMap *setMapping(task_t task, IOVirtualAddress mapAddress,
+                                    IOOptionBits options = 0);
 
     // Following methods are private implementation
 
 #ifdef __LP64__
     virtual
 #endif /* __LP64__ */
-    IOReturn redirect( task_t safeTask, bool redirect );
+        IOReturn redirect(task_t safeTask, bool redirect);
 
-    IOReturn handleFault(
-        void *			pager,
-	vm_map_t		addressMap,
-	mach_vm_address_t	address,
-	mach_vm_size_t		sourceOffset,
-	mach_vm_size_t		length,
-        IOOptionBits		options );
+    IOReturn handleFault(void *pager, vm_map_t addressMap, mach_vm_address_t address,
+                         mach_vm_size_t sourceOffset, mach_vm_size_t length, IOOptionBits options);
 
-    virtual IOMemoryMap * 	makeMapping(
-	IOMemoryDescriptor *	owner,
-	task_t			intoTask,
-	IOVirtualAddress	atAddress,
-	IOOptionBits		options,
-	IOByteCount		offset,
-	IOByteCount		length );
+    virtual IOMemoryMap *makeMapping(IOMemoryDescriptor *owner, task_t intoTask,
+                                     IOVirtualAddress atAddress, IOOptionBits options,
+                                     IOByteCount offset, IOByteCount length);
 
-protected:
-    virtual void 		addMapping(
-	IOMemoryMap *		mapping );
+  protected:
+    virtual void addMapping(IOMemoryMap *mapping);
 
-    virtual void 		removeMapping(
-	IOMemoryMap *		mapping );
+    virtual void removeMapping(IOMemoryMap *mapping);
 
-    virtual IOReturn doMap(
-	vm_map_t		addressMap,
-	IOVirtualAddress *	atAddress,
-	IOOptionBits		options,
-	IOByteCount		sourceOffset = 0,
-	IOByteCount		length = 0 );
+    virtual IOReturn doMap(vm_map_t addressMap, IOVirtualAddress *atAddress, IOOptionBits options,
+                           IOByteCount sourceOffset = 0, IOByteCount length = 0);
 
-    virtual IOReturn doUnmap(
-	vm_map_t		addressMap,
-	IOVirtualAddress	logical,
-	IOByteCount		length );
+    virtual IOReturn doUnmap(vm_map_t addressMap, IOVirtualAddress logical, IOByteCount length);
 };
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
@@ -643,34 +571,34 @@ class IOMemoryMap : public OSObject
 {
     OSDeclareDefaultStructors(IOMemoryMap)
 #ifdef XNU_KERNEL_PRIVATE
-public:
-    IOMemoryDescriptor * fMemory;
-    IOMemoryMap *	 fSuperMap;
-    mach_vm_size_t	 fOffset;
-    mach_vm_address_t	 fAddress;
-    mach_vm_size_t	 fLength;
-    task_t		 fAddressTask;
-    vm_map_t		 fAddressMap;
-    IOOptionBits	 fOptions;
-    upl_t		 fRedirUPL;
-    ipc_port_t		 fRedirEntry;
-    IOMemoryDescriptor * fOwner;
-    uint8_t		 fUserClientUnmap;
+  public:
+    IOMemoryDescriptor *fMemory;
+    IOMemoryMap *fSuperMap;
+    mach_vm_size_t fOffset;
+    mach_vm_address_t fAddress;
+    mach_vm_size_t fLength;
+    task_t fAddressTask;
+    vm_map_t fAddressMap;
+    IOOptionBits fOptions;
+    upl_t fRedirUPL;
+    ipc_port_t fRedirEntry;
+    IOMemoryDescriptor *fOwner;
+    uint8_t fUserClientUnmap;
 #endif /* XNU_KERNEL_PRIVATE */
 
-protected:
+  protected:
     virtual void taggedRelease(const void *tag = 0) const;
     virtual void free();
 
-public:
-/*! @function getVirtualAddress
+  public:
+    /*! @function getVirtualAddress
     @abstract Accessor to the virtual address of the first byte in the mapping.
     @discussion This method returns the virtual address of the first byte in the mapping. Since the IOVirtualAddress is only 32bit in 32bit kernels, the getAddress() method should be used for compatibility with 64bit task mappings.
     @result A virtual address. */
 
-    virtual IOVirtualAddress 	getVirtualAddress();
+    virtual IOVirtualAddress getVirtualAddress();
 
-/*! @function getPhysicalSegment
+    /*! @function getPhysicalSegment
     @abstract Break a mapping into its physically contiguous segments.
     @discussion This method returns the physical address of the byte at the given offset into the mapping, and optionally the length of the physically contiguous segment from that offset. It functions similarly to IOMemoryDescriptor::getPhysicalSegment.
     @param offset A byte offset into the mapping whose physical address to return.
@@ -678,59 +606,57 @@ public:
     @result A physical address, or zero if the offset is beyond the length of the mapping. */
 
 #ifdef __LP64__
-    virtual IOPhysicalAddress 	getPhysicalSegment(IOByteCount offset,
-	       					   IOByteCount * length,
-	       					   IOOptionBits  options = 0);
-#else /* !__LP64__ */
-    virtual IOPhysicalAddress 	getPhysicalSegment(IOByteCount offset,
-	       					   IOByteCount * length);
+    virtual IOPhysicalAddress getPhysicalSegment(IOByteCount offset, IOByteCount *length,
+                                                 IOOptionBits options = 0);
+#else  /* !__LP64__ */
+    virtual IOPhysicalAddress getPhysicalSegment(IOByteCount offset, IOByteCount *length);
 #endif /* !__LP64__ */
 
-/*! @function getPhysicalAddress
+    /*! @function getPhysicalAddress
     @abstract Return the physical address of the first byte in the mapping.
     @discussion This method returns the physical address of the  first byte in the mapping. It is most useful on mappings known to be physically contiguous.
     @result A physical address. */
 
     IOPhysicalAddress getPhysicalAddress();
 
-/*! @function getLength
+    /*! @function getLength
     @abstract Accessor to the length of the mapping.
     @discussion This method returns the length of the mapping.
     @result A byte count. */
 
-    virtual IOByteCount 	getLength();
+    virtual IOByteCount getLength();
 
-/*! @function getAddressTask
+    /*! @function getAddressTask
     @abstract Accessor to the task of the mapping.
     @discussion This method returns the mach task the mapping exists in.
     @result A mach task_t. */
 
-    virtual task_t		getAddressTask();
+    virtual task_t getAddressTask();
 
-/*! @function getMemoryDescriptor
+    /*! @function getMemoryDescriptor
     @abstract Accessor to the IOMemoryDescriptor the mapping was created from.
     @discussion This method returns the IOMemoryDescriptor the mapping was created from.
     @result An IOMemoryDescriptor reference, which is valid while the IOMemoryMap object is retained. It should not be released by the caller. */
 
-    virtual IOMemoryDescriptor * getMemoryDescriptor();
+    virtual IOMemoryDescriptor *getMemoryDescriptor();
 
-/*! @function getMapOptions
+    /*! @function getMapOptions
     @abstract Accessor to the options the mapping was created with.
     @discussion This method returns the options to IOMemoryDescriptor::map the mapping was created with.
     @result Options for the mapping, including cache settings. */
 
-    virtual IOOptionBits 	getMapOptions();
+    virtual IOOptionBits getMapOptions();
 
-/*! @function unmap
+    /*! @function unmap
     @abstract Force the IOMemoryMap to unmap, without destroying the object.
     @discussion IOMemoryMap instances will unmap themselves upon free, ie. when the last client with a reference calls release. This method forces the IOMemoryMap to destroy the mapping it represents, regardless of the number of clients. It is not generally used.
     @result An IOReturn code. */
 
-    virtual IOReturn 		unmap();
+    virtual IOReturn unmap();
 
-    virtual void		taskDied();
+    virtual void taskDied();
 
-/*! @function redirect
+    /*! @function redirect
     @abstract Replace the memory mapped in a process with new backing memory.
     @discussion An IOMemoryMap created with the kIOMapUnique option to IOMemoryDescriptor::map() can remapped to a new IOMemoryDescriptor backing object. If the new IOMemoryDescriptor is specified as NULL, client access to the memory map is blocked until a new backing object has been set. By blocking access and copying data, the caller can create atomic copies of the memory while the client is potentially reading or writing the memory. 
     @param newBackingMemory The IOMemoryDescriptor that represents the physical memory that is to be now mapped in the virtual range the IOMemoryMap represents. If newBackingMemory is NULL, any access to the mapping will hang (in vm_fault()) until access has been restored by a new call to redirect() with non-NULL newBackingMemory argument.
@@ -739,63 +665,53 @@ public:
     @result An IOReturn code. */
 
 #ifndef __LP64__
-// For 32 bit XNU, there is a 32 bit (IOByteCount) and a 64 bit (mach_vm_size_t) interface;
-// for 64 bit, these fall together on the 64 bit one.
-    virtual IOReturn		redirect(IOMemoryDescriptor * newBackingMemory,
-					 IOOptionBits         options,
-					 IOByteCount          offset = 0);
+    // For 32 bit XNU, there is a 32 bit (IOByteCount) and a 64 bit (mach_vm_size_t) interface;
+    // for 64 bit, these fall together on the 64 bit one.
+    virtual IOReturn redirect(IOMemoryDescriptor *newBackingMemory, IOOptionBits options,
+                              IOByteCount offset = 0);
 #endif
-    virtual IOReturn		redirect(IOMemoryDescriptor * newBackingMemory,
-					 IOOptionBits         options,
-					 mach_vm_size_t       offset = 0);
+    virtual IOReturn redirect(IOMemoryDescriptor *newBackingMemory, IOOptionBits options,
+                              mach_vm_size_t offset = 0);
 
 #ifdef __LP64__
-/*! @function getAddress
+    /*! @function getAddress
     @abstract Accessor to the virtual address of the first byte in the mapping.
     @discussion This method returns the virtual address of the first byte in the mapping.
     @result A virtual address. */
-/*! @function getSize
+    /*! @function getSize
     @abstract Accessor to the length of the mapping.
     @discussion This method returns the length of the mapping.
     @result A byte count. */
-    inline mach_vm_address_t 	getAddress() __attribute__((always_inline));
-    inline mach_vm_size_t 	getSize() __attribute__((always_inline));
-#else /* !__LP64__ */
-/*! @function getAddress
+    inline mach_vm_address_t getAddress() __attribute__((always_inline));
+    inline mach_vm_size_t getSize() __attribute__((always_inline));
+#else  /* !__LP64__ */
+    /*! @function getAddress
     @abstract Accessor to the virtual address of the first byte in the mapping.
     @discussion This method returns the virtual address of the first byte in the mapping.
     @result A virtual address. */
-/*! @function getSize
+    /*! @function getSize
     @abstract Accessor to the length of the mapping.
     @discussion This method returns the length of the mapping.
     @result A byte count. */
-    virtual mach_vm_address_t 	getAddress();
-    virtual mach_vm_size_t 	getSize();
+    virtual mach_vm_address_t getAddress();
+    virtual mach_vm_size_t getSize();
 #endif /* !__LP64__ */
 
 #ifdef XNU_KERNEL_PRIVATE
     // for IOMemoryDescriptor use
-    IOMemoryMap * copyCompatible( IOMemoryMap * newMapping );
+    IOMemoryMap *copyCompatible(IOMemoryMap *newMapping);
 
-    bool init(
-	task_t			intoTask,
-	mach_vm_address_t	toAddress,
-	IOOptionBits		options,
-        mach_vm_size_t		offset,
-        mach_vm_size_t		length );
+    bool init(task_t intoTask, mach_vm_address_t toAddress, IOOptionBits options,
+              mach_vm_size_t offset, mach_vm_size_t length);
 
-    bool    setMemoryDescriptor(IOMemoryDescriptor * _memory, mach_vm_size_t _offset);
+    bool setMemoryDescriptor(IOMemoryDescriptor *_memory, mach_vm_size_t _offset);
 
-    IOReturn redirect(
-	task_t			intoTask, bool redirect );
+    IOReturn redirect(task_t intoTask, bool redirect);
 
     IOReturn userClientUnmap();
 #endif /* XNU_KERNEL_PRIVATE */
 
-    IOReturn wireRange(
-    	uint32_t		options,
-        mach_vm_size_t		offset,
-        mach_vm_size_t		length);
+    IOReturn wireRange(uint32_t options, mach_vm_size_t offset, mach_vm_size_t length);
 
     OSMetaClassDeclareReservedUnused(IOMemoryMap, 0);
     OSMetaClassDeclareReservedUnused(IOMemoryMap, 1);
@@ -811,74 +727,67 @@ public:
 #ifdef XNU_KERNEL_PRIVATE
 // Also these flags should not overlap with the options to
 //	IOMemoryDescriptor::initWithRanges(... IOOptionsBits options);
-enum {
-    _kIOMemorySourceSegment	= 0x00002000
-};
+enum { _kIOMemorySourceSegment = 0x00002000 };
 #endif /* XNU_KERNEL_PRIVATE */
 
 // The following classes are private implementation of IOMemoryDescriptor - they
-// should not be referenced directly, just through the public API's in the 
+// should not be referenced directly, just through the public API's in the
 // IOMemoryDescriptor class. For example, an IOGeneralMemoryDescriptor instance
-// might be created by IOMemoryDescriptor::withAddressRange(), but there should be 
+// might be created by IOMemoryDescriptor::withAddressRange(), but there should be
 // no need to reference as anything but a generic IOMemoryDescriptor *.
 
 class IOGeneralMemoryDescriptor : public IOMemoryDescriptor
 {
     OSDeclareDefaultStructors(IOGeneralMemoryDescriptor);
 
-public:
+  public:
     union Ranges {
-        IOVirtualRange   *v;
-        IOAddressRange   *v64;
-        IOPhysicalRange  *p;
-	void 		 *uio;
+        IOVirtualRange *v;
+        IOAddressRange *v64;
+        IOPhysicalRange *p;
+        void *uio;
     };
-protected:
-    Ranges		_ranges;
-    unsigned		_rangesCount;       /* number of address ranges in list */
-#ifndef __LP64__
-    bool		_rangesIsAllocated; /* is list allocated by us? */
-#endif /* !__LP64__ */
 
-    task_t		_task;               /* task where all ranges are mapped to */
+  protected:
+    Ranges _ranges;
+    unsigned _rangesCount; /* number of address ranges in list */
+#ifndef __LP64__
+    bool _rangesIsAllocated; /* is list allocated by us? */
+#endif                       /* !__LP64__ */
+
+    task_t _task; /* task where all ranges are mapped to */
 
     union {
-        IOVirtualRange	v;
-        IOPhysicalRange	p;
-    }			_singleRange;	   /* storage space for a single range */
+        IOVirtualRange v;
+        IOPhysicalRange p;
+    } _singleRange; /* storage space for a single range */
 
-    unsigned		_wireCount;        /* number of outstanding wires */
+    unsigned _wireCount; /* number of outstanding wires */
 
 #ifndef __LP64__
     uintptr_t _cachedVirtualAddress;
 
-    IOPhysicalAddress	_cachedPhysicalAddress;
+    IOPhysicalAddress _cachedPhysicalAddress;
 #endif /* !__LP64__ */
 
-    bool		_initialized;      /* has superclass been initialized? */
+    bool _initialized; /* has superclass been initialized? */
 
-public:
+  public:
     virtual void free();
 
     virtual IOReturn dmaCommandOperation(DMACommandOps op, void *vData, UInt dataSize) const;
 
-    virtual uint64_t getPreparationID( void );
+    virtual uint64_t getPreparationID(void);
 
 #ifdef XNU_KERNEL_PRIVATE
     // Internal APIs may be made virtual at some time in the future.
     IOReturn wireVirtual(IODirection forDirection);
-    IOReturn dmaMap(
-	IOMapper                    * mapper,
-	const IODMAMapSpecification * mapSpec,
-	uint64_t                      offset,
-	uint64_t                      length,
-	uint64_t                    * address,
-	ppnum_t                     * mapPages);
-    bool initMemoryEntries(size_t size, IOMapper * mapper);
+    IOReturn dmaMap(IOMapper *mapper, const IODMAMapSpecification *mapSpec, uint64_t offset,
+                    uint64_t length, uint64_t *address, ppnum_t *mapPages);
+    bool initMemoryEntries(size_t size, IOMapper *mapper);
 #endif
 
-private:
-
+  private:
 #ifndef __LP64__
     virtual void setPosition(IOByteCount position);
     virtual void mapIntoKernel(unsigned rangeIndex);
@@ -888,116 +797,91 @@ private:
     void *createNamedEntry();
 
     // Internal
-    OSData *	    _memoryEntries;
-    unsigned int    _pages;
-    ppnum_t	    _highestPage;
-    uint32_t	    __iomd_reservedA;
-    uint32_t	    __iomd_reservedB;
+    OSData *_memoryEntries;
+    unsigned int _pages;
+    ppnum_t _highestPage;
+    uint32_t __iomd_reservedA;
+    uint32_t __iomd_reservedB;
 
-    IOLock *	    _prepareLock;
+    IOLock *_prepareLock;
 
-public:
+  public:
     /*
      * IOMemoryDescriptor required methods
      */
 
     // Master initaliser
-    virtual bool initWithOptions(void *		buffers,
-                                 UInt32		count,
-                                 UInt32		offset,
-                                 task_t		task,
-                                 IOOptionBits	options,
-                                 IOMapper *	mapper = kIOMapperSystem);
+    virtual bool initWithOptions(void *buffers, UInt32 count, UInt32 offset, task_t task,
+                                 IOOptionBits options, IOMapper *mapper = kIOMapperSystem);
 
 #ifndef __LP64__
     // Secondary initialisers
-    virtual bool initWithAddress(void *		address,
-                                 IOByteCount	withLength,
-                                 IODirection	withDirection) APPLE_KEXT_DEPRECATED;
+    virtual bool initWithAddress(void *address, IOByteCount withLength,
+                                 IODirection withDirection) APPLE_KEXT_DEPRECATED;
 
-    virtual bool initWithAddress(IOVirtualAddress address,
-                                 IOByteCount    withLength,
-                                 IODirection	withDirection,
-                                 task_t		withTask) APPLE_KEXT_DEPRECATED;
+    virtual bool initWithAddress(IOVirtualAddress address, IOByteCount withLength,
+                                 IODirection withDirection, task_t withTask) APPLE_KEXT_DEPRECATED;
 
-    virtual bool initWithPhysicalAddress(
-				 IOPhysicalAddress	address,
-				 IOByteCount		withLength,
-				 IODirection      	withDirection ) APPLE_KEXT_DEPRECATED;
+    virtual bool initWithPhysicalAddress(IOPhysicalAddress address, IOByteCount withLength,
+                                         IODirection withDirection) APPLE_KEXT_DEPRECATED;
 
-    virtual bool initWithRanges(        IOVirtualRange * ranges,
-                                        UInt32           withCount,
-                                        IODirection      withDirection,
-                                        task_t           withTask,
-                                        bool             asReference = false) APPLE_KEXT_DEPRECATED;
+    virtual bool initWithRanges(IOVirtualRange *ranges, UInt32 withCount, IODirection withDirection,
+                                task_t withTask, bool asReference = false) APPLE_KEXT_DEPRECATED;
 
-    virtual bool initWithPhysicalRanges(IOPhysicalRange * ranges,
-                                        UInt32           withCount,
-                                        IODirection      withDirection,
-                                        bool             asReference = false) APPLE_KEXT_DEPRECATED;
+    virtual bool initWithPhysicalRanges(IOPhysicalRange *ranges, UInt32 withCount,
+                                        IODirection withDirection,
+                                        bool asReference = false) APPLE_KEXT_DEPRECATED;
 
-    virtual addr64_t getPhysicalSegment64( IOByteCount offset,
-                                            IOByteCount * length ) APPLE_KEXT_DEPRECATED;
+    virtual addr64_t getPhysicalSegment64(IOByteCount offset,
+                                          IOByteCount *length) APPLE_KEXT_DEPRECATED;
 
-    virtual IOPhysicalAddress getPhysicalSegment(IOByteCount offset,
-						 IOByteCount * length);
+    virtual IOPhysicalAddress getPhysicalSegment(IOByteCount offset, IOByteCount *length);
 
     virtual IOPhysicalAddress getSourceSegment(IOByteCount offset,
-                                               IOByteCount * length) APPLE_KEXT_DEPRECATED;
+                                               IOByteCount *length) APPLE_KEXT_DEPRECATED;
 
-    virtual void * getVirtualSegment(IOByteCount offset,
-					IOByteCount * length) APPLE_KEXT_DEPRECATED;
+    virtual void *getVirtualSegment(IOByteCount offset, IOByteCount *length) APPLE_KEXT_DEPRECATED;
 #endif /* !__LP64__ */
 
-    virtual IOReturn setPurgeable( IOOptionBits newState,
-                                    IOOptionBits * oldState );
+    virtual IOReturn setPurgeable(IOOptionBits newState, IOOptionBits *oldState);
 
-    virtual addr64_t getPhysicalSegment( IOByteCount   offset,
-                                         IOByteCount * length,
+    virtual addr64_t getPhysicalSegment(IOByteCount offset, IOByteCount *length,
 #ifdef __LP64__
-                                         IOOptionBits  options = 0 );
-#else /* !__LP64__ */
-                                         IOOptionBits  options );
+                                        IOOptionBits options = 0);
+#else  /* !__LP64__ */
+                                        IOOptionBits options);
 #endif /* !__LP64__ */
 
     virtual IOReturn prepare(IODirection forDirection = kIODirectionNone);
 
     virtual IOReturn complete(IODirection forDirection = kIODirectionNone);
 
-    virtual IOReturn doMap(
-	vm_map_t		addressMap,
-	IOVirtualAddress *	atAddress,
-	IOOptionBits		options,
-	IOByteCount		sourceOffset = 0,
-	IOByteCount		length = 0 );
+    virtual IOReturn doMap(vm_map_t addressMap, IOVirtualAddress *atAddress, IOOptionBits options,
+                           IOByteCount sourceOffset = 0, IOByteCount length = 0);
 
-    virtual IOReturn doUnmap(
-	vm_map_t		addressMap,
-	IOVirtualAddress	logical,
-	IOByteCount		length );
+    virtual IOReturn doUnmap(vm_map_t addressMap, IOVirtualAddress logical, IOByteCount length);
 
     virtual bool serialize(OSSerialize *s) const;
 
     // Factory method for cloning a persistent IOMD, see IOMemoryDescriptor
     static IOMemoryDescriptor *
-	withPersistentMemoryDescriptor(IOGeneralMemoryDescriptor *originalMD);
-
+    withPersistentMemoryDescriptor(IOGeneralMemoryDescriptor *originalMD);
 };
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
 #ifdef __LP64__
-mach_vm_address_t 	IOMemoryMap::getAddress()
+mach_vm_address_t IOMemoryMap::getAddress()
 {
     return (getVirtualAddress());
 }
 
-mach_vm_size_t 	IOMemoryMap::getSize()
+mach_vm_size_t IOMemoryMap::getSize()
 {
     return (getLength());
 }
 #else /* !__LP64__ */
-#include <IOKit/IOSubMemoryDescriptor.h>
+    #include <IOKit/IOSubMemoryDescriptor.h>
 #endif /* !__LP64__ */
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */

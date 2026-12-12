@@ -30,19 +30,17 @@
 #define __AP_THREADINFO_H__
 
 /* 'live' threadinfo */
-struct threadinfo
-{
-	uint64_t pid;
-	uint64_t tid;
-	uint64_t dq_addr;
-	uint64_t runmode;
+struct threadinfo {
+    uint64_t pid;
+    uint64_t tid;
+    uint64_t dq_addr;
+    uint64_t runmode;
 };
 
 /* extra info we sample out of bounds */
-#define CHUD_MAXPCOMM 16  /* copy from kernel somewhere :P */
-struct tinfo_ex
-{
-	char p_comm[CHUD_MAXPCOMM+1]; /* XXX: 16 + 1 */
+#define CHUD_MAXPCOMM 16 /* copy from kernel somewhere :P */
+struct tinfo_ex {
+    char p_comm[CHUD_MAXPCOMM + 1]; /* XXX: 16 + 1 */
 };
 
 struct kperf_context;

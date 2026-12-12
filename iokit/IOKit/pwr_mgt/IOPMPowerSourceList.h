@@ -33,12 +33,12 @@ class IOPMPowerSource;
 class IOPMPowerSourceList : public OSObject
 {
     OSDeclareDefaultStructors(IOPMPowerSourceList)
- private:
+  private:
     // pointer to first power source in list
-    IOPMPowerSource         *firstItem;
+    IOPMPowerSource *firstItem;
 
     // how many power sources are in the list
-    unsigned long           length;
+    unsigned long length;
 
   public:
     void initialize(void);
@@ -47,8 +47,7 @@ class IOPMPowerSourceList : public OSObject
     unsigned long numberOfItems(void);
     IOReturn addToList(IOPMPowerSource *newPowerSource);
     IOReturn removeFromList(IOPMPowerSource *theItem);
-    
+
     IOPMPowerSource *firstInList(void);
     IOPMPowerSource *nextInList(IOPMPowerSource *currentItem);
 };
-

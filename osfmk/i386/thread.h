@@ -63,7 +63,7 @@
  *	state as applied to I386 processors.
  */
 
-#ifndef	_I386_THREAD_H_
+#ifndef _I386_THREAD_H_
 #define _I386_THREAD_H_
 
 #include <mach/boolean.h>
@@ -91,28 +91,28 @@
 
 #ifdef __i386__
 struct x86_kernel_state {
-	uint32_t	k_ebx;	/* kernel context */
-	uint32_t	k_esp;
-	uint32_t	k_ebp;
-	uint32_t	k_edi;
-	uint32_t	k_esi;
-	uint32_t	k_eip;
-	/*
+    uint32_t k_ebx; /* kernel context */
+    uint32_t k_esp;
+    uint32_t k_ebp;
+    uint32_t k_edi;
+    uint32_t k_esi;
+    uint32_t k_eip;
+    /*
 	 * Kernel stacks are 16-byte aligned with x86_kernel_state at the top,
 	 * so we need a couple of dummy 32-bit words here.
 	 */
-	uint32_t	dummy[2];
+    uint32_t dummy[2];
 };
 #else
 struct x86_kernel_state {
-	uint64_t	k_rbx;	/* kernel context */
-	uint64_t	k_rsp;
-	uint64_t	k_rbp;
-	uint64_t	k_r12;
-	uint64_t	k_r13;
-	uint64_t	k_r14;
-	uint64_t	k_r15;
-	uint64_t	k_rip;
+    uint64_t k_rbx; /* kernel context */
+    uint64_t k_rsp;
+    uint64_t k_rbp;
+    uint64_t k_r12;
+    uint64_t k_r13;
+    uint64_t k_r14;
+    uint64_t k_r15;
+    uint64_t k_rip;
 };
 #endif
 
@@ -128,59 +128,57 @@ __private_extern__ unsigned int _MachineStateCount[];
  * as the PCB.
  */
 struct machine_thread {
-	void			*sf;
-	x86_saved_state_t	*iss;
-	void			*ifps;
-	void			*ids;
-	decl_simple_lock_data(,lock);		/* protects ifps and ids */
-	uint64_t		iss_pte0;
-	uint64_t		iss_pte1;
-	uint32_t		arg_store_valid;
-#ifdef	MACH_BSD
-	uint64_t		cthread_self;	/* for use of cthread package */
-        struct real_descriptor	cthread_desc;
-	unsigned long		uldt_selector;	/* user ldt selector to set */
-	struct real_descriptor	uldt_desc;	/* actual user setable ldt */
+    void *sf;
+    x86_saved_state_t *iss;
+    void *ifps;
+    void *ids;
+    decl_simple_lock_data(, lock); /* protects ifps and ids */
+    uint64_t iss_pte0;
+    uint64_t iss_pte1;
+    uint32_t arg_store_valid;
+#ifdef MACH_BSD
+    uint64_t cthread_self; /* for use of cthread package */
+    struct real_descriptor cthread_desc;
+    unsigned long uldt_selector;      /* user ldt selector to set */
+    struct real_descriptor uldt_desc; /* actual user setable ldt */
 #endif
 
-	struct pal_pcb		pal_pcb;
+    struct pal_pcb pal_pcb;
 
-	uint32_t		specFlags;
-#define		OnProc		0x1
-#define		CopyIOActive 	0x2 /* Checked to ensure DTrace actions do not re-enter copyio(). */
-  
+    uint32_t specFlags;
+#define OnProc 0x1
+#define CopyIOActive 0x2 /* Checked to ensure DTrace actions do not re-enter copyio(). */
+
 #if NCOPY_WINDOWS > 0
-        struct {
-	        user_addr_t	user_base;
-	} copy_window[NCOPY_WINDOWS];
-        int			nxt_window;
-        int			copyio_state;
-#define		WINDOWS_DIRTY	0
-#define		WINDOWS_CLEAN	1
-#define		WINDOWS_CLOSED	2
-#define		WINDOWS_OPENED	3
-        uint64_t		physwindow_pte;
-        int			physwindow_busy;
+    struct {
+        user_addr_t user_base;
+    } copy_window[NCOPY_WINDOWS];
+    int nxt_window;
+    int copyio_state;
+    #define WINDOWS_DIRTY 0
+    #define WINDOWS_CLEAN 1
+    #define WINDOWS_CLOSED 2
+    #define WINDOWS_OPENED 3
+    uint64_t physwindow_pte;
+    int physwindow_busy;
 #endif
 };
 typedef struct machine_thread *pcb_t;
 
-#define	THREAD_TO_PCB(Thr)	(&(Thr)->machine)
+#define THREAD_TO_PCB(Thr) (&(Thr)->machine)
 
-#define USER_STATE(Thr)		((Thr)->machine.iss)
-#define USER_REGS32(Thr)	(saved_state32(USER_STATE(Thr)))
-#define USER_REGS64(Thr)	(saved_state64(USER_STATE(Thr)))
+#define USER_STATE(Thr) ((Thr)->machine.iss)
+#define USER_REGS32(Thr) (saved_state32(USER_STATE(Thr)))
+#define USER_REGS64(Thr) (saved_state64(USER_STATE(Thr)))
 
-#define	user_pc(Thr)		(is_saved_state32(USER_STATE(Thr)) ?	\
-					USER_REGS32(Thr)->eip :		\
-					USER_REGS64(Thr)->isf.rip )
+#define user_pc(Thr) \
+    (is_saved_state32(USER_STATE(Thr)) ? USER_REGS32(Thr)->eip : USER_REGS64(Thr)->isf.rip)
 
 extern void *get_user_regs(thread_t);
 
 extern void *act_thread_csave(void);
 extern void act_thread_catt(void *ctx);
 extern void act_thread_cfree(void *ctx);
-
 
 /*
  *	On the kernel stack is:
@@ -189,33 +187,29 @@ extern void act_thread_cfree(void *ctx);
  *	stack+kernel_stack_size
  */
 
-#define STACK_IKS(stack)	\
-	((struct x86_kernel_state *)((stack) + kernel_stack_size) - 1)
+#define STACK_IKS(stack) ((struct x86_kernel_state *)((stack) + kernel_stack_size) - 1)
 
 /*
  * Return the current stack depth including x86_kernel_state
  */
-static inline vm_offset_t
-current_stack_depth(void)
+static inline vm_offset_t current_stack_depth(void)
 {
-	vm_offset_t	stack_ptr;
+    vm_offset_t stack_ptr;
 
-	assert(get_preemption_level() > 0 || !ml_get_interrupts_enabled());
+    assert(get_preemption_level() > 0 || !ml_get_interrupts_enabled());
 
 #if defined(__x86_64__)
-       __asm__ volatile("mov %%rsp, %0" : "=m" (stack_ptr));
+    __asm__ volatile("mov %%rsp, %0" : "=m"(stack_ptr));
 #else
-       __asm__ volatile("mov %%esp, %0" : "=m" (stack_ptr));
+    __asm__ volatile("mov %%esp, %0" : "=m"(stack_ptr));
 #endif
-	return (current_cpu_datap()->cpu_kernel_stack
-		+ sizeof(struct x86_kernel_state)
-		- stack_ptr); 
+    return (current_cpu_datap()->cpu_kernel_stack + sizeof(struct x86_kernel_state) - stack_ptr);
 }
 
 /*
  * Return address of the function that called current function, given
  *	address of the first parameter of current function.
  */
-#define	GET_RETURN_PC(addr)	(__builtin_return_address(0))
+#define GET_RETURN_PC(addr) (__builtin_return_address(0))
 
-#endif	/* _I386_THREAD_H_ */
+#endif /* _I386_THREAD_H_ */

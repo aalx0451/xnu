@@ -56,5 +56,3 @@ extern int gprofwrite(dev_t, io_req_t);
  */
 
 #define PROFILE_VARS(cpu) (&_profile_vars)
-
-

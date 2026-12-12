@@ -67,7 +67,7 @@
 #include <sys/appleapiopts.h>
 
 #ifdef __APPLE_API_OBSOLETE
-#ifdef KERNEL_PRIVATE
+    #ifdef KERNEL_PRIVATE
 /*
  * Common structure pcb for internet protocol implementation.
  * Here are stored pointers to local and foreign host table
@@ -78,54 +78,54 @@
 struct atpcb;
 typedef struct atpcb gref_t;
 struct atpcb {
-	struct atpcb 	*atpcb_next,	/* pointers to other pcb's */
-			*atpcb_prev,
-			*atpcb_head;	/* pointer back to chain of atpcb's
+    struct atpcb *atpcb_next,     /* pointers to other pcb's */
+        *atpcb_prev, *atpcb_head; /* pointer back to chain of atpcb's
 					   for this protocol */
-	struct socket 	*atpcb_socket;	/* back pointer to socket */
-	u_char		ddptype,	/* DDP type */
-			lport,		/* local DDP socket */
-			rport;          /* remote DDP socket */
-	struct at_addr  laddr,		/* local net and node */
-			raddr;		/* remote net and node */
-	int		ddp_flags;	/* generic IP/datagram flags */
-	caddr_t		at_ppcb;	/* pointer to per-protocol pcb */
+    struct socket *atpcb_socket;  /* back pointer to socket */
+    u_char ddptype,               /* DDP type */
+        lport,                    /* local DDP socket */
+        rport;                    /* remote DDP socket */
+    struct at_addr laddr,         /* local net and node */
+        raddr;                    /* remote net and node */
+    int ddp_flags;                /* generic IP/datagram flags */
+    caddr_t at_ppcb;              /* pointer to per-protocol pcb */
 
-  /* from the gref structure */
+    /* from the gref structure */
 
-	void *info;
-	gbuf_t *ichead;
-	gbuf_t *ictail;
-	gbuf_t *rdhead;
-	gbuf_t *rdtail;
-	unsigned char	proto;		/* old-style ATPROTO_* */
-	unsigned char  errno;
-	unsigned short sevents;
-	int pid;
-	atlock_t lock;
-	atevent_t event;
-	atevent_t iocevent;
-	int (*writeable)(gref_t *gref);
-	int (*readable)(gref_t *gref);
-	struct selinfo si;	/* BSD 4.4 selinfo structure for 
+    void *info;
+    gbuf_t *ichead;
+    gbuf_t *ictail;
+    gbuf_t *rdhead;
+    gbuf_t *rdtail;
+    unsigned char proto; /* old-style ATPROTO_* */
+    unsigned char errno;
+    unsigned short sevents;
+    int pid;
+    atlock_t lock;
+    atevent_t event;
+    atevent_t iocevent;
+    int (*writeable)(gref_t *gref);
+    int (*readable)(gref_t *gref);
+    struct selinfo si; /* BSD 4.4 selinfo structure for 
 				   selrecord/selwakeup */
 };
 
-#define sotoatpcb(so)((struct atpcb *)(so)->so_pcb)
+        #define sotoatpcb(so) ((struct atpcb *)(so)->so_pcb)
 
-/* ddp_flags */
-#define DDPFLG_CHKSUM	 0x01	/* DDP checksums to be used on this connection */
-#define DDPFLG_SLFSND	 0x02	/* packets sent to the cable-multicast address
+        /* ddp_flags */
+        #define DDPFLG_CHKSUM 0x01 /* DDP checksums to be used on this connection */
+        #define DDPFLG_SLFSND \
+            0x02                      /* packets sent to the cable-multicast address
 				   on this socket should be looped back */
-#define DDPFLG_HDRINCL 	 0x08	/* user supplies entire DDP header */
-#define DDPFLG_STRIPHDR	0x200	/* drop DDP header on receive (raw) */
+        #define DDPFLG_HDRINCL 0x08   /* user supplies entire DDP header */
+        #define DDPFLG_STRIPHDR 0x200 /* drop DDP header on receive (raw) */
 
-int	at_pcballoc(struct socket *, struct atpcb *);
-int	at_pcbdetach(struct atpcb *);
-int	at_pcbbind(struct atpcb *, struct sockaddr *);
+int at_pcballoc(struct socket *, struct atpcb *);
+int at_pcbdetach(struct atpcb *);
+int at_pcbbind(struct atpcb *, struct sockaddr *);
 
-int atalk_getref(struct fileproc *, int , gref_t ** , struct proc *, int);
-int atalk_getref_locked(struct fileproc *, int , gref_t ** , struct proc *, int);
+int atalk_getref(struct fileproc *, int, gref_t **, struct proc *, int);
+int atalk_getref_locked(struct fileproc *, int, gref_t **, struct proc *, int);
 
 void atalk_notify(gref_t *, int);
 void atalk_notify_sel(gref_t *);
@@ -142,5 +142,5 @@ void atalk_flush(gref_t *gref);
 
 void at_memzone_init(void);
 
-#endif /* KERNEL_PRIVATE */
-#endif /* __APPLE_API_OBSOLETE */
+    #endif /* KERNEL_PRIVATE */
+#endif     /* __APPLE_API_OBSOLETE */

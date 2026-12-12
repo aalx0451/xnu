@@ -32,7 +32,6 @@
  *
  */
 
-
 #ifndef _IOKIT_IOCATALOGUE_H
 #define _IOKIT_IOCATALOGUE_H
 
@@ -55,34 +54,34 @@ class IOService;
 class IOCatalogue : public OSObject
 {
     OSDeclareDefaultStructors(IOCatalogue)
-    
-private:
-    IORWLock *               lock;
-    SInt32                   generation;
-    OSDictionary           * personalities;
-    OSArray * arrayForPersonality(OSDictionary * dict);
-    void addPersonality(OSDictionary * dict);
 
-public:
+  private:
+    IORWLock *lock;
+    SInt32 generation;
+    OSDictionary *personalities;
+    OSArray *arrayForPersonality(OSDictionary *dict);
+    void addPersonality(OSDictionary *dict);
+
+  public:
     /*!
         @function initialize
         @abstract Creates and initializes the database object and poputates it with in-kernel driver personalities.
     */
-    static void initialize( void );
-    
+    static void initialize(void);
+
     /*!
         @function init
         @abstract Initializes the database object.
         @param initArray  The initial array of driver personalities to populate the database.
     */
-    bool init( OSArray * initArray );
-    
+    bool init(OSArray *initArray);
+
     /*!
         @function free
         @abstract Cleans up the database and deallocates memory allocated at initialization.  This is never called in normal operation of the system.
     */
-    void free( void );
-    
+    void free(void);
+
     /*!
         @function findDrivers
         @abstract This is the primary entry point for IOService.
@@ -90,8 +89,8 @@ public:
         @param generationCount  Returns a reference to the generation count of the database. The generation count increases only when personalities are added to the database *and* IOService matching has been initiated.
         @result Returns an ordered set of driver personalities ranked on probe-scores.  The ordered set must be released by the receiver.
     */
-    OSOrderedSet * findDrivers( IOService * service, SInt32 * generationCount );
-    
+    OSOrderedSet *findDrivers(IOService *service, SInt32 *generationCount);
+
     /*!
         @function findDrivers
         @abstract A more general purpose interface which allows one to retreive driver personalities based the intersection of the 'matching' dictionary and the personality's own property list.
@@ -99,8 +98,8 @@ public:
         @param generationCount  Returns a reference to the current generation of the database. The generation count increases only when personalities are added to the database *and* IOService matching has been initiated.
         @result Returns an ordered set of driver personalities ranked on probe-scores. The ordered set must be released by the receiver.
     */
-    OSOrderedSet * findDrivers( OSDictionary * matching, SInt32 * generationCount );
-    
+    OSOrderedSet *findDrivers(OSDictionary *matching, SInt32 *generationCount);
+
     /*!
         @function addDrivers
         @abstract Adds an array of driver personalities to the database.
@@ -108,8 +107,8 @@ public:
         @param doNubMatchng Start matching process after personalities have been added.
         @result Returns true if driver personality was added to the database successfully. Failure is due to a memory allocation failure.
     */
-    bool addDrivers( OSArray * array, bool doNubMatching = true );
-    
+    bool addDrivers(OSArray *array, bool doNubMatching = true);
+
     /*!
         @function removeDrivers
         @abstract Remove driver personalities from the database based on matching information provided.
@@ -117,13 +116,13 @@ public:
         @param doNubMatchng Start matching process after personalities have been removed.  Matching criteria is based on IOProviderClass of those personalities which were removed.  This is to allow drivers which haven't been matched to match against NUB's which were blocked by the previous personalities. 
         @result Returns true if personality was removed successfully. Failure is due to a memory allocation failure.
     */
-    bool removeDrivers( OSDictionary * matching, bool doNubMatching = true );
-    
+    bool removeDrivers(OSDictionary *matching, bool doNubMatching = true);
+
     /*!
         @function getGenerationCount
         @abstract Get the current generation count of the database.
     */
-    SInt32 getGenerationCount( void ) const;
+    SInt32 getGenerationCount(void) const;
 
     /*!
         @function isModuleLoaded
@@ -131,7 +130,7 @@ public:
         @param moduleName  Name of the module.
         @result Returns true if the associated kernel module has been loaded into the kernel.
     */
-    bool isModuleLoaded( OSString * moduleName ) const;
+    bool isModuleLoaded(OSString *moduleName) const;
 
     /*!
         @function isModuleLoaded
@@ -139,36 +138,36 @@ public:
         @param moduleName  Name of the module.
         @result Returns true if the associated kernel module has been loaded into the kernel.
     */
-    bool isModuleLoaded( const char * moduleName ) const;
-    
+    bool isModuleLoaded(const char *moduleName) const;
+
     /*!
         @function isModuleLoaded
         @abstract Reports if a kernel module has been loaded for a particular personality.
         @param driver  A driver personality's property list.
         @result Returns true if the associated kernel module has been loaded into the kernel for a particular driver personality on which it depends.
     */
-    bool isModuleLoaded( OSDictionary * driver ) const;
-    
+    bool isModuleLoaded(OSDictionary *driver) const;
+
     /*!
         @function moduleHasLoaded
         @abstract Callback function called after a IOKit dependent kernel module is loaded.
         @param name  Name of the kernel module.
     */
-    void moduleHasLoaded( OSString * name );
-    
+    void moduleHasLoaded(OSString *name);
+
     /*!
         @function moduleHasLoaded
         @abstract Callback function called after a IOKit dependent kernel module is loaded.
         @param name  Name of the kernel module.
     */
-    void moduleHasLoaded( const char * name );
+    void moduleHasLoaded(const char *name);
 
     /*!
         @function terminateDrivers
         @abstract Terminates all instances of a driver which match the contents of the matching dictionary. Does not unload module.
         @param matching  A dictionary whose keys and values are used for matching personalities in the database.  For example, a matching dictionary containing a 'IOProviderClass' key with the value 'IOPCIDevice' will cause termination for all instances whose personalities have the key 'IOProviderClass' equal to 'IOPCIDevice'.
      */
-    IOReturn terminateDrivers( OSDictionary * matching );
+    IOReturn terminateDrivers(OSDictionary *matching);
 
     /*!
         @function terminateDriversForModule
@@ -176,7 +175,7 @@ public:
         @param moduleName Name of the module which is used to determine which driver instances to terminate and unload.
         @param unload Flag to cause the actual unloading of the module.
      */
-    IOReturn terminateDriversForModule( OSString * moduleName, bool unload = true);
+    IOReturn terminateDriversForModule(OSString *moduleName, bool unload = true);
 
     /*!
         @function terminateDriversForModule
@@ -184,14 +183,14 @@ public:
         @param moduleName Name of the module which is used to determine which driver instances to terminate and unload.
         @param unload Flag to cause the actual unloading of the module.
      */
-    IOReturn terminateDriversForModule( const char * moduleName, bool unload = true);
+    IOReturn terminateDriversForModule(const char *moduleName, bool unload = true);
 
     /*!
         @function startMatching
         @abstract Starts an IOService matching thread where matching keys and values are provided by the matching dictionary.
         @param matching  A dictionary whose keys and values are used for matching personalities in the database.  For example, a matching dictionary containing a 'IOProviderClass' key with the value 'IOPCIDevice' will start matching for all personalities which have the key 'IOProviderClass' equal to 'IOPCIDevice'.
      */
-    bool startMatching( OSDictionary * matching );
+    bool startMatching(OSDictionary *matching);
 
     /*!
         @function reset
@@ -207,7 +206,7 @@ public:
         @discussion
         Resets the catalogue with a new set of drivers, preserving matching originals to keep wired memory usage down.
     */
-    bool resetAndAddDrivers(OSArray * drivers, bool doNubMatching = true);
+    bool resetAndAddDrivers(OSArray *drivers, bool doNubMatching = true);
 
     /*!
         @function serialize
@@ -215,9 +214,9 @@ public:
         @param s The serializer object.
         @result Returns false if unable to serialize database, most likely due to memory shortage.
      */
-    virtual bool serialize(OSSerialize * s) const;
+    virtual bool serialize(OSSerialize *s) const;
 
-    bool serializeData(IOOptionBits kind, OSSerialize * s) const;
+    bool serializeData(IOOptionBits kind, OSSerialize *s) const;
 
 /* This stuff is no longer used at all we keep it around for i386
  * binary compatibility only. Symbols are no longer exported.
@@ -244,8 +243,7 @@ public:
         @result Returns true if mkext was properly unserialized and its
                 contents recorded, false if not.
     */
-    virtual bool addExtensionsFromArchive(OSData * mkext);
-
+    virtual bool addExtensionsFromArchive(OSData *mkext);
 
     /*!
         @function removeKernelLinker
@@ -259,21 +257,20 @@ public:
     virtual kern_return_t removeKernelLinker(void);
 #endif /* __i386__ */
 
-private:
-
+  private:
     /*!
         @function unloadModule
         @abstract Unloads the reqested module if no driver instances are currently depending on it.
         @param moduleName An OSString containing the name of the module to unload.
      */
-    IOReturn unloadModule( OSString * moduleName ) const;
+    IOReturn unloadModule(OSString *moduleName) const;
 
-    IOReturn _removeDrivers(OSDictionary * matching);
-    IOReturn _terminateDrivers(OSDictionary * matching);
+    IOReturn _removeDrivers(OSDictionary *matching);
+    IOReturn _terminateDrivers(OSDictionary *matching);
 };
 
-extern const OSSymbol * gIOClassKey;
-extern const OSSymbol * gIOProbeScoreKey;
-extern IOCatalogue    * gIOCatalogue;
+extern const OSSymbol *gIOClassKey;
+extern const OSSymbol *gIOProbeScoreKey;
+extern IOCatalogue *gIOCatalogue;
 
 #endif /* ! _IOKIT_IOCATALOGUE_H */

@@ -30,13 +30,13 @@
 #include <IOKit/pwr_mgt/IOPMPowerSource.h>
 
 #define super OSObject
-OSDefineMetaClassAndStructors(IOPMPowerSourceList,OSObject)
+OSDefineMetaClassAndStructors(IOPMPowerSourceList, OSObject)
 
 //******************************************************************************
 // init
 //
 //******************************************************************************
-void IOPMPowerSourceList::initialize ( void )
+void IOPMPowerSourceList::initialize(void)
 {
     firstItem = NULL;
     length = 0;
@@ -49,16 +49,14 @@ void IOPMPowerSourceList::initialize ( void )
 
 IOReturn IOPMPowerSourceList::addToList(IOPMPowerSource *newPowerSource)
 {
-    IOPMPowerSource * nextPowerSource;
+    IOPMPowerSource *nextPowerSource;
 
     // Is new object already in the list?
     nextPowerSource = firstItem;
-    while (  nextPowerSource != NULL ) 
-    {
-        if ( nextPowerSource == newPowerSource ) 
-        {
+    while (nextPowerSource != NULL) {
+        if (nextPowerSource == newPowerSource) {
             // yes, just return
-            return IOPMNoErr;				
+            return IOPMNoErr;
         }
         nextPowerSource = nextInList(nextPowerSource);
     }
@@ -70,13 +68,12 @@ IOReturn IOPMPowerSourceList::addToList(IOPMPowerSource *newPowerSource)
     return IOPMNoErr;
 }
 
-
 //******************************************************************************
 // firstInList
 //
 //******************************************************************************
 
-IOPMPowerSource * IOPMPowerSourceList::firstInList ( void )
+IOPMPowerSource *IOPMPowerSourceList::firstInList(void)
 {
     return firstItem;
 }
@@ -86,10 +83,10 @@ IOPMPowerSource * IOPMPowerSourceList::firstInList ( void )
 //
 //******************************************************************************
 
-IOPMPowerSource * IOPMPowerSourceList::nextInList(IOPMPowerSource *currentItem)
+IOPMPowerSource *IOPMPowerSourceList::nextInList(IOPMPowerSource *currentItem)
 {
-    if ( currentItem != NULL ) {
-       return (currentItem->nextInList);
+    if (currentItem != NULL) {
+        return (currentItem->nextInList);
     }
     return NULL;
 }
@@ -99,7 +96,7 @@ IOPMPowerSource * IOPMPowerSourceList::nextInList(IOPMPowerSource *currentItem)
 //
 //******************************************************************************
 
-unsigned long IOPMPowerSourceList::numberOfItems ( void )
+unsigned long IOPMPowerSourceList::numberOfItems(void)
 {
     return length;
 }
@@ -110,21 +107,22 @@ unsigned long IOPMPowerSourceList::numberOfItems ( void )
 // Find the item in the list, unlink it, and free it.
 //******************************************************************************
 
-IOReturn IOPMPowerSourceList::removeFromList ( IOPMPowerSource * theItem )
+IOReturn IOPMPowerSourceList::removeFromList(IOPMPowerSource *theItem)
 {
-    IOPMPowerSource * item = firstItem;
-    IOPMPowerSource * temp;
+    IOPMPowerSource *item = firstItem;
+    IOPMPowerSource *temp;
 
-    if ( NULL == item) goto exit;
-    
-    if ( item  == theItem ) {
+    if (NULL == item)
+        goto exit;
+
+    if (item == theItem) {
         firstItem = item->nextInList;
         length--;
         item->release();
         return IOPMNoErr;
     }
-    while ( item->nextInList != NULL ) {
-        if ( item->nextInList == theItem ) {
+    while (item->nextInList != NULL) {
+        if (item->nextInList == theItem) {
             temp = item->nextInList;
             item->nextInList = temp->nextInList;
             length--;
@@ -138,29 +136,21 @@ exit:
     return IOPMNoErr;
 }
 
-
 //******************************************************************************
 // free
 //
 // Free all items in the list, and then free the list itself
 //******************************************************************************
 
-void IOPMPowerSourceList::free (void )
+void IOPMPowerSourceList::free(void)
 {
-    IOPMPowerSource * next = firstItem;
+    IOPMPowerSource *next = firstItem;
 
-    while ( next != NULL ) {
+    while (next != NULL) {
         firstItem = next->nextInList;
         length--;
         next->release();
-        next = firstItem;        
+        next = firstItem;
     }
     super::free();
 }
-
-
-
-
-
-
-

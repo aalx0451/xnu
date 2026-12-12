@@ -83,7 +83,7 @@
  *
  */
 
-#ifndef	_MACH_PORT_H_
+#ifndef _MACH_PORT_H_
 #define _MACH_PORT_H_
 
 #include <sys/cdefs.h>
@@ -102,13 +102,13 @@
  *	See mach_port_t for a type that implies a "named right."
  *
  */
- 
+
 typedef natural_t mach_port_name_t;
 typedef mach_port_name_t *mach_port_name_array_t;
 
-#ifdef	KERNEL
+#ifdef KERNEL
 
-/* 
+    /* 
  *	mach_port_t - a named port right
  *
  *	In the kernel, "rights" are represented [named] by pointers to
@@ -129,35 +129,35 @@ typedef mach_port_name_t *mach_port_name_array_t;
  *
  */
 
-#ifndef	MACH_KERNEL_PRIVATE
+    #ifndef MACH_KERNEL_PRIVATE
 /*
  *	For kernel code that resides outside of Mach proper, we opaque the
  *	port structure definition.
  */
-struct ipc_port ;
+struct ipc_port;
 
-#endif	/* MACH_KERNEL_PRIVATE */
+    #endif /* MACH_KERNEL_PRIVATE */
 
-typedef struct ipc_port	        *ipc_port_t;
+typedef struct ipc_port *ipc_port_t;
 
-#define IPC_PORT_NULL		((ipc_port_t) 0UL)
-#define IPC_PORT_DEAD		((ipc_port_t)~0UL)
-#define IPC_PORT_VALID(port) \
-	((port) != IPC_PORT_NULL && (port) != IPC_PORT_DEAD)
+    #define IPC_PORT_NULL ((ipc_port_t)0UL)
+    #define IPC_PORT_DEAD ((ipc_port_t)~0UL)
+    #define IPC_PORT_VALID(port) ((port) != IPC_PORT_NULL && (port) != IPC_PORT_DEAD)
 
-typedef ipc_port_t 		mach_port_t;
+typedef ipc_port_t mach_port_t;
 
-/*
+    /*
  * Since the 32-bit and 64-bit representations of ~0 are different,
  * explicitly handle MACH_PORT_DEAD
  */
 
-#define CAST_MACH_PORT_TO_NAME(x) ((mach_port_name_t)(uintptr_t)(x))
-#define CAST_MACH_NAME_TO_PORT(x) ((x) == MACH_PORT_DEAD ? (mach_port_t)IPC_PORT_DEAD : (mach_port_t)(uintptr_t)(x))
+    #define CAST_MACH_PORT_TO_NAME(x) ((mach_port_name_t)(uintptr_t)(x))
+    #define CAST_MACH_NAME_TO_PORT(x) \
+        ((x) == MACH_PORT_DEAD ? (mach_port_t)IPC_PORT_DEAD : (mach_port_t)(uintptr_t)(x))
 
-#else	/* KERNEL */
+#else /* KERNEL */
 
-/* 
+    /* 
  *	mach_port_t - a named port right
  *
  *	In user-space, "rights" are represented by the name of the
@@ -173,14 +173,14 @@ typedef ipc_port_t 		mach_port_t;
  *
  */
 
-#ifndef _MACH_PORT_T
-#define _MACH_PORT_T
-typedef mach_port_name_t 		mach_port_t;
-#endif
+    #ifndef _MACH_PORT_T
+        #define _MACH_PORT_T
+typedef mach_port_name_t mach_port_t;
+    #endif
 
-#endif	/* KERNEL */
+#endif /* KERNEL */
 
-typedef mach_port_t			*mach_port_array_t;
+typedef mach_port_t *mach_port_array_t;
 
 /*
  *  MACH_PORT_NULL is a legal value that can be carried in messages.
@@ -191,12 +191,9 @@ typedef mach_port_t			*mach_port_array_t;
  *  that a port right was present, but it died.
  */
 
-#define MACH_PORT_NULL		0  /* intentional loose typing */
-#define MACH_PORT_DEAD		((mach_port_name_t) ~0)
-#define MACH_PORT_VALID(name)				\
-		(((name) != MACH_PORT_NULL) && 		\
-		 ((name) != MACH_PORT_DEAD))
-
+#define MACH_PORT_NULL 0 /* intentional loose typing */
+#define MACH_PORT_DEAD ((mach_port_name_t)~0)
+#define MACH_PORT_VALID(name) (((name) != MACH_PORT_NULL) && ((name) != MACH_PORT_DEAD))
 
 /*
  *	For kernel-selected [assigned] port names, the name is
@@ -212,21 +209,19 @@ typedef mach_port_t			*mach_port_array_t;
  *
  */
 
-#ifndef	NO_PORT_GEN
+#ifndef NO_PORT_GEN
 
-#define	MACH_PORT_INDEX(name)		((name) >> 8)
-#define	MACH_PORT_GEN(name)		(((name) & 0xff) << 24)
-#define	MACH_PORT_MAKE(index, gen)	\
-		(((index) << 8) | (gen) >> 24)
+    #define MACH_PORT_INDEX(name) ((name) >> 8)
+    #define MACH_PORT_GEN(name) (((name) & 0xff) << 24)
+    #define MACH_PORT_MAKE(index, gen) (((index) << 8) | (gen) >> 24)
 
-#else	/* NO_PORT_GEN */
+#else /* NO_PORT_GEN */
 
-#define	MACH_PORT_INDEX(name)		(name)
-#define	MACH_PORT_GEN(name)		(0)
-#define	MACH_PORT_MAKE(index, gen)	(index)
+    #define MACH_PORT_INDEX(name) (name)
+    #define MACH_PORT_GEN(name) (0)
+    #define MACH_PORT_MAKE(index, gen) (index)
 
-#endif	/* NO_PORT_GEN */
-
+#endif /* NO_PORT_GEN */
 
 /*
  *  These are the different rights a task may have for a port.
@@ -240,105 +235,97 @@ typedef mach_port_t			*mach_port_array_t;
 
 typedef natural_t mach_port_right_t;
 
-#define MACH_PORT_RIGHT_SEND		((mach_port_right_t) 0)
-#define MACH_PORT_RIGHT_RECEIVE		((mach_port_right_t) 1)
-#define MACH_PORT_RIGHT_SEND_ONCE	((mach_port_right_t) 2)
-#define MACH_PORT_RIGHT_PORT_SET	((mach_port_right_t) 3)
-#define MACH_PORT_RIGHT_DEAD_NAME	((mach_port_right_t) 4)
-#define MACH_PORT_RIGHT_LABELH	        ((mach_port_right_t) 5)
-#define MACH_PORT_RIGHT_NUMBER		((mach_port_right_t) 6)
+#define MACH_PORT_RIGHT_SEND ((mach_port_right_t)0)
+#define MACH_PORT_RIGHT_RECEIVE ((mach_port_right_t)1)
+#define MACH_PORT_RIGHT_SEND_ONCE ((mach_port_right_t)2)
+#define MACH_PORT_RIGHT_PORT_SET ((mach_port_right_t)3)
+#define MACH_PORT_RIGHT_DEAD_NAME ((mach_port_right_t)4)
+#define MACH_PORT_RIGHT_LABELH ((mach_port_right_t)5)
+#define MACH_PORT_RIGHT_NUMBER ((mach_port_right_t)6)
 
 typedef natural_t mach_port_type_t;
 typedef mach_port_type_t *mach_port_type_array_t;
 
-#define MACH_PORT_TYPE(right)						\
-		((mach_port_type_t)(((mach_port_type_t) 1)  		\
-		<< ((right) + ((mach_port_right_t) 16))))	
-#define MACH_PORT_TYPE_NONE	    ((mach_port_type_t) 0L)
-#define MACH_PORT_TYPE_SEND	    MACH_PORT_TYPE(MACH_PORT_RIGHT_SEND)
-#define MACH_PORT_TYPE_RECEIVE	    MACH_PORT_TYPE(MACH_PORT_RIGHT_RECEIVE)
-#define MACH_PORT_TYPE_SEND_ONCE    MACH_PORT_TYPE(MACH_PORT_RIGHT_SEND_ONCE)
-#define MACH_PORT_TYPE_PORT_SET	    MACH_PORT_TYPE(MACH_PORT_RIGHT_PORT_SET)
-#define MACH_PORT_TYPE_DEAD_NAME    MACH_PORT_TYPE(MACH_PORT_RIGHT_DEAD_NAME)
-#define MACH_PORT_TYPE_LABELH       MACH_PORT_TYPE(MACH_PORT_RIGHT_LABELH)
+#define MACH_PORT_TYPE(right) \
+    ((mach_port_type_t)(((mach_port_type_t)1) << ((right) + ((mach_port_right_t)16))))
+#define MACH_PORT_TYPE_NONE ((mach_port_type_t)0L)
+#define MACH_PORT_TYPE_SEND MACH_PORT_TYPE(MACH_PORT_RIGHT_SEND)
+#define MACH_PORT_TYPE_RECEIVE MACH_PORT_TYPE(MACH_PORT_RIGHT_RECEIVE)
+#define MACH_PORT_TYPE_SEND_ONCE MACH_PORT_TYPE(MACH_PORT_RIGHT_SEND_ONCE)
+#define MACH_PORT_TYPE_PORT_SET MACH_PORT_TYPE(MACH_PORT_RIGHT_PORT_SET)
+#define MACH_PORT_TYPE_DEAD_NAME MACH_PORT_TYPE(MACH_PORT_RIGHT_DEAD_NAME)
+#define MACH_PORT_TYPE_LABELH MACH_PORT_TYPE(MACH_PORT_RIGHT_LABELH)
 
 /* Convenient combinations. */
 
-#define MACH_PORT_TYPE_SEND_RECEIVE					\
-		(MACH_PORT_TYPE_SEND|MACH_PORT_TYPE_RECEIVE)
-#define	MACH_PORT_TYPE_SEND_RIGHTS					\
-		(MACH_PORT_TYPE_SEND|MACH_PORT_TYPE_SEND_ONCE)
-#define	MACH_PORT_TYPE_PORT_RIGHTS					\
-		(MACH_PORT_TYPE_SEND_RIGHTS|MACH_PORT_TYPE_RECEIVE)
-#define	MACH_PORT_TYPE_PORT_OR_DEAD					\
-		(MACH_PORT_TYPE_PORT_RIGHTS|MACH_PORT_TYPE_DEAD_NAME)
-#define MACH_PORT_TYPE_ALL_RIGHTS					\
-		(MACH_PORT_TYPE_PORT_OR_DEAD|MACH_PORT_TYPE_PORT_SET)
+#define MACH_PORT_TYPE_SEND_RECEIVE (MACH_PORT_TYPE_SEND | MACH_PORT_TYPE_RECEIVE)
+#define MACH_PORT_TYPE_SEND_RIGHTS (MACH_PORT_TYPE_SEND | MACH_PORT_TYPE_SEND_ONCE)
+#define MACH_PORT_TYPE_PORT_RIGHTS (MACH_PORT_TYPE_SEND_RIGHTS | MACH_PORT_TYPE_RECEIVE)
+#define MACH_PORT_TYPE_PORT_OR_DEAD (MACH_PORT_TYPE_PORT_RIGHTS | MACH_PORT_TYPE_DEAD_NAME)
+#define MACH_PORT_TYPE_ALL_RIGHTS (MACH_PORT_TYPE_PORT_OR_DEAD | MACH_PORT_TYPE_PORT_SET)
 
 /* Dummy type bits that mach_port_type/mach_port_names can return. */
 
-#define MACH_PORT_TYPE_DNREQUEST		0x80000000
-#define MACH_PORT_TYPE_SPREQUEST		0x40000000
-#define MACH_PORT_TYPE_SPREQUEST_DELAYED	0x20000000
+#define MACH_PORT_TYPE_DNREQUEST 0x80000000
+#define MACH_PORT_TYPE_SPREQUEST 0x40000000
+#define MACH_PORT_TYPE_SPREQUEST_DELAYED 0x20000000
 
 /* User-references for capabilities. */
 
 typedef natural_t mach_port_urefs_t;
-typedef integer_t mach_port_delta_t;			/* change in urefs */
+typedef integer_t mach_port_delta_t; /* change in urefs */
 
 /* Attributes of ports.  (See mach_port_get_receive_status.) */
 
-typedef natural_t mach_port_seqno_t;		/* sequence number */
-typedef natural_t mach_port_mscount_t;		/* make-send count */
-typedef natural_t mach_port_msgcount_t;		/* number of msgs */
-typedef natural_t mach_port_rights_t;		/* number of rights */
+typedef natural_t mach_port_seqno_t;    /* sequence number */
+typedef natural_t mach_port_mscount_t;  /* make-send count */
+typedef natural_t mach_port_msgcount_t; /* number of msgs */
+typedef natural_t mach_port_rights_t;   /* number of rights */
 
 /*
  *	Are there outstanding send rights for a given port?
  */
-#define	MACH_PORT_SRIGHTS_NONE		0		/* no srights */
-#define	MACH_PORT_SRIGHTS_PRESENT	1		/* srights */
-typedef unsigned int mach_port_srights_t;	/* status of send rights */
+#define MACH_PORT_SRIGHTS_NONE 0          /* no srights */
+#define MACH_PORT_SRIGHTS_PRESENT 1       /* srights */
+typedef unsigned int mach_port_srights_t; /* status of send rights */
 
 typedef struct mach_port_status {
-	mach_port_rights_t	mps_pset;	/* count of containing port sets */
-	mach_port_seqno_t	mps_seqno;	/* sequence number */
-	mach_port_mscount_t	mps_mscount;	/* make-send count */
-	mach_port_msgcount_t	mps_qlimit;	/* queue limit */
-	mach_port_msgcount_t	mps_msgcount;	/* number in the queue */
-	mach_port_rights_t	mps_sorights;	/* how many send-once rights */
-	boolean_t		mps_srights;	/* do send rights exist? */
-	boolean_t		mps_pdrequest;	/* port-deleted requested? */
-	boolean_t		mps_nsrequest;	/* no-senders requested? */
-	natural_t		mps_flags;		/* port flags */
+    mach_port_rights_t mps_pset;       /* count of containing port sets */
+    mach_port_seqno_t mps_seqno;       /* sequence number */
+    mach_port_mscount_t mps_mscount;   /* make-send count */
+    mach_port_msgcount_t mps_qlimit;   /* queue limit */
+    mach_port_msgcount_t mps_msgcount; /* number in the queue */
+    mach_port_rights_t mps_sorights;   /* how many send-once rights */
+    boolean_t mps_srights;             /* do send rights exist? */
+    boolean_t mps_pdrequest;           /* port-deleted requested? */
+    boolean_t mps_nsrequest;           /* no-senders requested? */
+    natural_t mps_flags;               /* port flags */
 } mach_port_status_t;
 
 /* System-wide values for setting queue limits on a port */
-#define MACH_PORT_QLIMIT_ZERO		((mach_port_msgcount_t) 0)
-#define MACH_PORT_QLIMIT_BASIC		((mach_port_msgcount_t) 5)
-#define MACH_PORT_QLIMIT_SMALL		((mach_port_msgcount_t) 16)
-#define MACH_PORT_QLIMIT_LARGE		((mach_port_msgcount_t) 1024)
-#define MACH_PORT_QLIMIT_KERNEL		((mach_port_msgcount_t) 65536)
-#define MACH_PORT_QLIMIT_MIN		MACH_PORT_QLIMIT_ZERO
-#define MACH_PORT_QLIMIT_DEFAULT	MACH_PORT_QLIMIT_BASIC
-#define MACH_PORT_QLIMIT_MAX		MACH_PORT_QLIMIT_LARGE
+#define MACH_PORT_QLIMIT_ZERO ((mach_port_msgcount_t)0)
+#define MACH_PORT_QLIMIT_BASIC ((mach_port_msgcount_t)5)
+#define MACH_PORT_QLIMIT_SMALL ((mach_port_msgcount_t)16)
+#define MACH_PORT_QLIMIT_LARGE ((mach_port_msgcount_t)1024)
+#define MACH_PORT_QLIMIT_KERNEL ((mach_port_msgcount_t)65536)
+#define MACH_PORT_QLIMIT_MIN MACH_PORT_QLIMIT_ZERO
+#define MACH_PORT_QLIMIT_DEFAULT MACH_PORT_QLIMIT_BASIC
+#define MACH_PORT_QLIMIT_MAX MACH_PORT_QLIMIT_LARGE
 
 typedef struct mach_port_limits {
-	mach_port_msgcount_t	mpl_qlimit;	/* number of msgs */
+    mach_port_msgcount_t mpl_qlimit; /* number of msgs */
 } mach_port_limits_t;
 
-typedef integer_t *mach_port_info_t;		/* varying array of natural_t */
+typedef integer_t *mach_port_info_t; /* varying array of natural_t */
 
 /* Flavors for mach_port_get/set_attributes() */
-typedef int	mach_port_flavor_t;
-#define MACH_PORT_LIMITS_INFO		1	/* uses mach_port_status_t */
-#define MACH_PORT_RECEIVE_STATUS	2	/* uses mach_port_limits_t */
-#define MACH_PORT_DNREQUESTS_SIZE	3	/* info is int */
+typedef int mach_port_flavor_t;
+#define MACH_PORT_LIMITS_INFO 1     /* uses mach_port_status_t */
+#define MACH_PORT_RECEIVE_STATUS 2  /* uses mach_port_limits_t */
+#define MACH_PORT_DNREQUESTS_SIZE 3 /* info is int */
 
-#define MACH_PORT_LIMITS_INFO_COUNT	((natural_t) \
-	(sizeof(mach_port_limits_t)/sizeof(natural_t)))
-#define MACH_PORT_RECEIVE_STATUS_COUNT	((natural_t) \
-	(sizeof(mach_port_status_t)/sizeof(natural_t)))
+#define MACH_PORT_LIMITS_INFO_COUNT ((natural_t)(sizeof(mach_port_limits_t) / sizeof(natural_t)))
+#define MACH_PORT_RECEIVE_STATUS_COUNT ((natural_t)(sizeof(mach_port_status_t) / sizeof(natural_t)))
 #define MACH_PORT_DNREQUESTS_SIZE_COUNT 1
 
 /*
@@ -346,27 +333,26 @@ typedef int	mach_port_flavor_t;
  * Must be padded to 64-bits total length.
  */
 typedef struct mach_port_qos {
-	unsigned int		name:1;		/* name given */
-	unsigned int 		prealloc:1;	/* prealloced message */
-	boolean_t		pad1:30;
-	natural_t		len;
+    unsigned int name : 1;     /* name given */
+    unsigned int prealloc : 1; /* prealloced message */
+    boolean_t pad1 : 30;
+    natural_t len;
 } mach_port_qos_t;
 
-#if	!__DARWIN_UNIX03 && !defined(_NO_PORT_T_FROM_MACH)
+#if !__DARWIN_UNIX03 && !defined(_NO_PORT_T_FROM_MACH)
 /*
  *  Mach 3.0 renamed everything to have mach_ in front of it.
  *  These types and macros are provided for backward compatibility
  *	but are deprecated.
  */
-typedef mach_port_t		port_t;
-typedef mach_port_name_t	port_name_t;
-typedef mach_port_name_t	*port_name_array_t;
+typedef mach_port_t port_t;
+typedef mach_port_name_t port_name_t;
+typedef mach_port_name_t *port_name_array_t;
 
-#define PORT_NULL		((port_t) 0)
-#define PORT_DEAD		((port_t) ~0)
-#define PORT_VALID(name) \
-		((port_t)(name) != PORT_NULL && (port_t)(name) != PORT_DEAD)
+    #define PORT_NULL ((port_t)0)
+    #define PORT_DEAD ((port_t)~0)
+    #define PORT_VALID(name) ((port_t)(name) != PORT_NULL && (port_t)(name) != PORT_DEAD)
 
-#endif	/* !__DARWIN_UNIX03 && !_NO_PORT_T_FROM_MACH */
+#endif /* !__DARWIN_UNIX03 && !_NO_PORT_T_FROM_MACH */
 
-#endif	/* _MACH_PORT_H_ */
+#endif /* _MACH_PORT_H_ */

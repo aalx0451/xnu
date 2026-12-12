@@ -6,33 +6,33 @@ export MakeInc_dir=${SRCROOT}/makedefs/MakeInc.dir
 include $(MakeInc_cmd)
 include $(MakeInc_def)
 
-INSTINC_SUBDIRS = \
+INSTINC_SUBDIRS      = \
 
-INSTINC_SUBDIRS_PPC = \
+INSTINC_SUBDIRS_PPC  = \
 
 INSTINC_SUBDIRS_I386 = \
 
-EXPINC_SUBDIRS = \
+EXPINC_SUBDIRS       = \
 
-EXPINC_SUBDIRS_PPC = \
+EXPINC_SUBDIRS_PPC   = \
 
-EXPINC_SUBDIRS_I386 = \
+EXPINC_SUBDIRS_I386  = \
 
-DATAFILES= \
+DATAFILES            = \
 
-KERNELFILES= \
+KERNELFILES          = \
 
-PRIVATE_DATAFILES = \
+PRIVATE_DATAFILES    = \
 	pktsched.h pktsched_cbq.h pktsched_fairq.h pktsched_hfsc.h \
 	pktsched_priq.h pktsched_tcq.h pktsched_rmclass.h pktsched_qfq.h
 
 PRIVATE_KERNELFILES = ${KERNELFILES}
 
-INSTALL_MI_LIST	= ${DATAFILES}
+INSTALL_MI_LIST = ${DATAFILES}
 
 INSTALL_MI_DIR = net/pktsched
 
-EXPORT_MI_LIST	= ${INSTALL_MI_LIST} ${KERNELFILES}
+EXPORT_MI_LIST = ${INSTALL_MI_LIST} ${KERNELFILES}
 
 EXPORT_MI_DIR = ${INSTALL_MI_DIR}
 

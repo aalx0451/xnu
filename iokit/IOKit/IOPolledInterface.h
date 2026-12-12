@@ -32,52 +32,42 @@
 #include <libkern/c++/OSObject.h>
 
 #define kIOPolledInterfaceSupportKey "IOPolledInterface"
-#define kIOPolledInterfaceActiveKey  "IOPolledInterfaceActive"
+#define kIOPolledInterfaceActiveKey "IOPolledInterfaceActive"
 
-enum
-{
-    kIOPolledPreflightState   = 1,
+enum {
+    kIOPolledPreflightState = 1,
     kIOPolledBeforeSleepState = 2,
-    kIOPolledAfterSleepState  = 3,
-    kIOPolledPostflightState  = 4
+    kIOPolledAfterSleepState = 3,
+    kIOPolledPostflightState = 4
 };
 
-enum
-{
-    kIOPolledWrite = 1,
-    kIOPolledRead  = 2
-};
+enum { kIOPolledWrite = 1, kIOPolledRead = 2 };
 
-typedef void (*IOPolledCompletionAction)( void *   target,
-                                          void *   parameter,
-                                          IOReturn status,
-                                          uint64_t actualByteCount);
-struct IOPolledCompletion
-{
-    void *                    target;
-    IOPolledCompletionAction  action;
-    void *                    parameter;
+typedef void (*IOPolledCompletionAction)(void *target, void *parameter, IOReturn status,
+                                         uint64_t actualByteCount);
+struct IOPolledCompletion {
+    void *target;
+    IOPolledCompletionAction action;
+    void *parameter;
 };
 
 class IOPolledInterface : public OSObject
 {
     OSDeclareAbstractStructors(IOPolledInterface);
 
-protected:
-    struct ExpansionData { };
-    ExpansionData * reserved;
+  protected:
+    struct ExpansionData {
+    };
+    ExpansionData *reserved;
 
-public:
-    virtual IOReturn probe(IOService * target) = 0;
+  public:
+    virtual IOReturn probe(IOService *target) = 0;
 
-    virtual IOReturn open( IOOptionBits state, IOMemoryDescriptor * buffer) = 0;
+    virtual IOReturn open(IOOptionBits state, IOMemoryDescriptor *buffer) = 0;
     virtual IOReturn close(IOOptionBits state) = 0;
 
-    virtual IOReturn startIO(uint32_t 	        operation,
-                             uint32_t           bufferOffset,
-                             uint64_t	        deviceOffset,
-                             uint64_t	        length,
-                             IOPolledCompletion completion) = 0;
+    virtual IOReturn startIO(uint32_t operation, uint32_t bufferOffset, uint64_t deviceOffset,
+                             uint64_t length, IOPolledCompletion completion) = 0;
 
     virtual IOReturn checkForWork(void) = 0;
 

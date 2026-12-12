@@ -41,29 +41,29 @@
  
 */
 
-#if		!defined(macintosh) && !defined(__APPLE__)
-#error Hey, why are you including macOnly for a non-Mac build!?
+#if !defined(macintosh) && !defined(__APPLE__)
+    #error Hey, why are you including macOnly for a non-Mac build!?
 #endif
 
-#ifndef	_MAC_ONLY_H_
-#define _MAC_ONLY_H_
+#ifndef _MAC_ONLY_H_
+    #define _MAC_ONLY_H_
 
-#include "dev/random/YarrowCoreLib/include/WindowsTypesForMac.h"
+    #include "dev/random/YarrowCoreLib/include/WindowsTypesForMac.h"
 
-#if defined(__cplusplus)
+    #if defined(__cplusplus)
 extern "C" {
-#endif
+    #endif
 
-/*
+    /*
  * No "slow poll" for Mac. 
  */
-#define SLOW_POLL_ENABLE	0
-#if		SLOW_POLL_ENABLE
-extern DWORD prng_slow_poll(BYTE* buf,UINT bufsize);
-#endif	/* SLOW_POLL_ENABLE */
+    #define SLOW_POLL_ENABLE 0
+    #if SLOW_POLL_ENABLE
+extern DWORD prng_slow_poll(BYTE *buf, UINT bufsize);
+    #endif /* SLOW_POLL_ENABLE */
 
-#if defined(__cplusplus)
+    #if defined(__cplusplus)
 }
-#endif
+    #endif
 
-#endif	/* _MAC_ONLY_H_*/
+#endif /* _MAC_ONLY_H_*/

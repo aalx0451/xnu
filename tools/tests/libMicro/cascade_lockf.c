@@ -50,179 +50,172 @@
 #include "libmicro.h"
 
 typedef struct {
-	int			ts_once;
-	int			ts_id;
-	int			ts_us0;		/* our lock indices */
-	int			ts_us1;
-	int			ts_them0;	/* their lock indices */
-	int			ts_them1;
+    int ts_once;
+    int ts_id;
+    int ts_us0; /* our lock indices */
+    int ts_us1;
+    int ts_them0; /* their lock indices */
+    int ts_them1;
 } tsd_t;
 
-static int			nthreads;
+static int nthreads;
 
 /*
  * API-specific code BEGINS here
  */
 
-#define	DEFD			"/private/tmp"
+#define DEFD "/private/tmp"
 
-static char			*optd = DEFD;
-static int			nfiles;
-static int			*files;
+static char *optd = DEFD;
+static int nfiles;
+static int *files;
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
 
-	(void) sprintf(lm_optstr, "d:");
+    (void)sprintf(lm_optstr, "d:");
 
-	lm_defN = "cscd_lockf";
+    lm_defN = "cscd_lockf";
 
-	(void) sprintf(lm_usage,
-	    "       [-d directory for temp files (default %s)]\n"
-	    "notes: thread cascade using lockf file locking\n",
-	    DEFD);
+    (void)sprintf(lm_usage,
+                  "       [-d directory for temp files (default %s)]\n"
+                  "notes: thread cascade using lockf file locking\n",
+                  DEFD);
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	switch (opt) {
-	case 'd':
-		optd = optarg;
-		break;
-	default:
-		return (-1);
-	}
-	return (0);
+    switch (opt) {
+    case 'd':
+        optd = optarg;
+        break;
+    default:
+        return (-1);
+    }
+    return (0);
 }
 
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
-	int			i;
-	int			errors = 0;
-	char			fname[1024];
+    int i;
+    int errors = 0;
+    char fname[1024];
 
-	nthreads = lm_optP * lm_optT;
-	nfiles = nthreads * 2;
-	(void) setfdlimit(nfiles + 10);
-	files = (int *)malloc(nfiles * sizeof (int));
-	if (files == NULL) {
-		return (1);
-	}
+    nthreads = lm_optP * lm_optT;
+    nfiles = nthreads * 2;
+    (void)setfdlimit(nfiles + 10);
+    files = (int *)malloc(nfiles * sizeof(int));
+    if (files == NULL) {
+        return (1);
+    }
 
-	(void) sprintf(fname, "%s/cascade.%ld", optd, getpid());
+    (void)sprintf(fname, "%s/cascade.%ld", optd, getpid());
 
-	for (i = 0; i < nfiles; i++) {
-		files[i] = open(fname, O_CREAT | O_TRUNC | O_RDWR, 0600);
-		if (files[i] == -1) {
-			errors++;
-		}
-		if (unlink(fname)) {
-			errors++;
-		}
-	}
+    for (i = 0; i < nfiles; i++) {
+        files[i] = open(fname, O_CREAT | O_TRUNC | O_RDWR, 0600);
+        if (files[i] == -1) {
+            errors++;
+        }
+        if (unlink(fname)) {
+            errors++;
+        }
+    }
 
-	return (errors);
+    return (errors);
 }
 
-int
-block(int index)
+int block(int index)
 {
-	return (lockf(files[index], F_LOCK, 0) == -1);
+    return (lockf(files[index], F_LOCK, 0) == -1);
 }
 
-int
-unblock(int index)
+int unblock(int index)
 {
-	return (lockf(files[index], F_ULOCK, 0) == -1);
+    return (lockf(files[index], F_ULOCK, 0) == -1);
 }
 
 /*
  * API-specific code ENDS here
  */
 
-int
-benchmark_initbatch(void *tsd)
+int benchmark_initbatch(void *tsd)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
-	int			e = 0;
+    tsd_t *ts = (tsd_t *)tsd;
+    int e = 0;
 
-	if (ts->ts_once == 0) {
-		int		us, them;
+    if (ts->ts_once == 0) {
+        int us, them;
 
 #if !defined(__APPLE__)
         us = (getpindex() * lm_optT) + gettindex();
 #else
         us = gettsdindex(tsd);
 #endif /* __APPLE__ */
-	
-		them = (us + 1) % (lm_optP * lm_optT);
 
-		ts->ts_id = us;
+        them = (us + 1) % (lm_optP * lm_optT);
 
-		/* lock index asignment for us and them */
-		ts->ts_us0 = (us * 2);
-		ts->ts_us1 = (us * 2) + 1;
-		if (us < nthreads - 1) {
-			/* straight-thru connection to them */
-			ts->ts_them0 = (them * 2);
-			ts->ts_them1 = (them * 2) + 1;
-		} else {
-			/* cross-over connection to them */
-			ts->ts_them0 = (them * 2) + 1;
-			ts->ts_them1 = (them * 2);
-		}
+        ts->ts_id = us;
 
-		ts->ts_once = 1;
-	}
+        /* lock index asignment for us and them */
+        ts->ts_us0 = (us * 2);
+        ts->ts_us1 = (us * 2) + 1;
+        if (us < nthreads - 1) {
+            /* straight-thru connection to them */
+            ts->ts_them0 = (them * 2);
+            ts->ts_them1 = (them * 2) + 1;
+        } else {
+            /* cross-over connection to them */
+            ts->ts_them0 = (them * 2) + 1;
+            ts->ts_them1 = (them * 2);
+        }
 
-	/* block their first move */
-	e += block(ts->ts_them0);
+        ts->ts_once = 1;
+    }
 
-	return (e);
+    /* block their first move */
+    e += block(ts->ts_them0);
+
+    return (e);
 }
 
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
-	int			i;
-	int			e = 0;
+    tsd_t *ts = (tsd_t *)tsd;
+    int i;
+    int e = 0;
 
-	/* wait to be unblocked (id == 0 will not block) */
-	e += block(ts->ts_us0);
+    /* wait to be unblocked (id == 0 will not block) */
+    e += block(ts->ts_us0);
 
-	for (i = 0; i < lm_optB; i += 2) {
-		/* allow them to block us again */
-		e += unblock(ts->ts_us0);
+    for (i = 0; i < lm_optB; i += 2) {
+        /* allow them to block us again */
+        e += unblock(ts->ts_us0);
 
-		/* block their next + 1 move */
-		e += block(ts->ts_them1);
+        /* block their next + 1 move */
+        e += block(ts->ts_them1);
 
-		/* unblock their next move */
-		e += unblock(ts->ts_them0);
+        /* unblock their next move */
+        e += unblock(ts->ts_them0);
 
-		/* wait for them to unblock us */
-		e += block(ts->ts_us1);
+        /* wait for them to unblock us */
+        e += block(ts->ts_us1);
 
-		/* repeat with locks reversed */
-		e += unblock(ts->ts_us1);
-		e += block(ts->ts_them0);
-		e += unblock(ts->ts_them1);
-		e += block(ts->ts_us0);
-	}
+        /* repeat with locks reversed */
+        e += unblock(ts->ts_us1);
+        e += block(ts->ts_them0);
+        e += unblock(ts->ts_them1);
+        e += block(ts->ts_us0);
+    }
 
-	/* finish batch with nothing blocked */
-	e += unblock(ts->ts_them0);
-	e += unblock(ts->ts_us0);
+    /* finish batch with nothing blocked */
+    e += unblock(ts->ts_them0);
+    e += unblock(ts->ts_us0);
 
-	res->re_count = i;
-	res->re_errors = e;
+    res->re_count = i;
+    res->re_errors = e;
 
-	return (0);
+    return (0);
 }

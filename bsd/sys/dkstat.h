@@ -66,8 +66,8 @@
  *	@(#)dkstat.h	8.2 (Berkeley) 1/21/94
  */
 
-#ifndef	_SYS_DKSTAT_H_
-#define	_SYS_DKSTAT_H_
+#ifndef _SYS_DKSTAT_H_
+#define _SYS_DKSTAT_H_
 
 #ifdef KERNEL_PRIVATE
 extern long tk_cancc;
@@ -76,4 +76,4 @@ extern long tk_nout;
 extern long tk_rawcc;
 #endif
 
-#endif	/* _SYS_DKSTAT_H_ */
+#endif /* _SYS_DKSTAT_H_ */

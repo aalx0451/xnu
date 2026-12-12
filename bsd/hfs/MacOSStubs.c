@@ -41,7 +41,7 @@
  * gTimeZone should only be used for HFS volumes!
  * It is initialized when an HFS volume is mounted.
  */
-struct timezone gTimeZone = {8*60,1};
+struct timezone gTimeZone = {8 * 60, 1};
 
 /*
  * GetTimeUTC - get the GMT Mac OS time (in seconds since 1/1/1904)
@@ -50,13 +50,12 @@ struct timezone gTimeZone = {8*60,1};
  */
 u_int32_t GetTimeUTC(void)
 {
-	struct timeval tv;
+    struct timeval tv;
 
-	microtime(&tv);
+    microtime(&tv);
 
-	return (tv.tv_sec + MAC_GMT_FACTOR);
+    return (tv.tv_sec + MAC_GMT_FACTOR);
 }
-
 
 /*
  * LocalToUTC - convert from Mac OS local time to Mac OS GMT time.
@@ -64,18 +63,18 @@ u_int32_t GetTimeUTC(void)
  */
 u_int32_t LocalToUTC(u_int32_t localTime)
 {
-	u_int32_t gtime = localTime;
-	
-	if (gtime != 0) {
-		gtime += (gTimeZone.tz_minuteswest * 60);
-	/*
+    u_int32_t gtime = localTime;
+
+    if (gtime != 0) {
+        gtime += (gTimeZone.tz_minuteswest * 60);
+        /*
 	 * We no longer do DST adjustments here since we don't
 	 * know if time supplied needs adjustment!
 	 *
 	 * if (gTimeZone.tz_dsttime)
 	 *     gtime -= 3600;
 	 */
-	}
+    }
     return (gtime);
 }
 
@@ -85,18 +84,18 @@ u_int32_t LocalToUTC(u_int32_t localTime)
  */
 u_int32_t UTCToLocal(u_int32_t utcTime)
 {
-	u_int32_t ltime = utcTime;
-	
-	if (ltime != 0) {
-		ltime -= (gTimeZone.tz_minuteswest * 60);
-	/*
+    u_int32_t ltime = utcTime;
+
+    if (ltime != 0) {
+        ltime -= (gTimeZone.tz_minuteswest * 60);
+        /*
 	 * We no longer do DST adjustments here since we don't
 	 * know if time supplied needs adjustment!
 	 *
 	 * if (gTimeZone.tz_dsttime)
 	 *     ltime += 3600;
 	 */
-	}
+    }
     return (ltime);
 }
 
@@ -106,14 +105,14 @@ u_int32_t UTCToLocal(u_int32_t utcTime)
  */
 time_t to_bsd_time(u_int32_t hfs_time)
 {
-	u_int32_t gmt = hfs_time;
+    u_int32_t gmt = hfs_time;
 
-	if (gmt > MAC_GMT_FACTOR)
-		gmt -= MAC_GMT_FACTOR;
-	else
-		gmt = 0;	/* don't let date go negative! */
+    if (gmt > MAC_GMT_FACTOR)
+        gmt -= MAC_GMT_FACTOR;
+    else
+        gmt = 0; /* don't let date go negative! */
 
-	return (time_t)gmt;
+    return (time_t)gmt;
 }
 
 /*
@@ -122,47 +121,38 @@ time_t to_bsd_time(u_int32_t hfs_time)
  */
 u_int32_t to_hfs_time(time_t bsd_time)
 {
-	u_int32_t hfs_time = (u_int32_t)bsd_time;
+    u_int32_t hfs_time = (u_int32_t)bsd_time;
 
-	/* don't adjust zero - treat as uninitialzed */
-	if (hfs_time != 0)
-		hfs_time += MAC_GMT_FACTOR;
+    /* don't adjust zero - treat as uninitialzed */
+    if (hfs_time != 0)
+        hfs_time += MAC_GMT_FACTOR;
 
-	return (hfs_time);
+    return (hfs_time);
 }
 
-
-Ptr  NewPtrSysClear (Size byteCount)
+Ptr NewPtrSysClear(Size byteCount)
 {
-    Ptr		tmptr;
-    MALLOC (tmptr, Ptr, byteCount, M_TEMP, M_WAITOK);
+    Ptr tmptr;
+    MALLOC(tmptr, Ptr, byteCount, M_TEMP, M_WAITOK);
     if (tmptr)
         bzero(tmptr, byteCount);
     return tmptr;
 }
 
-
-
-Ptr  NewPtr (Size byteCount)
+Ptr NewPtr(Size byteCount)
 {
-    Ptr		tmptr;
-    MALLOC (tmptr, Ptr, byteCount, M_TEMP, M_WAITOK);
+    Ptr tmptr;
+    MALLOC(tmptr, Ptr, byteCount, M_TEMP, M_WAITOK);
     return tmptr;
 }
 
-
-void DisposePtr (Ptr p)
+void DisposePtr(Ptr p)
 {
-    FREE (p, M_TEMP);
+    FREE(p, M_TEMP);
 }
 
-
-void
-DebugStr(
-	const char * debuggerMsg
-	)
+void DebugStr(const char *debuggerMsg)
 {
-    kprintf ("*** Mac OS Debugging Message: %s\n", debuggerMsg);
-	DEBUG_BREAK;
+    kprintf("*** Mac OS Debugging Message: %s\n", debuggerMsg);
+    DEBUG_BREAK;
 }
-

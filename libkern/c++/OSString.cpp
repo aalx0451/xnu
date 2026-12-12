@@ -39,16 +39,16 @@
 #define super OSObject
 
 OSDefineMetaClassAndStructors(OSString, OSObject)
-OSMetaClassDefineReservedUnused(OSString,  0);
-OSMetaClassDefineReservedUnused(OSString,  1);
-OSMetaClassDefineReservedUnused(OSString,  2);
-OSMetaClassDefineReservedUnused(OSString,  3);
-OSMetaClassDefineReservedUnused(OSString,  4);
-OSMetaClassDefineReservedUnused(OSString,  5);
-OSMetaClassDefineReservedUnused(OSString,  6);
-OSMetaClassDefineReservedUnused(OSString,  7);
-OSMetaClassDefineReservedUnused(OSString,  8);
-OSMetaClassDefineReservedUnused(OSString,  9);
+OSMetaClassDefineReservedUnused(OSString, 0);
+OSMetaClassDefineReservedUnused(OSString, 1);
+OSMetaClassDefineReservedUnused(OSString, 2);
+OSMetaClassDefineReservedUnused(OSString, 3);
+OSMetaClassDefineReservedUnused(OSString, 4);
+OSMetaClassDefineReservedUnused(OSString, 5);
+OSMetaClassDefineReservedUnused(OSString, 6);
+OSMetaClassDefineReservedUnused(OSString, 7);
+OSMetaClassDefineReservedUnused(OSString, 8);
+OSMetaClassDefineReservedUnused(OSString, 9);
 OSMetaClassDefineReservedUnused(OSString, 10);
 OSMetaClassDefineReservedUnused(OSString, 11);
 OSMetaClassDefineReservedUnused(OSString, 12);
@@ -58,11 +58,14 @@ OSMetaClassDefineReservedUnused(OSString, 15);
 
 #if OSALLOCDEBUG
 extern "C" {
-    extern int debug_container_malloc_size;
+extern int debug_container_malloc_size;
 };
-#define ACCUMSIZE(s) do { debug_container_malloc_size += (s); } while(0)
+    #define ACCUMSIZE(s)                        \
+        do {                                    \
+            debug_container_malloc_size += (s); \
+        } while (0)
 #else
-#define ACCUMSIZE(s)
+    #define ACCUMSIZE(s)
 #endif
 
 bool OSString::initWithString(const OSString *aString)
@@ -76,7 +79,7 @@ bool OSString::initWithCString(const char *cString)
         return false;
 
     length = strlen(cString) + 1;
-    string = (char *) kalloc(length);
+    string = (char *)kalloc(length);
     if (!string)
         return false;
 
@@ -139,7 +142,7 @@ OSString *OSString::withCStringNoCopy(const char *cString)
 #if 0
 OSString *OSString::stringWithFormat(const char *format, ...)
 {
-#ifndef KERNEL			// mach3xxx
+    #ifndef KERNEL // mach3xxx
     OSString *me;
     va_list argList;
 
@@ -155,15 +158,15 @@ OSString *OSString::stringWithFormat(const char *format, ...)
     va_end (argList);
 
     return me;
-#else
+    #else
     return 0;
-#endif
+    #endif
 }
 #endif /* 0 */
 
 void OSString::free()
 {
-    if ( !(flags & kOSStringNoCopy) && string) {
+    if (!(flags & kOSStringNoCopy) && string) {
         kfree(string, (vm_size_t)length);
         ACCUMSIZE(-length);
     }
@@ -171,7 +174,10 @@ void OSString::free()
     super::free();
 }
 
-unsigned int OSString::getLength()  const { return length - 1; }
+unsigned int OSString::getLength() const
+{
+    return length - 1;
+}
 
 const char *OSString::getCStringNoCopy() const
 {
@@ -180,12 +186,11 @@ const char *OSString::getCStringNoCopy() const
 
 bool OSString::setChar(char aChar, unsigned int index)
 {
-    if ( !(flags & kOSStringNoCopy) && index < length - 1) {
+    if (!(flags & kOSStringNoCopy) && index < length - 1) {
         string[index] = aChar;
 
         return true;
-    }
-    else
+    } else
         return false;
 }
 
@@ -197,13 +202,12 @@ char OSString::getChar(unsigned int index) const
         return '\0';
 }
 
-
 bool OSString::isEqualTo(const OSString *aString) const
 {
     if (length != aString->length)
         return false;
     else
-        return isEqualTo((const char *) aString->string);
+        return isEqualTo((const char *)aString->string);
 }
 
 bool OSString::isEqualTo(const char *aCString) const
@@ -213,12 +217,12 @@ bool OSString::isEqualTo(const char *aCString) const
 
 bool OSString::isEqualTo(const OSMetaClassBase *obj) const
 {
-    OSString *	str;
-    OSData *    data;
+    OSString *str;
+    OSData *data;
 
     if ((str = OSDynamicCast(OSString, obj)))
         return isEqualTo(str);
-    else if ((data = OSDynamicCast (OSData, obj)))
+    else if ((data = OSDynamicCast(OSData, obj)))
         return isEqualTo(data);
     else
         return false;
@@ -227,31 +231,31 @@ bool OSString::isEqualTo(const OSMetaClassBase *obj) const
 bool OSString::isEqualTo(const OSData *obj) const
 {
     if (NULL == obj)
-      return false;
+        return false;
 
-    unsigned int dataLen = obj->getLength ();;
-    char * dataPtr = (char *) obj->getBytesNoCopy ();
+    unsigned int dataLen = obj->getLength();
+    ;
+    char *dataPtr = (char *)obj->getBytesNoCopy();
 
     if (dataLen != length) {
 
-      // check for the fact that OSData may be a buffer that
-      // that includes a termination byte and will thus have
-      // a length of the actual string length PLUS 1. In this
-      // case we verify that the additional byte is a terminator
-      // and if so count the two lengths as being the same.
+        // check for the fact that OSData may be a buffer that
+        // that includes a termination byte and will thus have
+        // a length of the actual string length PLUS 1. In this
+        // case we verify that the additional byte is a terminator
+        // and if so count the two lengths as being the same.
 
-      if ( (dataLen - length) == 1 ) {
-	if (dataPtr[dataLen-1] != 0)
-	  return false;
-	dataLen--;
-      }
-      else
-	return false;
+        if ((dataLen - length) == 1) {
+            if (dataPtr[dataLen - 1] != 0)
+                return false;
+            dataLen--;
+        } else
+            return false;
     }
 
-    for ( unsigned int i=0; i < dataLen; i++ ) {
-      if ( *dataPtr++ != string[i] )
-        return false;
+    for (unsigned int i = 0; i < dataLen; i++) {
+        if (*dataPtr++ != string[i])
+            return false;
     }
 
     return true;
@@ -261,21 +265,27 @@ bool OSString::serialize(OSSerialize *s) const
 {
     char *c = string;
 
-    if (s->previouslySerialized(this)) return true;
+    if (s->previouslySerialized(this))
+        return true;
 
-    if (!s->addXMLStartTag(this, "string")) return false;
+    if (!s->addXMLStartTag(this, "string"))
+        return false;
     while (*c) {
         if (*c == '<') {
-            if (!s->addString("&lt;")) return false;
+            if (!s->addString("&lt;"))
+                return false;
         } else if (*c == '>') {
-            if (!s->addString("&gt;")) return false;
+            if (!s->addString("&gt;"))
+                return false;
         } else if (*c == '&') {
-            if (!s->addString("&amp;")) return false;
+            if (!s->addString("&amp;"))
+                return false;
         } else {
-            if (!s->addChar(*c)) return false;
+            if (!s->addChar(*c))
+                return false;
         }
         c++;
-    }   
+    }
 
     return s->addXMLEndTag("string");
 }

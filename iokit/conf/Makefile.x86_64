@@ -3,14 +3,13 @@
 ######################################################################
 
 # Files that must go in the __HIB segment:
-UNCONFIGURED_HIB_FILES=	\
+UNCONFIGURED_HIB_FILES = \
 			IOHibernateRestoreKernel.o
 
-HIB_FILES=$(filter $(UNCONFIGURED_HIB_FILES),$(OBJS))
+HIB_FILES = $(filter $(UNCONFIGURED_HIB_FILES),$(OBJS))
 
 IOHibernateRestoreKernel.o_CFLAGS_ADD += -fno-stack-protector
 
 ######################################################################
 #END    Machine dependent Makefile fragment for x86_64
 ######################################################################
-

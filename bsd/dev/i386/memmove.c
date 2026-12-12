@@ -50,11 +50,8 @@ void *memcpy(void *dst, const void *src, unsigned int ulen)
 }
 #endif /* 0 */
 
-void *
-memmove(void *dst, const void *src, size_t ulen)
+void *memmove(void *dst, const void *src, size_t ulen)
 {
-	bcopy(src, dst, ulen);
-	return dst;
+    bcopy(src, dst, ulen);
+    return dst;
 }
-
-

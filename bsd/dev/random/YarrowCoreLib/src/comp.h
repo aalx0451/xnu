@@ -55,7 +55,7 @@
  */
 #define YARROW_KERNEL
 
-#ifdef	YARROW_KERNEL
+#ifdef YARROW_KERNEL
 /* 
  * Shrink this down to almost nothing to simplify kernel port;
  * with additional hacking on prng.c, this could go away entirely
@@ -68,26 +68,26 @@ typedef unsigned uInt;
 
 #else
 
-#include "zlib.h"
+    #include "zlib.h"
 
 /* Top level compression context */
-typedef struct{
-	MMPTR buf;
-	uInt spaceused;
+typedef struct {
+    MMPTR buf;
+    uInt spaceused;
 } COMP_CTX;
-#endif	/* YARROW_KERNEL */
+#endif /* YARROW_KERNEL */
 
 typedef enum comp_error_status {
-	COMP_SUCCESS = 0,
-	COMP_ERR_NULL_POINTER,
-	COMP_ERR_LOW_MEMORY,
-	COMP_ERR_LIB
+    COMP_SUCCESS = 0,
+    COMP_ERR_NULL_POINTER,
+    COMP_ERR_LOW_MEMORY,
+    COMP_ERR_LIB
 } comp_error_status;
 
 /* Exported functions from compress.c */
-comp_error_status comp_init(COMP_CTX* ctx);
-comp_error_status comp_add_data(COMP_CTX* ctx,Bytef* inp,uInt inplen);
-comp_error_status comp_end(COMP_CTX* ctx);
-comp_error_status comp_get_ratio(COMP_CTX* ctx,float* out);
+comp_error_status comp_init(COMP_CTX *ctx);
+comp_error_status comp_add_data(COMP_CTX *ctx, Bytef *inp, uInt inplen);
+comp_error_status comp_end(COMP_CTX *ctx);
+comp_error_status comp_get_ratio(COMP_CTX *ctx, float *out);
 
 #endif

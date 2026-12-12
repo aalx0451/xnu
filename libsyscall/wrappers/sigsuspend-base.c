@@ -27,10 +27,9 @@
 
 int __SIGSUSPEND(const sigset_t);
 
-int
-sigsuspend (const sigset_t *sigmask_p)
+int sigsuspend(const sigset_t *sigmask_p)
 {
-    sigset_t	mask;
+    sigset_t mask;
 
     if (sigmask_p)
         mask = *sigmask_p;
@@ -38,4 +37,3 @@ sigsuspend (const sigset_t *sigmask_p)
         sigemptyset(&mask);
     return __SIGSUSPEND(mask);
 }
-

@@ -101,7 +101,7 @@
 #include <sys/appleapiopts.h>
 
 #ifdef KERNEL_PRIVATE
-#include <kern/locks.h>
+    #include <kern/locks.h>
 
 /*
  * Protocol switch table for IPv6.
@@ -137,75 +137,74 @@ struct pr_usrreqs;
  * ip6c_dst: ip6c_finaldst + scope info
  */
 struct ip6ctlparam {
-	struct mbuf *ip6c_m;		/* start of mbuf chain */
-	struct icmp6_hdr *ip6c_icmp6;	/* icmp6 header of target packet */
-	struct ip6_hdr *ip6c_ip6;	/* ip6 header of target packet */
-	int ip6c_off;			/* offset of the target proto header */
-	struct sockaddr_in6 *ip6c_src;	/* srcaddr w/ additional info */
-	struct sockaddr_in6 *ip6c_dst;	/* (final) dstaddr w/ additional info */
-	struct in6_addr *ip6c_finaldst;	/* final destination address */
-	void *ip6c_cmdarg;		/* control command dependent data */
-	u_int8_t ip6c_nxt;		/* final next header field */
+    struct mbuf *ip6c_m;            /* start of mbuf chain */
+    struct icmp6_hdr *ip6c_icmp6;   /* icmp6 header of target packet */
+    struct ip6_hdr *ip6c_ip6;       /* ip6 header of target packet */
+    int ip6c_off;                   /* offset of the target proto header */
+    struct sockaddr_in6 *ip6c_src;  /* srcaddr w/ additional info */
+    struct sockaddr_in6 *ip6c_dst;  /* (final) dstaddr w/ additional info */
+    struct in6_addr *ip6c_finaldst; /* final destination address */
+    void *ip6c_cmdarg;              /* control command dependent data */
+    u_int8_t ip6c_nxt;              /* final next header field */
 };
 
-#ifdef __LP64__ // K64todo: might also make sense for the generic case
-#pragma pack(4)
-#endif
+    #ifdef __LP64__ // K64todo: might also make sense for the generic case
+        #pragma pack(4)
+    #endif
 struct ip6protosw {
-	short	pr_type;		/* socket type used for */
-	struct	domain *pr_domain;	/* domain protocol a member of */
-	short	pr_protocol;		/* protocol number */
-        unsigned int pr_flags;          /* see below */
-/* protocol-protocol hooks */
-	int	(*pr_input)(struct mbuf **, int *, int);
-					/* input to protocol (from below) */
-	int	(*pr_output)(struct mbuf *m, struct socket *so,
-				     struct sockaddr_in6 *, struct mbuf *);
-					/* output to protocol (from above) */
-	void	(*pr_ctlinput)(int, struct sockaddr *, void *);
-					/* control input (from below) */
-	int	(*pr_ctloutput)(struct socket *, struct sockopt *);
-					/* control output (from above) */
-/* user-protocol hook */
-	int	(*pr_usrreq)(struct socket *, int, struct mbuf *,
-			     struct mbuf *, struct mbuf *, struct proc *);
-					/* user request: see list below */
+    short pr_type;            /* socket type used for */
+    struct domain *pr_domain; /* domain protocol a member of */
+    short pr_protocol;        /* protocol number */
+    unsigned int pr_flags;    /* see below */
+                              /* protocol-protocol hooks */
+    int (*pr_input)(struct mbuf **, int *, int);
+    /* input to protocol (from below) */
+    int (*pr_output)(struct mbuf *m, struct socket *so, struct sockaddr_in6 *, struct mbuf *);
+    /* output to protocol (from above) */
+    void (*pr_ctlinput)(int, struct sockaddr *, void *);
+    /* control input (from below) */
+    int (*pr_ctloutput)(struct socket *, struct sockopt *);
+    /* control output (from above) */
+    /* user-protocol hook */
+    int (*pr_usrreq)(struct socket *, int, struct mbuf *, struct mbuf *, struct mbuf *,
+                     struct proc *);
+    /* user request: see list below */
 
-/* utility hooks */
-	void	(*pr_init)(void);	/* initialization hook */
-#if __APPLE__
-	void	(*pr_unused)(void);	/* placeholder - fasttimo is removed */
-#else
-	void	(*pr_fasttimo)(void);
-					/* fast timeout (200ms) */
-#endif
-	void	(*pr_slowtimo)(void);
-					/* slow timeout (500ms) */
-	void	(*pr_drain)(void);
-					/* flush any excess space possible */
-#ifdef __APPLE__
-	/* for compat. with IPv4 protosw */
-	int	(*pr_sysctl)(void);		/* sysctl for protocol */
-#endif
+    /* utility hooks */
+    void (*pr_init)(void); /* initialization hook */
+    #if __APPLE__
+    void (*pr_unused)(void); /* placeholder - fasttimo is removed */
+    #else
+    void (*pr_fasttimo)(void);
+            /* fast timeout (200ms) */
+    #endif
+    void (*pr_slowtimo)(void);
+    /* slow timeout (500ms) */
+    void (*pr_drain)(void);
+        /* flush any excess space possible */
+    #ifdef __APPLE__
+    /* for compat. with IPv4 protosw */
+    int (*pr_sysctl)(void); /* sysctl for protocol */
+    #endif
 
-	struct	pr_usrreqs *pr_usrreqs;	/* supersedes pr_usrreq() */
-#ifdef __APPLE__
-	int     	(*pr_lock)      (struct socket *so, int locktype, void *debug); /* lock function for protocol */
-	int     	(*pr_unlock)    (struct socket *so, int locktype, void *debug); /* unlock for protocol */
-#ifdef _KERN_LOCKS_H_
-	lck_mtx_t *	(*pr_getlock)   (struct socket *so, int locktype); /* unlock for protocol */
-#else
-	void *	(*pr_getlock)   (struct socket *so, int locktype); /* unlock for protocol */
-#endif
-	/* Filter hooks */
-	TAILQ_HEAD(pr6_sfilter, NFDescriptor) pr_sfilter;
-	struct ip6protosw *pr_next;	/* Chain for domain */
-	u_int32_t reserved[1];
-#endif
+    struct pr_usrreqs *pr_usrreqs; /* supersedes pr_usrreq() */
+    #ifdef __APPLE__
+    int (*pr_lock)(struct socket *so, int locktype, void *debug);   /* lock function for protocol */
+    int (*pr_unlock)(struct socket *so, int locktype, void *debug); /* unlock for protocol */
+        #ifdef _KERN_LOCKS_H_
+    lck_mtx_t *(*pr_getlock)(struct socket *so, int locktype); /* unlock for protocol */
+        #else
+    void *(*pr_getlock)(struct socket *so, int locktype); /* unlock for protocol */
+        #endif
+    /* Filter hooks */
+    TAILQ_HEAD(pr6_sfilter, NFDescriptor) pr_sfilter;
+    struct ip6protosw *pr_next; /* Chain for domain */
+    u_int32_t reserved[1];
+    #endif
 };
-#ifdef __LP64__ // K64todo: might also make sense for the generic case
-#pragma pack()
-#endif
+    #ifdef __LP64__ // K64todo: might also make sense for the generic case
+        #pragma pack()
+    #endif
 
 #endif /* KERNEL_PRIVATE */
 #endif /* _NETINET6_IP6PROTOSW_H_ */

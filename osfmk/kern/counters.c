@@ -66,7 +66,7 @@
  *	This makes them easier to examine with ddb.
  */
 
-#if	MACH_COUNTERS
+#if MACH_COUNTERS
 mach_counter_t c_action_thread_block = 0;
 mach_counter_t c_ast_taken_block = 0;
 mach_counter_t c_dev_io_blocks = 0;
@@ -105,4 +105,4 @@ mach_counter_t c_vm_pageout_block = 0;
 mach_counter_t c_vm_pageout_scan_block = 0;
 mach_counter_t c_vm_fault_retry_on_w_prot = 0;
 mach_counter_t c_vm_fault_wait_on_unlock = 0;
-#endif	/* MACH_COUNTERS */
+#endif /* MACH_COUNTERS */

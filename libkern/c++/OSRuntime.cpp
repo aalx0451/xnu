@@ -44,15 +44,13 @@ __BEGIN_DECLS
 #include <stdarg.h>
 
 #if PRAGMA_MARK
-#pragma mark Constants &c.
+    #pragma mark Constants &c.
 #endif /* PRAGMA_MARK */
 OSKextLogSpec kOSRuntimeLogSpec =
-    kOSKextLogErrorLevel |
-    kOSKextLogLoadFlag |
-    kOSKextLogKextBookkeepingFlag;
-    
+    kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag;
+
 #if PRAGMA_MARK
-#pragma mark Logging Bootstrap
+    #pragma mark Logging Bootstrap
 #endif /* PRAGMA_MARK */
 /*********************************************************************
 * kern_os Logging Bootstrap
@@ -64,18 +62,17 @@ OSKextLogSpec kOSRuntimeLogSpec =
 *********************************************************************/
 static bool gKernelCPPInitialized = false;
 
-#define OSRuntimeLog(kext, flags, format, args...)            \
-    do {                                                      \
-        if (gKernelCPPInitialized) {                          \
-            OSKextLog((kext), (flags), (format), ## args);  \
-        } else {                                              \
-            printf((format), ## args);                        \
-        }                                                     \
+#define OSRuntimeLog(kext, flags, format, args...)        \
+    do {                                                  \
+        if (gKernelCPPInitialized) {                      \
+            OSKextLog((kext), (flags), (format), ##args); \
+        } else {                                          \
+            printf((format), ##args);                     \
+        }                                                 \
     } while (0)
 
-
 #if PRAGMA_MARK
-#pragma mark kern_os Allocator Package
+    #pragma mark kern_os Allocator Package
 #endif /* PRAGMA_MARK */
 /*********************************************************************
 * kern_os Allocator Package
@@ -88,17 +85,16 @@ extern int debug_iomalloc_size;
 #endif
 
 struct _mhead {
-    size_t  mlen;
-    char    dat[0];
+    size_t mlen;
+    char dat[0];
 };
 
 /*********************************************************************
 *********************************************************************/
-void *
-kern_os_malloc(size_t size)
+void *kern_os_malloc(size_t size)
 {
-    struct _mhead * mem;
-    size_t          memsize = sizeof (*mem) + size ;
+    struct _mhead *mem;
+    size_t memsize = sizeof(*mem) + size;
 
     if (size == 0) {
         return (0);
@@ -121,16 +117,15 @@ kern_os_malloc(size_t size)
 
 /*********************************************************************
 *********************************************************************/
-void
-kern_os_free(void * addr)
+void kern_os_free(void *addr)
 {
-    struct _mhead * hdr;
+    struct _mhead *hdr;
 
     if (!addr) {
         return;
     }
 
-    hdr = (struct _mhead *)addr; 
+    hdr = (struct _mhead *)addr;
     hdr--;
 
 #if OSALLOCDEBUG
@@ -146,14 +141,11 @@ kern_os_free(void * addr)
 
 /*********************************************************************
 *********************************************************************/
-void *
-kern_os_realloc(
-    void   * addr,
-    size_t   nsize)
+void *kern_os_realloc(void *addr, size_t nsize)
 {
-    struct _mhead * ohdr;
-    struct _mhead * nmem;
-    size_t          nmemsize, osize;
+    struct _mhead *ohdr;
+    struct _mhead *nmem;
+    size_t nmemsize, osize;
 
     if (!addr) {
         return (kern_os_malloc(nsize));
@@ -171,9 +163,9 @@ kern_os_realloc(
         return (0);
     }
 
-    nmemsize = sizeof (*nmem) + nsize ;
-    nmem = (struct _mhead *) kalloc(nmemsize);
-    if (!nmem){
+    nmemsize = sizeof(*nmem) + nsize;
+    nmem = (struct _mhead *)kalloc(nmemsize);
+    if (!nmem) {
         kern_os_free(addr);
         return (0);
     }
@@ -184,7 +176,7 @@ kern_os_realloc(
 
     nmem->mlen = nmemsize;
     if (nsize > osize) {
-        (void) memset(&nmem->dat[osize], 0, nsize - osize);
+        (void)memset(&nmem->dat[osize], 0, nsize - osize);
     }
     (void)memcpy(nmem->dat, ohdr->dat, (nsize > osize) ? osize : nsize);
     kfree(ohdr, ohdr->mlen);
@@ -194,21 +186,21 @@ kern_os_realloc(
 
 /*********************************************************************
 *********************************************************************/
-size_t
-kern_os_malloc_size(void * addr)
+size_t kern_os_malloc_size(void *addr)
 {
-    struct _mhead * hdr;
+    struct _mhead *hdr;
 
     if (!addr) {
-        return(0);
+        return (0);
     }
 
-    hdr = (struct _mhead *) addr; hdr--;
-    return hdr->mlen - sizeof (struct _mhead);
+    hdr = (struct _mhead *)addr;
+    hdr--;
+    return hdr->mlen - sizeof(struct _mhead);
 }
 
 #if PRAGMA_MARK
-#pragma mark C++ Runtime Load/Unload
+    #pragma mark C++ Runtime Load/Unload
 #endif /* PRAGMA_MARK */
 /*********************************************************************
 * kern_os C++ Runtime Load/Unload
@@ -217,15 +209,18 @@ kern_os_malloc_size(void * addr)
 /*********************************************************************
 *********************************************************************/
 #if __GNUC__ >= 3
-void __cxa_pure_virtual( void )    { panic("%s", __FUNCTION__); }
+void __cxa_pure_virtual(void)
+{
+    panic("%s", __FUNCTION__);
+}
 #else
-void __pure_virtual( void )        { panic("%s", __FUNCTION__); }
+void __pure_virtual(void)
+{
+    panic("%s", __FUNCTION__);
+}
 #endif
 
-int __cxa_atexit(
-    void (*func)(void *) __unused,
-    void *arg __unused,
-    void *dso __unused)
+int __cxa_atexit(void (*func)(void *) __unused, void *arg __unused, void *dso __unused)
 {
     return 0;
 }
@@ -234,16 +229,13 @@ typedef void (*structor_t)(void);
 
 /*********************************************************************
 *********************************************************************/
-static boolean_t
-sectionIsDestructor(kernel_section_t * section)
+static boolean_t sectionIsDestructor(kernel_section_t *section)
 {
     boolean_t result;
 
-    result = !strncmp(section->sectname, SECT_MODTERMFUNC,
-        sizeof(SECT_MODTERMFUNC) - 1);
+    result = !strncmp(section->sectname, SECT_MODTERMFUNC, sizeof(SECT_MODTERMFUNC) - 1);
 #if !__LP64__
-    result = result || !strncmp(section->sectname, SECT_DESTRUCTOR, 
-        sizeof(SECT_DESTRUCTOR) - 1);
+    result = result || !strncmp(section->sectname, SECT_DESTRUCTOR, sizeof(SECT_DESTRUCTOR) - 1);
 #endif
 
     return result;
@@ -251,21 +243,17 @@ sectionIsDestructor(kernel_section_t * section)
 
 /*********************************************************************
 *********************************************************************/
-static boolean_t
-sectionIsConstructor(kernel_section_t * section)
+static boolean_t sectionIsConstructor(kernel_section_t *section)
 {
     boolean_t result;
 
-    result = !strncmp(section->sectname, SECT_MODINITFUNC,
-        sizeof(SECT_MODINITFUNC) - 1);
+    result = !strncmp(section->sectname, SECT_MODINITFUNC, sizeof(SECT_MODINITFUNC) - 1);
 #if !__LP64__
-    result = result || !strncmp(section->sectname, SECT_CONSTRUCTOR, 
-        sizeof(SECT_CONSTRUCTOR) - 1);
+    result = result || !strncmp(section->sectname, SECT_CONSTRUCTOR, sizeof(SECT_CONSTRUCTOR) - 1);
 #endif
 
     return result;
 }
-
 
 /*********************************************************************
 * OSRuntimeUnloadCPPForSegment()
@@ -275,25 +263,20 @@ sectionIsConstructor(kernel_section_t * section)
 * destructors there.
 *********************************************************************/
 
-void
-OSRuntimeUnloadCPPForSegmentInKmod(
-    kernel_segment_command_t * segment,
-    kmod_info_t              * kmodInfo)
+void OSRuntimeUnloadCPPForSegmentInKmod(kernel_segment_command_t *segment, kmod_info_t *kmodInfo)
 {
 
-    kernel_section_t * section = NULL;  // do not free
-    OSKext           * theKext = NULL;  // must release
+    kernel_section_t *section = NULL; // do not free
+    OSKext *theKext = NULL;           // must release
 
     if (gKernelCPPInitialized && kmodInfo) {
         theKext = OSKext::lookupKextWithIdentifier(kmodInfo->name);
     }
 
-    for (section = firstsect(segment);
-         section != 0;
-         section = nextsect(segment, section)) {
+    for (section = firstsect(segment); section != 0; section = nextsect(segment, section)) {
 
         if (sectionIsDestructor(section)) {
-            structor_t * destructors = (structor_t *)section->addr;
+            structor_t *destructors = (structor_t *)section->addr;
 
             if (destructors) {
                 int num_destructors = section->size / sizeof(structor_t);
@@ -305,9 +288,8 @@ OSRuntimeUnloadCPPForSegmentInKmod(
                     } else if (!hit_null_destructor) {
                         hit_null_destructor = 1;
                         OSRuntimeLog(theKext, kOSRuntimeLogSpec,
-                            "Null destructor in kext %s segment %s!",
-                            kmodInfo ? kmodInfo->name : "(unknown)",
-                            section->segname);
+                                     "Null destructor in kext %s segment %s!",
+                                     kmodInfo ? kmodInfo->name : "(unknown)", section->segname);
                     }
                 }
             } /* if (destructors) */
@@ -318,31 +300,27 @@ OSRuntimeUnloadCPPForSegmentInKmod(
     return;
 }
 
-void
-OSRuntimeUnloadCPPForSegment(kernel_segment_command_t * segment) {
+void OSRuntimeUnloadCPPForSegment(kernel_segment_command_t *segment)
+{
     OSRuntimeUnloadCPPForSegmentInKmod(segment, NULL);
 }
 
 /*********************************************************************
 *********************************************************************/
-void
-OSRuntimeUnloadCPP(
-    kmod_info_t * kmodInfo,
-    void        * data __unused)
+void OSRuntimeUnloadCPP(kmod_info_t *kmodInfo, void *data __unused)
 {
     if (kmodInfo && kmodInfo->address) {
 
-        kernel_segment_command_t * segment;
-        kernel_mach_header_t * header;
+        kernel_segment_command_t *segment;
+        kernel_mach_header_t *header;
 
         OSSymbol::checkForPageUnload((void *)kmodInfo->address,
-            (void *)(kmodInfo->address + kmodInfo->size));
+                                     (void *)(kmodInfo->address + kmodInfo->size));
 
         header = (kernel_mach_header_t *)kmodInfo->address;
         segment = firstsegfromheader(header);
 
-        for (segment = firstsegfromheader(header);
-             segment != 0;
+        for (segment = firstsegfromheader(header); segment != 0;
              segment = nextsegfromheader(header, segment)) {
 
             OSRuntimeUnloadCPPForSegmentInKmod(segment, kmodInfo);
@@ -354,14 +332,11 @@ OSRuntimeUnloadCPP(
 
 /*********************************************************************
 *********************************************************************/
-kern_return_t
-OSRuntimeFinalizeCPP(
-    kmod_info_t * kmodInfo,
-    void        * data __unused)
+kern_return_t OSRuntimeFinalizeCPP(kmod_info_t *kmodInfo, void *data __unused)
 {
-    kern_return_t   result = KMOD_RETURN_FAILURE;
-    void          * metaHandle = NULL;  // do not free
-    OSKext        * theKext    = NULL;  // must release
+    kern_return_t result = KMOD_RETURN_FAILURE;
+    void *metaHandle = NULL; // do not free
+    OSKext *theKext = NULL;  // must release
 
     if (gKernelCPPInitialized) {
         theKext = OSKext::lookupKextWithIdentifier(kmodInfo->name);
@@ -372,20 +347,19 @@ OSRuntimeFinalizeCPP(
         goto finish;
     }
 
-   /* OSKext checks for this condition now, but somebody might call
+    /* OSKext checks for this condition now, but somebody might call
     * this function directly (the symbol is exported....).
     */
     if (OSMetaClass::modHasInstance(kmodInfo->name)) {
         // xxx - Don't log under errors? this is more of an info thing
         OSRuntimeLog(theKext, kOSRuntimeLogSpec,
-            "Can't tear down kext %s C++; classes have instances:",
-            kmodInfo->name);
+                     "Can't tear down kext %s C++; classes have instances:", kmodInfo->name);
         OSKext::reportOSMetaClassInstances(kmodInfo->name, kOSRuntimeLogSpec);
         result = kOSMetaClassHasInstances;
         goto finish;
     }
 
-   /* Tell the meta class system that we are starting to unload.
+    /* Tell the meta class system that we are starting to unload.
     * metaHandle isn't actually needed on the finalize path,
     * so we don't check it here, even though OSMetaClass::postModLoad() will
     * return a failure (it only does actual work on the init path anyhow).
@@ -407,18 +381,15 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-kern_return_t
-OSRuntimeInitializeCPP(
-    kmod_info_t * kmodInfo,
-    void *        data __unused)
+kern_return_t OSRuntimeInitializeCPP(kmod_info_t *kmodInfo, void *data __unused)
 {
-    kern_return_t              result          = KMOD_RETURN_FAILURE;
-    OSKext                   * theKext         = NULL;  // must release
-    kernel_mach_header_t     * header          = NULL;
-    void                     * metaHandle      = NULL;  // do not free
-    bool                       load_success    = true;
-    kernel_segment_command_t * segment         = NULL;  // do not free
-    kernel_segment_command_t * failure_segment = NULL;  // do not free
+    kern_return_t result = KMOD_RETURN_FAILURE;
+    OSKext *theKext = NULL; // must release
+    kernel_mach_header_t *header = NULL;
+    void *metaHandle = NULL; // do not free
+    bool load_success = true;
+    kernel_segment_command_t *segment = NULL;         // do not free
+    kernel_segment_command_t *failure_segment = NULL; // do not free
 
     if (!kmodInfo || !kmodInfo->address || !kmodInfo->name) {
         result = kOSKextReturnInvalidArgument;
@@ -436,7 +407,7 @@ OSRuntimeInitializeCPP(
 
     header = (kernel_mach_header_t *)kmodInfo->address;
 
-   /* Tell the meta class system that we are starting the load
+    /* Tell the meta class system that we are starting the load
     */
     metaHandle = OSMetaClass::preModLoad(kmodInfo->name);
     assert(metaHandle);
@@ -444,35 +415,30 @@ OSRuntimeInitializeCPP(
         goto finish;
     }
 
-   /* NO GOTO PAST HERE. */
+    /* NO GOTO PAST HERE. */
 
-   /* Scan the header for all constructor sections, in any
+    /* Scan the header for all constructor sections, in any
     * segment, and invoke the constructors within those sections.
     */
-    for (segment = firstsegfromheader(header);
-         segment != NULL && load_success;
+    for (segment = firstsegfromheader(header); segment != NULL && load_success;
          segment = nextsegfromheader(header, segment)) {
 
-        kernel_section_t * section;
+        kernel_section_t *section;
 
-       /* Record the current segment in the event of a failure.
+        /* Record the current segment in the event of a failure.
         */
         failure_segment = segment;
 
-        for (section = firstsect(segment);
-             section != NULL;
-             section = nextsect(segment, section)) {
+        for (section = firstsect(segment); section != NULL; section = nextsect(segment, section)) {
 
             if (sectionIsConstructor(section)) {
-                structor_t * constructors = (structor_t *)section->addr;
+                structor_t *constructors = (structor_t *)section->addr;
 
                 if (constructors) {
                     int num_constructors = section->size / sizeof(structor_t);
                     int hit_null_constructor = 0;
 
-                    for (int i = 0;
-                         i < num_constructors &&
-                         OSMetaClass::checkModLoad(metaHandle);
+                    for (int i = 0; i < num_constructors && OSMetaClass::checkModLoad(metaHandle);
                          i++) {
 
                         if (constructors[i]) {
@@ -480,8 +446,8 @@ OSRuntimeInitializeCPP(
                         } else if (!hit_null_constructor) {
                             hit_null_constructor = 1;
                             OSRuntimeLog(theKext, kOSRuntimeLogSpec,
-                                "Null constructor in kext %s segment %s!",
-                                kmodInfo->name, section->segname);
+                                         "Null constructor in kext %s segment %s!", kmodInfo->name,
+                                         section->segname);
                         }
                     }
                     load_success = OSMetaClass::checkModLoad(metaHandle);
@@ -492,17 +458,16 @@ OSRuntimeInitializeCPP(
         } /* for (section...) */
     } /* for (segment...) */
 
-   /* We failed so call all of the destructors. We must do this before
+    /* We failed so call all of the destructors. We must do this before
     * calling OSMetaClass::postModLoad() as the OSMetaClass destructors
     * will alter state (in the metaHandle) used by that function.
     */
     if (!load_success) {
 
-       /* Scan the header for all destructor sections, in any
+        /* Scan the header for all destructor sections, in any
         * segment, and invoke the constructors within those sections.
         */
-        for (segment = firstsegfromheader(header);
-             segment != failure_segment && segment != 0;
+        for (segment = firstsegfromheader(header); segment != failure_segment && segment != 0;
              segment = nextsegfromheader(header, segment)) {
 
             OSRuntimeUnloadCPPForSegment(segment);
@@ -510,14 +475,14 @@ OSRuntimeInitializeCPP(
         } /* for (segment...) */
     }
 
-   /* Now, regardless of success so far, do the post-init registration
+    /* Now, regardless of success so far, do the post-init registration
     * and cleanup. If we had to call the unloadCPP function, static
     * destructors have removed classes from the stalled list so no
     * metaclasses will actually be registered.
     */
     result = OSMetaClass::postModLoad(metaHandle);
 
-   /* If we've otherwise been fine up to now, but OSMetaClass::postModLoad()
+    /* If we've otherwise been fine up to now, but OSMetaClass::postModLoad()
     * fails (typically due to a duplicate class), tear down all the C++
     * stuff from the kext. This isn't necessary for libkern/OSMetaClass stuff,
     * but may be necessary for other C++ code. We ignore the return value
@@ -537,7 +502,7 @@ finish:
 }
 
 #if PRAGMA_MARK
-#pragma mark Libkern Init
+    #pragma mark Libkern Init
 #endif /* PRAGMA_MARK */
 /*********************************************************************
 * Libkern Init
@@ -545,22 +510,22 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-extern lck_spin_t  gOSObjectTrackLock;
-extern lck_grp_t * IOLockGroup;
+extern lck_spin_t gOSObjectTrackLock;
+extern lck_grp_t *IOLockGroup;
 extern kmod_info_t g_kernel_kmod_info;
 
 void OSlibkernInit(void)
 {
     lck_spin_init(&gOSObjectTrackLock, IOLockGroup, LCK_ATTR_NULL);
- 
+
     // This must be called before calling OSRuntimeInitializeCPP.
     OSMetaClassBase::initialize();
-    
-    g_kernel_kmod_info.address = (vm_address_t) &_mh_execute_header;
+
+    g_kernel_kmod_info.address = (vm_address_t)&_mh_execute_header;
     if (kOSReturnSuccess != OSRuntimeInitializeCPP(&g_kernel_kmod_info, 0)) {
         panic("OSRuntime: C++ runtime failed to initialize.");
     }
-    
+
     gKernelCPPInitialized = true;
 
     return;
@@ -569,36 +534,33 @@ void OSlibkernInit(void)
 __END_DECLS
 
 #if PRAGMA_MARK
-#pragma mark C++ Allocators & Deallocators
+    #pragma mark C++ Allocators & Deallocators
 #endif /* PRAGMA_MARK */
 /*********************************************************************
 * C++ Allocators & Deallocators
 *********************************************************************/
-void *
-operator new(size_t size)
+void *operator new(size_t size)
 {
-    void * result;
+    void *result;
 
-    result = (void *) kern_os_malloc(size);
+    result = (void *)kern_os_malloc(size);
     return result;
 }
 
-void
-operator delete(void * addr)
+void operator delete(void *addr)
 {
     kern_os_free(addr);
     return;
 }
 
-void *
-operator new[](unsigned long sz)
+void *operator new[](unsigned long sz)
 {
-    if (sz == 0) sz = 1;
+    if (sz == 0)
+        sz = 1;
     return kern_os_malloc(sz);
 }
 
-void
-operator delete[](void * ptr)
+void operator delete[](void *ptr)
 {
     if (ptr) {
         kern_os_free(ptr);
@@ -613,13 +575,12 @@ operator delete[](void * ptr)
  * We have to put the function inside the std namespace because of how the
  * compiler expects the name to be mangled.
  */
-namespace std {
+namespace std
+{
 
-void
-__throw_length_error(const char *msg __unused)
+void __throw_length_error(const char *msg __unused)
 {
     panic("Size of array created by new[] has overflowed");
 }
 
-};
-
+}; // namespace std

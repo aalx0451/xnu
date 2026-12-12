@@ -42,29 +42,29 @@ class IOConditionLock : public OSObject
 {
     OSDeclareDefaultStructors(IOConditionLock)
 
-private:
-    IOLock *		cond_interlock;		// condition var Simple lock
-    volatile int	condition;
+  private:
+    IOLock *cond_interlock; // condition var Simple lock
+    volatile int condition;
 
-    IOLock *		sleep_interlock;	// sleep lock Simple lock
-    unsigned char	interruptible;
-    volatile bool	want_lock;
-    volatile bool	waiting;
+    IOLock *sleep_interlock; // sleep lock Simple lock
+    unsigned char interruptible;
+    volatile bool want_lock;
+    volatile bool waiting;
 
-public:
+  public:
     static IOConditionLock *withCondition(int condition, bool inIntr = true);
     virtual bool initWithCondition(int condition, bool inIntr = true);
     virtual void free();
 
-    virtual bool tryLock();	// acquire lock, no waiting
-    virtual int  lock();	// acquire lock (enter critical section)
-    virtual void unlock();	// release lock (leave critical section)
+    virtual bool tryLock(); // acquire lock, no waiting
+    virtual int lock();     // acquire lock (enter critical section)
+    virtual void unlock();  // release lock (leave critical section)
 
     virtual bool getInterruptible() const;
-    virtual int  getCondition() const;
-    virtual int  setCondition(int condition);
+    virtual int getCondition() const;
+    virtual int setCondition(int condition);
 
-    virtual int  lockWhen(int condition); // acquire lock when condition
+    virtual int lockWhen(int condition);    // acquire lock when condition
     virtual void unlockWith(int condition); // set condition & release lock
 };
 

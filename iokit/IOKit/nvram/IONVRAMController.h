@@ -31,19 +31,17 @@
 
 #include <IOKit/IOService.h>
 
-class IONVRAMController: public IOService
+class IONVRAMController : public IOService
 {
-  OSDeclareAbstractStructors(IONVRAMController);
-  
-public:
-  virtual bool start(IOService *provider);
-  
-  virtual void sync(void);
-  
-  virtual IOReturn read(IOByteCount offset, UInt8 *buffer,
-			IOByteCount length) = 0;
-  virtual IOReturn write(IOByteCount offset, UInt8 *buffer,
-			 IOByteCount length) = 0;
+    OSDeclareAbstractStructors(IONVRAMController);
+
+  public:
+    virtual bool start(IOService *provider);
+
+    virtual void sync(void);
+
+    virtual IOReturn read(IOByteCount offset, UInt8 *buffer, IOByteCount length) = 0;
+    virtual IOReturn write(IOByteCount offset, UInt8 *buffer, IOByteCount length) = 0;
 };
 
 #endif /* !_IOKIT_IONVRAMCONTROLLER_H */

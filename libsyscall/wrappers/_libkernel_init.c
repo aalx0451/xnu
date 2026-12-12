@@ -30,21 +30,20 @@
 #include "mig_reply_port.h"
 
 void (*_libc_set_errno)(int) __attribute__((visibility("hidden")));
-int* (*_libc_get_errno)(void) __attribute__((visibility("hidden")));
+int *(*_libc_get_errno)(void)__attribute__((visibility("hidden")));
 
 /* dlsym() funcptr is for legacy support in exc_catcher */
-void* (*_dlsym)(void*, const char*) __attribute__((visibility("hidden")));
+void *(*_dlsym)(void *, const char *)__attribute__((visibility("hidden")));
 
-void
-_libkernel_init(_libkernel_functions_t fns)
+void _libkernel_init(_libkernel_functions_t fns)
 {
-	/* libc */
-	_libc_set_errno = fns.set_errno;
-	_libc_get_errno = fns.get_errno;
-	
-	/* mach */
-	_mig_reply_port_callbacks(fns.get_reply_port, fns.set_reply_port);
-	
-	/* dlsym */
-	_dlsym = fns.dlsym;
+    /* libc */
+    _libc_set_errno = fns.set_errno;
+    _libc_get_errno = fns.get_errno;
+
+    /* mach */
+    _mig_reply_port_callbacks(fns.get_reply_port, fns.set_reply_port);
+
+    /* dlsym */
+    _dlsym = fns.dlsym;
 }

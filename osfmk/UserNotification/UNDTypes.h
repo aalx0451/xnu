@@ -33,7 +33,7 @@
 
 #ifdef __APPLE_API_PRIVATE
 
-#include <mach/mach_types.h>
+    #include <mach/mach_types.h>
 
 typedef char *UNDMessage;
 typedef char *UNDLabel;
@@ -44,10 +44,10 @@ typedef char *UNDPath;
  * serialized key's, list delimiters, ...
  *	(sent as out-of-line data in a message)
  */
-typedef const char * xmlData_t;
+typedef const char *xmlData_t;
 
-#ifdef KERNEL_PRIVATE
-#ifdef MACH_KERNEL_PRIVATE
+    #ifdef KERNEL_PRIVATE
+        #ifdef MACH_KERNEL_PRIVATE
 
 /*
  * UNDReply definition - used to dispatch UserNotification
@@ -55,27 +55,26 @@ typedef const char * xmlData_t;
  */
 typedef struct UNDReply *UNDReplyRef;
 
-#include <sys/cdefs.h>
+            #include <sys/cdefs.h>
 __BEGIN_DECLS
 extern UNDReplyRef convert_port_to_UNDReply(mach_port_t);
 __END_DECLS
 
-#else /* !MACH_KERNEL_PRIVATE */
+        #else /* !MACH_KERNEL_PRIVATE */
 
 typedef struct __UNDReply__ *UNDReplyRef;
 
-#endif /* !MACH_KERNEL_PRIVATE */
+        #endif /* !MACH_KERNEL_PRIVATE */
 
-#else /* ! KERNEL_PRIVATE */
+    #else /* ! KERNEL_PRIVATE */
 
 typedef mach_port_t UNDReplyRef;
 
-#endif /* ! KERNEL_PRIVATE */
+    #endif /* ! KERNEL_PRIVATE */
 
-#define UND_REPLY_NULL ((UNDReplyRef)0)
-#define XML_DATA_NULL	((xmlData_t)0)
+    #define UND_REPLY_NULL ((UNDReplyRef)0)
+    #define XML_DATA_NULL ((xmlData_t)0)
 
-#endif  /* __APPLE_API_PRIVATE */
+#endif /* __APPLE_API_PRIVATE */
 
-#endif	/* __USERNOTIFICATION_UNDTPES_H */
-
+#endif /* __USERNOTIFICATION_UNDTPES_H */

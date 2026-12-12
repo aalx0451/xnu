@@ -43,30 +43,29 @@
  */
 
 struct pim6stat {
-	u_quad_t pim6s_rcv_total;	/* total PIM messages received	*/
-	u_quad_t pim6s_rcv_tooshort;	/* received with too few bytes	*/
-	u_quad_t pim6s_rcv_badsum;	/* received with bad checksum	*/
-	u_quad_t pim6s_rcv_badversion;	/* received bad PIM version	*/
-	u_quad_t pim6s_rcv_registers;	/* received registers		*/
-	u_quad_t pim6s_rcv_badregisters; /* received invalid registers	*/
-	u_quad_t pim6s_snd_registers;	/* sent registers		*/
+    u_quad_t pim6s_rcv_total;        /* total PIM messages received	*/
+    u_quad_t pim6s_rcv_tooshort;     /* received with too few bytes	*/
+    u_quad_t pim6s_rcv_badsum;       /* received with bad checksum	*/
+    u_quad_t pim6s_rcv_badversion;   /* received bad PIM version	*/
+    u_quad_t pim6s_rcv_registers;    /* received registers		*/
+    u_quad_t pim6s_rcv_badregisters; /* received invalid registers	*/
+    u_quad_t pim6s_snd_registers;    /* sent registers		*/
 };
-
-
 
 /*
  * Names for PIM sysctl objects
  */
-#define PIM6CTL_STATS		1	/* statistics (read-only) */
-#define PIM6CTL_MAXID		2
+#define PIM6CTL_STATS 1 /* statistics (read-only) */
+#define PIM6CTL_MAXID 2
 
 #ifdef KERNEL_PRIVATE
-#define PIM6CTL_NAMES { \
-	{ 0, 0 }, \
-	{ 0, 0 }, \
-}
+    #define PIM6CTL_NAMES \
+        {                 \
+            {0, 0},       \
+            {0, 0},       \
+        }
 
-int pim6_input(struct mbuf **, int*);
+int pim6_input(struct mbuf **, int *);
 
 #endif /* KERNEL_PRIVATE */
 #endif /* _NETINET6_PIM6_VAR_H_ */

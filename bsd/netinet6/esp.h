@@ -66,57 +66,53 @@
 #define _NETINET6_ESP_H_
 #include <sys/appleapiopts.h>
 
-
 struct esp {
-	u_int32_t	esp_spi;	/* ESP */
-	/*variable size, 32bit bound*/	/* Initialization Vector */
-	/*variable size*/		/* Payload data */
-	/*variable size*/		/* padding */
-	/*8bit*/			/* pad size */
-	/*8bit*/			/* next header */
-	/*8bit*/			/* next header */
-	/*variable size, 32bit bound*/	/* Authentication data (new IPsec) */
+    u_int32_t esp_spi;             /* ESP */
+    /*variable size, 32bit bound*/ /* Initialization Vector */
+    /*variable size*/              /* Payload data */
+    /*variable size*/              /* padding */
+    /*8bit*/                       /* pad size */
+    /*8bit*/                       /* next header */
+    /*8bit*/                       /* next header */
+    /*variable size, 32bit bound*/ /* Authentication data (new IPsec) */
 };
 
 struct newesp {
-	u_int32_t	esp_spi;	/* ESP */
-	u_int32_t	esp_seq;	/* Sequence number */
-	/*variable size*/		/* (IV and) Payload data */
-	/*variable size*/		/* padding */
-	/*8bit*/			/* pad size */
-	/*8bit*/			/* next header */
-	/*8bit*/			/* next header */
-	/*variable size, 32bit bound*/	/* Authentication data */
+    u_int32_t esp_spi;             /* ESP */
+    u_int32_t esp_seq;             /* Sequence number */
+    /*variable size*/              /* (IV and) Payload data */
+    /*variable size*/              /* padding */
+    /*8bit*/                       /* pad size */
+    /*8bit*/                       /* next header */
+    /*8bit*/                       /* next header */
+    /*variable size, 32bit bound*/ /* Authentication data */
 };
 
 struct esptail {
-	u_int8_t	esp_padlen;	/* pad length */
-	u_int8_t	esp_nxt;	/* Next header */
-	/*variable size, 32bit bound*/	/* Authentication data (new IPsec)*/
+    u_int8_t esp_padlen;           /* pad length */
+    u_int8_t esp_nxt;              /* Next header */
+    /*variable size, 32bit bound*/ /* Authentication data (new IPsec)*/
 };
 
 #ifdef KERNEL_PRIVATE
 struct secasvar;
 
 struct esp_algorithm {
-	size_t padbound;	/* pad boundary, in byte */
-	int ivlenval;		/* iv length, in byte */
-	int (*mature)(struct secasvar *);
-	int keymin;	/* in bits */
-	int keymax;	/* in bits */
-	int (*schedlen)(const struct esp_algorithm *);
-	const char *name;
-	int (*ivlen)(const struct esp_algorithm *, struct secasvar *);
-	int (*decrypt)(struct mbuf *, size_t,
-		struct secasvar *, const struct esp_algorithm *, int);
-	int (*encrypt)(struct mbuf *, size_t, size_t,
-		struct secasvar *, const struct esp_algorithm *, int);
-	/* not supposed to be called directly */
-	int (*schedule)(const struct esp_algorithm *, struct secasvar *);
-	int (*blockdecrypt)(const struct esp_algorithm *,
-		struct secasvar *, u_int8_t *, u_int8_t *);
-	int (*blockencrypt)(const struct esp_algorithm *,
-		struct secasvar *, u_int8_t *, u_int8_t *);
+    size_t padbound; /* pad boundary, in byte */
+    int ivlenval;    /* iv length, in byte */
+    int (*mature)(struct secasvar *);
+    int keymin; /* in bits */
+    int keymax; /* in bits */
+    int (*schedlen)(const struct esp_algorithm *);
+    const char *name;
+    int (*ivlen)(const struct esp_algorithm *, struct secasvar *);
+    int (*decrypt)(struct mbuf *, size_t, struct secasvar *, const struct esp_algorithm *, int);
+    int (*encrypt)(struct mbuf *, size_t, size_t, struct secasvar *, const struct esp_algorithm *,
+                   int);
+    /* not supposed to be called directly */
+    int (*schedule)(const struct esp_algorithm *, struct secasvar *);
+    int (*blockdecrypt)(const struct esp_algorithm *, struct secasvar *, u_int8_t *, u_int8_t *);
+    int (*blockencrypt)(const struct esp_algorithm *, struct secasvar *, u_int8_t *, u_int8_t *);
 };
 
 extern const struct esp_algorithm *esp_algorithm_lookup(int);
@@ -128,8 +124,7 @@ extern void esp4_input(struct mbuf *, int off);
 extern size_t esp_hdrsiz(struct ipsecrequest *);
 
 extern int esp_schedule(const struct esp_algorithm *, struct secasvar *);
-extern int esp_auth(struct mbuf *, size_t, size_t,
-	struct secasvar *, u_char *);
+extern int esp_auth(struct mbuf *, size_t, size_t, struct secasvar *, u_char *);
 #endif /* KERNEL_PRIVATE */
 
 #endif /* _NETINET6_ESP_H_ */

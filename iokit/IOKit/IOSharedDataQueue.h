@@ -30,7 +30,7 @@
 #define _IOKIT_IOSHAREDDATAQUEUE_H
 
 #ifdef dequeue
-#undef dequeue
+    #undef dequeue
 #endif
 
 #include <IOKit/IODataQueue.h>
@@ -52,16 +52,16 @@ class IOSharedDataQueue : public IODataQueue
 {
     OSDeclareDefaultStructors(IOSharedDataQueue)
 
-    struct ExpansionData { 
+    struct ExpansionData {
     };
     /*! @var reserved
         Reserved for future use.  (Internal use only)  */
-    ExpansionData * _reserved;
+    ExpansionData *_reserved;
 
-protected:
+  protected:
     virtual void free();
 
-public:
+  public:
     /*!
      * @function withCapacity
      * @abstract Static method that creates a new IOSharedDataQueue instance with the capacity specified in the size parameter.
@@ -104,7 +104,7 @@ public:
      * @discussion This function can be used to look at the next entry which allows the entry to be received without having to copy it with dequeue.  In order to do this, call peek to get the entry.  Then call dequeue with a NULL data pointer.  That will cause the head to be moved to the next entry, but no memory to be copied.
      * @result Returns a pointer to the next IODataQueueEntry if one is available.  0 (NULL) is returned if the queue is empty.
      */
-    virtual IODataQueueEntry * peek();
+    virtual IODataQueueEntry *peek();
 
     /*!
      * @function dequeue

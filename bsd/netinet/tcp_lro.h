@@ -31,51 +31,50 @@
 
 #ifdef BSD_KERNEL_PRIVATE
 
-#define TCP_LRO_NUM_FLOWS (16)	/* must be <= 255 for char lro_flow_map */
-#define TCP_LRO_FLOW_MAP  (1024)
+    #define TCP_LRO_NUM_FLOWS (16) /* must be <= 255 for char lro_flow_map */
+    #define TCP_LRO_FLOW_MAP (1024)
 
 struct lro_flow {
-	struct mbuf		*lr_mhead;	/* coalesced mbuf chain head */
-	struct mbuf		*lr_mtail;	/* coalesced mbuf chain tail */
-	struct tcphdr		*lr_tcphdr;	/* ptr to TCP hdr in frame */
-	u_int32_t		*lr_tsval;	/* address of tsval in frame */
-	u_int32_t		*lr_tsecr;	/* tsecr field in TCP header */
-	tcp_seq			lr_seq;		/* next expected seq num */
-	unsigned int	 	lr_len;		/* length of LRO frame */
-	struct in_addr		lr_faddr;	/* foreign address */
-	struct in_addr		lr_laddr;	/* local address */
-	unsigned short int 	lr_fport;	/* foreign port */
-	unsigned short int	lr_lport;	/* local port */
-	u_int32_t		lr_timestamp;	/* for ejecting the flow */
-	unsigned short int	lr_hash_map;	/* back pointer to hash map */
-	unsigned short int	lr_flags;	/* pad */
+    struct mbuf *lr_mhead;          /* coalesced mbuf chain head */
+    struct mbuf *lr_mtail;          /* coalesced mbuf chain tail */
+    struct tcphdr *lr_tcphdr;       /* ptr to TCP hdr in frame */
+    u_int32_t *lr_tsval;            /* address of tsval in frame */
+    u_int32_t *lr_tsecr;            /* tsecr field in TCP header */
+    tcp_seq lr_seq;                 /* next expected seq num */
+    unsigned int lr_len;            /* length of LRO frame */
+    struct in_addr lr_faddr;        /* foreign address */
+    struct in_addr lr_laddr;        /* local address */
+    unsigned short int lr_fport;    /* foreign port */
+    unsigned short int lr_lport;    /* local port */
+    u_int32_t lr_timestamp;         /* for ejecting the flow */
+    unsigned short int lr_hash_map; /* back pointer to hash map */
+    unsigned short int lr_flags;    /* pad */
 } __attribute__((aligned(8)));
 
-/* lr_flags - only 16 bits available */
-#define LRO_EJECT_REQ	0x1 
+    /* lr_flags - only 16 bits available */
+    #define LRO_EJECT_REQ 0x1
 
+    #define TCP_LRO_FLOW_UNINIT TCP_LRO_NUM_FLOWS + 1
+    #define TCP_LRO_FLOW_NOTFOUND TCP_LRO_FLOW_UNINIT
 
-#define TCP_LRO_FLOW_UNINIT TCP_LRO_NUM_FLOWS+1
-#define TCP_LRO_FLOW_NOTFOUND TCP_LRO_FLOW_UNINIT
+    /* Max packets to be coalesced before pushing to app */
+    #define LRO_MX_COALESCE_PKTS (8)
 
-/* Max packets to be coalesced before pushing to app */
-#define LRO_MX_COALESCE_PKTS (8)
-
-/*
+    /*
  * Min num of bytes in a packet to trigger coalescing
  */
-#define LRO_MIN_COALESC_SZ  (1300)
+    #define LRO_MIN_COALESC_SZ (1300)
 
-/*
+    /*
  * Max amount of time to wait before flushing flows in msecs.
  * Units are in msecs. 
  * This number has been carefully chosen and should be altered with care.
  */
-#define LRO_MX_TIME_TO_BUFFER 10
+    #define LRO_MX_TIME_TO_BUFFER 10
 
-/* similar to INP_PCBHASH */
-#define LRO_HASH(faddr, laddr, fport, lport, mask) \
-	(((faddr) ^ ((laddr) >> 16) ^ ntohs((lport) ^ (fport))) & (mask))
+    /* similar to INP_PCBHASH */
+    #define LRO_HASH(faddr, laddr, fport, lport, mask) \
+        (((faddr) ^ ((laddr) >> 16) ^ ntohs((lport) ^ (fport))) & (mask))
 #endif
 
 #endif /* TCP_LRO_H_ */

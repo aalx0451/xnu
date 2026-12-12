@@ -38,7 +38,6 @@
 
 OSDefineMetaClassAndAbstractStructors(OSCollection, OSObject)
 
-
 OSMetaClassDefineReservedUsed(OSCollection, 0);
 OSMetaClassDefineReservedUsed(OSCollection, 1);
 OSMetaClassDefineReservedUnused(OSCollection, 2);
@@ -60,20 +59,17 @@ bool OSCollection::init()
 
 void OSCollection::haveUpdated()
 {
-    if (fOptions & kImmutable)
-    {
+    if (fOptions & kImmutable) {
 #if __LP64__
-	if (!(gIOKitDebug & kOSRegistryModsMode))
+        if (!(gIOKitDebug & kOSRegistryModsMode))
 #else
-	if (gIOKitDebug & kOSRegistryModsMode)
+        if (gIOKitDebug & kOSRegistryModsMode)
 #endif
-	{
-	    panic("Trying to change a collection in the registry");
-	}
-	else
-	{
-	    OSReportWithBacktrace("Trying to change a collection in the registry");
-	}
+        {
+            panic("Trying to change a collection in the registry");
+        } else {
+            OSReportWithBacktrace("Trying to change a collection in the registry");
+        }
     }
     updateStamp++;
 }
@@ -83,26 +79,25 @@ unsigned OSCollection::setOptions(unsigned options, unsigned mask, void *)
     unsigned old = fOptions;
 
     if (mask)
-	fOptions = (old & ~mask) | (options & mask);
+        fOptions = (old & ~mask) | (options & mask);
 
     return old;
 }
 
-OSCollection *  OSCollection::copyCollection(OSDictionary *cycleDict)
+OSCollection *OSCollection::copyCollection(OSDictionary *cycleDict)
 {
     if (cycleDict) {
-	OSObject *obj = cycleDict->getObject((const OSSymbol *) this);
-	if (obj)
-	    obj->retain();
+        OSObject *obj = cycleDict->getObject((const OSSymbol *)this);
+        if (obj)
+            obj->retain();
 
-	return reinterpret_cast<OSCollection *>(obj);
-    }
-    else {
-	// If we are here it means that there is a collection subclass that
-	// hasn't overridden the copyCollection method.  In which case just
-	// return a reference to ourselves.  
-	// Hopefully this collection will not be inserted into the registry
-	retain();
-	return this;
+        return reinterpret_cast<OSCollection *>(obj);
+    } else {
+        // If we are here it means that there is a collection subclass that
+        // hasn't overridden the copyCollection method.  In which case just
+        // return a reference to ourselves.
+        // Hopefully this collection will not be inserted into the registry
+        retain();
+        return this;
     }
 }

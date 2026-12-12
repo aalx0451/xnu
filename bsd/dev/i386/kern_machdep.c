@@ -34,11 +34,11 @@
  *	Machine-specific kernel routines.
  */
 
-#include	<sys/types.h>
-#include	<mach/machine.h>
-#include	<kern/cpu_number.h>
-#include	<machine/exec.h>
-#include	<machine/machine_routines.h>
+#include <sys/types.h>
+#include <mach/machine.h>
+#include <kern/cpu_number.h>
+#include <machine/exec.h>
+#include <machine/machine_routines.h>
 
 /**********************************************************************
  * Routine:	grade_binary()
@@ -48,26 +48,19 @@
  *		for which we are actually capable of executing the
  *		binary, either directly or via an imputed interpreter.
  **********************************************************************/
-int
-grade_binary(cpu_type_t exectype, __unused cpu_subtype_t execsubtype)
+int grade_binary(cpu_type_t exectype, __unused cpu_subtype_t execsubtype)
 {
-	switch(exectype) {
-	case CPU_TYPE_X86:		/* native */
-	case CPU_TYPE_POWERPC:		/* via translator */
-		return 1;
-	case CPU_TYPE_X86_64:		/* native 64-bit */
-		return (ml_is64bit() ? 2 : 0);
-	default:			/* all other binary types */
-		return 0;
-	}
+    switch (exectype) {
+    case CPU_TYPE_X86:     /* native */
+    case CPU_TYPE_POWERPC: /* via translator */
+        return 1;
+    case CPU_TYPE_X86_64: /* native 64-bit */
+        return (ml_is64bit() ? 2 : 0);
+    default: /* all other binary types */
+        return 0;
+    }
 }
 
 extern void md_prepare_for_shutdown(int, int, char *);
 
-void
-md_prepare_for_shutdown(
-	__unused int paniced,
-	__unused int howto,
-	__unused char * command)
-{
-}
+void md_prepare_for_shutdown(__unused int paniced, __unused int howto, __unused char *command) {}

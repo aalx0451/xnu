@@ -25,10 +25,10 @@
  * 
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
- 
+
 #ifndef _IOPMPOWERSTATEQUEUE_H_
 #define _IOPMPOWERSTATEQUEUE_H_
- 
+
 #include <IOKit/IOEventSource.h>
 #include <IOKit/IOLocks.h>
 #include <kern/queue.h>
@@ -39,25 +39,25 @@ class IOPMPowerStateQueue : public IOEventSource
 {
     OSDeclareDefaultStructors(IOPMPowerStateQueue)
 
-private:
+  private:
     struct PowerEventEntry {
-        queue_chain_t   chain;
-        uint32_t        eventType;
-        void *          arg0;
-        uint64_t        arg1;
+        queue_chain_t chain;
+        uint32_t eventType;
+        void *arg0;
+        uint64_t arg1;
     };
 
-    queue_head_t    queueHead;
-    IOLock *        queueLock;
+    queue_head_t queueHead;
+    IOLock *queueLock;
 
-protected:
-    virtual bool checkForWork( void );
-    virtual bool init( OSObject * owner, Action action );
+  protected:
+    virtual bool checkForWork(void);
+    virtual bool init(OSObject *owner, Action action);
 
-public:
-    static IOPMPowerStateQueue * PMPowerStateQueue( OSObject * owner, Action action );
+  public:
+    static IOPMPowerStateQueue *PMPowerStateQueue(OSObject *owner, Action action);
 
-    bool submitPowerEvent( uint32_t eventType, void * arg0 = 0, uint64_t arg1 = 0 );
+    bool submitPowerEvent(uint32_t eventType, void *arg0 = 0, uint64_t arg1 = 0);
 };
 
 #endif /* _IOPMPOWERSTATEQUEUE_H_ */

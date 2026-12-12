@@ -40,78 +40,71 @@
 int pid_list[NPIDS];
 
 // function to determine whether we should take a sample
-int
-kperf_filter_should_sample(struct kperf_context *context)
+int kperf_filter_should_sample(struct kperf_context *context)
 {
-	int i, restricted = 0;
+    int i, restricted = 0;
 
-	/* see if the pids are restricted */
-	for( i = 0; i < NPIDS; i++ )
-	{
-		if( context->cur_pid == pid_list[i] )
-			return 1;
+    /* see if the pids are restricted */
+    for (i = 0; i < NPIDS; i++) {
+        if (context->cur_pid == pid_list[i])
+            return 1;
 
-		if( pid_list[i] != -1 )
-			restricted = 1;
-	}
+        if (pid_list[i] != -1)
+            restricted = 1;
+    }
 
-	/* wasn't in the pid list, but something was */
-	if( restricted )
-		return 0;
+    /* wasn't in the pid list, but something was */
+    if (restricted)
+        return 0;
 
-	/* not fitered, sample it */
-	return 1;
+    /* not fitered, sample it */
+    return 1;
 }
 
 /* check whether pid filtering is enabled */
-int
-kperf_filter_on_pid(void)
+int kperf_filter_on_pid(void)
 {
-	int i;
+    int i;
 
-	for( i = 0; i < NPIDS; i++ )
-		if( pid_list[i] != -1 )
-			return 1;
+    for (i = 0; i < NPIDS; i++)
+        if (pid_list[i] != -1)
+            return 1;
 
-	return 0;
+    return 0;
 }
 
 /* create a list of pids to filter */
-void
-kperf_filter_pid_list( int *outcount, int **outv )
+void kperf_filter_pid_list(int *outcount, int **outv)
 {
-	int i, found = 0;
+    int i, found = 0;
 
-	for( i = 0; i < NPIDS; i++ )
-		if( pid_list[i] != -1 )
-			found = 1;
+    for (i = 0; i < NPIDS; i++)
+        if (pid_list[i] != -1)
+            found = 1;
 
-	if( !found )
-	{
-		*outcount = 0;
-		*outv = NULL;
-		return;
-	}
+    if (!found) {
+        *outcount = 0;
+        *outv = NULL;
+        return;
+    }
 
-	/* just return our list */
-	*outcount = NPIDS;
-	*outv = pid_list;
+    /* just return our list */
+    *outcount = NPIDS;
+    *outv = pid_list;
 }
 
 /* free a list we created*/
-void
-kperf_filter_free_pid_list( int *incount, int **inv )
+void kperf_filter_free_pid_list(int *incount, int **inv)
 {
-	// no op
-	(void) incount;
-	(void) inv;
+    // no op
+    (void)incount;
+    (void)inv;
 }
 
 /* init the filters to nothing */
-void
-kperf_filter_init(void)
+void kperf_filter_init(void)
 {
-	int i;
-	for( i = 0; i < NPIDS; i++ )
-		pid_list[i] = -1;
+    int i;
+    for (i = 0; i < NPIDS; i++)
+        pid_list[i] = -1;
 }

@@ -61,8 +61,8 @@
  *	@(#)resourcevar.h	8.4 (Berkeley) 1/9/95
  */
 
-#ifndef	_SYS_RESOURCEVAR_H_
-#define	_SYS_RESOURCEVAR_H_
+#ifndef _SYS_RESOURCEVAR_H_
+#define _SYS_RESOURCEVAR_H_
 
 #include <sys/appleapiopts.h>
 
@@ -71,32 +71,32 @@
  * (not necessarily resident except when running).
  */
 struct pstats {
-#define	pstat_startzero	p_ru
-	struct	rusage p_ru;		/* stats for this proc */
-	struct	rusage p_cru;		/* (PL) sum of stats for reaped children */
+#define pstat_startzero p_ru
+    struct rusage p_ru;  /* stats for this proc */
+    struct rusage p_cru; /* (PL) sum of stats for reaped children */
 
-	struct uprof {			/* profile arguments */
-		struct uprof *pr_next;  /* multiple prof buffers allowed */
-		caddr_t	pr_base;	/* buffer base */
-		u_int32_t	pr_size;	/* buffer size */
-		u_int32_t	pr_off;		/* pc offset */
-		u_int32_t	pr_scale;	/* pc scaling */
-		u_int32_t	pr_addr;	/* temp storage for addr until AST */
-		u_int32_t	pr_ticks;	/* temp storage for ticks until AST */
-	} p_prof;
-#define	pstat_endzero	p_start
+    struct uprof {             /* profile arguments */
+        struct uprof *pr_next; /* multiple prof buffers allowed */
+        caddr_t pr_base;       /* buffer base */
+        u_int32_t pr_size;     /* buffer size */
+        u_int32_t pr_off;      /* pc offset */
+        u_int32_t pr_scale;    /* pc scaling */
+        u_int32_t pr_addr;     /* temp storage for addr until AST */
+        u_int32_t pr_ticks;    /* temp storage for ticks until AST */
+    } p_prof;
+#define pstat_endzero p_start
 
-	struct  timeval p_start;	/* starting time ; compat only */
+    struct timeval p_start; /* starting time ; compat only */
 #ifdef KERNEL
-	struct user_uprof {			    /* profile arguments */
-		struct user_uprof *pr_next;  /* multiple prof buffers allowed */
-		user_addr_t	    pr_base;	/* buffer base */
-		user_size_t	    pr_size;	/* buffer size */
-		user_ulong_t	pr_off;		/* pc offset */
-		user_ulong_t	pr_scale;	/* pc scaling */
-		user_ulong_t	pr_addr;	/* temp storage for addr until AST */
-		user_ulong_t	pr_ticks;	/* temp storage for ticks until AST */
-	} user_p_prof;
+    struct user_uprof {             /* profile arguments */
+        struct user_uprof *pr_next; /* multiple prof buffers allowed */
+        user_addr_t pr_base;        /* buffer base */
+        user_size_t pr_size;        /* buffer size */
+        user_ulong_t pr_off;        /* pc offset */
+        user_ulong_t pr_scale;      /* pc scaling */
+        user_ulong_t pr_addr;       /* temp storage for addr until AST */
+        user_ulong_t pr_ticks;      /* temp storage for ticks until AST */
+    } user_p_prof;
 #endif // KERNEL
 };
 
@@ -114,25 +114,24 @@ struct pstats {
  * dropped in proc_exit. This way all access will have a valid kernel address
  */
 struct plimit {
-	struct	rlimit pl_rlimit[RLIM_NLIMITS];
-	int	pl_refcnt;		/* number of references */
+    struct rlimit pl_rlimit[RLIM_NLIMITS];
+    int pl_refcnt; /* number of references */
 };
 
 #ifdef KERNEL
-/* add user profiling from AST */
-#define	ADDUPROF(p)							\
-    addupc_task(p,							\
-                (proc_is64bit((p)) ? (p)->p_stats->user_p_prof.pr_addr \
-                                   : CAST_USER_ADDR_T((p)->p_stats->p_prof.pr_addr)), \
-                (proc_is64bit((p)) ? (p)->p_stats->user_p_prof.pr_ticks \
-                                   : (p)->p_stats->p_prof.pr_ticks))
+    /* add user profiling from AST */
+    #define ADDUPROF(p)                                                                   \
+        addupc_task(p,                                                                    \
+                    (proc_is64bit((p)) ? (p)->p_stats->user_p_prof.pr_addr                \
+                                       : CAST_USER_ADDR_T((p)->p_stats->p_prof.pr_addr)), \
+                    (proc_is64bit((p)) ? (p)->p_stats->user_p_prof.pr_ticks               \
+                                       : (p)->p_stats->p_prof.pr_ticks))
 
-void	 addupc_intr(struct proc *p, uint32_t pc, u_int ticks);
-void	 addupc_task(struct proc *p, user_addr_t pc, u_int ticks);
-void	 calcru(struct proc *p, struct timeval *up, struct timeval *sp,
-	    struct timeval *ip);
-void	 ruadd(struct rusage *ru, struct rusage *ru2);
-void proc_limitget(proc_t p, int whichi, struct rlimit * limp);
+void addupc_intr(struct proc *p, uint32_t pc, u_int ticks);
+void addupc_task(struct proc *p, user_addr_t pc, u_int ticks);
+void calcru(struct proc *p, struct timeval *up, struct timeval *sp, struct timeval *ip);
+void ruadd(struct rusage *ru, struct rusage *ru2);
+void proc_limitget(proc_t p, int whichi, struct rlimit *limp);
 void proc_limitdrop(proc_t p, int exiting);
 void proc_limitfork(proc_t parent, proc_t child);
 int proc_limitreplace(proc_t p);
@@ -140,5 +139,4 @@ void proc_limitblock(proc_t);
 void proc_limitunblock(proc_t);
 #endif /* KERNEL */
 
-
-#endif	/* !_SYS_RESOURCEVAR_H_ */
+#endif /* !_SYS_RESOURCEVAR_H_ */

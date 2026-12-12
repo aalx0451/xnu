@@ -23,9 +23,9 @@
 
 #ifndef NO_SYSCALL_LEGACY
 
-#define _NONSTD_SOURCE
-#define __SIGSUSPEND	__sigsuspend_nocancel
+    #define _NONSTD_SOURCE
+    #define __SIGSUSPEND __sigsuspend_nocancel
 
-#include "../sigsuspend-base.c"
+    #include "../sigsuspend-base.c"
 
 #endif /* NO_SYSCALL_LEGACY */

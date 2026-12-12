@@ -31,453 +31,337 @@
 #include <mach/mach_vm.h>
 #include <mach/mach_traps.h>
 
-kern_return_t
-mach_port_names(
-	ipc_space_t task,
-	mach_port_name_array_t *names,
-	mach_msg_type_number_t *namesCnt,
-	mach_port_type_array_t *types,
-	mach_msg_type_number_t *typesCnt)
+kern_return_t mach_port_names(ipc_space_t task, mach_port_name_array_t *names,
+                              mach_msg_type_number_t *namesCnt, mach_port_type_array_t *types,
+                              mach_msg_type_number_t *typesCnt)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_names(task, names, namesCnt, types,
-			typesCnt);
+    rv = _kernelrpc_mach_port_names(task, names, namesCnt, types, typesCnt);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_type(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_type_t *ptype)
+kern_return_t mach_port_type(ipc_space_t task, mach_port_name_t name, mach_port_type_t *ptype)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_type(task, name, ptype);
+    rv = _kernelrpc_mach_port_type(task, name, ptype);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_rename(
-	ipc_space_t task,
-	mach_port_name_t old_name,
-	mach_port_name_t new_name)
+kern_return_t mach_port_rename(ipc_space_t task, mach_port_name_t old_name,
+                               mach_port_name_t new_name)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_rename(task, old_name, new_name);
+    rv = _kernelrpc_mach_port_rename(task, old_name, new_name);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_allocate_name(
-	ipc_space_t task,
-	mach_port_right_t right,
-	mach_port_name_t name)
+kern_return_t mach_port_allocate_name(ipc_space_t task, mach_port_right_t right,
+                                      mach_port_name_t name)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_allocate_name(task, right, name);
+    rv = _kernelrpc_mach_port_allocate_name(task, right, name);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_allocate(
-	ipc_space_t task,
-	mach_port_right_t right,
-	mach_port_name_t *name)
+kern_return_t mach_port_allocate(ipc_space_t task, mach_port_right_t right, mach_port_name_t *name)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_allocate_trap(task, right, name);
+    rv = _kernelrpc_mach_port_allocate_trap(task, right, name);
 
-	if (rv == MACH_SEND_INVALID_DEST)
-		rv = _kernelrpc_mach_port_allocate(task, right, name);
+    if (rv == MACH_SEND_INVALID_DEST)
+        rv = _kernelrpc_mach_port_allocate(task, right, name);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_destroy(
-	ipc_space_t task,
-	mach_port_name_t name)
+kern_return_t mach_port_destroy(ipc_space_t task, mach_port_name_t name)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_destroy_trap(task, name);
+    rv = _kernelrpc_mach_port_destroy_trap(task, name);
 
-	if (rv == MACH_SEND_INVALID_DEST)
-		rv = _kernelrpc_mach_port_destroy(task, name);
+    if (rv == MACH_SEND_INVALID_DEST)
+        rv = _kernelrpc_mach_port_destroy(task, name);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_deallocate(
-	ipc_space_t task,
-	mach_port_name_t name)
+kern_return_t mach_port_deallocate(ipc_space_t task, mach_port_name_t name)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_deallocate_trap(task, name); 
+    rv = _kernelrpc_mach_port_deallocate_trap(task, name);
 
-	if (rv == MACH_SEND_INVALID_DEST)
-		rv = _kernelrpc_mach_port_deallocate(task,name);
+    if (rv == MACH_SEND_INVALID_DEST)
+        rv = _kernelrpc_mach_port_deallocate(task, name);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_get_refs(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_right_t right,
-	mach_port_urefs_t *refs)
+kern_return_t mach_port_get_refs(ipc_space_t task, mach_port_name_t name, mach_port_right_t right,
+                                 mach_port_urefs_t *refs)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_get_refs(task, name, right, refs);
+    rv = _kernelrpc_mach_port_get_refs(task, name, right, refs);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_mod_refs(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_right_t right,
-	mach_port_delta_t delta)
+kern_return_t mach_port_mod_refs(ipc_space_t task, mach_port_name_t name, mach_port_right_t right,
+                                 mach_port_delta_t delta)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_mod_refs_trap(task, name, right, delta); 
+    rv = _kernelrpc_mach_port_mod_refs_trap(task, name, right, delta);
 
-	if (rv == MACH_SEND_INVALID_DEST)
-		rv = _kernelrpc_mach_port_mod_refs(task, name, right, delta);
+    if (rv == MACH_SEND_INVALID_DEST)
+        rv = _kernelrpc_mach_port_mod_refs(task, name, right, delta);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_set_mscount(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_mscount_t mscount)
+kern_return_t mach_port_set_mscount(ipc_space_t task, mach_port_name_t name,
+                                    mach_port_mscount_t mscount)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_set_mscount(task, name, mscount);
+    rv = _kernelrpc_mach_port_set_mscount(task, name, mscount);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_get_set_status(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_name_array_t *members,
-	mach_msg_type_number_t *membersCnt)
+kern_return_t mach_port_get_set_status(ipc_space_t task, mach_port_name_t name,
+                                       mach_port_name_array_t *members,
+                                       mach_msg_type_number_t *membersCnt)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_get_set_status(task, name, members,
-			membersCnt);
+    rv = _kernelrpc_mach_port_get_set_status(task, name, members, membersCnt);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_move_member(
-	ipc_space_t task,
-	mach_port_name_t member,
-	mach_port_name_t after)
+kern_return_t mach_port_move_member(ipc_space_t task, mach_port_name_t member,
+                                    mach_port_name_t after)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_move_member_trap(task, member, after);
+    rv = _kernelrpc_mach_port_move_member_trap(task, member, after);
 
-	if (rv == MACH_SEND_INVALID_DEST)
-		rv = _kernelrpc_mach_port_move_member(task, member, after);
+    if (rv == MACH_SEND_INVALID_DEST)
+        rv = _kernelrpc_mach_port_move_member(task, member, after);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_request_notification(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_msg_id_t msgid,
-	mach_port_mscount_t sync,
-	mach_port_t notify,
-	mach_msg_type_name_t notifyPoly,
-	mach_port_t *previous)
+kern_return_t mach_port_request_notification(ipc_space_t task, mach_port_name_t name,
+                                             mach_msg_id_t msgid, mach_port_mscount_t sync,
+                                             mach_port_t notify, mach_msg_type_name_t notifyPoly,
+                                             mach_port_t *previous)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_request_notification(task, name, msgid,
-		sync, notify, notifyPoly, previous);
+    rv = _kernelrpc_mach_port_request_notification(task, name, msgid, sync, notify, notifyPoly,
+                                                   previous);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_insert_right(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_t poly,
-	mach_msg_type_name_t polyPoly)
+kern_return_t mach_port_insert_right(ipc_space_t task, mach_port_name_t name, mach_port_t poly,
+                                     mach_msg_type_name_t polyPoly)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_insert_right_trap(task, name, poly, polyPoly); 
+    rv = _kernelrpc_mach_port_insert_right_trap(task, name, poly, polyPoly);
 
-	if (rv == MACH_SEND_INVALID_DEST)
-		rv = _kernelrpc_mach_port_insert_right(task, name, poly,
-		    polyPoly);
+    if (rv == MACH_SEND_INVALID_DEST)
+        rv = _kernelrpc_mach_port_insert_right(task, name, poly, polyPoly);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_extract_right(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_msg_type_name_t msgt_name,
-	mach_port_t *poly,
-	mach_msg_type_name_t *polyPoly)
+kern_return_t mach_port_extract_right(ipc_space_t task, mach_port_name_t name,
+                                      mach_msg_type_name_t msgt_name, mach_port_t *poly,
+                                      mach_msg_type_name_t *polyPoly)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_extract_right(task, name, msgt_name,
-		poly, polyPoly);
+    rv = _kernelrpc_mach_port_extract_right(task, name, msgt_name, poly, polyPoly);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_set_seqno(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_seqno_t seqno)
+kern_return_t mach_port_set_seqno(ipc_space_t task, mach_port_name_t name, mach_port_seqno_t seqno)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_set_seqno(task, name, seqno);
+    rv = _kernelrpc_mach_port_set_seqno(task, name, seqno);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_get_attributes(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_flavor_t flavor,
-	mach_port_info_t port_info_out,
-	mach_msg_type_number_t *port_info_outCnt)
+kern_return_t mach_port_get_attributes(ipc_space_t task, mach_port_name_t name,
+                                       mach_port_flavor_t flavor, mach_port_info_t port_info_out,
+                                       mach_msg_type_number_t *port_info_outCnt)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_get_attributes(task, name, flavor,
-			port_info_out, port_info_outCnt);
+    rv = _kernelrpc_mach_port_get_attributes(task, name, flavor, port_info_out, port_info_outCnt);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_set_attributes(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_flavor_t flavor,
-	mach_port_info_t port_info,
-	mach_msg_type_number_t port_infoCnt)
+kern_return_t mach_port_set_attributes(ipc_space_t task, mach_port_name_t name,
+                                       mach_port_flavor_t flavor, mach_port_info_t port_info,
+                                       mach_msg_type_number_t port_infoCnt)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_set_attributes(task, name, flavor,
-			port_info, port_infoCnt);
+    rv = _kernelrpc_mach_port_set_attributes(task, name, flavor, port_info, port_infoCnt);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_allocate_qos(
-	ipc_space_t task,
-	mach_port_right_t right,
-	mach_port_qos_t *qos,
-	mach_port_name_t *name)
+kern_return_t mach_port_allocate_qos(ipc_space_t task, mach_port_right_t right,
+                                     mach_port_qos_t *qos, mach_port_name_t *name)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_allocate_qos(task, right, qos, name);
+    rv = _kernelrpc_mach_port_allocate_qos(task, right, qos, name);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_allocate_full(
-	ipc_space_t task,
-	mach_port_right_t right,
-	mach_port_t proto,
-	mach_port_qos_t *qos,
-	mach_port_name_t *name)
+kern_return_t mach_port_allocate_full(ipc_space_t task, mach_port_right_t right, mach_port_t proto,
+                                      mach_port_qos_t *qos, mach_port_name_t *name)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_allocate_full(task, right, proto, qos, name);
+    rv = _kernelrpc_mach_port_allocate_full(task, right, proto, qos, name);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-task_set_port_space(
-	ipc_space_t task,
-	int table_entries)
+kern_return_t task_set_port_space(ipc_space_t task, int table_entries)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_task_set_port_space(task, table_entries);
+    rv = _kernelrpc_task_set_port_space(task, table_entries);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_get_srights(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_rights_t *srights)
+kern_return_t mach_port_get_srights(ipc_space_t task, mach_port_name_t name,
+                                    mach_port_rights_t *srights)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_get_srights(task, name, srights);
+    rv = _kernelrpc_mach_port_get_srights(task, name, srights);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_space_info(
-	ipc_space_t task,
-	ipc_info_space_t *space_info,
-	ipc_info_name_array_t *table_info,
-	mach_msg_type_number_t *table_infoCnt,
-	ipc_info_tree_name_array_t *tree_info,
-	mach_msg_type_number_t *tree_infoCnt)
+kern_return_t mach_port_space_info(ipc_space_t task, ipc_info_space_t *space_info,
+                                   ipc_info_name_array_t *table_info,
+                                   mach_msg_type_number_t *table_infoCnt,
+                                   ipc_info_tree_name_array_t *tree_info,
+                                   mach_msg_type_number_t *tree_infoCnt)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_space_info(task, space_info, table_info,
-			table_infoCnt, tree_info, tree_infoCnt);
+    rv = _kernelrpc_mach_port_space_info(task, space_info, table_info, table_infoCnt, tree_info,
+                                         tree_infoCnt);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_dnrequest_info(
-	ipc_space_t task,
-	mach_port_name_t name,
-	unsigned *dnr_total,
-	unsigned *dnr_used)
+kern_return_t mach_port_dnrequest_info(ipc_space_t task, mach_port_name_t name, unsigned *dnr_total,
+                                       unsigned *dnr_used)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_dnrequest_info(task, name, dnr_total,
-			dnr_used);
+    rv = _kernelrpc_mach_port_dnrequest_info(task, name, dnr_total, dnr_used);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_kernel_object(
-	ipc_space_t task,
-	mach_port_name_t name,
-	unsigned *object_type,
-	unsigned *object_addr)
+kern_return_t mach_port_kernel_object(ipc_space_t task, mach_port_name_t name,
+                                      unsigned *object_type, unsigned *object_addr)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_kernel_object(task, name,
-			object_type, object_addr);
+    rv = _kernelrpc_mach_port_kernel_object(task, name, object_type, object_addr);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_insert_member(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_name_t pset)
+kern_return_t mach_port_insert_member(ipc_space_t task, mach_port_name_t name,
+                                      mach_port_name_t pset)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_insert_member_trap(task, name, pset);
+    rv = _kernelrpc_mach_port_insert_member_trap(task, name, pset);
 
-	if (rv == MACH_SEND_INVALID_DEST)
-		rv = _kernelrpc_mach_port_insert_member(task, name, pset);
+    if (rv == MACH_SEND_INVALID_DEST)
+        rv = _kernelrpc_mach_port_insert_member(task, name, pset);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_extract_member(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_name_t pset)
+kern_return_t mach_port_extract_member(ipc_space_t task, mach_port_name_t name,
+                                       mach_port_name_t pset)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_extract_member_trap(task, name, pset); 
+    rv = _kernelrpc_mach_port_extract_member_trap(task, name, pset);
 
-	if (rv == MACH_SEND_INVALID_DEST)
-		rv = _kernelrpc_mach_port_extract_member(task, name, pset);
+    if (rv == MACH_SEND_INVALID_DEST)
+        rv = _kernelrpc_mach_port_extract_member(task, name, pset);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_get_context(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_context_t *context)
+kern_return_t mach_port_get_context(ipc_space_t task, mach_port_name_t name,
+                                    mach_port_context_t *context)
 {
-	kern_return_t rv;
-	mach_vm_address_t wide_context;
+    kern_return_t rv;
+    mach_vm_address_t wide_context;
 
-	rv = _kernelrpc_mach_port_get_context(task, name, &wide_context);
+    rv = _kernelrpc_mach_port_get_context(task, name, &wide_context);
 
-	if (rv == KERN_SUCCESS) {
-		*context = (mach_port_context_t)wide_context;
-	}
+    if (rv == KERN_SUCCESS) {
+        *context = (mach_port_context_t)wide_context;
+    }
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_set_context(
-	ipc_space_t task,
-	mach_port_name_t name,
-	mach_port_context_t context)
+kern_return_t mach_port_set_context(ipc_space_t task, mach_port_name_t name,
+                                    mach_port_context_t context)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_set_context(task, name, context);
+    rv = _kernelrpc_mach_port_set_context(task, name, context);
 
-	return (rv);
+    return (rv);
 }
 
-kern_return_t
-mach_port_kobject(
-	ipc_space_t task,
-	mach_port_name_t name,
-	natural_t *object_type,
-	mach_vm_address_t *object_addr)
+kern_return_t mach_port_kobject(ipc_space_t task, mach_port_name_t name, natural_t *object_type,
+                                mach_vm_address_t *object_addr)
 {
-	kern_return_t rv;
+    kern_return_t rv;
 
-	rv = _kernelrpc_mach_port_kobject(task, name, object_type, object_addr);
+    rv = _kernelrpc_mach_port_kobject(task, name, object_type, object_addr);
 
-	return (rv);
+    return (rv);
 }

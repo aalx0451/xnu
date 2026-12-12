@@ -66,7 +66,7 @@
  *
  */
 
-#ifndef	_MACH_THREAD_INFO_H_
+#ifndef _MACH_THREAD_INFO_H_
 #define _MACH_THREAD_INFO_H_
 
 #include <mach/boolean.h>
@@ -78,77 +78,79 @@
 /*
  *	Generic information structure to allow for expansion.
  */
-typedef	natural_t	thread_flavor_t;
-typedef	integer_t	*thread_info_t;		/* varying array of int */
+typedef natural_t thread_flavor_t;
+typedef integer_t *thread_info_t; /* varying array of int */
 
-#define THREAD_INFO_MAX		(1024)	/* maximum array size */
-typedef	integer_t	thread_info_data_t[THREAD_INFO_MAX];
+#define THREAD_INFO_MAX (1024) /* maximum array size */
+typedef integer_t thread_info_data_t[THREAD_INFO_MAX];
 
 /*
  *	Currently defined information.
  */
-#define THREAD_BASIC_INFO         	3     /* basic information */
+#define THREAD_BASIC_INFO 3 /* basic information */
 
 struct thread_basic_info {
-        time_value_t    user_time;      /* user run time */
-        time_value_t    system_time;    /* system run time */
-        integer_t       cpu_usage;      /* scaled cpu usage percentage */
-	policy_t	policy;		/* scheduling policy in effect */
-        integer_t       run_state;      /* run state (see below) */
-        integer_t       flags;          /* various flags (see below) */
-        integer_t       suspend_count;  /* suspend count for thread */
-        integer_t       sleep_time;     /* number of seconds that thread
+    time_value_t user_time;   /* user run time */
+    time_value_t system_time; /* system run time */
+    integer_t cpu_usage;      /* scaled cpu usage percentage */
+    policy_t policy;          /* scheduling policy in effect */
+    integer_t run_state;      /* run state (see below) */
+    integer_t flags;          /* various flags (see below) */
+    integer_t suspend_count;  /* suspend count for thread */
+    integer_t sleep_time;     /* number of seconds that thread
                                            has been sleeping */
 };
 
-typedef struct thread_basic_info  thread_basic_info_data_t;
-typedef struct thread_basic_info  *thread_basic_info_t;
-#define THREAD_BASIC_INFO_COUNT   ((mach_msg_type_number_t) \
-                (sizeof(thread_basic_info_data_t) / sizeof(natural_t)))
+typedef struct thread_basic_info thread_basic_info_data_t;
+typedef struct thread_basic_info *thread_basic_info_t;
+#define THREAD_BASIC_INFO_COUNT \
+    ((mach_msg_type_number_t)(sizeof(thread_basic_info_data_t) / sizeof(natural_t)))
 
-#define THREAD_IDENTIFIER_INFO		4     /* thread id and other information */
+#define THREAD_IDENTIFIER_INFO 4 /* thread id and other information */
 
 struct thread_identifier_info {
-	uint64_t	thread_id;	/* system-wide unique 64-bit thread id */
-	uint64_t	thread_handle;	/* handle to be used by libproc */
-	uint64_t	dispatch_qaddr;	/* libdispatch queue address */
+    uint64_t thread_id;      /* system-wide unique 64-bit thread id */
+    uint64_t thread_handle;  /* handle to be used by libproc */
+    uint64_t dispatch_qaddr; /* libdispatch queue address */
 };
 
-typedef struct thread_identifier_info  thread_identifier_info_data_t;
-typedef struct thread_identifier_info  *thread_identifier_info_t;
-#define THREAD_IDENTIFIER_INFO_COUNT   ((mach_msg_type_number_t) \
-                (sizeof(thread_identifier_info_data_t) / sizeof(natural_t)))
+typedef struct thread_identifier_info thread_identifier_info_data_t;
+typedef struct thread_identifier_info *thread_identifier_info_t;
+#define THREAD_IDENTIFIER_INFO_COUNT \
+    ((mach_msg_type_number_t)(sizeof(thread_identifier_info_data_t) / sizeof(natural_t)))
 
 /*
  *	Scale factor for usage field.
  */
 
-#define TH_USAGE_SCALE	1000
+#define TH_USAGE_SCALE 1000
 
 /*
  *	Thread run states (state field).
  */
 
-#define TH_STATE_RUNNING	1	/* thread is running normally */
-#define TH_STATE_STOPPED	2	/* thread is stopped */
-#define TH_STATE_WAITING	3	/* thread is waiting normally */
-#define TH_STATE_UNINTERRUPTIBLE 4	/* thread is in an uninterruptible
+#define TH_STATE_RUNNING 1 /* thread is running normally */
+#define TH_STATE_STOPPED 2 /* thread is stopped */
+#define TH_STATE_WAITING 3 /* thread is waiting normally */
+#define TH_STATE_UNINTERRUPTIBLE \
+    4 /* thread is in an uninterruptible
 					   wait */
-#define TH_STATE_HALTED		5	/* thread is halted at a
+#define TH_STATE_HALTED \
+    5 /* thread is halted at a
 					   clean point */
 
 /*
  *	Thread flags (flags field).
  */
-#define TH_FLAGS_SWAPPED	0x1	/* thread is swapped out */
-#define TH_FLAGS_IDLE		0x2	/* thread is an idle thread */
+#define TH_FLAGS_SWAPPED 0x1 /* thread is swapped out */
+#define TH_FLAGS_IDLE 0x2    /* thread is an idle thread */
 
 /*
  * Obsolete interfaces.
  */
 
-#define THREAD_SCHED_TIMESHARE_INFO	10
-#define THREAD_SCHED_RR_INFO		11
-#define THREAD_SCHED_FIFO_INFO		12
+#define THREAD_SCHED_TIMESHARE_INFO 10
+#define THREAD_SCHED_RR_INFO 11
+#define THREAD_SCHED_FIFO_INFO 12
 
-#endif	/* _MACH_THREAD_INFO_H_ */
+#endif /* _MACH_THREAD_INFO_H_ */

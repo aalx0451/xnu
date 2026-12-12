@@ -7,7 +7,6 @@
  *
  */
 
-
 #ifndef _CORECRYPTO_CCDES_H_
 #define _CORECRYPTO_CCDES_H_
 
@@ -39,7 +38,6 @@ const struct ccmode_ctr *ccdes_ctr_crypt_mode(void);
 
 const struct ccmode_ofb *ccdes_ofb_crypt_mode(void);
 
-
 const struct ccmode_ecb *ccdes3_ecb_decrypt_mode(void);
 const struct ccmode_ecb *ccdes3_ecb_encrypt_mode(void);
 
@@ -56,12 +54,10 @@ const struct ccmode_ctr *ccdes3_ctr_crypt_mode(void);
 
 const struct ccmode_ofb *ccdes3_ofb_crypt_mode(void);
 
-int ccdes_key_is_weak( void *key, unsigned long  length);
+int ccdes_key_is_weak(void *key, unsigned long length);
 void ccdes_key_set_odd_parity(void *key, unsigned long length);
 
-uint32_t
-ccdes_cbc_cksum(void *in, void *out, unsigned long length,
-                void *key, unsigned long keylen, void *ivec);
-
+uint32_t ccdes_cbc_cksum(void *in, void *out, unsigned long length, void *key, unsigned long keylen,
+                         void *ivec);
 
 #endif /* _CORECRYPTO_CCDES_H_ */

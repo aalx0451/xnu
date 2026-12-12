@@ -86,154 +86,138 @@
 
 volatile perfASTCallback perfASTHook;
 
-
-void
-ast_init(void)
-{
-}
+void ast_init(void) {}
 
 extern void chudxnu_thread_ast(thread_t); // XXX this should probably be in a header...
 
 /*
  * Called at splsched.
  */
-void
-ast_taken(
-	ast_t		reasons,
-	boolean_t	enable
-)
+void ast_taken(ast_t reasons, boolean_t enable)
 {
-	boolean_t		preempt_trap = (reasons == AST_PREEMPTION);
-	ast_t			*myast = ast_pending();
-	thread_t		thread = current_thread();
-	perfASTCallback	perf_hook = perfASTHook;
+    boolean_t preempt_trap = (reasons == AST_PREEMPTION);
+    ast_t *myast = ast_pending();
+    thread_t thread = current_thread();
+    perfASTCallback perf_hook = perfASTHook;
 
-	/*
+    /*
 	 * CHUD hook - all threads including idle processor threads
 	 */
-	if (perf_hook) {
-		if (*myast & AST_CHUD_ALL) {
-			(*perf_hook)(reasons, myast);
-			
-			if (*myast == AST_NONE)
-				return;
-		}
-	}
-	else
-		*myast &= ~AST_CHUD_ALL;
+    if (perf_hook) {
+        if (*myast & AST_CHUD_ALL) {
+            (*perf_hook)(reasons, myast);
 
-	reasons &= *myast;
-	*myast &= ~reasons;
+            if (*myast == AST_NONE)
+                return;
+        }
+    } else
+        *myast &= ~AST_CHUD_ALL;
 
-	/*
+    reasons &= *myast;
+    *myast &= ~reasons;
+
+    /*
 	 * Handle ASTs for all threads
 	 * except idle processor threads.
 	 */
-	if (!(thread->state & TH_IDLE)) {
-		/*
+    if (!(thread->state & TH_IDLE)) {
+        /*
 		 * Check for urgent preemption.
 		 */
-		if (	(reasons & AST_URGENT)				&&
-				wait_queue_assert_possible(thread)		) {
-			if (reasons & AST_PREEMPT) {
-				counter(c_ast_taken_block++);
-				thread_block_reason(THREAD_CONTINUE_NULL, NULL,
-										AST_PREEMPT | AST_URGENT);
-			}
+        if ((reasons & AST_URGENT) && wait_queue_assert_possible(thread)) {
+            if (reasons & AST_PREEMPT) {
+                counter(c_ast_taken_block++);
+                thread_block_reason(THREAD_CONTINUE_NULL, NULL, AST_PREEMPT | AST_URGENT);
+            }
 
-			reasons &= ~AST_PREEMPTION;
-		}
+            reasons &= ~AST_PREEMPTION;
+        }
 
-		/*
+        /*
 		 * The kernel preempt traps
 		 * skip all other ASTs.
 		 */
-		if (!preempt_trap) {
-			ml_set_interrupts_enabled(enable);
+        if (!preempt_trap) {
+            ml_set_interrupts_enabled(enable);
 
-#ifdef	MACH_BSD
-			/*
+#ifdef MACH_BSD
+            /*
 			 * Handle BSD hook.
 			 */
-			if (reasons & AST_BSD) {
-				thread_ast_clear(thread, AST_BSD);
-				bsd_ast(thread);
-			}
+            if (reasons & AST_BSD) {
+                thread_ast_clear(thread, AST_BSD);
+                bsd_ast(thread);
+            }
 #endif
 #if CONFIG_MACF
-			/*
+            /*
 			 * Handle MACF hook.
 			 */
-			if (reasons & AST_MACF) {
-				thread_ast_clear(thread, AST_MACF);
-				mac_thread_userret(thread);
-			}
+            if (reasons & AST_MACF) {
+                thread_ast_clear(thread, AST_MACF);
+                mac_thread_userret(thread);
+            }
 #endif
-			/* 
+            /* 
 			 * Thread APC hook.
 			 */
-			if (reasons & AST_APC)
-				act_execute_returnhandlers();
+            if (reasons & AST_APC)
+                act_execute_returnhandlers();
 
-			if (reasons & AST_LEDGER) {
-				thread_ast_clear(thread, AST_LEDGER);
-				ledger_ast(thread);
-			}
+            if (reasons & AST_LEDGER) {
+                thread_ast_clear(thread, AST_LEDGER);
+                ledger_ast(thread);
+            }
 
-			/*
+            /*
 			 * Kernel Profiling Hook
 			 */
-			if (reasons & AST_KPERF)
-			{
-				thread_ast_clear(thread, AST_KPERF);
-				chudxnu_thread_ast(thread);
-			}
+            if (reasons & AST_KPERF) {
+                thread_ast_clear(thread, AST_KPERF);
+                chudxnu_thread_ast(thread);
+            }
 
-			ml_set_interrupts_enabled(FALSE);
+            ml_set_interrupts_enabled(FALSE);
 
-			/* 
+            /* 
 			 * Check for preemption.
 			 */
-			if (reasons & AST_PREEMPT)
-				reasons = csw_check(current_processor());
+            if (reasons & AST_PREEMPT)
+                reasons = csw_check(current_processor());
 
-			if (	(reasons & AST_PREEMPT)				&&
-					wait_queue_assert_possible(thread)		) {		
-				counter(c_ast_taken_block++);
-				thread_block_reason((thread_continue_t)thread_exception_return, NULL, AST_PREEMPT);
-			}
-		}
-	}
+            if ((reasons & AST_PREEMPT) && wait_queue_assert_possible(thread)) {
+                counter(c_ast_taken_block++);
+                thread_block_reason((thread_continue_t)thread_exception_return, NULL, AST_PREEMPT);
+            }
+        }
+    }
 
-	ml_set_interrupts_enabled(enable);
+    ml_set_interrupts_enabled(enable);
 }
 
 /*
  * Called at splsched.
  */
-void
-ast_check(
-	processor_t		processor)
+void ast_check(processor_t processor)
 {
-	thread_t			thread = processor->active_thread;
+    thread_t thread = processor->active_thread;
 
-	processor->current_pri = thread->sched_pri;
-	processor->current_thmode = thread->sched_mode;
-	if (	processor->state == PROCESSOR_RUNNING		||
-			processor->state == PROCESSOR_SHUTDOWN		) {
-		ast_t			preempt;
+    processor->current_pri = thread->sched_pri;
+    processor->current_thmode = thread->sched_mode;
+    if (processor->state == PROCESSOR_RUNNING || processor->state == PROCESSOR_SHUTDOWN) {
+        ast_t preempt;
 
-		/*
+        /*
 		 *	Propagate thread ast to processor.
 		 */
-		pal_ast_check(thread);
+        pal_ast_check(thread);
 
-		ast_propagate(thread->ast);
+        ast_propagate(thread->ast);
 
-		/*
+        /*
 		 *	Context switch check.
 		 */
-		if ((preempt = csw_check(processor)) != AST_NONE)
-			ast_on(preempt);
-	}
+        if ((preempt = csw_check(processor)) != AST_NONE)
+            ast_on(preempt);
+    }
 }

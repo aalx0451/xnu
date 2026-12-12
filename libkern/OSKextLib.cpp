@@ -39,22 +39,21 @@ extern "C" {
 extern "C" {
 
 #if PRAGMA_MARK
-#pragma mark C-based kext interface (loading/loaded kexts only)
+    #pragma mark C-based kext interface (loading/loaded kexts only)
 #endif
 /*********************************************************************
 *********************************************************************/
-kern_return_t OSKextLoadKextWithIdentifier(const char * bundle_id)
+kern_return_t OSKextLoadKextWithIdentifier(const char *bundle_id)
 {
     return OSKext::loadKextWithIdentifier(bundle_id);
 }
 
 /*********************************************************************
 *********************************************************************/
-uint32_t
-OSKextGetLoadTagForIdentifier(const char * kextIdentifier)
+uint32_t OSKextGetLoadTagForIdentifier(const char *kextIdentifier)
 {
-    uint32_t result  = kOSKextInvalidLoadTag;
-    OSKext * theKext = NULL;  // must release
+    uint32_t result = kOSKextInvalidLoadTag;
+    OSKext *theKext = NULL; // must release
 
     if (!kextIdentifier) {
         goto finish;
@@ -65,7 +64,8 @@ OSKextGetLoadTagForIdentifier(const char * kextIdentifier)
         result = theKext->getLoadTag();
     }
 finish:
-    if (theKext) theKext->release();
+    if (theKext)
+        theKext->release();
     return result;
 }
 
@@ -73,8 +73,8 @@ finish:
 *********************************************************************/
 OSReturn OSKextRetainKextWithLoadTag(uint32_t loadTag)
 {
-    OSReturn   result = kOSKextReturnNotFound;
-    OSKext   * theKext = NULL;  // do not release; as this function is a retain
+    OSReturn result = kOSKextReturnNotFound;
+    OSKext *theKext = NULL; // do not release; as this function is a retain
 
     if (loadTag == kOSKextInvalidLoadTag) {
         result = kOSKextReturnInvalidArgument;
@@ -84,22 +84,16 @@ OSReturn OSKextRetainKextWithLoadTag(uint32_t loadTag)
     if (theKext) {
         result = kOSReturnSuccess;
 
-        OSKextLog(theKext,
-            kOSKextLogDebugLevel |
-            kOSKextLogKextBookkeepingFlag,
-            "Kext %s (load tag %d) has been retained.",
-            theKext->getIdentifierCString(),
-            loadTag);
+        OSKextLog(theKext, kOSKextLogDebugLevel | kOSKextLogKextBookkeepingFlag,
+                  "Kext %s (load tag %d) has been retained.", theKext->getIdentifierCString(),
+                  loadTag);
 
-       /* Call this after so a log message about autounload comes second.
+        /* Call this after so a log message about autounload comes second.
         */
         theKext->setAutounloadEnabled(true);
     } else {
-        OSKextLog(theKext,
-            kOSKextLogErrorLevel |
-            kOSKextLogKextBookkeepingFlag,
-            "Can't retain kext with load tag %d - no such kext is loaded.",
-           loadTag);
+        OSKextLog(theKext, kOSKextLogErrorLevel | kOSKextLogKextBookkeepingFlag,
+                  "Can't retain kext with load tag %d - no such kext is loaded.", loadTag);
     }
 finish:
     return result;
@@ -109,9 +103,9 @@ finish:
 *********************************************************************/
 OSReturn OSKextReleaseKextWithLoadTag(uint32_t loadTag)
 {
-    OSReturn result  = kOSKextReturnNotFound;
-    OSKext * theKext = NULL;  // must release twice!
-    
+    OSReturn result = kOSKextReturnNotFound;
+    OSKext *theKext = NULL; // must release twice!
+
     if (loadTag == kOSKextInvalidLoadTag) {
         result = kOSKextReturnInvalidArgument;
         goto finish;
@@ -119,23 +113,17 @@ OSReturn OSKextReleaseKextWithLoadTag(uint32_t loadTag)
     theKext = OSKext::lookupKextWithLoadTag(loadTag);
     if (theKext) {
         result = kOSReturnSuccess;
-        OSKext::considerUnloads();  // schedule autounload pass
-        theKext->release();  // do the release the caller wants
-        theKext->release();  // now do the release on the lookup
-        OSKextLog(theKext,
-            kOSKextLogDebugLevel |
-            kOSKextLogKextBookkeepingFlag,
-            "Kext %s (load tag %d) has been released.",
-            theKext->getIdentifierCString(),
-            loadTag);
+        OSKext::considerUnloads(); // schedule autounload pass
+        theKext->release();        // do the release the caller wants
+        theKext->release();        // now do the release on the lookup
+        OSKextLog(theKext, kOSKextLogDebugLevel | kOSKextLogKextBookkeepingFlag,
+                  "Kext %s (load tag %d) has been released.", theKext->getIdentifierCString(),
+                  loadTag);
     } else {
-        OSKextLog(theKext,
-            kOSKextLogErrorLevel |
-            kOSKextLogKextBookkeepingFlag,
-            "Can't release kext with load tag %d - no such kext is loaded.",
-           loadTag);
+        OSKextLog(theKext, kOSKextLogErrorLevel | kOSKextLogKextBookkeepingFlag,
+                  "Can't release kext with load tag %d - no such kext is loaded.", loadTag);
     }
-    
+
     // xxx - should I check that the refcount of the OSKext is above the lower bound?
     // xxx - do we want a OSKextGetRetainCountOfKextWithLoadTag()?
 finish:
@@ -148,103 +136,91 @@ finish:
 OSReturn OSKextUnloadKextWithLoadTag(uint32_t loadTag)
 {
     return OSKext::removeKextWithLoadTag(loadTag,
-        /* terminateServicesAndRemovePersonalitiesFlag */ false);
+                                         /* terminateServicesAndRemovePersonalitiesFlag */ false);
 }
 
-
 #if PRAGMA_MARK
-#pragma mark Kext Requests
+    #pragma mark Kext Requests
 #endif
 /*********************************************************************
 * Kext Requests
 *********************************************************************/
-OSReturn OSKextRequestResource(
-    const char                    * kextIdentifier,
-    const char                    * resourceName,
-    OSKextRequestResourceCallback   callback,
-    void                          * context,
-    OSKextRequestTag              * requestTagOut)
+OSReturn OSKextRequestResource(const char *kextIdentifier, const char *resourceName,
+                               OSKextRequestResourceCallback callback, void *context,
+                               OSKextRequestTag *requestTagOut)
 {
-    return OSKext::requestResource(kextIdentifier, resourceName,
-        callback, context, requestTagOut);
+    return OSKext::requestResource(kextIdentifier, resourceName, callback, context, requestTagOut);
 }
 
 /*********************************************************************
 *********************************************************************/
-OSReturn OSKextCancelRequest(
-    OSKextRequestTag    requestTag,
-    void             ** contextOut)
+OSReturn OSKextCancelRequest(OSKextRequestTag requestTag, void **contextOut)
 {
     return OSKext::cancelRequest(requestTag, contextOut);
 }
 
 #if PRAGMA_MARK
-#pragma mark MIG Functions & Wrappers
+    #pragma mark MIG Functions & Wrappers
 #endif
 /*********************************************************************
 * IMPORTANT: Once we have done the vm_map_copyout(), we *must* return
 * KERN_SUCCESS or the kernel map gets messed up (reason as yet
 * unknown). We use op_result to return the real result of our work.
 *********************************************************************/
-kern_return_t kext_request(
-    host_priv_t                             hostPriv,
-    /* in only */  uint32_t                 clientLogSpec,
-    /* in only */  vm_offset_t              requestIn,
-    /* in only */  mach_msg_type_number_t   requestLengthIn,
-    /* out only */ vm_offset_t            * responseOut,
-    /* out only */ mach_msg_type_number_t * responseLengthOut,
-    /* out only */ vm_offset_t            * logDataOut,
-    /* out only */ mach_msg_type_number_t * logDataLengthOut,
-    /* out only */ kern_return_t          * op_result)
+kern_return_t kext_request(host_priv_t hostPriv,
+                           /* in only */ uint32_t clientLogSpec,
+                           /* in only */ vm_offset_t requestIn,
+                           /* in only */ mach_msg_type_number_t requestLengthIn,
+                           /* out only */ vm_offset_t *responseOut,
+                           /* out only */ mach_msg_type_number_t *responseLengthOut,
+                           /* out only */ vm_offset_t *logDataOut,
+                           /* out only */ mach_msg_type_number_t *logDataLengthOut,
+                           /* out only */ kern_return_t *op_result)
 {
-    kern_return_t     result          = KERN_FAILURE;
-    vm_map_address_t  map_addr        = 0;     // do not free/deallocate
-    char            * request         = NULL;  // must vm_deallocate
+    kern_return_t result = KERN_FAILURE;
+    vm_map_address_t map_addr = 0; // do not free/deallocate
+    char *request = NULL;          // must vm_deallocate
 
-    mkext2_header   * mkextHeader     = NULL;  // do not release
-    bool              isMkext         = false;
+    mkext2_header *mkextHeader = NULL; // do not release
+    bool isMkext = false;
 
-    char            * response        = NULL;  // must kmem_free
-    uint32_t          responseLength  = 0;
-    char            * logData         = NULL;  // must kmem_free
-    uint32_t          logDataLength   = 0;
+    char *response = NULL; // must kmem_free
+    uint32_t responseLength = 0;
+    char *logData = NULL; // must kmem_free
+    uint32_t logDataLength = 0;
 
-   /* MIG doesn't pass "out" parameters as empty, so clear them immediately
+    /* MIG doesn't pass "out" parameters as empty, so clear them immediately
     * just in case, or MIG will try to copy out bogus data.
-    */    
+    */
     *op_result = KERN_FAILURE;
     *responseOut = NULL;
     *responseLengthOut = 0;
     *logDataOut = NULL;
     *logDataLengthOut = 0;
 
-   /* Check for input. Don't discard what isn't there, though.
+    /* Check for input. Don't discard what isn't there, though.
     */
     if (!requestLengthIn || !requestIn) {
-		OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogIPCFlag,
-            "Invalid request from user space (no data).");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Invalid request from user space (no data).");
         *op_result = KERN_INVALID_ARGUMENT;
         goto finish;
     }
 
-   /* Once we have done the vm_map_copyout(), we *must* return KERN_SUCCESS
+    /* Once we have done the vm_map_copyout(), we *must* return KERN_SUCCESS
     * or the kernel map gets messed up (reason as yet unknown). We will use
     * op_result to return the real result of our work.
     */
     result = vm_map_copyout(kernel_map, &map_addr, (vm_map_copy_t)requestIn);
     if (result != KERN_SUCCESS) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogIPCFlag,
-            "vm_map_copyout() failed for request from user space.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "vm_map_copyout() failed for request from user space.");
         vm_map_copy_discard((vm_map_copy_t)requestIn);
         goto finish;
     }
     request = CAST_DOWN(char *, map_addr);
 
-   /* Check if request is an mkext; this is always a load request
+    /* Check if request is an mkext; this is always a load request
     * and requires root access. If it isn't an mkext, see if it's
     * an XML request, and check the request to see if that requires
     * root access.
@@ -269,45 +245,38 @@ kern_return_t kext_request(
         // xxx - can we find the name of the calling task?
         if (hostPriv == HOST_PRIV_NULL) {
             OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag | kOSKextLogIPCFlag,
-                "Attempt by non-root process to load a kext.");
+                      kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogIPCFlag,
+                      "Attempt by non-root process to load a kext.");
             *op_result = kOSKextReturnNotPrivileged;
             goto finish;
         }
 
-        *op_result = OSKext::loadFromMkext((OSKextLogSpec)clientLogSpec,
-            request, requestLengthIn,
-            &logData, &logDataLength);
+        *op_result = OSKext::loadFromMkext((OSKextLogSpec)clientLogSpec, request, requestLengthIn,
+                                           &logData, &logDataLength);
 
 #endif /* defined(SECURE_KERNEL) */
 
     } else {
 
-       /* If the request isn't an mkext, then is should be XML. Parse it
+        /* If the request isn't an mkext, then is should be XML. Parse it
         * if possible and hand the request over to OSKext.
         */
-        *op_result = OSKext::handleRequest(hostPriv,
-            (OSKextLogSpec)clientLogSpec,
-            request, requestLengthIn,
-            &response, &responseLength,
-            &logData, &logDataLength);
+        *op_result =
+            OSKext::handleRequest(hostPriv, (OSKextLogSpec)clientLogSpec, request, requestLengthIn,
+                                  &response, &responseLength, &logData, &logDataLength);
     }
 
     if (response && responseLength > 0) {
         kern_return_t copyin_result;
 
-        copyin_result = vm_map_copyin(kernel_map,
-            CAST_USER_ADDR_T(response), responseLength,
-            /* src_destroy */ false, (vm_map_copy_t *)responseOut);
+        copyin_result = vm_map_copyin(kernel_map, CAST_USER_ADDR_T(response), responseLength,
+                                      /* src_destroy */ false, (vm_map_copy_t *)responseOut);
         if (copyin_result == KERN_SUCCESS) {
             *responseLengthOut = responseLength;
         } else {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Failed to copy response to request from user space.");
-            *op_result = copyin_result;  // xxx - should we map to our own code?
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Failed to copy response to request from user space.");
+            *op_result = copyin_result; // xxx - should we map to our own code?
             *responseOut = NULL;
             *responseLengthOut = 0;
             goto finish;
@@ -317,17 +286,14 @@ kern_return_t kext_request(
     if (logData && logDataLength > 0) {
         kern_return_t copyin_result;
 
-        copyin_result = vm_map_copyin(kernel_map,
-            CAST_USER_ADDR_T(logData), logDataLength,
-            /* src_destroy */ false, (vm_map_copy_t *)logDataOut);
+        copyin_result = vm_map_copyin(kernel_map, CAST_USER_ADDR_T(logData), logDataLength,
+                                      /* src_destroy */ false, (vm_map_copy_t *)logDataOut);
         if (copyin_result == KERN_SUCCESS) {
             *logDataLengthOut = logDataLength;
         } else {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Failed to copy log data for request from user space.");
-            *op_result = copyin_result;  // xxx - should we map to our own code?
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Failed to copy log data for request from user space.");
+            *op_result = copyin_result; // xxx - should we map to our own code?
             *logDataOut = NULL;
             *logDataLengthOut = 0;
             goto finish;
@@ -356,15 +322,12 @@ extern unsigned long segSizePRELINK;
 extern int kth_started;
 extern vm_map_t g_kext_map;
 
-vm_map_t
-kext_get_vm_map(kmod_info_t *info)
+vm_map_t kext_get_vm_map(kmod_info_t *info)
 {
     vm_map_t kext_map = NULL;
 
     /* Set the vm map */
-    if ((info->address >= segPRELINKB) && 
-            (info->address < (segPRELINKB + segSizePRELINK)))
-    {
+    if ((info->address >= segPRELINKB) && (info->address < (segPRELINKB + segSizePRELINK))) {
         kext_map = kernel_map;
     } else {
         kext_map = g_kext_map;
@@ -373,14 +336,12 @@ kext_get_vm_map(kmod_info_t *info)
     return kext_map;
 }
 
-
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark Weak linking support
+    /********************************************************************/
+    #pragma mark Weak linking support
 /********************************************************************/
 #endif
-void
-kext_weak_symbol_referenced(void)
+void kext_weak_symbol_referenced(void)
 {
     panic("A kext referenced an unresolved weak symbol\n");
 }
@@ -388,7 +349,7 @@ kext_weak_symbol_referenced(void)
 const void *gOSKextUnresolved = (const void *)&kext_weak_symbol_referenced;
 
 #if PRAGMA_MARK
-#pragma mark Kernel-Internal C Functions
+    #pragma mark Kernel-Internal C Functions
 #endif
 /*********************************************************************
 * Called from startup.c.
@@ -411,14 +372,14 @@ void OSKextRegisterKextsWithDTrace(void)
 
 /*********************************************************************
 *********************************************************************/
-void kext_dump_panic_lists(int (*printf_func)(const char * fmt, ...))
+void kext_dump_panic_lists(int (*printf_func)(const char *fmt, ...))
 {
     OSKext::printKextPanicLists(printf_func);
     return;
 }
 
 #if PRAGMA_MARK
-#pragma mark Kmod Compatibility Functions
+    #pragma mark Kmod Compatibility Functions
 #endif
 /*********************************************************************
 **********************************************************************
@@ -433,23 +394,19 @@ void kext_dump_panic_lists(int (*printf_func)(const char * fmt, ...))
 * kmod_panic_dump() must not be called outside of a panic context.
 * kmod_dump_log() must not be called in a panic context.
 *********************************************************************/
-void
-kmod_panic_dump(vm_offset_t * addr, unsigned int cnt)
+void kmod_panic_dump(vm_offset_t *addr, unsigned int cnt)
 {
-    extern int kdb_printf(const char *format, ...) __printflike(1,2);
+    extern int kdb_printf(const char *format, ...) __printflike(1, 2);
 
     OSKext::printKextsInBacktrace(addr, cnt, &kdb_printf,
-        /* takeLock? */ false);
+                                  /* takeLock? */ false);
     return;
 }
 
 /********************************************************************/
 void kmod_dump_log(vm_offset_t *addr, unsigned int cnt);
 
-void
-kmod_dump_log(
-    vm_offset_t * addr,
-    unsigned int cnt)
+void kmod_dump_log(vm_offset_t *addr, unsigned int cnt)
 {
     OSKext::printKextsInBacktrace(addr, cnt, &printf, /* lock? */ true);
 }
@@ -459,23 +416,18 @@ kmod_dump_log(
 * Only supported on old 32-bit architectures.
 *********************************************************************/
 #if __i386__
-kern_return_t
-kext_get_kmod_info(
-    kmod_info_array_t      * kmod_list,
-    mach_msg_type_number_t * kmodCount)
+kern_return_t kext_get_kmod_info(kmod_info_array_t *kmod_list, mach_msg_type_number_t *kmodCount)
 {
     return OSKext::getKmodInfo(kmod_list, kmodCount);
 }
 #endif /* __i386__ */
 
 #if PRAGMA_MARK
-#pragma mark Loaded Kext Summary
+    #pragma mark Loaded Kext Summary
 #endif
 
-void 
-OSKextLoadedKextSummariesUpdated(void)
+void OSKextLoadedKextSummariesUpdated(void)
 {
     // Do nothing.
 }
-
 };

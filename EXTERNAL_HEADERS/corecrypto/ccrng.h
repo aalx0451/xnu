@@ -7,14 +7,13 @@
  *
  */
 
-
 #ifndef _CORECRYPTO_CCRNG_H_
 #define _CORECRYPTO_CCRNG_H_
 
 #include <stdint.h>
 
-#define CCRNG_STATE_COMMON                                                          \
-    int (*generate)(struct ccrng_state *rng, unsigned long outlen, void *out);
+#define CCRNG_STATE_COMMON \
+    int (*generate)(struct ccrng_state * rng, unsigned long outlen, void *out);
 
 /* default state structure - do not instantiate, instead use the specific one you need */
 struct ccrng_state {

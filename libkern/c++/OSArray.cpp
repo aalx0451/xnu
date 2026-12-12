@@ -28,7 +28,6 @@
 /* IOArray.m created by rsulack on Fri 12-Sep-1997 */
 /* IOArray.cpp converted to C++ by gvdl on Fri 1998-10-30 */
 
-
 #include <libkern/c++/OSArray.h>
 #include <libkern/c++/OSDictionary.h>
 #include <libkern/c++/OSSerialize.h>
@@ -48,15 +47,17 @@ OSMetaClassDefineReservedUnused(OSArray, 7);
 
 #if OSALLOCDEBUG
 extern "C" {
-    extern int debug_container_malloc_size;
+extern int debug_container_malloc_size;
 };
-#define ACCUMSIZE(s) do { debug_container_malloc_size += (s); } while(0)
+    #define ACCUMSIZE(s)                        \
+        do {                                    \
+            debug_container_malloc_size += (s); \
+        } while (0)
 #else
-#define ACCUMSIZE(s)
+    #define ACCUMSIZE(s)
 #endif
 
-#define EXT_CAST(obj) \
-    reinterpret_cast<OSObject *>(const_cast<OSMetaClassBase *>(obj))
+#define EXT_CAST(obj) reinterpret_cast<OSObject *>(const_cast<OSMetaClassBase *>(obj))
 
 bool OSArray::initWithCapacity(unsigned int inCapacity)
 {
@@ -66,13 +67,13 @@ bool OSArray::initWithCapacity(unsigned int inCapacity)
         return false;
 
     size = sizeof(const OSMetaClassBase *) * inCapacity;
-    array = (const OSMetaClassBase **) kalloc(size);
+    array = (const OSMetaClassBase **)kalloc(size);
     if (!array)
         return false;
 
     count = 0;
     capacity = inCapacity;
-    capacityIncrement = (inCapacity)? inCapacity : 16;
+    capacityIncrement = (inCapacity) ? inCapacity : 16;
 
     bzero(array, size);
     ACCUMSIZE(size);
@@ -80,8 +81,7 @@ bool OSArray::initWithCapacity(unsigned int inCapacity)
     return true;
 }
 
-bool OSArray::initWithObjects(const OSObject *objects[],
-                              unsigned int theCount,
+bool OSArray::initWithObjects(const OSObject *objects[], unsigned int theCount,
                               unsigned int theCapacity)
 {
     unsigned int initCapacity;
@@ -96,7 +96,7 @@ bool OSArray::initWithObjects(const OSObject *objects[],
     if (!objects || !initWithCapacity(initCapacity))
         return false;
 
-    for ( unsigned int i = 0; i < theCount; i++ ) {
+    for (unsigned int i = 0; i < theCount; i++) {
         const OSMetaClassBase *newObject = *objects++;
 
         if (!newObject)
@@ -106,17 +106,15 @@ bool OSArray::initWithObjects(const OSObject *objects[],
         newObject->taggedRetain(OSTypeID(OSCollection));
     }
 
-    return true;	
+    return true;
 }
 
-bool OSArray::initWithArray(const OSArray *anArray,
-                            unsigned int theCapacity)
+bool OSArray::initWithArray(const OSArray *anArray, unsigned int theCapacity)
 {
-    if ( !anArray )
+    if (!anArray)
         return false;
 
-    return initWithObjects((const OSObject **) anArray->array,
-                           anArray->count, theCapacity);
+    return initWithObjects((const OSObject **)anArray->array, anArray->count, theCapacity);
 }
 
 OSArray *OSArray::withCapacity(unsigned int capacity)
@@ -131,9 +129,7 @@ OSArray *OSArray::withCapacity(unsigned int capacity)
     return me;
 }
 
-OSArray *OSArray::withObjects(const OSObject *objects[],
-                              unsigned int count,
-                              unsigned int capacity)
+OSArray *OSArray::withObjects(const OSObject *objects[], unsigned int count, unsigned int capacity)
 {
     OSArray *me = new OSArray;
 
@@ -145,8 +141,7 @@ OSArray *OSArray::withObjects(const OSObject *objects[],
     return me;
 }
 
-OSArray *OSArray::withArray(const OSArray *array,
-                            unsigned int capacity)
+OSArray *OSArray::withArray(const OSArray *array, unsigned int capacity)
 {
     OSArray *me = new OSArray;
 
@@ -161,25 +156,33 @@ OSArray *OSArray::withArray(const OSArray *array,
 void OSArray::free()
 {
     // Clear immutability - assumes the container is doing the right thing
-    (void) super::setOptions(0, kImmutable);
+    (void)super::setOptions(0, kImmutable);
 
     flushCollection();
 
     if (array) {
         kfree(array, sizeof(const OSMetaClassBase *) * capacity);
-        ACCUMSIZE( -(sizeof(const OSMetaClassBase *) * capacity) );
+        ACCUMSIZE(-(sizeof(const OSMetaClassBase *) * capacity));
     }
 
     super::free();
 }
 
-
-unsigned int OSArray::getCount() const { return count; }
-unsigned int OSArray::getCapacity() const { return capacity; }
-unsigned int OSArray::getCapacityIncrement() const { return capacityIncrement; }
+unsigned int OSArray::getCount() const
+{
+    return count;
+}
+unsigned int OSArray::getCapacity() const
+{
+    return capacity;
+}
+unsigned int OSArray::getCapacityIncrement() const
+{
+    return capacityIncrement;
+}
 unsigned int OSArray::setCapacityIncrement(unsigned int increment)
 {
-    capacityIncrement = (increment)? increment : 16;
+    capacityIncrement = (increment) ? increment : 16;
 
     return capacityIncrement;
 }
@@ -193,11 +196,10 @@ unsigned int OSArray::ensureCapacity(unsigned int newCapacity)
         return capacity;
 
     // round up
-    newCapacity = (((newCapacity - 1) / capacityIncrement) + 1)
-                * capacityIncrement;
+    newCapacity = (((newCapacity - 1) / capacityIncrement) + 1) * capacityIncrement;
     newSize = sizeof(const OSMetaClassBase *) * newCapacity;
 
-    newArray = (const OSMetaClassBase **) kalloc(newSize);
+    newArray = (const OSMetaClassBase **)kalloc(newSize);
     if (newArray) {
         oldSize = sizeof(const OSMetaClassBase *) * capacity;
 
@@ -244,7 +246,7 @@ bool OSArray::setObject(unsigned int index, const OSMetaClassBase *anObject)
     haveUpdated();
     if (index != count) {
         for (i = count; i > index; i--)
-            array[i] = array[i-1];
+            array[i] = array[i - 1];
     }
     array[index] = anObject;
     anObject->taggedRetain(OSTypeID(OSCollection));
@@ -253,7 +255,7 @@ bool OSArray::setObject(unsigned int index, const OSMetaClassBase *anObject)
     return true;
 }
 
-bool OSArray::merge(const OSArray * otherArray)
+bool OSArray::merge(const OSArray *otherArray)
 {
     unsigned int otherCount = otherArray->getCount();
     unsigned int newCount = count + otherCount;
@@ -276,8 +278,7 @@ bool OSArray::merge(const OSArray * otherArray)
     return true;
 }
 
-void OSArray::
-replaceObject(unsigned int index, const OSMetaClassBase *anObject)
+void OSArray::replaceObject(unsigned int index, const OSMetaClassBase *anObject)
 {
     const OSMetaClassBase *oldObject;
 
@@ -305,7 +306,7 @@ void OSArray::removeObject(unsigned int index)
 
     count--;
     for (i = index; i < count; i++)
-        array[i] = array[i+1];
+        array[i] = array[i + 1];
 
     oldObject->taggedRelease(OSTypeID(OSCollection));
 }
@@ -313,15 +314,15 @@ void OSArray::removeObject(unsigned int index)
 bool OSArray::isEqualTo(const OSArray *anArray) const
 {
     unsigned int i;
-    
-    if ( this == anArray )
+
+    if (this == anArray)
         return true;
-    
-    if ( count != anArray->getCount() )
+
+    if (count != anArray->getCount())
         return false;
 
-    for ( i = 0; i < count; i++ ) {
-        if ( !array[i]->isEqualTo(anArray->getObject(i)) )
+    for (i = 0; i < count; i++) {
+        if (!array[i]->isEqualTo(anArray->getObject(i)))
             return false;
     }
 
@@ -333,7 +334,7 @@ bool OSArray::isEqualTo(const OSMetaClassBase *anObject) const
     OSArray *otherArray;
 
     otherArray = OSDynamicCast(OSArray, anObject);
-    if ( otherArray )
+    if (otherArray)
         return isEqualTo(otherArray);
     else
         return false;
@@ -344,7 +345,7 @@ OSObject *OSArray::getObject(unsigned int index) const
     if (index >= count)
         return 0;
     else
-        return (OSObject *) (const_cast<OSMetaClassBase *>(array[index]));
+        return (OSObject *)(const_cast<OSMetaClassBase *>(array[index]));
 }
 
 OSObject *OSArray::getLastObject() const
@@ -352,11 +353,11 @@ OSObject *OSArray::getLastObject() const
     if (count == 0)
         return 0;
     else
-        return ( OSObject *) (const_cast<OSMetaClassBase *>(array[count - 1]));
+        return (OSObject *)(const_cast<OSMetaClassBase *>(array[count - 1]));
 }
 
-unsigned int OSArray::getNextIndexOfObject(const OSMetaClassBase * anObject,
-                                            unsigned int index) const
+unsigned int OSArray::getNextIndexOfObject(const OSMetaClassBase *anObject,
+                                           unsigned int index) const
 {
     while ((index < count) && (array[index] != anObject))
         index++;
@@ -372,7 +373,7 @@ unsigned int OSArray::iteratorSize() const
 
 bool OSArray::initIterator(void *inIterator) const
 {
-    unsigned int *iteratorP = (unsigned int *) inIterator;
+    unsigned int *iteratorP = (unsigned int *)inIterator;
 
     *iteratorP = 0;
     return true;
@@ -380,14 +381,13 @@ bool OSArray::initIterator(void *inIterator) const
 
 bool OSArray::getNextObjectForIterator(void *inIterator, OSObject **ret) const
 {
-    unsigned int *iteratorP = (unsigned int *) inIterator;
+    unsigned int *iteratorP = (unsigned int *)inIterator;
     unsigned int index = (*iteratorP)++;
 
     if (index < count) {
-        *ret = (OSObject *)(const_cast<OSMetaClassBase *> (array[index]));
+        *ret = (OSObject *)(const_cast<OSMetaClassBase *>(array[index]));
         return true;
-    }
-    else {
+    } else {
         *ret = 0;
         return false;
     }
@@ -395,12 +395,15 @@ bool OSArray::getNextObjectForIterator(void *inIterator, OSObject **ret) const
 
 bool OSArray::serialize(OSSerialize *s) const
 {
-    if (s->previouslySerialized(this)) return true;
-    
-    if (!s->addXMLStartTag(this, "array")) return false;
+    if (s->previouslySerialized(this))
+        return true;
 
-    for (unsigned i = 0; i < count; i++) { 
-        if (!array[i]->serialize(s)) return false;
+    if (!s->addXMLStartTag(this, "array"))
+        return false;
+
+    for (unsigned i = 0; i < count; i++) {
+        if (!array[i]->serialize(s))
+            return false;
     }
 
     return s->addXMLEndTag("array");
@@ -411,68 +414,66 @@ unsigned OSArray::setOptions(unsigned options, unsigned mask, void *)
     unsigned old = super::setOptions(options, mask);
     if ((old ^ options) & mask) {
 
-	// Value changed need to recurse over all of the child collections
-	for ( unsigned i = 0; i < count; i++ ) {
-	    OSCollection *coll = OSDynamicCast(OSCollection, array[i]);
-	    if (coll)
-		coll->setOptions(options, mask);
-	}
+        // Value changed need to recurse over all of the child collections
+        for (unsigned i = 0; i < count; i++) {
+            OSCollection *coll = OSDynamicCast(OSCollection, array[i]);
+            if (coll)
+                coll->setOptions(options, mask);
+        }
     }
 
     return old;
 }
 
-OSCollection * OSArray::copyCollection(OSDictionary *cycleDict)
+OSCollection *OSArray::copyCollection(OSDictionary *cycleDict)
 {
     bool allocDict = !cycleDict;
     OSCollection *ret = 0;
     OSArray *newArray = 0;
 
     if (allocDict) {
-	cycleDict = OSDictionary::withCapacity(16);
-	if (!cycleDict)
-	    return 0;
+        cycleDict = OSDictionary::withCapacity(16);
+        if (!cycleDict)
+            return 0;
     }
 
     do {
-	// Check for a cycle
-	ret = super::copyCollection(cycleDict);
-	if (ret)
-	    continue;
-	
-	newArray = OSArray::withArray(this);
-	if (!newArray)
-	    continue;
+        // Check for a cycle
+        ret = super::copyCollection(cycleDict);
+        if (ret)
+            continue;
 
-	// Insert object into cycle Dictionary
-	cycleDict->setObject((const OSSymbol *) this, newArray);
+        newArray = OSArray::withArray(this);
+        if (!newArray)
+            continue;
 
-	for (unsigned int i = 0; i < count; i++) {
-	    OSCollection *coll =
-		OSDynamicCast(OSCollection, EXT_CAST(newArray->array[i]));
+        // Insert object into cycle Dictionary
+        cycleDict->setObject((const OSSymbol *)this, newArray);
 
-	    if (coll) {
-		OSCollection *newColl = coll->copyCollection(cycleDict);
-		if (!newColl)
-		    goto abortCopy;
+        for (unsigned int i = 0; i < count; i++) {
+            OSCollection *coll = OSDynamicCast(OSCollection, EXT_CAST(newArray->array[i]));
 
-		newArray->replaceObject(i, newColl);
-		newColl->release();
-	    };
-	};
+            if (coll) {
+                OSCollection *newColl = coll->copyCollection(cycleDict);
+                if (!newColl)
+                    goto abortCopy;
 
-	ret = newArray;
-	newArray = 0;
+                newArray->replaceObject(i, newColl);
+                newColl->release();
+            };
+        };
+
+        ret = newArray;
+        newArray = 0;
 
     } while (false);
 
 abortCopy:
     if (newArray)
-	newArray->release();
+        newArray->release();
 
     if (allocDict)
-	cycleDict->release();
+        cycleDict->release();
 
     return ret;
 }
-

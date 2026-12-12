@@ -43,7 +43,7 @@
  *
  */
 
-#ifndef	_BSD_DEV_LDD_PRIV_
+#ifndef _BSD_DEV_LDD_PRIV_
 #define _BSD_DEV_LDD_PRIV_
 
 #include <sys/cdefs.h>
@@ -51,5 +51,4 @@
 
 typedef int (*PFI)();
 
-#endif	/* _BSD_DEV_LDD_PRIV_ */
-
+#endif /* _BSD_DEV_LDD_PRIV_ */

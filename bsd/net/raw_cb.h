@@ -72,35 +72,34 @@
  * to tie a socket to the generic raw interface.
  */
 struct rawcb {
-	LIST_ENTRY(rawcb) list;
-	struct	socket *rcb_socket;	/* back pointer to socket */
-	struct	sockaddr *rcb_faddr;	/* destination address */
-	struct	sockaddr *rcb_laddr;	/* socket's address */
-	struct	sockproto rcb_proto;	/* protocol family, protocol */
-	uint32_t	reserved[4];		/* for future use */
+    LIST_ENTRY(rawcb) list;
+    struct socket *rcb_socket;  /* back pointer to socket */
+    struct sockaddr *rcb_faddr; /* destination address */
+    struct sockaddr *rcb_laddr; /* socket's address */
+    struct sockproto rcb_proto; /* protocol family, protocol */
+    uint32_t reserved[4];       /* for future use */
 };
 
-#define	sotorawcb(so)		((struct rawcb *)(so)->so_pcb)
+    #define sotorawcb(so) ((struct rawcb *)(so)->so_pcb)
 
-/*
+    /*
  * Nominal space allocated to a raw socket.
  */
-#define	RAWSNDQ		8192
-#define	RAWRCVQ		8192
+    #define RAWSNDQ 8192
+    #define RAWRCVQ 8192
 #endif /* PRIVATE */
 
 #ifdef KERNEL_PRIVATE
 extern LIST_HEAD(rawcb_list_head, rawcb) rawcb_list;
 
-int	 raw_attach(struct socket *, int);
-void	 raw_ctlinput(int, struct sockaddr *, void *);
-void	 raw_detach(struct rawcb *);
-void	 raw_disconnect(struct rawcb *);
-void	 raw_init(void);
-void	 raw_input(struct mbuf *,
-	    struct sockproto *, struct sockaddr *, struct sockaddr *);
+int raw_attach(struct socket *, int);
+void raw_ctlinput(int, struct sockaddr *, void *);
+void raw_detach(struct rawcb *);
+void raw_disconnect(struct rawcb *);
+void raw_init(void);
+void raw_input(struct mbuf *, struct sockproto *, struct sockaddr *, struct sockaddr *);
 
-extern	struct pr_usrreqs raw_usrreqs;
+extern struct pr_usrreqs raw_usrreqs;
 #endif /* KERNEL_PRIVATE */
 
 #endif

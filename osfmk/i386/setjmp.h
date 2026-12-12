@@ -59,11 +59,11 @@
 /*
  * Setjmp/longjmp buffer for i386.
  */
-#ifndef	_I386_SETJMP_H_
-#define	_I386_SETJMP_H_
+#ifndef _I386_SETJMP_H_
+#define _I386_SETJMP_H_
 
-typedef	struct jmp_buf {
-	int	jmp_buf[6];	/* ebx, esi, edi, ebp, esp, eip */
+typedef struct jmp_buf {
+    int jmp_buf[6]; /* ebx, esi, edi, ebp, esp, eip */
 } jmp_buf_t;
 
-#endif	/* _I386_SETJMP_H_ */
+#endif /* _I386_SETJMP_H_ */

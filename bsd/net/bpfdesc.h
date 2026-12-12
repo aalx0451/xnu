@@ -71,19 +71,19 @@
 #define _NET_BPFDESC_H_
 #include <sys/appleapiopts.h>
 #ifdef KERNEL_PRIVATE
-/*
+    /*
  * The items in this header file should be wrapped in #ifdef KERNEL.
  */
 
-#include <sys/select.h>
-#include <kern/thread_call.h>
+    #include <sys/select.h>
+    #include <kern/thread_call.h>
 
 /*
  * Descriptor associated with each open bpf file.
  */
 struct bpf_d {
-	struct bpf_d	*bd_next;	/* Linked list of descriptors */
-	/*
+    struct bpf_d *bd_next; /* Linked list of descriptors */
+    /*
 	 * Buffer slots: two mbuf clusters buffer the incoming packets.
 	 *   The model has three slots.  Sbuf is always occupied.
 	 *   sbuf (store) - Receive interrupt puts packets here.
@@ -92,74 +92,73 @@ struct bpf_d {
 	 *   fbuf (free) - When read is done, put cluster here.
 	 * On receiving, if sbuf is full and fbuf is 0, packet is dropped.
 	 */
-	caddr_t		bd_sbuf;	/* store slot */
-	caddr_t		bd_hbuf;	/* hold slot */
-	caddr_t		bd_fbuf;	/* free slot */
-	int 		bd_slen;	/* current length of store buffer */
-	int 		bd_hlen;	/* current length of hold buffer */
+    caddr_t bd_sbuf; /* store slot */
+    caddr_t bd_hbuf; /* hold slot */
+    caddr_t bd_fbuf; /* free slot */
+    int bd_slen;     /* current length of store buffer */
+    int bd_hlen;     /* current length of hold buffer */
 
-	int		bd_bufsize;	/* absolute length of buffers */
+    int bd_bufsize; /* absolute length of buffers */
 
-	struct bpf_if  *bd_bif;		/* interface descriptor */
-	u_int32_t		bd_rtout;	/* Read timeout in 'ticks' */
-	struct bpf_insn *bd_filter; 	/* filter code */
-	u_int32_t		bd_rcount;	/* number of packets received */
-	u_int32_t		bd_dcount;	/* number of packets dropped */
+    struct bpf_if *bd_bif;      /* interface descriptor */
+    u_int32_t bd_rtout;         /* Read timeout in 'ticks' */
+    struct bpf_insn *bd_filter; /* filter code */
+    u_int32_t bd_rcount;        /* number of packets received */
+    u_int32_t bd_dcount;        /* number of packets dropped */
 
-	u_char		bd_promisc;	/* true if listening promiscuously */
-	u_char		bd_state;	/* idle, waiting, or timed out */
-	u_char		bd_immediate;	/* true to return on packet arrival */
-	int		bd_async;	/* non-zero if packet reception should generate signal */
-	int		bd_sig;		/* signal to send upon packet reception */
-#ifdef __APPLE__
-	pid_t		bd_sigio;
-#else
-	struct sigio *	bd_sigio;	/* information for async I/O */
-#endif
+    u_char bd_promisc;   /* true if listening promiscuously */
+    u_char bd_state;     /* idle, waiting, or timed out */
+    u_char bd_immediate; /* true to return on packet arrival */
+    int bd_async;        /* non-zero if packet reception should generate signal */
+    int bd_sig;          /* signal to send upon packet reception */
+    #ifdef __APPLE__
+    pid_t bd_sigio;
+    #else
+    struct sigio *bd_sigio; /* information for async I/O */
+    #endif
 
-#if BSD < 199103
-	u_char		bd_selcoll;	/* true if selects collide */
-	int		bd_timedout;
-	struct proc *	bd_selproc;	/* process that last selected us */
-#else
-	u_char		bd_pad;		/* explicit alignment */
-	struct selinfo	bd_sel;		/* bsd select info */
-#endif
-	int		bd_hdrcmplt;	/* false to fill in src lladdr automatically */
-	int		bd_seesent;	/* true if bpf should see sent packets */
-	int		bd_oflags;	/* device open flags */
-	thread_call_t bd_thread_call; /* for BPF timeouts with select */
-#if CONFIG_MACF_NET
-	struct label *	bd_label;	/* MAC label for descriptor */
-#endif
-	int		bd_traffic_class; /* traffic service class */
-	int		bd_extendedhdr;	/* process req. the extended header */
+    #if BSD < 199103
+    u_char bd_selcoll; /* true if selects collide */
+    int bd_timedout;
+    struct proc *bd_selproc; /* process that last selected us */
+    #else
+    u_char bd_pad;         /* explicit alignment */
+    struct selinfo bd_sel; /* bsd select info */
+    #endif
+    int bd_hdrcmplt;              /* false to fill in src lladdr automatically */
+    int bd_seesent;               /* true if bpf should see sent packets */
+    int bd_oflags;                /* device open flags */
+    thread_call_t bd_thread_call; /* for BPF timeouts with select */
+    #if CONFIG_MACF_NET
+    struct label *bd_label; /* MAC label for descriptor */
+    #endif
+    int bd_traffic_class; /* traffic service class */
+    int bd_extendedhdr;   /* process req. the extended header */
 };
 
-/* Values for bd_state */
-#define BPF_IDLE		0    /* no select in progress or kqueue pending */
-#define BPF_WAITING		1    /* waiting for read timeout in select/kqueue */
-#define BPF_TIMED_OUT 	2	 /* read timeout has expired in select/kqueue */
-#define BPF_DRAINING	3	 /* waiting for timeout routine to finish during close */
+    /* Values for bd_state */
+    #define BPF_IDLE 0      /* no select in progress or kqueue pending */
+    #define BPF_WAITING 1   /* waiting for read timeout in select/kqueue */
+    #define BPF_TIMED_OUT 2 /* read timeout has expired in select/kqueue */
+    #define BPF_DRAINING 3  /* waiting for timeout routine to finish during close */
 
-/* Test whether a BPF is ready for read(). */
-#define bpf_ready(bd)	((bd)->bd_hlen != 0 ||		\
-			 (((bd)->bd_immediate || (bd)->bd_state == BPF_TIMED_OUT) && \
-			  (bd)->bd_slen != 0))
-
+    /* Test whether a BPF is ready for read(). */
+    #define bpf_ready(bd)      \
+        ((bd)->bd_hlen != 0 || \
+         (((bd)->bd_immediate || (bd)->bd_state == BPF_TIMED_OUT) && (bd)->bd_slen != 0))
 
 /*
  * Descriptor associated with each attached hardware interface.
  */
 struct bpf_if {
-	struct bpf_if *bif_next;	/* list of all interfaces */
-	struct bpf_d *bif_dlist;	/* descriptor list */
-	u_int bif_dlt;			/* link layer type */
-	u_int bif_hdrlen;		/* length of header (with padding) */
-	u_int bif_exthdrlen;		/* length of ext header */
-	struct ifnet *bif_ifp;		/* corresponding interface */
-	bpf_send_func	bif_send;
-	bpf_tap_func	bif_tap;
+    struct bpf_if *bif_next; /* list of all interfaces */
+    struct bpf_d *bif_dlist; /* descriptor list */
+    u_int bif_dlt;           /* link layer type */
+    u_int bif_hdrlen;        /* length of header (with padding) */
+    u_int bif_exthdrlen;     /* length of ext header */
+    struct ifnet *bif_ifp;   /* corresponding interface */
+    bpf_send_func bif_send;
+    bpf_tap_func bif_tap;
 };
 
 #endif /* KERNEL_PRIVATE */

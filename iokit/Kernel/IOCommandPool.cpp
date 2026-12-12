@@ -54,38 +54,35 @@ OSMetaClassDefineReservedUnused(IOCommandPool, 7);
 //	withWorkLoop -	primary initializer and factory method
 //--------------------------------------------------------------------------
 
-IOCommandPool *IOCommandPool::
-withWorkLoop(IOWorkLoop *inWorkLoop)
+IOCommandPool *IOCommandPool::withWorkLoop(IOWorkLoop *inWorkLoop)
 {
-    IOCommandPool * me = new IOCommandPool;
-    
+    IOCommandPool *me = new IOCommandPool;
+
     if (me && !me->initWithWorkLoop(inWorkLoop)) {
         me->release();
         return 0;
     }
-    
+
     return me;
 }
 
-
-bool IOCommandPool::
-initWithWorkLoop(IOWorkLoop *inWorkLoop)
+bool IOCommandPool::initWithWorkLoop(IOWorkLoop *inWorkLoop)
 {
     assert(inWorkLoop);
-    
+
     if (!super::init())
         return false;
-    
+
     queue_init(&fQueueHead);
-    
+
     fSerializer = IOCommandGate::commandGate(this);
     assert(fSerializer);
     if (!fSerializer)
         return false;
-    
+
     if (kIOReturnSuccess != inWorkLoop->addEventSource(fSerializer))
         return false;
-    
+
     return true;
 }
 
@@ -93,47 +90,42 @@ initWithWorkLoop(IOWorkLoop *inWorkLoop)
 //	commandPool & init -	obsolete initializer and factory method
 //--------------------------------------------------------------------------
 
-IOCommandPool *IOCommandPool::
-commandPool(IOService * inOwner, IOWorkLoop *inWorkLoop, UInt32 inSize)
+IOCommandPool *IOCommandPool::commandPool(IOService *inOwner, IOWorkLoop *inWorkLoop, UInt32 inSize)
 {
-    IOCommandPool * me = new IOCommandPool;
-    
+    IOCommandPool *me = new IOCommandPool;
+
     if (me && !me->init(inOwner, inWorkLoop, inSize)) {
         me->release();
         return 0;
     }
-    
+
     return me;
 }
 
-bool IOCommandPool::
-init(IOService */* inOwner */, IOWorkLoop *inWorkLoop, UInt32 /* inSize */)
+bool IOCommandPool::init(IOService * /* inOwner */, IOWorkLoop *inWorkLoop, UInt32 /* inSize */)
 {
     return initWithWorkLoop(inWorkLoop);
 }
-
 
 //--------------------------------------------------------------------------
 //	free -	free all allocated resources
 //--------------------------------------------------------------------------
 
-void
-IOCommandPool::free(void)
+void IOCommandPool::free(void)
 {
     if (fSerializer) {
         // remove our event source from owner's workloop
         IOWorkLoop *wl = fSerializer->getWorkLoop();
         if (wl)
             wl->removeEventSource(fSerializer);
-        
+
         fSerializer->release();
         fSerializer = 0;
     }
-            
+
     // Tell our superclass to cleanup too
     super::free();
 }
-
 
 //--------------------------------------------------------------------------
 //	getCommand -	Gets a command from the pool. Pass true in
@@ -141,30 +133,26 @@ IOCommandPool::free(void)
 //			waiting for resources
 //--------------------------------------------------------------------------
 
-IOCommand *
-IOCommandPool::getCommand(bool blockForCommand)
+IOCommand *IOCommandPool::getCommand(bool blockForCommand)
 {
-    IOReturn	 result  = kIOReturnSuccess;
+    IOReturn result = kIOReturnSuccess;
     IOCommand *command = 0;
 
-    IOCommandGate::Action func = OSMemberFunctionCast(
-	    IOCommandGate::Action, this, &IOCommandPool::gatedGetCommand);
-    result = fSerializer->
-	runAction(func, (void *) &command, (void *) blockForCommand);
+    IOCommandGate::Action func =
+        OSMemberFunctionCast(IOCommandGate::Action, this, &IOCommandPool::gatedGetCommand);
+    result = fSerializer->runAction(func, (void *)&command, (void *)blockForCommand);
     if (kIOReturnSuccess == result)
         return command;
     else
         return 0;
 }
 
-
 //--------------------------------------------------------------------------
 //	gatedGetCommand -	Static callthrough function
 //				(on safe side of command gate)
 //--------------------------------------------------------------------------
 
-IOReturn IOCommandPool::
-gatedGetCommand(IOCommand **command, bool blockForCommand)
+IOReturn IOCommandPool::gatedGetCommand(IOCommand **command, bool blockForCommand)
 {
     while (queue_empty(&fQueueHead)) {
         if (!blockForCommand)
@@ -174,32 +162,27 @@ gatedGetCommand(IOCommand **command, bool blockForCommand)
         fSerializer->commandSleep(&fSleepers, THREAD_UNINT);
     }
 
-    queue_remove_first(&fQueueHead,
-                       *command, IOCommand *, fCommandChain);
+    queue_remove_first(&fQueueHead, *command, IOCommand *, fCommandChain);
     return kIOReturnSuccess;
 }
-
 
 //--------------------------------------------------------------------------
 //	returnCommand -		Returns command to the pool.
 //--------------------------------------------------------------------------
 
-void IOCommandPool::
-returnCommand(IOCommand *command)
+void IOCommandPool::returnCommand(IOCommand *command)
 {
-    IOCommandGate::Action func = OSMemberFunctionCast(
-	    IOCommandGate::Action, this, &IOCommandPool::gatedReturnCommand);
-    (void) fSerializer->runAction(func, (void *) command);
+    IOCommandGate::Action func =
+        OSMemberFunctionCast(IOCommandGate::Action, this, &IOCommandPool::gatedReturnCommand);
+    (void)fSerializer->runAction(func, (void *)command);
 }
-
 
 //--------------------------------------------------------------------------
 //	gatedReturnCommand -	Callthrough function
 // 				(on safe side of command gate)
 //--------------------------------------------------------------------------
 
-IOReturn IOCommandPool::
-gatedReturnCommand(IOCommand *command)
+IOReturn IOCommandPool::gatedReturnCommand(IOCommand *command)
 {
     queue_enter_first(&fQueueHead, command, IOCommand *, fCommandChain);
     if (fSleepers) {

@@ -79,14 +79,11 @@
  *	Set the list of emulated system calls for this task.
  *	The list is out-of-line.
  */
-kern_return_t
-task_set_emulation_vector(
-	__unused task_t 		task,
-	__unused int			vector_start,
-	__unused emulation_vector_t	emulation_vector,
-	__unused mach_msg_type_number_t	emulation_vector_count)
+kern_return_t task_set_emulation_vector(__unused task_t task, __unused int vector_start,
+                                        __unused emulation_vector_t emulation_vector,
+                                        __unused mach_msg_type_number_t emulation_vector_count)
 {
-	return KERN_NOT_SUPPORTED;
+    return KERN_NOT_SUPPORTED;
 }
 
 /*
@@ -96,28 +93,19 @@ task_set_emulation_vector(
  *	List is returned out-of-line.
  */
 kern_return_t
-task_get_emulation_vector(
-	__unused task_t			task,
-	__unused int			*vector_start,		/* out */
-	__unused emulation_vector_t	*emulation_vector,	/* out */
-	__unused mach_msg_type_number_t	*emulation_vector_count)/* out */
+task_get_emulation_vector(__unused task_t task, __unused int *vector_start,        /* out */
+                          __unused emulation_vector_t *emulation_vector,           /* out */
+                          __unused mach_msg_type_number_t *emulation_vector_count) /* out */
 {
-	return KERN_NOT_SUPPORTED;
+    return KERN_NOT_SUPPORTED;
 }
 
 /*
  *   task_set_emulation:  [Server Entry]
  *   set up for user space emulation of syscalls within this task.
  */
-kern_return_t
-task_set_emulation(
-	__unused task_t		task,
-	__unused vm_offset_t 	routine_entry_pt,
-	__unused int		routine_number)
+kern_return_t task_set_emulation(__unused task_t task, __unused vm_offset_t routine_entry_pt,
+                                 __unused int routine_number)
 {
-	return KERN_NOT_SUPPORTED;
+    return KERN_NOT_SUPPORTED;
 }
-
-
-
-

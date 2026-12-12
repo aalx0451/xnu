@@ -53,8 +53,8 @@
 
 #if defined(KERNEL) && defined(__cplusplus)
 
-#include <kern/queue.h>
-#include <libkern/c++/OSObject.h>
+    #include <kern/queue.h>
+    #include <libkern/c++/OSObject.h>
 
 /*!
  * @class IOCommand
@@ -65,19 +65,19 @@
  * from a device driver to a controller. All controller commands (e.g. IOATACommand)
  * should inherit from this class.
  */
- 
+
 class IOCommand : public OSObject
 {
     OSDeclareDefaultStructors(IOCommand)
-    
-public:
+
+  public:
     virtual bool init(void);
-    
-/*! @var fCommandChain
+
+    /*! @var fCommandChain
     This variable is used by the current 'owner' to queue the command.  During the life cycle of a command it moves through a series of queues.  This is the queue pointer for it.  Only valid while 'ownership' is clear.  For instance a IOCommandPool uses this pointer to maintain its list of free commands.  May be manipulated using the kern/queue.h macros */
-    queue_chain_t fCommandChain;	/* used to queue commands */
+    queue_chain_t fCommandChain; /* used to queue commands */
 };
 
 #endif /* defined(KERNEL) && defined(__cplusplus) */
 
-#endif	/* _IOKIT_IO_COMMAND_H_ */
+#endif /* _IOKIT_IO_COMMAND_H_ */

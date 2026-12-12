@@ -36,32 +36,32 @@
 #define __KPI_INTERFACE__
 
 #ifndef XNU_KERNEL_PRIVATE
-#include <TargetConditionals.h>
+    #include <TargetConditionals.h>
 #endif
 
 #include <sys/kernel_types.h>
 
 #ifdef KERNEL_PRIVATE
-#include <sys/kpi_mbuf.h>
+    #include <sys/kpi_mbuf.h>
 #endif /* KERNEL_PRIVATE */
 
 #ifndef _SA_FAMILY_T
-#define _SA_FAMILY_T
-typedef __uint8_t		sa_family_t;
+    #define _SA_FAMILY_T
+typedef __uint8_t sa_family_t;
 #endif
 
 #ifdef XNU_KERNEL_PRIVATE
-#if CONFIG_EMBEDDED
-	#define KPI_INTERFACE_EMBEDDED 1
+    #if CONFIG_EMBEDDED
+        #define KPI_INTERFACE_EMBEDDED 1
+    #else
+        #define KPI_INTERFACE_EMBEDDED 0
+    #endif
 #else
-	#define KPI_INTERFACE_EMBEDDED 0
-#endif
-#else
-#if TARGET_OS_EMBEDDED
-	#define KPI_INTERFACE_EMBEDDED 1
-#else
-	#define KPI_INTERFACE_EMBEDDED 0
-#endif
+    #if TARGET_OS_EMBEDDED
+        #define KPI_INTERFACE_EMBEDDED 1
+    #else
+        #define KPI_INTERFACE_EMBEDDED 0
+    #endif
 #endif
 
 struct timeval;
@@ -93,22 +93,22 @@ struct ifnet_demux_desc;
 */
 
 enum {
-	IFNET_FAMILY_ANY		= 0,
-	IFNET_FAMILY_LOOPBACK		= 1,
-	IFNET_FAMILY_ETHERNET		= 2,
-	IFNET_FAMILY_SLIP		= 3,
-	IFNET_FAMILY_TUN		= 4,
-	IFNET_FAMILY_VLAN		= 5,
-	IFNET_FAMILY_PPP		= 6,
-	IFNET_FAMILY_PVC		= 7,
-	IFNET_FAMILY_DISC		= 8,
-	IFNET_FAMILY_MDECAP		= 9,
-	IFNET_FAMILY_GIF		= 10,
-	IFNET_FAMILY_FAITH		= 11,	/* deprecated */
-	IFNET_FAMILY_STF		= 12,
-	IFNET_FAMILY_FIREWIRE		= 13,
-	IFNET_FAMILY_BOND		= 14,
-	IFNET_FAMILY_CELLULAR		= 15
+    IFNET_FAMILY_ANY = 0,
+    IFNET_FAMILY_LOOPBACK = 1,
+    IFNET_FAMILY_ETHERNET = 2,
+    IFNET_FAMILY_SLIP = 3,
+    IFNET_FAMILY_TUN = 4,
+    IFNET_FAMILY_VLAN = 5,
+    IFNET_FAMILY_PPP = 6,
+    IFNET_FAMILY_PVC = 7,
+    IFNET_FAMILY_DISC = 8,
+    IFNET_FAMILY_MDECAP = 9,
+    IFNET_FAMILY_GIF = 10,
+    IFNET_FAMILY_FAITH = 11, /* deprecated */
+    IFNET_FAMILY_STF = 12,
+    IFNET_FAMILY_FIREWIRE = 13,
+    IFNET_FAMILY_BOND = 14,
+    IFNET_FAMILY_CELLULAR = 15
 };
 /*!
 	@typedef ifnet_family_t
@@ -117,7 +117,7 @@ enum {
 typedef u_int32_t ifnet_family_t;
 
 #ifndef BPF_TAP_MODE_T
-#define BPF_TAP_MODE_T
+    #define BPF_TAP_MODE_T
 /*!
 	@enum BPF tap mode
 	@abstract Constants defining interface families.
@@ -127,12 +127,7 @@ typedef u_int32_t ifnet_family_t;
 	@constant BPF_MODE_INPUT_OUTPUT Enable input and output.
 */
 
-enum {
-	BPF_MODE_DISABLED		= 0,
-	BPF_MODE_INPUT			= 1,
-	BPF_MODE_OUTPUT			= 2,
-	BPF_MODE_INPUT_OUTPUT		= 3
-};
+enum { BPF_MODE_DISABLED = 0, BPF_MODE_INPUT = 1, BPF_MODE_OUTPUT = 2, BPF_MODE_INPUT_OUTPUT = 3 };
 /*!
 	@typedef bpf_tap_mode
 	@abstract Mode for tapping. BPF_MODE_DISABLED/BPF_MODE_INPUT_OUTPUT etc.
@@ -187,22 +182,22 @@ typedef u_int32_t protocol_family_t;
 */
 
 enum {
-	IFNET_CSUM_IP		= 0x00000001,
-	IFNET_CSUM_TCP		= 0x00000002,
-	IFNET_CSUM_UDP		= 0x00000004,
-	IFNET_CSUM_FRAGMENT	= 0x00000008,
-	IFNET_IP_FRAGMENT	= 0x00000010,
-	IFNET_CSUM_TCPIPV6	= 0x00000020,
-	IFNET_CSUM_UDPIPV6	= 0x00000040,
-	IFNET_IPV6_FRAGMENT	= 0x00000080,
+    IFNET_CSUM_IP = 0x00000001,
+    IFNET_CSUM_TCP = 0x00000002,
+    IFNET_CSUM_UDP = 0x00000004,
+    IFNET_CSUM_FRAGMENT = 0x00000008,
+    IFNET_IP_FRAGMENT = 0x00000010,
+    IFNET_CSUM_TCPIPV6 = 0x00000020,
+    IFNET_CSUM_UDPIPV6 = 0x00000040,
+    IFNET_IPV6_FRAGMENT = 0x00000080,
 #ifdef KERNEL_PRIVATE
-	IFNET_CSUM_SUM16	= 0x00001000,
+    IFNET_CSUM_SUM16 = 0x00001000,
 #endif /* KERNEL_PRIVATE */
-	IFNET_VLAN_TAGGING	= 0x00010000,
-	IFNET_VLAN_MTU		= 0x00020000,
-	IFNET_MULTIPAGES	= 0x00100000,
-	IFNET_TSO_IPV4		= 0x00200000,
-	IFNET_TSO_IPV6		= 0x00400000,
+    IFNET_VLAN_TAGGING = 0x00010000,
+    IFNET_VLAN_MTU = 0x00020000,
+    IFNET_MULTIPAGES = 0x00100000,
+    IFNET_TSO_IPV4 = 0x00200000,
+    IFNET_TSO_IPV6 = 0x00400000,
 };
 /*!
 	@typedef ifnet_offload_t
@@ -256,8 +251,7 @@ typedef errno_t (*ifnet_output_func)(ifnet_t interface, mbuf_t data);
 	@param cmd The ioctl command.
 	@param data A pointer to any data related to the ioctl.
  */
-typedef errno_t (*ifnet_ioctl_func)(ifnet_t interface, unsigned long cmd,
-    void *data);
+typedef errno_t (*ifnet_ioctl_func)(ifnet_t interface, unsigned long cmd, void *data);
 
 /*!
 	@typedef ifnet_set_bpf_tap
@@ -265,7 +259,7 @@ typedef errno_t (*ifnet_ioctl_func)(ifnet_t interface, unsigned long cmd,
 		for all packets.
  */
 typedef errno_t (*ifnet_set_bpf_tap)(ifnet_t interface, bpf_tap_mode mode,
-    bpf_packet_func callback);
+                                     bpf_packet_func callback);
 
 /*!
 	@typedef ifnet_detached_func
@@ -305,8 +299,8 @@ typedef void (*ifnet_detached_func)(ifnet_t interface);
 		If the result is anything else, the processing will stop and
 			the packet will be freed.
  */
-typedef errno_t (*ifnet_demux_func)(ifnet_t interface, mbuf_t packet,
-    char *frame_header, protocol_family_t *protocol_family);
+typedef errno_t (*ifnet_demux_func)(ifnet_t interface, mbuf_t packet, char *frame_header,
+                                    protocol_family_t *protocol_family);
 
 /*!
 	@typedef ifnet_event_func
@@ -344,12 +338,13 @@ typedef void (*ifnet_event_func)(ifnet_t interface, const struct kev_msg *msg);
 		If the result is anything else, the processing will stop and
 			the packet will be freed.
  */
-typedef errno_t (*ifnet_framer_func)(ifnet_t interface, mbuf_t *packet,
-	const struct sockaddr *dest, const char *desk_linkaddr, const char *frame_type
+typedef errno_t (*ifnet_framer_func)(ifnet_t interface, mbuf_t *packet, const struct sockaddr *dest,
+                                     const char *desk_linkaddr, const char *frame_type
 #if KPI_INTERFACE_EMBEDDED
-	, u_int32_t *prepend_len, u_int32_t *postpend_len
+                                     ,
+                                     u_int32_t *prepend_len, u_int32_t *postpend_len
 #endif /* KPI_INTERFACE_EMBEDDED */
-	);
+);
 
 /*!
 	@typedef ifnet_add_proto_func
@@ -368,9 +363,9 @@ typedef errno_t (*ifnet_framer_func)(ifnet_t interface, mbuf_t *packet,
 		If the result is anything else, the add protocol will be
 			aborted.
  */
-typedef errno_t (*ifnet_add_proto_func)(ifnet_t interface,
-    protocol_family_t protocol_family,
-    const struct ifnet_demux_desc *demux_array, u_int32_t demux_count);
+typedef errno_t (*ifnet_add_proto_func)(ifnet_t interface, protocol_family_t protocol_family,
+                                        const struct ifnet_demux_desc *demux_array,
+                                        u_int32_t demux_count);
 
 /*!
 	@typedef if_del_proto_func
@@ -385,8 +380,7 @@ typedef errno_t (*ifnet_add_proto_func)(ifnet_t interface,
 		If the result is anything else, the detach will continue
 			and the error will be returned to the caller.
  */
-typedef errno_t (*ifnet_del_proto_func)(ifnet_t interface,
-    protocol_family_t protocol_family);
+typedef errno_t (*ifnet_del_proto_func)(ifnet_t interface, protocol_family_t protocol_family);
 
 /*!
 	@typedef ifnet_check_multi
@@ -404,8 +398,7 @@ typedef errno_t (*ifnet_del_proto_func)(ifnet_t interface,
 		Zero upon success, EADDRNOTAVAIL on invalid multicast,
 		EOPNOTSUPP for addresses the interface does not understand.
  */
-typedef errno_t (*ifnet_check_multi)(ifnet_t interface,
-    const struct sockaddr *mcast);
+typedef errno_t (*ifnet_check_multi)(ifnet_t interface, const struct sockaddr *mcast);
 
 /*!
 	@typedef proto_media_input
@@ -422,8 +415,8 @@ typedef errno_t (*ifnet_check_multi)(ifnet_t interface,
 		If the result is non-zero and not EJUSTRETURN, the caller will
 			free the packet.
  */
-typedef errno_t (*proto_media_input)(ifnet_t ifp, protocol_family_t protocol,
-    mbuf_t packet, char *header);
+typedef errno_t (*proto_media_input)(ifnet_t ifp, protocol_family_t protocol, mbuf_t packet,
+                                     char *header);
 
 /*!
 	@typedef proto_media_input_v2
@@ -443,8 +436,7 @@ typedef errno_t (*proto_media_input)(ifnet_t ifp, protocol_family_t protocol,
 		If the result is non-zero and not EJUSTRETURN, the caller will
 			free the packets.
  */
-typedef errno_t (*proto_media_input_v2)(ifnet_t ifp, protocol_family_t protocol,
-    mbuf_t packet);
+typedef errno_t (*proto_media_input_v2)(ifnet_t ifp, protocol_family_t protocol, mbuf_t packet);
 
 /*!
 	@typedef proto_media_preout
@@ -466,9 +458,9 @@ typedef errno_t (*proto_media_input_v2)(ifnet_t ifp, protocol_family_t protocol,
 		non-zero and not EJUSTRETURN, the packet will be freed by the
 		caller.
  */
-typedef errno_t (*proto_media_preout)(ifnet_t ifp, protocol_family_t protocol,
-    mbuf_t *packet, const struct sockaddr *dest, void *route, char *frame_type,
-    char *link_layer_dest);
+typedef errno_t (*proto_media_preout)(ifnet_t ifp, protocol_family_t protocol, mbuf_t *packet,
+                                      const struct sockaddr *dest, void *route, char *frame_type,
+                                      char *link_layer_dest);
 
 /*!
 	@typedef proto_media_event
@@ -479,7 +471,7 @@ typedef errno_t (*proto_media_preout)(ifnet_t ifp, protocol_family_t protocol,
 	@param kev_msg The event.
  */
 typedef void (*proto_media_event)(ifnet_t ifp, protocol_family_t protocol,
-    const struct kev_msg *event);
+                                  const struct kev_msg *event);
 
 /*!
 	@typedef proto_media_ioctl
@@ -502,8 +494,8 @@ typedef void (*proto_media_event)(ifnet_t ifp, protocol_family_t protocol,
 	@result
 		See the discussion.
  */
-typedef errno_t (*proto_media_ioctl)(ifnet_t ifp, protocol_family_t protocol,
-    unsigned long command, void *argument);
+typedef errno_t (*proto_media_ioctl)(ifnet_t ifp, protocol_family_t protocol, unsigned long command,
+                                     void *argument);
 
 /*!
 	@typedef proto_media_detached
@@ -527,9 +519,8 @@ typedef errno_t (*proto_media_detached)(ifnet_t ifp, protocol_family_t protocol)
 	@param ll_len The length of data allocated for out_ll.
 	@result Return zero on success or an errno error value on failure.
  */
-typedef errno_t (*proto_media_resolve_multi)(ifnet_t ifp,
-    const struct sockaddr *proto_addr, struct sockaddr_dl *out_ll,
-    size_t ll_len);
+typedef errno_t (*proto_media_resolve_multi)(ifnet_t ifp, const struct sockaddr *proto_addr,
+                                             struct sockaddr_dl *out_ll, size_t ll_len);
 
 /*!
 	@typedef proto_media_send_arp
@@ -558,8 +549,10 @@ typedef errno_t (*proto_media_resolve_multi)(ifnet_t ifp,
 	@result Return zero on success or an errno error value on failure.
  */
 typedef errno_t (*proto_media_send_arp)(ifnet_t ifp, u_short arpop,
-    const struct sockaddr_dl *sender_hw, const struct sockaddr *sender_proto,
-    const struct sockaddr_dl *target_hw, const struct sockaddr *target_proto);
+                                        const struct sockaddr_dl *sender_hw,
+                                        const struct sockaddr *sender_proto,
+                                        const struct sockaddr_dl *target_hw,
+                                        const struct sockaddr *target_proto);
 
 /*!
 	@struct ifnet_stat_increment_param
@@ -575,16 +568,16 @@ typedef errno_t (*proto_media_send_arp)(ifnet_t ifp, u_short arpop,
 	@field dropped The number of packets dropped.
 */
 struct ifnet_stat_increment_param {
-	u_int32_t				packets_in;
-	u_int32_t				bytes_in;
-	u_int32_t				errors_in;
+    u_int32_t packets_in;
+    u_int32_t bytes_in;
+    u_int32_t errors_in;
 
-	u_int32_t				packets_out;
-	u_int32_t				bytes_out;
-	u_int32_t				errors_out;
+    u_int32_t packets_out;
+    u_int32_t bytes_out;
+    u_int32_t errors_out;
 
-	u_int32_t				collisions;
-	u_int32_t				dropped;
+    u_int32_t collisions;
+    u_int32_t dropped;
 };
 
 /*!
@@ -624,38 +617,38 @@ struct ifnet_stat_increment_param {
 	@field broadcast_len The length of the link-layer broadcast address.
 */
 struct ifnet_init_params {
-	/* used to match recycled interface */
-	const void		*uniqueid;		/* optional */
-	u_int32_t		uniqueid_len;		/* optional */
+    /* used to match recycled interface */
+    const void *uniqueid;   /* optional */
+    u_int32_t uniqueid_len; /* optional */
 
-	/* used to fill out initial values for interface */
-	const char		*name;			/* required */
-	u_int32_t		unit;			/* required */
-	ifnet_family_t		family;			/* required */
-	u_int32_t		type;			/* required */
-	ifnet_output_func	output;			/* required */
-	ifnet_demux_func	demux;			/* required  */
-	ifnet_add_proto_func	add_proto;		/* required  */
-	ifnet_del_proto_func	del_proto;		/* required  */
-	ifnet_check_multi	check_multi;		/* required for non point-to-point interfaces */
-	ifnet_framer_func	framer;			/* optional */
-	void			*softc;			/* optional */
-	ifnet_ioctl_func	ioctl;			/* optional */
-	ifnet_set_bpf_tap	set_bpf_tap;		/* deprecated */
-	ifnet_detached_func	detach;			/* optional */
-	ifnet_event_func	event;			/* optional */
-	const void		*broadcast_addr;	/* required for non point-to-point interfaces */
-	u_int32_t		broadcast_len;		/* required for non point-to-point interfaces */
+    /* used to fill out initial values for interface */
+    const char *name;               /* required */
+    u_int32_t unit;                 /* required */
+    ifnet_family_t family;          /* required */
+    u_int32_t type;                 /* required */
+    ifnet_output_func output;       /* required */
+    ifnet_demux_func demux;         /* required  */
+    ifnet_add_proto_func add_proto; /* required  */
+    ifnet_del_proto_func del_proto; /* required  */
+    ifnet_check_multi check_multi;  /* required for non point-to-point interfaces */
+    ifnet_framer_func framer;       /* optional */
+    void *softc;                    /* optional */
+    ifnet_ioctl_func ioctl;         /* optional */
+    ifnet_set_bpf_tap set_bpf_tap;  /* deprecated */
+    ifnet_detached_func detach;     /* optional */
+    ifnet_event_func event;         /* optional */
+    const void *broadcast_addr;     /* required for non point-to-point interfaces */
+    u_int32_t broadcast_len;        /* required for non point-to-point interfaces */
 };
 
 #ifdef KERNEL_PRIVATE
-/* Valid values for version */
-#define	IFNET_INIT_VERSION_2		2
-#define	IFNET_INIT_CURRENT_VERSION	IFNET_INIT_VERSION_2
+    /* Valid values for version */
+    #define IFNET_INIT_VERSION_2 2
+    #define IFNET_INIT_CURRENT_VERSION IFNET_INIT_VERSION_2
 
-/* Valid values for flags */
-#define	IFNET_INIT_LEGACY	0x1	/* legacy network interface model */
-#define	IFNET_INIT_INPUT_POLL	0x2	/* opportunistic input polling model */
+    /* Valid values for flags */
+    #define IFNET_INIT_LEGACY 0x1     /* legacy network interface model */
+    #define IFNET_INIT_INPUT_POLL 0x2 /* opportunistic input polling model */
 
 /*
 	@typedef ifnet_pre_enqueue_func
@@ -699,9 +692,9 @@ typedef void (*ifnet_start_func)(ifnet_t interface);
 	@param len Pointer to a storage for the total length (in bytes)
 		of the dequeued packets.
  */
-typedef void (*ifnet_input_poll_func)(ifnet_t interface, u_int32_t flags,
-    u_int32_t max_count, mbuf_t *first_packet, mbuf_t *last_packet,
-    u_int32_t *cnt, u_int32_t *len);
+typedef void (*ifnet_input_poll_func)(ifnet_t interface, u_int32_t flags, u_int32_t max_count,
+                                      mbuf_t *first_packet, mbuf_t *last_packet, u_int32_t *cnt,
+                                      u_int32_t *len);
 
 /*
 	@enum Interface control commands
@@ -710,8 +703,8 @@ typedef void (*ifnet_input_poll_func)(ifnet_t interface, u_int32_t flags,
 	@constant IFNET_CTL_GET_INPUT_MODEL Get input model.
  */
 enum {
-	IFNET_CTL_SET_INPUT_MODEL	= 1,
-	IFNET_CTL_GET_INPUT_MODEL	= 2,
+    IFNET_CTL_SET_INPUT_MODEL = 1,
+    IFNET_CTL_GET_INPUT_MODEL = 2,
 };
 
 /*
@@ -741,8 +734,8 @@ typedef u_int32_t ifnet_ctl_cmd_t;
 		the new/pull input model.
  */
 enum {
-	IFNET_MODEL_INPUT_POLL_OFF	= 0,
-	IFNET_MODEL_INPUT_POLL_ON	= 1,
+    IFNET_MODEL_INPUT_POLL_OFF = 0,
+    IFNET_MODEL_INPUT_POLL_ON = 1,
 };
 
 /*
@@ -758,8 +751,8 @@ typedef u_int32_t ifnet_model_t;
 	@field model The interface model.
  */
 struct ifnet_model_params {
-	ifnet_model_t		model;
-	u_int32_t		reserved[3];
+    ifnet_model_t model;
+    u_int32_t reserved[3];
 };
 
 /*
@@ -773,8 +766,8 @@ struct ifnet_model_params {
 	@param arg The command argument.
 	@result 0 upon success, otherwise errno error.
  */
-typedef errno_t (*ifnet_ctl_func)(ifnet_t interface, ifnet_ctl_cmd_t cmd,
-    u_int32_t arglen, void *arg);
+typedef errno_t (*ifnet_ctl_func)(ifnet_t interface, ifnet_ctl_cmd_t cmd, u_int32_t arglen,
+                                  void *arg);
 
 /*
 	@struct ifnet_init_eparams
@@ -841,49 +834,49 @@ typedef errno_t (*ifnet_ctl_func)(ifnet_t interface, ifnet_ctl_cmd_t cmd,
 	@field broadcast_len The length of the link-layer broadcast address.
 */
 struct ifnet_init_eparams {
-	u_int32_t		ver;			/* required */
-	u_int32_t		len;			/* required */
-	u_int32_t		flags;			/* optional */
+    u_int32_t ver;   /* required */
+    u_int32_t len;   /* required */
+    u_int32_t flags; /* optional */
 
-	/* used to match recycled interface */
-	const void		*uniqueid;		/* optional */
-	u_int32_t		uniqueid_len;		/* optional */
+    /* used to match recycled interface */
+    const void *uniqueid;   /* optional */
+    u_int32_t uniqueid_len; /* optional */
 
-	/* used to fill out initial values for interface */
-	const char		*name;			/* required */
-	u_int32_t		unit;			/* required */
-	ifnet_family_t		family;			/* required */
-	u_int32_t		type;			/* required */
-	u_int32_t		sndq_maxlen;		/* optional, only for new model */
-	ifnet_output_func	output;			/* required only for legacy model */
-	ifnet_pre_enqueue_func	pre_enqueue;		/* optional, only for new model */
-	ifnet_start_func	start;			/* required only for new model */
-	ifnet_ctl_func		output_ctl;		/* optional, only for new model */
-	u_int32_t		output_sched_model;	/* optional, only for new model */
-	u_int32_t		reserved;		/* for future use */
-	u_int64_t		output_bw;		/* optional */
-	u_int64_t		output_bw_max;		/* optional */
-	u_int64_t		_reserved[4];		/* for future use */
-	ifnet_input_poll_func	input_poll;		/* optional, ignored for legacy model */
-	ifnet_ctl_func		input_ctl;		/* required for opportunistic polling */
-	u_int32_t		rcvq_maxlen;		/* optional, only for opportunistic polling */
-	u_int32_t		__reserved;		/* for future use */
-	u_int64_t		input_bw;		/* optional */
-	u_int64_t		input_bw_max;		/* optional */
-	u_int64_t		___reserved[4];		/* for future use */
-	ifnet_demux_func	demux;			/* required  */
-	ifnet_add_proto_func	add_proto;		/* required  */
-	ifnet_del_proto_func	del_proto;		/* required  */
-	ifnet_check_multi	check_multi;		/* required for non point-to-point interfaces */
-	ifnet_framer_func	framer;			/* optional */
-	void			*softc;			/* optional */
-	ifnet_ioctl_func	ioctl;			/* optional */
-	ifnet_set_bpf_tap	set_bpf_tap;		/* deprecated */
-	ifnet_detached_func	detach;			/* optional */
-	ifnet_event_func	event;			/* optional */
-	const void		*broadcast_addr;	/* required for non point-to-point interfaces */
-	u_int32_t		broadcast_len;		/* required for non point-to-point interfaces */
-	u_int64_t		____reserved[4];	/* for future use */
+    /* used to fill out initial values for interface */
+    const char *name;                   /* required */
+    u_int32_t unit;                     /* required */
+    ifnet_family_t family;              /* required */
+    u_int32_t type;                     /* required */
+    u_int32_t sndq_maxlen;              /* optional, only for new model */
+    ifnet_output_func output;           /* required only for legacy model */
+    ifnet_pre_enqueue_func pre_enqueue; /* optional, only for new model */
+    ifnet_start_func start;             /* required only for new model */
+    ifnet_ctl_func output_ctl;          /* optional, only for new model */
+    u_int32_t output_sched_model;       /* optional, only for new model */
+    u_int32_t reserved;                 /* for future use */
+    u_int64_t output_bw;                /* optional */
+    u_int64_t output_bw_max;            /* optional */
+    u_int64_t _reserved[4];             /* for future use */
+    ifnet_input_poll_func input_poll;   /* optional, ignored for legacy model */
+    ifnet_ctl_func input_ctl;           /* required for opportunistic polling */
+    u_int32_t rcvq_maxlen;              /* optional, only for opportunistic polling */
+    u_int32_t __reserved;               /* for future use */
+    u_int64_t input_bw;                 /* optional */
+    u_int64_t input_bw_max;             /* optional */
+    u_int64_t ___reserved[4];           /* for future use */
+    ifnet_demux_func demux;             /* required  */
+    ifnet_add_proto_func add_proto;     /* required  */
+    ifnet_del_proto_func del_proto;     /* required  */
+    ifnet_check_multi check_multi;      /* required for non point-to-point interfaces */
+    ifnet_framer_func framer;           /* optional */
+    void *softc;                        /* optional */
+    ifnet_ioctl_func ioctl;             /* optional */
+    ifnet_set_bpf_tap set_bpf_tap;      /* deprecated */
+    ifnet_detached_func detach;         /* optional */
+    ifnet_event_func event;             /* optional */
+    const void *broadcast_addr;         /* required for non point-to-point interfaces */
+    u_int32_t broadcast_len;            /* required for non point-to-point interfaces */
+    u_int64_t ____reserved[4];          /* for future use */
 };
 #endif /* KERNEL_PRIVATE */
 
@@ -901,19 +894,19 @@ struct ifnet_init_eparams {
 	@field dropped The number of packets dropped.
 */
 struct ifnet_stats_param {
-	u_int64_t	packets_in;
-	u_int64_t	bytes_in;
-	u_int64_t	multicasts_in;
-	u_int64_t	errors_in;
+    u_int64_t packets_in;
+    u_int64_t bytes_in;
+    u_int64_t multicasts_in;
+    u_int64_t errors_in;
 
-	u_int64_t	packets_out;
-	u_int64_t	bytes_out;
-	u_int64_t	multicasts_out;
-	u_int64_t	errors_out;
+    u_int64_t packets_out;
+    u_int64_t bytes_out;
+    u_int64_t multicasts_out;
+    u_int64_t errors_out;
 
-	u_int64_t	collisions;
-	u_int64_t	dropped;
-	u_int64_t	no_protocol;
+    u_int64_t collisions;
+    u_int64_t dropped;
+    u_int64_t no_protocol;
 };
 
 /*!
@@ -932,9 +925,9 @@ struct ifnet_stats_param {
 		packet.
 */
 struct ifnet_demux_desc {
-	u_int32_t	type;
-	void		*data;
-	u_int32_t	datalen;
+    u_int32_t type;
+    void *data;
+    u_int32_t datalen;
 };
 
 /*!
@@ -953,33 +946,33 @@ struct ifnet_demux_desc {
 	@field detached The function to be called for handling the detach.
 */
 #ifdef KERNEL_PRIVATE
-#define demux_list demux_array
+    #define demux_list demux_array
 #endif /* KERNEL_PRIVATE */
 
 struct ifnet_attach_proto_param {
-	struct ifnet_demux_desc		*demux_array;	/* interface may/may not require */
-	u_int32_t			demux_count;	/* interface may/may not require */
+    struct ifnet_demux_desc *demux_array; /* interface may/may not require */
+    u_int32_t demux_count;                /* interface may/may not require */
 
-	proto_media_input		input;		/* required */
-	proto_media_preout		pre_output;	/* required */
-	proto_media_event		event;		/* optional */
-	proto_media_ioctl		ioctl;		/* optional */
-	proto_media_detached		detached;	/* optional */
-	proto_media_resolve_multi	resolve;	/* optional */
-	proto_media_send_arp		send_arp;	/* optional */
+    proto_media_input input;           /* required */
+    proto_media_preout pre_output;     /* required */
+    proto_media_event event;           /* optional */
+    proto_media_ioctl ioctl;           /* optional */
+    proto_media_detached detached;     /* optional */
+    proto_media_resolve_multi resolve; /* optional */
+    proto_media_send_arp send_arp;     /* optional */
 };
 
 struct ifnet_attach_proto_param_v2 {
-	struct ifnet_demux_desc		*demux_array;	/* interface may/may not require */
-	u_int32_t			demux_count;	/* interface may/may not require */
+    struct ifnet_demux_desc *demux_array; /* interface may/may not require */
+    u_int32_t demux_count;                /* interface may/may not require */
 
-	proto_media_input_v2		input;		/* required */
-	proto_media_preout		pre_output;	/* required */
-	proto_media_event		event;		/* optional */
-	proto_media_ioctl		ioctl;		/* optional */
-	proto_media_detached		detached;	/* optional */
-	proto_media_resolve_multi	resolve;	/* optional */
-	proto_media_send_arp		send_arp;	/* optional */
+    proto_media_input_v2 input;        /* required */
+    proto_media_preout pre_output;     /* required */
+    proto_media_event event;           /* optional */
+    proto_media_ioctl ioctl;           /* optional */
+    proto_media_detached detached;     /* optional */
+    proto_media_resolve_multi resolve; /* optional */
+    proto_media_send_arp send_arp;     /* optional */
 };
 
 __BEGIN_DECLS
@@ -1010,8 +1003,7 @@ __BEGIN_DECLS
 		if an interface with the same uniqueid and family has already
 		been allocated and is in use.
  */
-extern errno_t ifnet_allocate(const struct ifnet_init_params *init,
-    ifnet_t *interface);
+extern errno_t ifnet_allocate(const struct ifnet_init_params *init, ifnet_t *interface);
 
 #ifdef KERNEL_PRIVATE
 /*
@@ -1025,8 +1017,7 @@ extern errno_t ifnet_allocate(const struct ifnet_init_params *init,
 		if an interface with the same uniqueid and family has already
 		been allocated and is in use.
  */
-extern errno_t ifnet_allocate_extended(const struct ifnet_init_eparams *init,
-    ifnet_t *interface);
+extern errno_t ifnet_allocate_extended(const struct ifnet_init_eparams *init, ifnet_t *interface);
 
 /*
 	@function ifnet_purge
@@ -1083,8 +1074,7 @@ extern errno_t ifnet_dequeue(ifnet_t interface, mbuf_t *packet);
 		IFNET_SCHED_MODEL_DRIVER_MANAGED, or EAGAIN if there
 		is currently no packet available to be dequeued.
  */
-extern errno_t ifnet_dequeue_service_class(ifnet_t interface,
-    mbuf_svc_class_t tc, mbuf_t *packet);
+extern errno_t ifnet_dequeue_service_class(ifnet_t interface, mbuf_svc_class_t tc, mbuf_t *packet);
 
 /*
 	@function ifnet_dequeue_multi
@@ -1107,8 +1097,8 @@ extern errno_t ifnet_dequeue_service_class(ifnet_t interface,
 		or EAGAIN if there is currently no packet available to
 		be dequeued.
  */
-extern errno_t ifnet_dequeue_multi(ifnet_t interface, u_int32_t max,
-    mbuf_t *first_packet, mbuf_t *last_packet, u_int32_t *cnt, u_int32_t *len);
+extern errno_t ifnet_dequeue_multi(ifnet_t interface, u_int32_t max, mbuf_t *first_packet,
+                                   mbuf_t *last_packet, u_int32_t *cnt, u_int32_t *len);
 
 /*
 	@function ifnet_dequeue_service_class_multi
@@ -1133,9 +1123,10 @@ extern errno_t ifnet_dequeue_multi(ifnet_t interface, u_int32_t max,
 		IFNET_SCHED_MODEL_DRIVER_MANAGED, or EAGAIN if there
 		is currently no packet available to be dequeued.
  */
-extern errno_t ifnet_dequeue_service_class_multi(ifnet_t interface,
-    mbuf_svc_class_t tc, u_int32_t max, mbuf_t *first_packet,
-    mbuf_t *last_packet, u_int32_t *cnt, u_int32_t *len);
+extern errno_t ifnet_dequeue_service_class_multi(ifnet_t interface, mbuf_svc_class_t tc,
+                                                 u_int32_t max, mbuf_t *first_packet,
+                                                 mbuf_t *last_packet, u_int32_t *cnt,
+                                                 u_int32_t *len);
 
 /*
 	@function ifnet_set_output_sched_model
@@ -1146,8 +1137,7 @@ extern errno_t ifnet_dequeue_service_class_multi(ifnet_t interface,
 	@result May return EINVAL if the parameters are invalid or ENXIO if
 		the interface doesn't implement the new driver output model.
  */
-extern errno_t ifnet_set_output_sched_model(ifnet_t interface,
-    u_int32_t model);
+extern errno_t ifnet_set_output_sched_model(ifnet_t interface, u_int32_t model);
 
 /*
 	@function ifnet_set_sndq_maxlen
@@ -1295,8 +1285,7 @@ extern errno_t ifnet_release(ifnet_t interface);
 	@result Will return an error if there is anything wrong with the
 		interface.
  */
-extern errno_t ifnet_attach(ifnet_t interface,
-    const struct sockaddr_dl *ll_addr);
+extern errno_t ifnet_attach(ifnet_t interface, const struct sockaddr_dl *ll_addr);
 
 /*!
 	@function ifnet_detach
@@ -1342,7 +1331,7 @@ extern errno_t ifnet_detach(ifnet_t interface);
 	@result 0 on success, otherwise errno error.
 */
 extern errno_t ifnet_interface_family_find(const char *module_string, ifnet_family_t *family_id);
-	
+
 /*
  * Interface manipulation.
  */
@@ -1403,8 +1392,7 @@ extern u_int32_t ifnet_index(ifnet_t interface);
 		flags are defined in net/if.h
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_set_flags(ifnet_t interface, u_int16_t new_flags,
-    u_int16_t mask);
+extern errno_t ifnet_set_flags(ifnet_t interface, u_int16_t new_flags, u_int16_t mask);
 
 /*!
 	@function ifnet_flags
@@ -1413,7 +1401,6 @@ extern errno_t ifnet_set_flags(ifnet_t interface, u_int16_t new_flags,
 	@result Flags. These flags are defined in net/if.h
  */
 extern u_int16_t ifnet_flags(ifnet_t interface);
-
 
 #ifdef KERNEL_PRIVATE
 /*
@@ -1429,8 +1416,7 @@ extern u_int16_t ifnet_flags(ifnet_t interface);
 	@param mask The mask of flags to be modified.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_set_eflags(ifnet_t interface, u_int32_t new_flags,
-    u_int32_t mask);
+extern errno_t ifnet_set_eflags(ifnet_t interface, u_int32_t new_flags, u_int32_t mask);
 
 /*
 	@function ifnet_eflags
@@ -1457,8 +1443,7 @@ extern u_int32_t ifnet_eflags(ifnet_t interface);
 	@result 0 on success otherwise the errno error.  ENOTSUP is returned
 		when this call is made on non-supporting platforms.
 */
-extern errno_t ifnet_set_idle_flags(ifnet_t interface, u_int32_t new_flags,
-    u_int32_t mask);
+extern errno_t ifnet_set_idle_flags(ifnet_t interface, u_int32_t new_flags, u_int32_t mask);
 
 /*
 	@function ifnet_idle_flags
@@ -1487,7 +1472,7 @@ extern errno_t ifnet_set_link_quality(ifnet_t interface, int quality);
 */
 extern int ifnet_link_quality(ifnet_t interface);
 
-/*
+    /*
 	@struct ifnet_llreach_info
 	@discussion This structure is used to describe the link-layer
 		reachability information of an on-link node.
@@ -1525,19 +1510,19 @@ extern int ifnet_link_quality(ifnet_t interface);
 		special value IFNET_NPM_UNKNOWN is used when the NPM is not
 		currently known.
  */
-#define	IFNET_LLREACHINFO_ADDRLEN	64	/* max ll addr len */
+    #define IFNET_LLREACHINFO_ADDRLEN 64 /* max ll addr len */
 
 struct ifnet_llreach_info {
-	u_int32_t iflri_refcnt;
-	u_int32_t iflri_probes;
-	u_int64_t iflri_snd_expire;
-	u_int64_t iflri_rcv_expire;
-	u_int64_t iflri_curtime;
-	u_int32_t iflri_netproto;
-	u_int8_t  iflri_addr[IFNET_LLREACHINFO_ADDRLEN];
-	int32_t   iflri_rssi;
-	int32_t   iflri_lqm;
-	int32_t   iflri_npm;
+    u_int32_t iflri_refcnt;
+    u_int32_t iflri_probes;
+    u_int64_t iflri_snd_expire;
+    u_int64_t iflri_rcv_expire;
+    u_int64_t iflri_curtime;
+    u_int32_t iflri_netproto;
+    u_int8_t iflri_addr[IFNET_LLREACHINFO_ADDRLEN];
+    int32_t iflri_rssi;
+    int32_t iflri_lqm;
+    int32_t iflri_npm;
 };
 
 /*
@@ -1550,7 +1535,7 @@ struct ifnet_llreach_info {
 	@result	0 upon success, otherwise errno error.
  */
 extern errno_t ifnet_inet_defrouter_llreachinfo(ifnet_t interface,
-    struct ifnet_llreach_info *pinfo);
+                                                struct ifnet_llreach_info *pinfo);
 
 /*
 	@function ifnet_inet6_defrouter_llreachinfo
@@ -1562,7 +1547,7 @@ extern errno_t ifnet_inet_defrouter_llreachinfo(ifnet_t interface,
 	@result	0 upon success, otherwise errno error.
  */
 extern errno_t ifnet_inet6_defrouter_llreachinfo(ifnet_t interface,
-    struct ifnet_llreach_info *pinfo);
+                                                 struct ifnet_llreach_info *pinfo);
 #endif /* KERNEL_PRIVATE */
 
 /*!
@@ -1586,7 +1571,7 @@ extern errno_t ifnet_inet6_defrouter_llreachinfo(ifnet_t interface,
 	@result 0 on success otherwise the errno error.
  */
 extern errno_t ifnet_set_capabilities_supported(ifnet_t interface, u_int32_t new_caps,
-    u_int32_t mask);
+                                                u_int32_t mask);
 
 /*!
 	@function ifnet_capabilities_supported
@@ -1626,7 +1611,7 @@ extern u_int32_t ifnet_capabilities_supported(ifnet_t interface);
 	@result 0 on success otherwise the errno error.
  */
 extern errno_t ifnet_set_capabilities_enabled(ifnet_t interface, u_int32_t new_caps,
-    u_int32_t mask);
+                                              u_int32_t mask);
 
 /*!
 	@function ifnet_capabilities_enabled
@@ -1635,7 +1620,6 @@ extern errno_t ifnet_set_capabilities_enabled(ifnet_t interface, u_int32_t new_c
 	@result Flags. Capabilities flags are defined in net/if.h
  */
 extern u_int32_t ifnet_capabilities_enabled(ifnet_t interface);
-
 
 /*!
 	@function ifnet_set_offload
@@ -1674,8 +1658,7 @@ extern ifnet_offload_t ifnet_offload(ifnet_t interface);
 	@param mtuLen Maximum segment size supported by the interface
 	@result 0 on success otherwise the errno error.
 */
-extern errno_t ifnet_set_tso_mtu(ifnet_t interface, sa_family_t family,
-    u_int32_t mtuLen);
+extern errno_t ifnet_set_tso_mtu(ifnet_t interface, sa_family_t family, u_int32_t mtuLen);
 
 /*!
 	@function ifnet_get_tso_mtu
@@ -1688,17 +1671,14 @@ extern errno_t ifnet_set_tso_mtu(ifnet_t interface, sa_family_t family,
 		and family provided.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_get_tso_mtu(ifnet_t interface, sa_family_t family,
-    u_int32_t *mtuLen);
+extern errno_t ifnet_get_tso_mtu(ifnet_t interface, sa_family_t family, u_int32_t *mtuLen);
 
 /*!
 	@enum Interface wake properties
 	@abstract Constants defining Interface wake properties.
 	@constant IFNET_WAKE_ON_MAGIC_PACKET Wake on Magic Packet.
 */
-enum {
-	IFNET_WAKE_ON_MAGIC_PACKET = 0x01
-};
+enum { IFNET_WAKE_ON_MAGIC_PACKET = 0x01 };
 
 /*!
 	@function ifnet_set_wake_flags
@@ -1735,8 +1715,7 @@ extern u_int32_t ifnet_get_wake_flags(ifnet_t interface);
 	@param mibLen Length of data pointed to.
 	@result 0 on success otherwise the errno error.
 */
-extern errno_t ifnet_set_link_mib_data(ifnet_t interface, void *mibData,
-    u_int32_t mibLen);
+extern errno_t ifnet_set_link_mib_data(ifnet_t interface, void *mibData, u_int32_t mibLen);
 
 /*!
 	@function ifnet_get_link_mib_data
@@ -1752,8 +1731,7 @@ extern errno_t ifnet_set_link_mib_data(ifnet_t interface, void *mibData,
 	@result Returns an error if the buffer size is too small or there is
 		no data.
  */
-extern errno_t ifnet_get_link_mib_data(ifnet_t interface, void *mibData,
-    u_int32_t *mibLen);
+extern errno_t ifnet_get_link_mib_data(ifnet_t interface, void *mibData, u_int32_t *mibLen);
 
 /*!
 	@function ifnet_get_link_mib_data_length
@@ -1773,9 +1751,8 @@ extern u_int32_t ifnet_get_link_mib_data_length(ifnet_t interface);
 	@param proto_details Details of the protocol being attached.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_attach_protocol(ifnet_t interface,
-    protocol_family_t protocol_family,
-    const struct ifnet_attach_proto_param *proto_details);
+extern errno_t ifnet_attach_protocol(ifnet_t interface, protocol_family_t protocol_family,
+                                     const struct ifnet_attach_proto_param *proto_details);
 
 /*!
 	@function ifnet_attach_protocol_v2
@@ -1788,9 +1765,8 @@ extern errno_t ifnet_attach_protocol(ifnet_t interface,
 	@param proto_details Details of the protocol being attached.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_attach_protocol_v2(ifnet_t interface,
-    protocol_family_t protocol_family,
-    const struct ifnet_attach_proto_param_v2 *proto_details);
+extern errno_t ifnet_attach_protocol_v2(ifnet_t interface, protocol_family_t protocol_family,
+                                        const struct ifnet_attach_proto_param_v2 *proto_details);
 
 /*!
 	@function ifnet_detach_protocol
@@ -1800,8 +1776,7 @@ extern errno_t ifnet_attach_protocol_v2(ifnet_t interface,
 		detach.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_detach_protocol(ifnet_t interface,
-    protocol_family_t protocol_family);
+extern errno_t ifnet_detach_protocol(ifnet_t interface, protocol_family_t protocol_family);
 
 /*!
 	@function ifnet_output
@@ -1825,9 +1800,8 @@ extern errno_t ifnet_detach_protocol(ifnet_t interface,
 		function does not require this value, you may pass NULL.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_output(ifnet_t interface,
-    protocol_family_t protocol_family, mbuf_t packet, void *route,
-    const struct sockaddr *dest);
+extern errno_t ifnet_output(ifnet_t interface, protocol_family_t protocol_family, mbuf_t packet,
+                            void *route, const struct sockaddr *dest);
 
 /*!
 	@function ifnet_output_raw
@@ -1846,8 +1820,8 @@ extern errno_t ifnet_output(ifnet_t interface,
 	@param packet The fully formed packet to be transmitted.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_output_raw(ifnet_t interface,
-    protocol_family_t protocol_family, mbuf_t packet);
+extern errno_t ifnet_output_raw(ifnet_t interface, protocol_family_t protocol_family,
+                                mbuf_t packet);
 
 /*!
 	@function ifnet_input
@@ -1864,7 +1838,7 @@ extern errno_t ifnet_output_raw(ifnet_t interface,
 	@result 0 on success otherwise the errno error.
  */
 extern errno_t ifnet_input(ifnet_t interface, mbuf_t first_packet,
-    const struct ifnet_stat_increment_param *stats);
+                           const struct ifnet_stat_increment_param *stats);
 
 #ifdef KERNEL_PRIVATE
 /*
@@ -1884,8 +1858,8 @@ extern errno_t ifnet_input(ifnet_t interface, mbuf_t first_packet,
 		this extended variant.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_input_extended(ifnet_t interface, mbuf_t first_packet,
-    mbuf_t last_packet, const struct ifnet_stat_increment_param *stats);
+extern errno_t ifnet_input_extended(ifnet_t interface, mbuf_t first_packet, mbuf_t last_packet,
+                                    const struct ifnet_stat_increment_param *stats);
 #endif /* KERNEL_PRIVATE */
 
 /*!
@@ -1904,8 +1878,8 @@ extern errno_t ifnet_input_extended(ifnet_t interface, mbuf_t first_packet,
 	@param ioctl_arg Any parameters to the ioctl.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_ioctl(ifnet_t interface, protocol_family_t protocol,
-    unsigned long ioctl_code, void *ioctl_arg);
+extern errno_t ifnet_ioctl(ifnet_t interface, protocol_family_t protocol, unsigned long ioctl_code,
+                           void *ioctl_arg);
 
 /*!
 	@function ifnet_event
@@ -2036,8 +2010,8 @@ typedef struct if_bandwidths if_bandwidths_t;
 		existing input bandwidth values.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_set_bandwidths(ifnet_t interface,
-    if_bandwidths_t *output_bw, if_bandwidths_t *input_bw);
+extern errno_t ifnet_set_bandwidths(ifnet_t interface, if_bandwidths_t *output_bw,
+                                    if_bandwidths_t *input_bw);
 
 /*
 	@function ifnet_bandwidths
@@ -2051,7 +2025,7 @@ extern errno_t ifnet_set_bandwidths(ifnet_t interface,
 	@result 0 on success otherwise the errno error.
  */
 extern errno_t ifnet_bandwidths(ifnet_t interface, if_bandwidths_t *output_bw,
-    if_bandwidths_t *input_bw);
+                                if_bandwidths_t *input_bw);
 #endif /* KERNEL_PRIVATE */
 
 /*!
@@ -2067,7 +2041,7 @@ extern errno_t ifnet_bandwidths(ifnet_t interface, if_bandwidths_t *output_bw,
 	@result 0 on success otherwise the errno error.
  */
 extern errno_t ifnet_stat_increment(ifnet_t interface,
-    const struct ifnet_stat_increment_param *counts);
+                                    const struct ifnet_stat_increment_param *counts);
 
 /*!
 	@function ifnet_stat_increment_in
@@ -2086,8 +2060,8 @@ extern errno_t ifnet_stat_increment(ifnet_t interface,
 	@param errors_in The number of additional receive errors.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_stat_increment_in(ifnet_t interface,
-    u_int32_t packets_in, u_int32_t bytes_in, u_int32_t errors_in);
+extern errno_t ifnet_stat_increment_in(ifnet_t interface, u_int32_t packets_in, u_int32_t bytes_in,
+                                       u_int32_t errors_in);
 
 /*!
 	@function ifnet_stat_increment_out
@@ -2105,8 +2079,8 @@ extern errno_t ifnet_stat_increment_in(ifnet_t interface,
 	@param errors_out The number of additional send errors.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_stat_increment_out(ifnet_t interface,
-u_int32_t packets_out, u_int32_t bytes_out, u_int32_t errors_out);
+extern errno_t ifnet_stat_increment_out(ifnet_t interface, u_int32_t packets_out,
+                                        u_int32_t bytes_out, u_int32_t errors_out);
 
 /*!
 	@function ifnet_set_stat
@@ -2121,8 +2095,7 @@ u_int32_t packets_out, u_int32_t bytes_out, u_int32_t errors_out);
 	@param counts The new stats values.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_set_stat(ifnet_t interface,
-    const struct ifnet_stats_param *stats);
+extern errno_t ifnet_set_stat(ifnet_t interface, const struct ifnet_stats_param *stats);
 
 /*!
 	@function ifnet_stat
@@ -2130,8 +2103,7 @@ extern errno_t ifnet_set_stat(ifnet_t interface,
 	@param out_stats Storage for the values.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_stat(ifnet_t interface,
-    struct ifnet_stats_param *out_stats);
+extern errno_t ifnet_stat(ifnet_t interface, struct ifnet_stats_param *out_stats);
 
 /*!
 	@function ifnet_set_promiscuous
@@ -2196,12 +2168,12 @@ extern errno_t ifnet_get_address_list(ifnet_t interface, ifaddr_t **addresses);
 	@param addresses A pointer to a NULL terminated array of ifaddr_ts.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_get_address_list_family(ifnet_t interface,
-    ifaddr_t **addresses, sa_family_t family);
+extern errno_t ifnet_get_address_list_family(ifnet_t interface, ifaddr_t **addresses,
+                                             sa_family_t family);
 
 #ifdef KERNEL_PRIVATE
-__private_extern__ errno_t ifnet_get_address_list_family_internal(ifnet_t,
-    ifaddr_t **, sa_family_t, int, int);
+__private_extern__ errno_t ifnet_get_address_list_family_internal(ifnet_t, ifaddr_t **, sa_family_t,
+                                                                  int, int);
 #endif /* KERNEL_PRIVATE */
 
 /*!
@@ -2222,8 +2194,7 @@ extern void ifnet_free_address_list(ifaddr_t *addresses);
 		the 6 byte ethernet address for ethernet).
 	@param lladdr_len The length, in bytes, of the link layer address.
  */
-extern errno_t ifnet_set_lladdr(ifnet_t interface, const void *lladdr,
-    size_t lladdr_len);
+extern errno_t ifnet_set_lladdr(ifnet_t interface, const void *lladdr, size_t lladdr_len);
 
 /*!
 	@function ifnet_lladdr_copy_bytes
@@ -2234,8 +2205,7 @@ extern errno_t ifnet_set_lladdr(ifnet_t interface, const void *lladdr,
 	@param length The length of the buffer. This value must match the
 		length of the link-layer address.
  */
-extern errno_t ifnet_lladdr_copy_bytes(ifnet_t interface, void *lladdr,
-    size_t length);
+extern errno_t ifnet_lladdr_copy_bytes(ifnet_t interface, void *lladdr, size_t length);
 
 #ifdef KERNEL_PRIVATE
 /*!
@@ -2256,8 +2226,8 @@ extern void *ifnet_lladdr(ifnet_t interface);
 	@param addr_len On return, the length of the broadcast address.
 	@param lladdr_len The length, in bytes, of the link layer address.
  */
-extern errno_t ifnet_llbroadcast_copy_bytes(ifnet_t interface, void *addr,
-    size_t bufferlen, size_t *addr_len);
+extern errno_t ifnet_llbroadcast_copy_bytes(ifnet_t interface, void *addr, size_t bufferlen,
+                                            size_t *addr_len);
 
 #ifdef KERNEL_PRIVATE
 /*!
@@ -2272,8 +2242,8 @@ extern errno_t ifnet_llbroadcast_copy_bytes(ifnet_t interface, void *addr,
 	@param lladdr_len The length, in bytes, of the link layer address.
 	@param type The link-layer address type.
  */
-extern errno_t ifnet_set_lladdr_and_type(ifnet_t interface, const void *lladdr,
-    size_t length, u_char type);
+extern errno_t ifnet_set_lladdr_and_type(ifnet_t interface, const void *lladdr, size_t length,
+                                         u_char type);
 #endif /* KERNEL_PRIVATE */
 
 /*!
@@ -2290,8 +2260,8 @@ extern errno_t ifnet_set_lladdr_and_type(ifnet_t interface, const void *lladdr,
 		not supported or could not be translated. Other errors may
 		indicate other failures.
  */
-extern errno_t ifnet_resolve_multicast(ifnet_t ifp,
-    const struct sockaddr *proto_addr, struct sockaddr *ll_addr, size_t ll_len);
+extern errno_t ifnet_resolve_multicast(ifnet_t ifp, const struct sockaddr *proto_addr,
+                                       struct sockaddr *ll_addr, size_t ll_len);
 
 /*!
 	@function ifnet_add_multicast
@@ -2307,8 +2277,8 @@ extern errno_t ifnet_resolve_multicast(ifnet_t ifp,
 	@param multicast The resulting ifmultiaddr_t multicast address.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_add_multicast(ifnet_t interface,
-    const struct sockaddr *maddr, ifmultiaddr_t *multicast);
+extern errno_t ifnet_add_multicast(ifnet_t interface, const struct sockaddr *maddr,
+                                   ifmultiaddr_t *multicast);
 
 /*!
 	@function ifnet_remove_multicast
@@ -2349,8 +2319,7 @@ extern errno_t ifnet_remove_multicast(ifmultiaddr_t multicast);
 		to the multicast addresses.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_get_multicast_list(ifnet_t interface,
-    ifmultiaddr_t **addresses);
+extern errno_t ifnet_get_multicast_list(ifnet_t interface, ifmultiaddr_t **addresses);
 
 /*!
 	@function ifnet_free_multicast_list
@@ -2389,8 +2358,7 @@ extern errno_t ifnet_find_by_name(const char *ifname, ifnet_t *interface);
 		matching interfaces in the array.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_list_get(ifnet_family_t family, ifnet_t **interfaces,
-    u_int32_t *count);
+extern errno_t ifnet_list_get(ifnet_family_t family, ifnet_t **interfaces, u_int32_t *count);
 
 #ifdef KERNEL_PRIVATE
 /*!
@@ -2408,8 +2376,7 @@ extern errno_t ifnet_list_get(ifnet_family_t family, ifnet_t **interfaces,
 		matching interfaces in the array.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t ifnet_list_get_all(ifnet_family_t family, ifnet_t **interfaces,
-    u_int32_t *count);
+extern errno_t ifnet_list_get_all(ifnet_family_t family, ifnet_t **interfaces, u_int32_t *count);
 #endif /* KERNEL_PRIVATE */
 
 /*!
@@ -2453,8 +2420,7 @@ extern errno_t ifaddr_release(ifaddr_t ifaddr);
 	@param addr_size The size of the storage for the address.
 	@result 0 upon success
  */
-extern errno_t ifaddr_address(ifaddr_t ifaddr, struct sockaddr *out_addr,
-    u_int32_t addr_size);
+extern errno_t ifaddr_address(ifaddr_t ifaddr, struct sockaddr *out_addr, u_int32_t addr_size);
 
 /*!
 	@function ifaddr_address
@@ -2473,7 +2439,7 @@ extern sa_family_t ifaddr_address_family(ifaddr_t ifaddr);
 	@result 0 upon success
  */
 extern errno_t ifaddr_dstaddress(ifaddr_t ifaddr, struct sockaddr *out_dstaddr,
-    u_int32_t dstaddr_size);
+                                 u_int32_t dstaddr_size);
 
 /*!
 	@function ifaddr_netmask
@@ -2484,7 +2450,7 @@ extern errno_t ifaddr_dstaddress(ifaddr_t ifaddr, struct sockaddr *out_dstaddr,
 	@result 0 upon success
  */
 extern errno_t ifaddr_netmask(ifaddr_t ifaddr, struct sockaddr *out_netmask,
-    u_int32_t netmask_size);
+                              u_int32_t netmask_size);
 
 /*!
 	@function ifaddr_ifnet
@@ -2542,7 +2508,7 @@ extern ifaddr_t ifaddr_withnet(const struct sockaddr *net);
 	@result A reference to the interface address.
  */
 extern ifaddr_t ifaddr_withroute(int flags, const struct sockaddr *destination,
-    const struct sockaddr *gateway);
+                                 const struct sockaddr *gateway);
 
 /*!
 	@function ifaddr_findbestforaddr
@@ -2554,8 +2520,7 @@ extern ifaddr_t ifaddr_withroute(int flags, const struct sockaddr *destination,
 	@param interface The local interface.
 	@result A reference to the interface address.
  */
-extern ifaddr_t	ifaddr_findbestforaddr(const struct sockaddr *addr,
-    ifnet_t interface);
+extern ifaddr_t ifaddr_findbestforaddr(const struct sockaddr *addr, ifnet_t interface);
 
 /******************************************************************************/
 /* ifmultiaddr_t accessors                                                    */
@@ -2588,8 +2553,8 @@ extern errno_t ifmaddr_release(ifmultiaddr_t ifmaddr);
 	@param addr_size Size of the storage.
 	@result 0 on success.
  */
-extern errno_t ifmaddr_address(ifmultiaddr_t ifmaddr,
-    struct sockaddr *out_multicast, u_int32_t addr_size);
+extern errno_t ifmaddr_address(ifmultiaddr_t ifmaddr, struct sockaddr *out_multicast,
+                               u_int32_t addr_size);
 
 /*!
 	@function ifmaddr_lladdress
@@ -2599,8 +2564,8 @@ extern errno_t ifmaddr_address(ifmultiaddr_t ifmaddr,
 	@param addr_size Size of the storage.
 	@result 0 on success.
  */
-extern errno_t ifmaddr_lladdress(ifmultiaddr_t ifmaddr,
-    struct sockaddr *out_link_layer_multicast, u_int32_t addr_size);
+extern errno_t ifmaddr_lladdress(ifmultiaddr_t ifmaddr, struct sockaddr *out_link_layer_multicast,
+                                 u_int32_t addr_size);
 
 /*!
 	@function ifmaddr_ifnet
@@ -2647,9 +2612,9 @@ typedef errno_t (*ifnet_clone_destroy_func)(ifnet_t interface);
 	@field ifc_destroy The function to destroy an interface.
 */
 struct ifnet_clone_params {
-	const char					*ifc_name;
-	ifnet_clone_create_func		ifc_create;
-	ifnet_clone_destroy_func	ifc_destroy;
+    const char *ifc_name;
+    ifnet_clone_create_func ifc_create;
+    ifnet_clone_destroy_func ifc_destroy;
 };
 
 /*
@@ -2710,9 +2675,8 @@ extern errno_t ifnet_get_local_ports(ifnet_t ifp, uint8_t *bitfield);
 		information data used by the mDNS responder subsystem.
 	@result Returns 0 on success, or EINVAL if arguments are invalid.
  */
-extern errno_t
-ifnet_notice_node_presence(ifnet_t ifp, struct sockaddr* sa, int32_t rssi,
-    int lqm, int npm, u_int8_t srvinfo[48]);
+extern errno_t ifnet_notice_node_presence(ifnet_t ifp, struct sockaddr *sa, int32_t rssi, int lqm,
+                                          int npm, u_int8_t srvinfo[48]);
 
 /*
 	@function ifnet_notice_node_absence
@@ -2724,7 +2688,7 @@ ifnet_notice_node_presence(ifnet_t ifp, struct sockaddr* sa, int32_t rssi,
 		detected.
 	@result Returns 0 on success, or EINVAL if arguments are invalid.
  */
-extern errno_t ifnet_notice_node_absence(ifnet_t ifp, struct sockaddr* sa);
+extern errno_t ifnet_notice_node_absence(ifnet_t ifp, struct sockaddr *sa);
 
 /*
 	@function ifnet_notice_master_elected
@@ -2742,4 +2706,3 @@ extern errno_t ifnet_notice_master_elected(ifnet_t ifp);
 __END_DECLS
 
 #endif /* __KPI_INTERFACE__ */
-

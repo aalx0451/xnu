@@ -58,7 +58,7 @@
 #include <sys/appleapiopts.h>
 #if !defined(KERNEL) || defined(__APPLE_API_PRIVATE)
 
-/*
+    /*
  * The following macros are used to declare global sets of objects, which
  * are collected by the linker into a `linker set' as defined below.
  * For Mach-O, this is done by constructing a separate segment inside the
@@ -70,17 +70,16 @@
  * conserved.  Set names may not exceed 16 characters.
  */
 
-#ifdef KERNEL
-# include <mach-o/loader.h>
-# include <libkern/kernel_mach_header.h>
-#else
-# include <mach-o/ldsyms.h>
-# include <mach-o/getsect.h>
-# include <mach-o/loader.h>
-#endif
+    #ifdef KERNEL
+        #include <mach-o/loader.h>
+        #include <libkern/kernel_mach_header.h>
+    #else
+        #include <mach-o/ldsyms.h>
+        #include <mach-o/getsect.h>
+        #include <mach-o/loader.h>
+    #endif
 
-
-/*
+    /*
  * Private macros, not to be used outside this header file.
  *
  * The objective of this macro stack is to produce the following output,
@@ -88,37 +87,37 @@
  *
  *  void const * __set_SET_sym_SYM __attribute__((section("__DATA,SET"))) = & SYM
  */
-#ifdef __LS_VA_STRINGIFY__
-#  undef __LS_VA_STRINGIFY__
-#endif
-#ifdef __LS_VA_STRCONCAT__
-#  undef __LS_VA_STRCONCAT__
-#endif
-#define __LS_VA_STRINGIFY(_x...)	#_x
-#define __LS_VA_STRCONCAT(_x,_y)	__LS_VA_STRINGIFY(_x,_y)
-#define __LINKER_MAKE_SET(_set, _sym)					\
-	/*__unused*/ /*static*/ void const * /*const*/ __set_##_set##_sym_##_sym		\
-	__attribute__ ((section(__LS_VA_STRCONCAT(__DATA,_set)))) = (void *)&_sym
-/* the line above is very fragile - if your compiler breaks linker sets,
+    #ifdef __LS_VA_STRINGIFY__
+        #undef __LS_VA_STRINGIFY__
+    #endif
+    #ifdef __LS_VA_STRCONCAT__
+        #undef __LS_VA_STRCONCAT__
+    #endif
+    #define __LS_VA_STRINGIFY(_x...) #_x
+    #define __LS_VA_STRCONCAT(_x, _y) __LS_VA_STRINGIFY(_x, _y)
+    #define __LINKER_MAKE_SET(_set, _sym)                                        \
+        /*__unused*/ /*static*/ void const * /*const*/ __set_##_set##_sym_##_sym \
+            __attribute__((section(__LS_VA_STRCONCAT(__DATA, _set)))) = (void *)&_sym
+    /* the line above is very fragile - if your compiler breaks linker sets,
    just play around with "static", "const" etc. :-) */
 
-/*
+    /*
  * Public macros.
  */
-#define LINKER_SET_ENTRY(_set, _sym)	__LINKER_MAKE_SET(_set, _sym)
+    #define LINKER_SET_ENTRY(_set, _sym) __LINKER_MAKE_SET(_set, _sym)
 
-/*
+    /*
  * FreeBSD compatibility.
  */
-#ifdef __APPLE_API_OBSOLETE
-# define TEXT_SET(_set, _sym)	__LINKER_MAKE_SET(_set, _sym)
-# define DATA_SET(_set, _sym)	__LINKER_MAKE_SET(_set, _sym)
-# define BSS_SET(_set, _sym)	__LINKER_MAKE_SET(_set, _sym)
-# define ABS_SET(_set, _sym)	__LINKER_MAKE_SET(_set, _sym)
-# define SET_ENTRY(_set, _sym)	__LINKER_MAKE_SET(_set, _sym)
-#endif /* __APPLE_API_OBSOLETE */
+    #ifdef __APPLE_API_OBSOLETE
+        #define TEXT_SET(_set, _sym) __LINKER_MAKE_SET(_set, _sym)
+        #define DATA_SET(_set, _sym) __LINKER_MAKE_SET(_set, _sym)
+        #define BSS_SET(_set, _sym) __LINKER_MAKE_SET(_set, _sym)
+        #define ABS_SET(_set, _sym) __LINKER_MAKE_SET(_set, _sym)
+        #define SET_ENTRY(_set, _sym) __LINKER_MAKE_SET(_set, _sym)
+    #endif /* __APPLE_API_OBSOLETE */
 
-/*
+    /*
  * Extended linker set API.
  *
  * Since linker sets are per-object-file, and we may have multiple
@@ -129,7 +128,7 @@
  * within the set.
  */
 
-/*
+    /*
  * Public interface.
  *
  * void **LINKER_SET_OBJECT_BEGIN(_object, _set)
@@ -154,25 +153,23 @@
  *
  */
 
-#define LINKER_SET_OBJECT_BEGIN(_object, _set)	__linker_set_object_begin(_object, _set)
-#define LINKER_SET_OBJECT_LIMIT(_object, _set)	__linker_set_object_limit(_object, _set)
+    #define LINKER_SET_OBJECT_BEGIN(_object, _set) __linker_set_object_begin(_object, _set)
+    #define LINKER_SET_OBJECT_LIMIT(_object, _set) __linker_set_object_limit(_object, _set)
 
-#define LINKER_SET_OBJECT_FOREACH(_object, _pvar, _cast, _set)		\
-	for (_pvar = (_cast) LINKER_SET_OBJECT_BEGIN(_object, _set);	\
-     	     _pvar < (_cast) LINKER_SET_OBJECT_LIMIT(_object, _set);	\
-	     _pvar++)
+    #define LINKER_SET_OBJECT_FOREACH(_object, _pvar, _cast, _set)  \
+        for (_pvar = (_cast)LINKER_SET_OBJECT_BEGIN(_object, _set); \
+             _pvar < (_cast)LINKER_SET_OBJECT_LIMIT(_object, _set); _pvar++)
 
-#define LINKER_SET_OBJECT_ITEM(_object, _set, _i)			\
-	((LINKER_SET_OBJECT_BEGIN(_object, _set))[_i])
+    #define LINKER_SET_OBJECT_ITEM(_object, _set, _i) ((LINKER_SET_OBJECT_BEGIN(_object, _set))[_i])
 
-#define LINKER_SET_BEGIN(_set)						\
-		LINKER_SET_OBJECT_BEGIN((kernel_mach_header_t *)&_mh_execute_header, _set)
-#define LINKER_SET_LIMIT(_set)						\
-		LINKER_SET_OBJECT_LIMIT((kernel_mach_header_t *)&_mh_execute_header, _set)
-#define LINKER_SET_FOREACH(_pvar, _cast, _set)					\
-	LINKER_SET_OBJECT_FOREACH((kernel_mach_header_t *)&_mh_execute_header, _pvar, _cast, _set)
-#define LINKER_SET_ITEM(_set, _i)					\
-      	LINKER_SET_OBJECT_ITEM((kernel_mach_header_t *)&_mh_execute_header, _set, _i)
+    #define LINKER_SET_BEGIN(_set) \
+        LINKER_SET_OBJECT_BEGIN((kernel_mach_header_t *)&_mh_execute_header, _set)
+    #define LINKER_SET_LIMIT(_set) \
+        LINKER_SET_OBJECT_LIMIT((kernel_mach_header_t *)&_mh_execute_header, _set)
+    #define LINKER_SET_FOREACH(_pvar, _cast, _set) \
+        LINKER_SET_OBJECT_FOREACH ((kernel_mach_header_t *)&_mh_execute_header, _pvar, _cast, _set)
+    #define LINKER_SET_ITEM(_set, _i) \
+        LINKER_SET_OBJECT_ITEM((kernel_mach_header_t *)&_mh_execute_header, _set, _i)
 
 /*
  * Implementation.
@@ -183,35 +180,29 @@
  *	Returns an upper bound to the linker set (base + size).
  */
 
-static __inline void **
-__linker_set_object_begin(kernel_mach_header_t *_header, const char *_set)
-     __attribute__((__const__));
-static __inline void **
-__linker_set_object_begin(kernel_mach_header_t *_header, const char *_set)
+static __inline void **__linker_set_object_begin(kernel_mach_header_t *_header, const char *_set)
+    __attribute__((__const__));
+static __inline void **__linker_set_object_begin(kernel_mach_header_t *_header, const char *_set)
 {
-	void *_set_begin;
-	unsigned long _size;
+    void *_set_begin;
+    unsigned long _size;
 
-	_set_begin = getsectdatafromheader(_header, "__DATA", _set, &_size);
-	return( (void **) _set_begin );
+    _set_begin = getsectdatafromheader(_header, "__DATA", _set, &_size);
+    return ((void **)_set_begin);
 }
 
-static __inline void **
-__linker_set_object_limit(kernel_mach_header_t *_header, const char *_set)
-     __attribute__((__const__));
-static __inline void **
-__linker_set_object_limit(kernel_mach_header_t *_header, const char *_set)
+static __inline void **__linker_set_object_limit(kernel_mach_header_t *_header, const char *_set)
+    __attribute__((__const__));
+static __inline void **__linker_set_object_limit(kernel_mach_header_t *_header, const char *_set)
 {
-	void *_set_begin;
-	unsigned long _size;
+    void *_set_begin;
+    unsigned long _size;
 
-	_set_begin = getsectdatafromheader(_header, "__DATA", _set, &_size);
-	
-	return ((void **) ((uintptr_t) _set_begin + _size));
+    _set_begin = getsectdatafromheader(_header, "__DATA", _set, &_size);
+
+    return ((void **)((uintptr_t)_set_begin + _size));
 }
 
 #endif /* !KERNEL || __APPLE_API_PRIVATE */
 
 #endif /* _SYS_LINKER_SET_H_ */
-
-

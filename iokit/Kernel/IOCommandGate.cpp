@@ -51,26 +51,27 @@ OSMetaClassDefineReservedUnused(IOCommandGate, 7);
 
 #if IOKITSTATS
 
-#define IOStatisticsInitializeCounter() \
-do { \
-	IOStatistics::setCounterType(IOEventSource::reserved->counter, kIOStatisticsCommandGateCounter); \
-} while (0)
+    #define IOStatisticsInitializeCounter()                                \
+        do {                                                               \
+            IOStatistics::setCounterType(IOEventSource::reserved->counter, \
+                                         kIOStatisticsCommandGateCounter); \
+        } while (0)
 
-#define IOStatisticsActionCall() \
-do { \
-	IOStatistics::countCommandGateActionCall(IOEventSource::reserved->counter); \
-} while (0)
+    #define IOStatisticsActionCall()                                                    \
+        do {                                                                            \
+            IOStatistics::countCommandGateActionCall(IOEventSource::reserved->counter); \
+        } while (0)
 
 #else
 
-#define IOStatisticsInitializeCounter()
-#define IOStatisticsActionCall()
+    #define IOStatisticsInitializeCounter()
+    #define IOStatisticsActionCall()
 
 #endif /* IOKITSTATS */
 
 bool IOCommandGate::init(OSObject *inOwner, Action inAction)
 {
-    bool res = super::init(inOwner, (IOEventSource::Action) inAction);
+    bool res = super::init(inOwner, (IOEventSource::Action)inAction);
     if (res) {
         IOStatisticsInitializeCounter();
     }
@@ -78,8 +79,7 @@ bool IOCommandGate::init(OSObject *inOwner, Action inAction)
     return res;
 }
 
-IOCommandGate *
-IOCommandGate::commandGate(OSObject *inOwner, Action inAction)
+IOCommandGate *IOCommandGate::commandGate(OSObject *inOwner, Action inAction)
 {
     IOCommandGate *me = new IOCommandGate;
 
@@ -94,7 +94,7 @@ IOCommandGate::commandGate(OSObject *inOwner, Action inAction)
 /* virtual */ void IOCommandGate::disable()
 {
     if (workLoop && !workLoop->inGate())
-	OSReportWithBacktrace("IOCommandGate::disable() called when not gated");
+        OSReportWithBacktrace("IOCommandGate::disable() called when not gated");
 
     super::disable();
 }
@@ -102,10 +102,10 @@ IOCommandGate::commandGate(OSObject *inOwner, Action inAction)
 /* virtual */ void IOCommandGate::enable()
 {
     if (workLoop) {
-	closeGate();
-	super::enable();
-	wakeupGate(&enabled, /* oneThread */ false); // Unblock sleeping threads
-	openGate();
+        closeGate();
+        super::enable();
+        wakeupGate(&enabled, /* oneThread */ false); // Unblock sleeping threads
+        openGate();
     }
 }
 
@@ -117,37 +117,32 @@ IOCommandGate::commandGate(OSObject *inOwner, Action inAction)
 
 /* virtual */ void IOCommandGate::setWorkLoop(IOWorkLoop *inWorkLoop)
 {
-    uintptr_t *sleepersP = (uintptr_t *) &reserved;
-    if (!inWorkLoop && workLoop) {		// tearing down
-	closeGate();
-	*sleepersP |= 1;
-	while (*sleepersP >> 1) {
-	    thread_wakeup_with_result(&enabled, THREAD_INTERRUPTED);
-	    sleepGate(sleepersP, THREAD_UNINT);
-	}
-	*sleepersP = 0;
-	openGate();
-    }
-    else
+    uintptr_t *sleepersP = (uintptr_t *)&reserved;
+    if (!inWorkLoop && workLoop) { // tearing down
+        closeGate();
+        *sleepersP |= 1;
+        while (*sleepersP >> 1) {
+            thread_wakeup_with_result(&enabled, THREAD_INTERRUPTED);
+            sleepGate(sleepersP, THREAD_UNINT);
+        }
+        *sleepersP = 0;
+        openGate();
+    } else
 
-    super::setWorkLoop(inWorkLoop);
+        super::setWorkLoop(inWorkLoop);
 }
 
-IOReturn IOCommandGate::runCommand(void *arg0, void *arg1,
-                                   void *arg2, void *arg3)
+IOReturn IOCommandGate::runCommand(void *arg0, void *arg1, void *arg2, void *arg3)
 {
-    return runAction((Action) action, arg0, arg1, arg2, arg3);
+    return runAction((Action)action, arg0, arg1, arg2, arg3);
 }
 
-IOReturn IOCommandGate::attemptCommand(void *arg0, void *arg1,
-                                       void *arg2, void *arg3)
+IOReturn IOCommandGate::attemptCommand(void *arg0, void *arg1, void *arg2, void *arg3)
 {
-    return attemptAction((Action) action, arg0, arg1, arg2, arg3);
+    return attemptAction((Action)action, arg0, arg1, arg2, arg3);
 }
 
-IOReturn IOCommandGate::runAction(Action inAction,
-                                  void *arg0, void *arg1,
-                                  void *arg2, void *arg3)
+IOReturn IOCommandGate::runAction(Action inAction, void *arg0, void *arg1, void *arg2, void *arg3)
 {
     if (!inAction)
         return kIOReturnBadArgument;
@@ -159,48 +154,47 @@ IOReturn IOCommandGate::runAction(Action inAction,
     // itself then sleep until we get enabled.
     IOReturn res;
     if (!workLoop->onThread()) {
-	while (!enabled) {
-	    uintptr_t *sleepersP = (uintptr_t *) &reserved;
+        while (!enabled) {
+            uintptr_t *sleepersP = (uintptr_t *)&reserved;
 
-	    *sleepersP += 2;
-	    IOReturn res = sleepGate(&enabled, THREAD_ABORTSAFE);
-	    *sleepersP -= 2;
+            *sleepersP += 2;
+            IOReturn res = sleepGate(&enabled, THREAD_ABORTSAFE);
+            *sleepersP -= 2;
 
-	    bool wakeupTearDown = (*sleepersP & 1);
-	    if (res || wakeupTearDown) {
-		openGate();
+            bool wakeupTearDown = (*sleepersP & 1);
+            if (res || wakeupTearDown) {
+                openGate();
 
-		 if (wakeupTearDown)
-		     commandWakeup(sleepersP);	// No further resources used
+                if (wakeupTearDown)
+                    commandWakeup(sleepersP); // No further resources used
 
-		return kIOReturnAborted;
-	    }
-	}
+                return kIOReturnAborted;
+            }
+        }
     }
 
-    bool trace = ( gIOKitTrace & kIOTraceCommandGates ) ? true : false;
-	
-	if (trace)
-		IOTimeStampStartConstant(IODBG_CMDQ(IOCMDQ_ACTION),
-					 VM_KERNEL_UNSLIDE(inAction), (uintptr_t) owner);
-	
+    bool trace = (gIOKitTrace & kIOTraceCommandGates) ? true : false;
+
+    if (trace)
+        IOTimeStampStartConstant(IODBG_CMDQ(IOCMDQ_ACTION), VM_KERNEL_UNSLIDE(inAction),
+                                 (uintptr_t)owner);
+
     IOStatisticsActionCall();
-	
+
     // Must be gated and on the work loop or enabled
     res = (*inAction)(owner, arg0, arg1, arg2, arg3);
-	
-	if (trace)
-		IOTimeStampEndConstant(IODBG_CMDQ(IOCMDQ_ACTION),
-				       VM_KERNEL_UNSLIDE(inAction), (uintptr_t) owner);
-    
+
+    if (trace)
+        IOTimeStampEndConstant(IODBG_CMDQ(IOCMDQ_ACTION), VM_KERNEL_UNSLIDE(inAction),
+                               (uintptr_t)owner);
+
     openGate();
-	
+
     return res;
 }
 
-IOReturn IOCommandGate::attemptAction(Action inAction,
-                                      void *arg0, void *arg1,
-                                      void *arg2, void *arg3)
+IOReturn IOCommandGate::attemptAction(Action inAction, void *arg0, void *arg1, void *arg2,
+                                      void *arg3)
 {
     IOReturn res;
 
@@ -215,20 +209,20 @@ IOReturn IOCommandGate::attemptAction(Action inAction,
     if (!workLoop->onThread() && !enabled)
         res = kIOReturnNotPermitted;
     else {
-		
-        bool trace = ( gIOKitTrace & kIOTraceCommandGates ) ? true : false;
-		
+
+        bool trace = (gIOKitTrace & kIOTraceCommandGates) ? true : false;
+
         if (trace)
-            IOTimeStampStartConstant(IODBG_CMDQ(IOCMDQ_ACTION),
-				     VM_KERNEL_UNSLIDE(inAction), (uintptr_t) owner);
-        
+            IOTimeStampStartConstant(IODBG_CMDQ(IOCMDQ_ACTION), VM_KERNEL_UNSLIDE(inAction),
+                                     (uintptr_t)owner);
+
         IOStatisticsActionCall();
-        
+
         res = (*inAction)(owner, arg0, arg1, arg2, arg3);
-		
+
         if (trace)
-            IOTimeStampEndConstant(IODBG_CMDQ(IOCMDQ_ACTION),
-				   VM_KERNEL_UNSLIDE(inAction), (uintptr_t) owner);
+            IOTimeStampEndConstant(IODBG_CMDQ(IOCMDQ_ACTION), VM_KERNEL_UNSLIDE(inAction),
+                                   (uintptr_t)owner);
     }
 
     openGate();

@@ -38,16 +38,19 @@ OSDefineMetaClassAndStructors(OSCollectionIterator, OSIterator)
 
 #if OSALLOCDEBUG
 extern "C" {
-    extern int debug_container_malloc_size;
+extern int debug_container_malloc_size;
 };
-#define ACCUMSIZE(s) do { debug_container_malloc_size += (s); } while(0)
+    #define ACCUMSIZE(s)                        \
+        do {                                    \
+            debug_container_malloc_size += (s); \
+        } while (0)
 #else
-#define ACCUMSIZE(s)
+    #define ACCUMSIZE(s)
 #endif
 
 bool OSCollectionIterator::initWithCollection(const OSCollection *inColl)
 {
-    if ( !super::init() || !inColl)
+    if (!super::init() || !inColl)
         return false;
 
     inColl->retain();
@@ -59,8 +62,7 @@ bool OSCollectionIterator::initWithCollection(const OSCollection *inColl)
     return this;
 }
 
-OSCollectionIterator *
-OSCollectionIterator::withCollection(const OSCollection *inColl)
+OSCollectionIterator *OSCollectionIterator::withCollection(const OSCollection *inColl)
 {
 
     OSCollectionIterator *me = new OSCollectionIterator;
@@ -77,7 +79,7 @@ void OSCollectionIterator::free()
 {
     if (collIterator) {
         kfree(collIterator, collection->iteratorSize());
-	ACCUMSIZE(-(collection->iteratorSize()));
+        ACCUMSIZE(-(collection->iteratorSize()));
         collIterator = 0;
     }
 
@@ -95,7 +97,7 @@ void OSCollectionIterator::reset()
 
     if (!collIterator) {
         collIterator = (void *)kalloc(collection->iteratorSize());
-	ACCUMSIZE(collection->iteratorSize());
+        ACCUMSIZE(collection->iteratorSize());
         if (!collIterator)
             return;
     }
@@ -111,15 +113,14 @@ bool OSCollectionIterator::isValid()
 {
     if (!collIterator) {
         collIterator = (void *)kalloc(collection->iteratorSize());
-	ACCUMSIZE(collection->iteratorSize());
+        ACCUMSIZE(collection->iteratorSize());
         if (!collection->initIterator(collIterator))
             return false;
         initialUpdateStamp = collection->updateStamp;
         valid = true;
-    }
-    else if (!valid || collection->updateStamp != initialUpdateStamp)
+    } else if (!valid || collection->updateStamp != initialUpdateStamp)
         return false;
-    
+
     return true;
 }
 
@@ -132,6 +133,5 @@ OSObject *OSCollectionIterator::getNextObject()
         return 0;
 
     retVal = collection->getNextObjectForIterator(collIterator, &retObj);
-    return (retVal)? retObj : 0;
+    return (retVal) ? retObj : 0;
 }
-

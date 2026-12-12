@@ -29,7 +29,7 @@
  * @OSF_COPYRIGHT@
  * 
  */
-#ifndef	_MACH_VM_TYPES_H_
+#ifndef _MACH_VM_TYPES_H_
 #define _MACH_VM_TYPES_H_
 
 #include <mach/port.h>
@@ -37,8 +37,8 @@
 
 #include <stdint.h>
 
-typedef vm_offset_t     	pointer_t;
-typedef vm_offset_t     	vm_address_t;
+typedef vm_offset_t pointer_t;
+typedef vm_offset_t vm_address_t;
 
 /*
  * We use addr64_t for 64-bit addresses that are used on both
@@ -46,7 +46,7 @@ typedef vm_offset_t     	vm_address_t;
  * two adjacent 32-bit GPRs.  We use addr64_t in places where
  * common code must be useable both on 32 and 64-bit machines.
  */
-typedef uint64_t addr64_t;		/* Basic effective address */
+typedef uint64_t addr64_t; /* Basic effective address */
 
 /*
  * We use reg64_t for addresses that are 32 bits on a 32-bit
@@ -58,22 +58,21 @@ typedef uint64_t addr64_t;		/* Basic effective address */
  * type in prototypes of functions that are written in and called
  * from assembly language.  This type is basically a comment.
  */
-typedef	uint32_t	reg64_t;
+typedef uint32_t reg64_t;
 
 /*
  * To minimize the use of 64-bit fields, we keep some physical
  * addresses (that are page aligned) as 32-bit page numbers. 
  * This limits the physical address space to 16TB of RAM.
  */
-typedef uint32_t ppnum_t;		/* Physical page number */
+typedef uint32_t ppnum_t; /* Physical page number */
 #define PPNUM_MAX UINT32_MAX
 
+#ifdef KERNEL_PRIVATE
 
-#ifdef	KERNEL_PRIVATE
+    #include <sys/cdefs.h>
 
-#include <sys/cdefs.h>
-
-#ifndef	MACH_KERNEL_PRIVATE
+    #ifndef MACH_KERNEL_PRIVATE
 /*
  * Use specifically typed null structures for these in
  * other parts of the kernel to enable compiler warnings
@@ -82,65 +81,65 @@ typedef uint32_t ppnum_t;		/* Physical page number */
  */
 __BEGIN_DECLS
 
-struct pmap ;
-struct _vm_map ;
-struct vm_object ;
+struct pmap;
+struct _vm_map;
+struct vm_object;
 
 __END_DECLS
 
-#endif	/* MACH_KERNEL_PRIVATE */
+    #endif /* MACH_KERNEL_PRIVATE */
 
-typedef struct pmap		*pmap_t;
-typedef struct _vm_map		*vm_map_t;
-typedef struct vm_object 	*vm_object_t;
-typedef struct vm_object_fault_info 	*vm_object_fault_info_t;
+typedef struct pmap *pmap_t;
+typedef struct _vm_map *vm_map_t;
+typedef struct vm_object *vm_object_t;
+typedef struct vm_object_fault_info *vm_object_fault_info_t;
 
-#define PMAP_NULL		((pmap_t) 0)
-#define VM_OBJECT_NULL	((vm_object_t) 0)
+    #define PMAP_NULL ((pmap_t)0)
+    #define VM_OBJECT_NULL ((vm_object_t)0)
 
-#else   /* KERNEL_PRIVATE */
+#else /* KERNEL_PRIVATE */
 
-typedef mach_port_t		vm_map_t;
+typedef mach_port_t vm_map_t;
 
-#endif  /* KERNEL_PRIVATE */
+#endif /* KERNEL_PRIVATE */
 
-#define VM_MAP_NULL		((vm_map_t) 0)
+#define VM_MAP_NULL ((vm_map_t)0)
 
 /*
  * Evolving definitions, likely to change.
  */
 
-typedef uint64_t		vm_object_offset_t;
-typedef uint64_t		vm_object_size_t;
+typedef uint64_t vm_object_offset_t;
+typedef uint64_t vm_object_size_t;
 
-#ifdef  KERNEL_PRIVATE
+#ifdef KERNEL_PRIVATE
 
-#ifndef	MACH_KERNEL_PRIVATE
+    #ifndef MACH_KERNEL_PRIVATE
 
 __BEGIN_DECLS
 
-struct upl ;
-struct vm_map_copy ;
-struct vm_named_entry ;
+struct upl;
+struct vm_map_copy;
+struct vm_named_entry;
 
 __END_DECLS
 
-#endif	/* MACH_KERNEL_PRIVATE */
+    #endif /* MACH_KERNEL_PRIVATE */
 
-typedef struct upl		*upl_t;
-typedef struct vm_map_copy	*vm_map_copy_t;
-typedef struct vm_named_entry	*vm_named_entry_t;
+typedef struct upl *upl_t;
+typedef struct vm_map_copy *vm_map_copy_t;
+typedef struct vm_named_entry *vm_named_entry_t;
 
-#define VM_MAP_COPY_NULL	((vm_map_copy_t) 0)
+    #define VM_MAP_COPY_NULL ((vm_map_copy_t)0)
 
-#else	/* KERNEL_PRIVATE */
+#else /* KERNEL_PRIVATE */
 
-typedef mach_port_t		upl_t;
-typedef mach_port_t		vm_named_entry_t;
+typedef mach_port_t upl_t;
+typedef mach_port_t vm_named_entry_t;
 
-#endif	/* KERNEL_PRIVATE */
+#endif /* KERNEL_PRIVATE */
 
-#define UPL_NULL		((upl_t) 0)
-#define VM_NAMED_ENTRY_NULL	((vm_named_entry_t) 0)
+#define UPL_NULL ((upl_t)0)
+#define VM_NAMED_ENTRY_NULL ((vm_named_entry_t)0)
 
-#endif	/* _MACH_VM_TYPES_H_ */
+#endif /* _MACH_VM_TYPES_H_ */

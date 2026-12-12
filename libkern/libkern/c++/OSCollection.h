@@ -34,15 +34,13 @@
 
 class OSDictionary;
 
-
 /*!
  * @header
  *
  * @abstract
  * This header declares the OSDictionary collection class.
  */
- 
- 
+
 /*!
  * @class OSCollection
  *
@@ -83,10 +81,11 @@ class OSCollection : public OSObject
 
     OSDeclareAbstractStructors(OSCollection);
 
-    struct ExpansionData { };
-    
-protected:
-   /* Not to be included in headerdoc.
+    struct ExpansionData {
+    };
+
+  protected:
+    /* Not to be included in headerdoc.
     *
     * @var updateStamp
     *
@@ -103,19 +102,18 @@ protected:
     unsigned int updateStamp;
 
 #ifdef XNU_KERNEL_PRIVATE
-protected:
+  protected:
 #else
-private:
+  private:
 #endif /* XNU_KERNEL_PRIVATE */
     /* Reserved for future use.  (Internal use only)  */
     // ExpansionData * reserved;
     unsigned int fOptions;
 
-protected:
+  protected:
     // Member functions used by the OSCollectionIterator class.
 
-
-   /*!
+    /*!
     * @function iteratorSize
     *
     * @abstract
@@ -136,8 +134,7 @@ protected:
     */
     virtual unsigned int iteratorSize() const = 0;
 
-
-   /*!
+    /*!
     * @function initIterator
     *
     * @abstract
@@ -163,10 +160,9 @@ protected:
     * OSCollectionIterator::reset@/link
     * function.
     */
-    virtual bool initIterator(void * iterationContext) const = 0;
+    virtual bool initIterator(void *iterationContext) const = 0;
 
-
-   /*!
+    /*!
     * @function getNextObjectForIterator
     *
     * @abstract
@@ -194,12 +190,9 @@ protected:
     * For associative collections, the object returned should be the key
     * used to access its associated value, and not the value itself.
     */
-    virtual bool getNextObjectForIterator(
-        void      * iterationContext,
-        OSObject ** nextObject) const = 0;
+    virtual bool getNextObjectForIterator(void *iterationContext, OSObject **nextObject) const = 0;
 
-
-   /*!
+    /*!
     * @function init
     *
     * @abstract
@@ -214,9 +207,8 @@ protected:
     */
     virtual bool init();
 
-public:
-
-   /*!
+  public:
+    /*!
     * @typedef _OSCollectionFlags
     *
     * @const kImmutable
@@ -233,14 +225,14 @@ public:
     * disallow modifications.
     */
     typedef enum {
-        kImmutable  = 0x00000001,
-        kSort       = 0x00000002,
-        kMASK       = (unsigned) -1
+        kImmutable = 0x00000001,
+        kSort = 0x00000002,
+        kMASK = (unsigned)-1
     } _OSCollectionFlags;
 
-// xx-review: should be protected, not public
+    // xx-review: should be protected, not public
 
-   /*!
+    /*!
     * @function haveUpdated
     *
     * @abstract
@@ -254,8 +246,7 @@ public:
     */
     void haveUpdated();
 
-
-   /*!
+    /*!
     * @function getCount
     *
     * @abstract
@@ -269,8 +260,7 @@ public:
     */
     virtual unsigned int getCount() const = 0;
 
-
-   /*!
+    /*!
     * @function getCapacity
     *
     * @abstract
@@ -286,8 +276,7 @@ public:
     */
     virtual unsigned int getCapacity() const = 0;
 
-
-   /*!
+    /*!
     * @function getCapacityIncrement
     *
     * @abstract
@@ -309,8 +298,7 @@ public:
     */
     virtual unsigned int getCapacityIncrement() const = 0;
 
-
-   /*!
+    /*!
     * @function setCapacityIncrement
     *
     * @abstract
@@ -340,8 +328,7 @@ public:
     */
     virtual unsigned int setCapacityIncrement(unsigned increment) = 0;
 
-
-   /*!
+    /*!
     * @function ensureCapacity
     *
     * @abstract
@@ -373,8 +360,7 @@ public:
     */
     virtual unsigned int ensureCapacity(unsigned int newCapacity) = 0;
 
-
-   /*!
+    /*!
     * @function flushCollection
     *
     * @abstract
@@ -387,8 +373,7 @@ public:
     */
     virtual void flushCollection() = 0;
 
-
-   /*!
+    /*!
     * @function setOptions
     *
     * @abstract
@@ -415,13 +400,10 @@ public:
     * Subclasses should override this function to recursively apply
     * the options to their contents if the options actually change.
     */
-    virtual unsigned setOptions(
-        unsigned   options,
-        unsigned   mask,
-        void     * context = 0);
+    virtual unsigned setOptions(unsigned options, unsigned mask, void *context = 0);
     OSMetaClassDeclareReservedUsed(OSCollection, 0);
 
-   /*!
+    /*!
     * @function copyCollection
     *
     * @abstract
@@ -445,9 +427,8 @@ public:
     * Subclasses of OSCollection must override this function
     * to properly support deep copies.
     */
-    virtual OSCollection *copyCollection(OSDictionary * cycleDict = 0);
+    virtual OSCollection *copyCollection(OSDictionary *cycleDict = 0);
     OSMetaClassDeclareReservedUsed(OSCollection, 1);
-
 
     OSMetaClassDeclareReservedUnused(OSCollection, 2);
     OSMetaClassDeclareReservedUnused(OSCollection, 3);

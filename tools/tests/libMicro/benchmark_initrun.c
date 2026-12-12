@@ -38,8 +38,7 @@
 
 #include "libmicro.h"
 
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
-	return (0);
+    return (0);
 }

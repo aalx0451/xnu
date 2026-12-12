@@ -38,10 +38,9 @@
 
 #include "libmicro.h"
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-	static char		result = '\0';
+    static char result = '\0';
 
-	return (&result);
+    return (&result);
 }

@@ -11,7 +11,6 @@
 #ifndef _CORECRYPTO_CCPBKDF2_H_
 #define _CORECRYPTO_CCPBKDF2_H_
 
-
 #include <corecrypto/ccdigest.h>
 
 /*! @function ccpbkdf2_hmac
@@ -34,10 +33,8 @@ SHA-1 is a good hash to use for the core of the HMAC PRF.
     @param dk           buffer for the results of the PBKDF tranformation, must be dkLen big
  
  */
-int ccpbkdf2_hmac(const struct ccdigest_info *di,
-                   unsigned long passwordLen, const void *password,
-                   unsigned long saltLen, const void *salt,
-                   unsigned long iterations,
-                   unsigned long dkLen, void *dk);
+int ccpbkdf2_hmac(const struct ccdigest_info *di, unsigned long passwordLen, const void *password,
+                  unsigned long saltLen, const void *salt, unsigned long iterations,
+                  unsigned long dkLen, void *dk);
 
 #endif /* _CORECRYPTO_CCPBKDF2_H_ */

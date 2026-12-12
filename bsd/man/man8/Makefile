@@ -15,4 +15,3 @@ INSTALL_MAN_DIR = man8
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)
-

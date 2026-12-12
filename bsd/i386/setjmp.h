@@ -37,54 +37,54 @@
 #include <sys/cdefs.h>
 
 #if defined(__x86_64__)
-/*
+    /*
  * _JBLEN is number of ints required to save the following:
  * rflags, rip, rbp, rsp, rbx, r12, r13, r14, r15... these are 8 bytes each
  * mxcsr, fp control word, sigmask... these are 4 bytes each
  * add 16 ints for future expansion needs...
  */
-#define _JBLEN ((9 * 2) + 3 + 16)
+    #define _JBLEN ((9 * 2) + 3 + 16)
 typedef int jmp_buf[_JBLEN];
 typedef int sigjmp_buf[_JBLEN + 1];
 
 #else
 
-/*
+    /*
  * _JBLEN is number of ints required to save the following:
  * eax, ebx, ecx, edx, edi, esi, ebp, esp, ss, eflags, eip,
  * cs, de, es, fs, gs == 16 ints
  * onstack, mask = 2 ints
  */
 
-#if defined(KERNEL)
+    #if defined(KERNEL)
 
-#define __need_struct_sigcontext
-#include <i386/_structs.h>
+        #define __need_struct_sigcontext
+        #include <i386/_structs.h>
 
 typedef struct sigcontext jmp_buf[1];
-#define _JBLEN ((sizeof(struct sigcontext)) / sizeof(int))
-typedef int sigjmp_buf[_JBLEN+1];
-#else
-#define _JBLEN (18)
+        #define _JBLEN ((sizeof(struct sigcontext)) / sizeof(int))
+typedef int sigjmp_buf[_JBLEN + 1];
+    #else
+        #define _JBLEN (18)
 typedef int jmp_buf[_JBLEN];
 typedef int sigjmp_buf[_JBLEN + 1];
-#endif
+    #endif
 
 #endif
 
 __BEGIN_DECLS
-int	setjmp(jmp_buf);
-void	longjmp(jmp_buf, int);
+int setjmp(jmp_buf);
+void longjmp(jmp_buf, int);
 
 #ifndef _ANSI_SOURCE
-int	_setjmp(jmp_buf);
-void	_longjmp(jmp_buf, int);
-int	sigsetjmp(sigjmp_buf, int);
-void	siglongjmp(sigjmp_buf, int);
+int _setjmp(jmp_buf);
+void _longjmp(jmp_buf, int);
+int sigsetjmp(sigjmp_buf, int);
+void siglongjmp(sigjmp_buf, int);
 #endif /* _ANSI_SOURCE  */
 
 #if !defined(_ANSI_SOURCE) && (!defined(_POSIX_C_SOURCE) || defined(_DARWIN_C_SOURCE))
-void	longjmperror(void);
+void longjmperror(void);
 #endif /* neither ANSI nor POSIX */
 __END_DECLS
 #endif /* !_BSD_I386_SETJMP_H */

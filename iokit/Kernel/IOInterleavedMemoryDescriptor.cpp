@@ -32,9 +32,8 @@
 #define super IOMemoryDescriptor
 OSDefineMetaClassAndStructors(IOInterleavedMemoryDescriptor, IOMemoryDescriptor)
 
-IOInterleavedMemoryDescriptor * IOInterleavedMemoryDescriptor::withCapacity(
-                                  IOByteCount           capacity,
-                                  IODirection           direction )
+IOInterleavedMemoryDescriptor *IOInterleavedMemoryDescriptor::withCapacity(IOByteCount capacity,
+                                                                           IODirection direction)
 {
     //
     // Create a new IOInterleavedMemoryDescriptor.  The "buffer" will be made up
@@ -42,22 +41,19 @@ IOInterleavedMemoryDescriptor * IOInterleavedMemoryDescriptor::withCapacity(
     // a single memory descriptor.
     //
 
-    IOInterleavedMemoryDescriptor * me = new IOInterleavedMemoryDescriptor;
+    IOInterleavedMemoryDescriptor *me = new IOInterleavedMemoryDescriptor;
 
-    if ( me && !me->initWithCapacity(
-                                  /* capacity  */ capacity,
-                                  /* direction */ direction ))
-    {
-	    me->release();
-	    me = 0;
+    if (me && !me->initWithCapacity(
+                  /* capacity  */ capacity,
+                  /* direction */ direction)) {
+        me->release();
+        me = 0;
     }
 
     return me;
 }
 
-bool IOInterleavedMemoryDescriptor::initWithCapacity(
-                                  IOByteCount           capacity,
-                                  IODirection           direction )
+bool IOInterleavedMemoryDescriptor::initWithCapacity(IOByteCount capacity, IODirection direction)
 {
     //
     // Initialize an IOInterleavedMemoryDescriptor. The "buffer" will be made up
@@ -68,51 +64,50 @@ bool IOInterleavedMemoryDescriptor::initWithCapacity(
     assert(capacity);
 
     // Ask our superclass' opinion.
-    if ( super::init() == false )  return false;
-    
-    // Initialize our minimal state.
-
-    _flags                  = direction;
-#ifndef __LP64__
-    _direction              = (IODirection) (_flags & kIOMemoryDirectionMask);
-#endif /* !__LP64__ */
-    _length                 = 0;
-    _mappings               = 0;
-    _tag                    = 0;
-    _descriptorCount        = 0;
-    _descriptors            = IONew(IOMemoryDescriptor *, capacity);
-    _descriptorOffsets      = IONew(IOByteCount, capacity);
-    _descriptorLengths      = IONew(IOByteCount, capacity);
-
-    if ( (_descriptors == 0) || (_descriptorOffsets == 0) || (_descriptorLengths == 0) )
+    if (super::init() == false)
         return false;
 
-    _descriptorCapacity     = capacity;
+    // Initialize our minimal state.
+
+    _flags = direction;
+#ifndef __LP64__
+    _direction = (IODirection)(_flags & kIOMemoryDirectionMask);
+#endif /* !__LP64__ */
+    _length = 0;
+    _mappings = 0;
+    _tag = 0;
+    _descriptorCount = 0;
+    _descriptors = IONew(IOMemoryDescriptor *, capacity);
+    _descriptorOffsets = IONew(IOByteCount, capacity);
+    _descriptorLengths = IONew(IOByteCount, capacity);
+
+    if ((_descriptors == 0) || (_descriptorOffsets == 0) || (_descriptorLengths == 0))
+        return false;
+
+    _descriptorCapacity = capacity;
 
     return true;
 }
 
-void IOInterleavedMemoryDescriptor::clearMemoryDescriptors( IODirection direction )
+void IOInterleavedMemoryDescriptor::clearMemoryDescriptors(IODirection direction)
 {
     UInt32 index;
 
-    for ( index = 0; index < _descriptorCount; index++ )
-    {
-        if ( _descriptorPrepared )
-	    _descriptors[index]->complete(getDirection());
+    for (index = 0; index < _descriptorCount; index++) {
+        if (_descriptorPrepared)
+            _descriptors[index]->complete(getDirection());
 
-	_descriptors[index]->release();
-	_descriptors[index] = 0;
+        _descriptors[index]->release();
+        _descriptors[index] = 0;
 
-	_descriptorOffsets[index] = 0;
-	_descriptorLengths[index] = 0;
+        _descriptorOffsets[index] = 0;
+        _descriptorLengths[index] = 0;
     }
 
-    if ( direction != kIODirectionNone )
-    {
+    if (direction != kIODirectionNone) {
         _flags = (_flags & ~kIOMemoryDirectionMask) | direction;
 #ifndef __LP64__
-        _direction = (IODirection) (_flags & kIOMemoryDirectionMask);
+        _direction = (IODirection)(_flags & kIOMemoryDirectionMask);
 #endif /* !__LP64__ */
     }
 
@@ -120,22 +115,19 @@ void IOInterleavedMemoryDescriptor::clearMemoryDescriptors( IODirection directio
     _length = 0;
     _mappings = 0;
     _tag = 0;
-
 };
 
-bool IOInterleavedMemoryDescriptor::setMemoryDescriptor(
-                                             IOMemoryDescriptor * descriptor,
-					     IOByteCount offset,
-					     IOByteCount length )
+bool IOInterleavedMemoryDescriptor::setMemoryDescriptor(IOMemoryDescriptor *descriptor,
+                                                        IOByteCount offset, IOByteCount length)
 {
-    if ( _descriptorPrepared || (_descriptorCount == _descriptorCapacity) )
+    if (_descriptorPrepared || (_descriptorCount == _descriptorCapacity))
         return false;
 
-    if ( (offset + length) > descriptor->getLength() )
+    if ((offset + length) > descriptor->getLength())
         return false;
 
-//    if ( descriptor->getDirection() != getDirection() )
-//        return false;
+    //    if ( descriptor->getDirection() != getDirection() )
+    //        return false;
 
     descriptor->retain();
     _descriptors[_descriptorCount] = descriptor;
@@ -155,18 +147,17 @@ void IOInterleavedMemoryDescriptor::free()
     // Free all of this object's outstanding resources.
     //
 
-    if ( _descriptors )
-    {
-        for ( unsigned index = 0; index < _descriptorCount; index++ ) 
+    if (_descriptors) {
+        for (unsigned index = 0; index < _descriptorCount; index++)
             _descriptors[index]->release();
 
-        if ( _descriptors != 0 )
+        if (_descriptors != 0)
             IODelete(_descriptors, IOMemoryDescriptor *, _descriptorCapacity);
 
-        if ( _descriptorOffsets != 0 )
+        if (_descriptorOffsets != 0)
             IODelete(_descriptorOffsets, IOMemoryDescriptor *, _descriptorCapacity);
 
-        if ( _descriptorLengths != 0 )
+        if (_descriptorLengths != 0)
             IODelete(_descriptorLengths, IOMemoryDescriptor *, _descriptorCapacity);
     }
 
@@ -187,27 +178,25 @@ IOReturn IOInterleavedMemoryDescriptor::prepare(IODirection forDirection)
     IOReturn status = kIOReturnSuccess;
     IOReturn statusUndo;
 
-    if ( forDirection == kIODirectionNone )
-    {
+    if (forDirection == kIODirectionNone) {
         forDirection = getDirection();
     }
 
-    for ( index = 0; index < _descriptorCount; index++ ) 
-    {
+    for (index = 0; index < _descriptorCount; index++) {
         status = _descriptors[index]->prepare(forDirection);
-        if ( status != kIOReturnSuccess )  break;
+        if (status != kIOReturnSuccess)
+            break;
     }
 
-    if ( status != kIOReturnSuccess )
-    {
-        for ( unsigned indexUndo = 0; indexUndo < index; indexUndo++ )
-        {
+    if (status != kIOReturnSuccess) {
+        for (unsigned indexUndo = 0; indexUndo < index; indexUndo++) {
             statusUndo = _descriptors[index]->complete(forDirection);
             assert(statusUndo == kIOReturnSuccess);
         }
     }
 
-    if ( status == kIOReturnSuccess ) _descriptorPrepared = true;
+    if (status == kIOReturnSuccess)
+        _descriptorPrepared = true;
 
     return status;
 }
@@ -225,15 +214,14 @@ IOReturn IOInterleavedMemoryDescriptor::complete(IODirection forDirection)
     IOReturn status;
     IOReturn statusFinal = kIOReturnSuccess;
 
-    if ( forDirection == kIODirectionNone )
-    {
+    if (forDirection == kIODirectionNone) {
         forDirection = getDirection();
     }
 
-    for ( unsigned index = 0; index < _descriptorCount; index++ ) 
-    {
+    for (unsigned index = 0; index < _descriptorCount; index++) {
         status = _descriptors[index]->complete(forDirection);
-        if ( status != kIOReturnSuccess )  statusFinal = status;
+        if (status != kIOReturnSuccess)
+            statusFinal = status;
         assert(status == kIOReturnSuccess);
     }
 
@@ -242,10 +230,8 @@ IOReturn IOInterleavedMemoryDescriptor::complete(IODirection forDirection)
     return statusFinal;
 }
 
-addr64_t IOInterleavedMemoryDescriptor::getPhysicalSegment( 
-                                                       IOByteCount   offset,
-                                                       IOByteCount * length,
-                                                       IOOptionBits  options )
+addr64_t IOInterleavedMemoryDescriptor::getPhysicalSegment(IOByteCount offset, IOByteCount *length,
+                                                           IOOptionBits options)
 {
     //
     // This method returns the physical address of the byte at the given offset
@@ -257,18 +243,19 @@ addr64_t IOInterleavedMemoryDescriptor::getPhysicalSegment(
 
     assert(offset <= _length);
 
-    for ( unsigned index = 0; index < _descriptorCount; index++ ) 
-    {
-        if ( offset < _descriptorLengths[index] )
-        {
-            pa = _descriptors[index]->getPhysicalSegment(_descriptorOffsets[index] + offset, length, options);
-	    if ((_descriptorLengths[index] - offset) < *length) *length = _descriptorLengths[index] - offset;
+    for (unsigned index = 0; index < _descriptorCount; index++) {
+        if (offset < _descriptorLengths[index]) {
+            pa = _descriptors[index]->getPhysicalSegment(_descriptorOffsets[index] + offset, length,
+                                                         options);
+            if ((_descriptorLengths[index] - offset) < *length)
+                *length = _descriptorLengths[index] - offset;
             return pa;
         }
         offset -= _descriptorLengths[index];
     }
 
-    if ( length )  *length = 0;
+    if (length)
+        *length = 0;
 
     return 0;
 }

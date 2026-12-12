@@ -26,7 +26,6 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-
 /*
  *	Order of Execution
  *
@@ -52,13 +51,9 @@
  *	benchmark_fini
  */
 
-
-
-#ifdef	__sun
-#pragma ident	"@(#)trivial.c	1.0	08/17/06 Apple Inc."
+#ifdef __sun
+    #pragma ident "@(#)trivial.c	1.0	08/17/06 Apple Inc."
 #endif
-
-
 
 #include <unistd.h>
 #include <stdlib.h>
@@ -71,17 +66,17 @@
 #include "../libmicro.h"
 
 #if DEBUG
-# define debug(fmt, args...)	(void) fprintf(stderr, fmt "\n" , ##args)
+    #define debug(fmt, args...) (void)fprintf(stderr, fmt "\n", ##args)
 #else
-# define debug(fmt, args...)
+    #define debug(fmt, args...)
 #endif
 
-#define MAXPATHLEN	1024
+#define MAXPATHLEN 1024
 /*
  *	Your state variables should live in the tsd_t struct below
  */
 typedef struct {
-        int     ts_once;
+    int ts_once;
 } tsd_t;
 
 /*
@@ -95,35 +90,32 @@ typedef struct {
  *    -t takes a numeric
  * argument.
  */
-static char *	optf; // allocated in benchmark_init, freed in benchmark_fini.
+static char *optf; // allocated in benchmark_init, freed in benchmark_fini.
 
-
-int
-benchmark_init()
+int benchmark_init()
 {
-	debug("benchmark_init\n");
-	/* 
+    debug("benchmark_init\n");
+    /* 
 	 *	the lm_optstr must be defined here or no options for you
 	 *
 	 * 	...and the framework will throw an error
 	 *
 	 */
-	(void) sprintf(lm_optstr, "f:");
-	/*
+    (void)sprintf(lm_optstr, "f:");
+    /*
 	 * 	tsd_t is the state info struct that we pass around 
 	 *
 	 *	lm_tsdsize will allocate the space we need for this
 	 *	structure throughout the rest of the framework
 	 */
-	lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
 
-	(void) sprintf(lm_usage,
-		"		-f filename\n"
-	    "notes: measures file creation using open(2)\n");
-	
-	optf = malloc(MAXPATHLEN);
-	sprintf(optf, "/tmp/create_file_%d", getpid());
-	return (0);
+    (void)sprintf(lm_usage, "		-f filename\n"
+                            "notes: measures file creation using open(2)\n");
+
+    optf = malloc(MAXPATHLEN);
+    sprintf(optf, "/tmp/create_file_%d", getpid());
+    return (0);
 }
 
 /*
@@ -131,117 +123,105 @@ benchmark_init()
  * the format was defined in the lm_optstr assignment
  * in benchmark_init
  */
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	debug("benchmark_optswitch\n");
-	
-	switch (opt) {
-	case 'f':
-		strncpy(optf, optarg, 20);
-		(void)fprintf(stderr, "optf = %s\n", optf);
-		break;
-	default:
-		return (-1);
-	}
-	return (0);
+    debug("benchmark_optswitch\n");
+
+    switch (opt) {
+    case 'f':
+        strncpy(optf, optarg, 20);
+        (void)fprintf(stderr, "optf = %s\n", optf);
+        break;
+    default:
+        return (-1);
+    }
+    return (0);
 }
 
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
-	debug("benchmark_initrun\n");
-	return (0);
+    debug("benchmark_initrun\n");
+    return (0);
 }
 
-int
-benchmark_initworker(void *tsd)
+int benchmark_initworker(void *tsd)
 {
-	/*
+    /*
 	 *	initialize your state variables here first
 	 */
-//	tsd_t			*ts = (tsd_t *)tsd;
-//	debug("benchmark_initworker: ts_once = %i\n",ts->ts_once);	
-	return (0);
+    //	tsd_t			*ts = (tsd_t *)tsd;
+    //	debug("benchmark_initworker: ts_once = %i\n",ts->ts_once);
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark_initbatch(void *tsd)
+int benchmark_initbatch(void *tsd)
 {
-	/*
+    /*
 	 * initialize your state variables here second
 	 */
-	tsd_t			*ts = (tsd_t *)tsd;
-	// useless code to show what you can do.
-	 ts->ts_once++;
-	 ts->ts_once--;
-	debug("benchmark_initbatch: ts_once = %i\n",ts->ts_once);
-	return (0);
+    tsd_t *ts = (tsd_t *)tsd;
+    // useless code to show what you can do.
+    ts->ts_once++;
+    ts->ts_once--;
+    debug("benchmark_initbatch: ts_once = %i\n", ts->ts_once);
+    return (0);
 }
 
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	/* 
+    /* 
 	 *	try not to initialize things here.  This is the main
 	 *  loop of things to get timed.  Start a server in 
 	 *  benchmark_initbatch
 	 */
-//	tsd_t			*ts = (tsd_t *)tsd;
-	int			i;
-	
-	debug("in to benchmark - optB = %i : ts_once = %i\n", lm_optB, ts->ts_once);
-	for (i = 0; i < lm_optB; i++) {
-		 if (!open(optf, O_CREAT))
-		 	res->re_errors++;
-	}
-	res->re_count = i;
-	debug("out of benchmark - optB = %i : ts_once = %i\n", lm_optB, ts->ts_once);
+    //	tsd_t			*ts = (tsd_t *)tsd;
+    int i;
 
-	return (0);
+    debug("in to benchmark - optB = %i : ts_once = %i\n", lm_optB, ts->ts_once);
+    for (i = 0; i < lm_optB; i++) {
+        if (!open(optf, O_CREAT))
+            res->re_errors++;
+    }
+    res->re_count = i;
+    debug("out of benchmark - optB = %i : ts_once = %i\n", lm_optB, ts->ts_once);
+
+    return (0);
 }
 
-int
-benchmark_finibatch(void *tsd)
+int benchmark_finibatch(void *tsd)
 {
-//	tsd_t			*ts = (tsd_t *)tsd;
-//	debug("benchmark_finibatch: ts_once = %i\n",ts->ts_once);
-	return (0);
+    //	tsd_t			*ts = (tsd_t *)tsd;
+    //	debug("benchmark_finibatch: ts_once = %i\n",ts->ts_once);
+    return (0);
 }
 
-int
-benchmark_finiworker(void *tsd)
+int benchmark_finiworker(void *tsd)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
-	// useless code to show what you can do.
-	 ts->ts_once++;
-	 ts->ts_once--;
-	debug("benchmark_finiworker: ts_once = %i\n",ts->ts_once);
-	return (0);
+    tsd_t *ts = (tsd_t *)tsd;
+    // useless code to show what you can do.
+    ts->ts_once++;
+    ts->ts_once--;
+    debug("benchmark_finiworker: ts_once = %i\n", ts->ts_once);
+    return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-	static char		result = '\0';
-	debug("benchmark_result\n");
-	return (&result);
+    static char result = '\0';
+    debug("benchmark_result\n");
+    return (&result);
 }
 
-int
-benchmark_finirun()
+int benchmark_finirun()
 {
-	debug("benchmark_finirun\n");
-	return (0);
+    debug("benchmark_finirun\n");
+    return (0);
 }
 
-
-int
-benchmark_fini()
+int benchmark_fini()
 {
-	debug("benchmark_fini\n");
-	free(optf);
-	return (0);
+    debug("benchmark_fini\n");
+    free(optf);
+    return (0);
 }
-

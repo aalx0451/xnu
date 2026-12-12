@@ -39,11 +39,10 @@
 #include <pwd.h>
 
 #if DEBUG
-# define debug(fmt, args...)    (void) fprintf(stderr, fmt "\n" , ##args)
+    #define debug(fmt, args...) (void)fprintf(stderr, fmt "\n", ##args)
 #else
-# define debug(fmt, args...)
+    #define debug(fmt, args...)
 #endif
-
 
 // Correct use case
 //
@@ -59,7 +58,7 @@
 //                          runs in libMicro.
 // -c is the cache hit rate for lookup. set to 10%, you need -c 10.
 //                ie. -B 100 -c 50 -u 5000-5199
-//                     out of 200 UIDs, I want 50% cache hit, and batch size is 100. 
+//                     out of 200 UIDs, I want 50% cache hit, and batch size is 100.
 // -u uid range in the form of "min-max". For example, -u 5000-5200
 //
 
@@ -73,37 +72,34 @@ typedef struct {
 
 // temporary buffer size
 #define BUFSIZE 200
-#define INVALID_ID  -1
+#define INVALID_ID -1
 
-static uid_t  uid_min = INVALID_ID;
-static int    uid_range = 0;  // uid_max = uid_min + uid_range
+static uid_t uid_min = INVALID_ID;
+static int uid_range = 0; // uid_max = uid_min + uid_range
 
 // the number of record lookup to issue is covered by standard option optB
-static int    optCachehit =   100;  // specify cache hit rate (% of record re-lookup)
+static int optCachehit = 100; // specify cache hit rate (% of record re-lookup)
 
-int
-benchmark_init()
+int benchmark_init()
 {
     debug("benchmark_init");
-    (void) sprintf(lm_optstr, "l:c:u:");
+    (void)sprintf(lm_optstr, "l:c:u:");
 
-    lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
     lm_defB = 100;
 
-    (void) sprintf(lm_usage,
-                "\n     ------- getpwuid specific options (default: *)\n"
-                "       [-c hitrate%% (100%%*)]\n"
-                "       [-u UID range (min-max)]\n"
-                "       [-l]\n"
-                "\n" );
+    (void)sprintf(lm_usage, "\n     ------- getpwuid specific options (default: *)\n"
+                            "       [-c hitrate%% (100%%*)]\n"
+                            "       [-u UID range (min-max)]\n"
+                            "       [-l]\n"
+                            "\n");
     return (0);
 }
 
-int
-parse_range(uid_t *min, int *offset, char *buf)
+int parse_range(uid_t *min, int *offset, char *buf)
 {
     char *value, *tmp_ptr = strdup(buf);
-    int range=0;
+    int range = 0;
     debug("parse_range");
 
     value = strsep(&tmp_ptr, "-");
@@ -118,8 +114,7 @@ parse_range(uid_t *min, int *offset, char *buf)
         }
         *offset = range - *min + 1;
         debug("range = %d", *offset);
-    }
-    else {
+    } else {
         printf("argument should be in the form of min-max\n");
         return -1;
     }
@@ -130,13 +125,12 @@ parse_range(uid_t *min, int *offset, char *buf)
 /*
  * This is where you parse your lower-case arguments.
  */
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
     debug("benchmark_optswitch");
 
     switch (opt) {
-    case 'c':    // cache hit rate. 100% means lookup the same records over and over
+    case 'c': // cache hit rate. 100% means lookup the same records over and over
         optCachehit = atoi(optarg);
         debug("optCachehit = %d\n", optCachehit);
         if (optCachehit > 100 || optCachehit < 0) {
@@ -144,13 +138,13 @@ benchmark_optswitch(int opt, char *optarg)
             return (-1);
         }
         break;
-            
+
     case 'l':
         gL1CacheEnabled = atoi(optarg);
         break;
 
-    case 'u':    // UID range
-        return parse_range( &uid_min, &uid_range, optarg);
+    case 'u': // UID range
+        return parse_range(&uid_min, &uid_range, optarg);
         break;
 
     default:
@@ -160,42 +154,38 @@ benchmark_optswitch(int opt, char *optarg)
     return 0;
 }
 
-
 // Initialize all structures that will be used in benchmark()
 // moved template init from benchmark_initworker -> benchmark_initrun
 //  since username_list is static across threads and processes
 //
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
     uid_t i, range;
     struct passwd *passwd = NULL;
 
     debug("\nbenchmark_initrun");
 
-    // To satisfy cache hit rate, lookup cachehit percentage of the UIDs here 
+    // To satisfy cache hit rate, lookup cachehit percentage of the UIDs here
     if (optCachehit < 100) {
-    
-        range = (int) ((float) uid_range * ((float) optCachehit / 100));
-        for (i = uid_min; i < uid_min+range; i++)
-            passwd = getpwuid( i );
+
+        range = (int)((float)uid_range * ((float)optCachehit / 100));
+        for (i = uid_min; i < uid_min + range; i++)
+            passwd = getpwuid(i);
     }
 
     return (0);
 }
 
-
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-    int         i, err;
+    int i, err;
     struct passwd *passwd = NULL;
 
     res->re_errors = 0;
 
     debug("in to benchmark - optB = %i", lm_optB);
     for (i = 0; i < lm_optB; i++) {
-        uid_t uid = uid_min + random() % uid_range ;
+        uid_t uid = uid_min + random() % uid_range;
 
         // XXX No need to use getpwuid_r() since getpwuid() is already thread-safe
         // so it depends on what you want to exercise
@@ -205,26 +195,23 @@ benchmark(void *tsd, result_t *res)
             struct passwd *tmp_ptr;
             char pbuf[BUFSIZE];
 
-            err = getpwuid_r( uid, pwd_ptr, pbuf, BUFSIZE, &tmp_ptr );
+            err = getpwuid_r(uid, pwd_ptr, pbuf, BUFSIZE, &tmp_ptr);
             if (err) {
                 debug("error: %s", strerror(err));
                 res->re_errors++;
-            }
-            else if (!tmp_ptr) {
+            } else if (!tmp_ptr) {
                 debug("not found: UID %d", uid);
                 res->re_errors++;
             }
-        }
-        else {
+        } else {
             errno = 0;
-            passwd = getpwuid( uid );
+            passwd = getpwuid(uid);
 
             if (!passwd) {
                 if (errno) {
                     debug("error: %s", strerror(errno));
                     res->re_errors++;
-                }
-                else {
+                } else {
                     debug("not found: UID %d", uid);
                     res->re_errors++;
                 }
@@ -237,8 +224,7 @@ benchmark(void *tsd, result_t *res)
 }
 
 // We need to release all the structures we allocated in benchmark_initrun()
-int
-benchmark_finirun(void *tsd)
+int benchmark_finirun(void *tsd)
 {
     // tsd_t    *ts = (tsd_t *)tsd;
     debug("benchmark_finirun ");
@@ -246,11 +232,9 @@ benchmark_finirun(void *tsd)
     return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-    static char    result = '\0';
+    static char result = '\0';
     debug("benchmark_result");
     return (&result);
 }
-

@@ -40,11 +40,10 @@
 #include <uuid/uuid.h>
 
 #if DEBUG
-# define debug(fmt, args...)    (void) fprintf(stderr, fmt "\n" , ##args)
+    #define debug(fmt, args...) (void)fprintf(stderr, fmt "\n", ##args)
 #else
-# define debug(fmt, args...)
+    #define debug(fmt, args...)
 #endif
-
 
 // Correct use case
 //
@@ -72,41 +71,38 @@ typedef struct {
 #define BUFSIZE 200
 
 // the number of record lookup to issue is covered by standard option optB
-static int  optRecords =    10;  // the number of total records
+static int optRecords = 10; // the number of total records
 
 // This will use local users (local_test_*)
 static char *default_gprefix = "ds_test_group";
 
-#define GROUPNAME_LEN	30
+#define GROUPNAME_LEN 30
 static char *grpname_list;
 
-int
-benchmark_init()
+int benchmark_init()
 {
     debug("benchmark_init");
-    (void) sprintf(lm_optstr,  "l:r:g:");
+    (void)sprintf(lm_optstr, "l:r:g:");
 
-    lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
     lm_defB = 100;
 
-    (void) sprintf(lm_usage,
-                "\n     ------- getgrnam specific options (default: *)\n"
-                "       [-r total number of group records (10*)]\n"
-                "       [-g group prefix(ds_test_group)]\n"
-                "\n" );
+    (void)sprintf(lm_usage, "\n     ------- getgrnam specific options (default: *)\n"
+                            "       [-r total number of group records (10*)]\n"
+                            "       [-g group prefix(ds_test_group)]\n"
+                            "\n");
     return (0);
 }
 
 /*
  * This is where you parse your lower-case arguments.
  */
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
     debug("benchmark_optswitch");
 
     switch (opt) {
-    case 'r':    // total number of records. default is 100
+    case 'r': // total number of records. default is 100
         optRecords = atoi(optarg);
         debug("optRecords = %d\n", optRecords);
         break;
@@ -115,10 +111,10 @@ benchmark_optswitch(int opt, char *optarg)
         gL1CacheEnabled = atoi(optarg);
         break;
 
-    case 'g':	// base name for the groups to use
-	default_gprefix = strdup(optarg);
-	debug("default_gprefix = %s\n", default_gprefix);
-	break;
+    case 'g': // base name for the groups to use
+        default_gprefix = strdup(optarg);
+        debug("default_gprefix = %s\n", default_gprefix);
+        break;
 
     default:
         return -1;
@@ -127,13 +123,11 @@ benchmark_optswitch(int opt, char *optarg)
     return 0;
 }
 
-
 // Initialize all structures that will be used in benchmark()
 // moved template init from benchmark_initworker -> benchmark_initrun
 //  since username_list is static across threads and processes
 //
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
     int i;
 
@@ -141,25 +135,23 @@ benchmark_initrun()
 
     // create an array of usernames to use in benchmark before their use
     // realtime generation in benchmark effects performance measurements
-    grpname_list = malloc( optRecords * GROUPNAME_LEN );
+    grpname_list = malloc(optRecords * GROUPNAME_LEN);
     if (!grpname_list) {
-        debug ("malloc error");
-        exit (1);
+        debug("malloc error");
+        exit(1);
     }
 
     for (i = 0; i < optRecords; i++) {
-        sprintf(&grpname_list[i*GROUPNAME_LEN], "%s%d", default_gprefix, i+1);
-        debug("creating group name %s", &grpname_list[i*GROUPNAME_LEN]);
+        sprintf(&grpname_list[i * GROUPNAME_LEN], "%s%d", default_gprefix, i + 1);
+        debug("creating group name %s", &grpname_list[i * GROUPNAME_LEN]);
     }
 
     return (0);
 }
 
-
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-    int          i, err;
+    int i, err;
     struct group *grp = NULL;
 
     res->re_errors = 0;
@@ -176,29 +168,26 @@ benchmark(void *tsd, result_t *res)
             struct group *tmp_ptr;
             char gbuf[BUFSIZE];
 
-            err = getgrnam_r( &grpname_list[index], grp_ptr, gbuf, BUFSIZE, &tmp_ptr);
+            err = getgrnam_r(&grpname_list[index], grp_ptr, gbuf, BUFSIZE, &tmp_ptr);
             // non-NULL err means failure and NULL result ptr means no matching
             // entry
             if (err) {
-                debug("error: %s -> %s",  &grpname_list[index], strerror(err));
+                debug("error: %s -> %s", &grpname_list[index], strerror(err));
+                res->re_errors++;
+            } else if (!tmp_ptr) {
+                debug("not found: %s", &grpname_list[index]);
                 res->re_errors++;
             }
-            else if ( !tmp_ptr) {
-                debug("not found: %s",  &grpname_list[index] );
-                res->re_errors++;
-            }
-        }
-        else {
+        } else {
             errno = 0;
-            grp = getgrnam( &grpname_list[index] );
+            grp = getgrnam(&grpname_list[index]);
 
             if (!grp) {
                 if (errno) {
                     debug("error: %s -> %s", &grpname_list[index], strerror(errno));
                     res->re_errors++;
-                }
-                else {
-                    debug("not found: %s",  &grpname_list[index] );
+                } else {
+                    debug("not found: %s", &grpname_list[index]);
                     res->re_errors++;
                 }
             }
@@ -210,22 +199,19 @@ benchmark(void *tsd, result_t *res)
 }
 
 // We need to release all the structures we allocated in benchmark_initrun()
-int
-benchmark_finirun(void *tsd)
+int benchmark_finirun(void *tsd)
 {
     // tsd_t    *ts = (tsd_t *)tsd;
     debug("benchmark_finiworker: deallocating structures");
 
-    free (grpname_list);
+    free(grpname_list);
 
     return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-    static char    result = '\0';
+    static char result = '\0';
     debug("benchmark_result");
     return (&result);
 }
-

@@ -39,8 +39,7 @@
 #include "libmicro.h"
 
 /*ARGSUSED*/
-int
-benchmark_initworker(void *tsd)
+int benchmark_initworker(void *tsd)
 {
-	return (0);
+    return (0);
 }

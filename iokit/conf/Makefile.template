@@ -11,9 +11,9 @@
 export IDENT
 
 #
-# XXX: INCFLAGS 
+# XXX: INCFLAGS
 #
-INCFLAGS_MAKEFILE=  $(INCFLAGS_POSIX) -I$(SOURCE) -I$(SOURCE)include
+INCFLAGS_MAKEFILE = $(INCFLAGS_POSIX) -I$(SOURCE) -I$(SOURCE)include
 
 export MakeInc_cmd=${SRCROOT}/makedefs/MakeInc.cmd
 export MakeInc_def=${SRCROOT}/makedefs/MakeInc.def
@@ -26,8 +26,8 @@ include $(MakeInc_def)
 #
 # XXX: CFLAGS
 #
-CFLAGS+= -include meta_features.h -DDRIVER_PRIVATE		\
-	-DIOMATCHDEBUG=1 -DIOALLOCDEBUG=1			\
+CFLAGS += -include meta_features.h -DDRIVER_PRIVATE		\
+	-DIOMATCHDEBUG=1 -DIOALLOCDEBUG=1 \
 	-include meta_features.h $(CFLAGS_INLINE_CONFIG)
 #-DIOKITDEBUG=-1
 
@@ -35,14 +35,14 @@ CWARNFLAGS   = $(CWARNFLAGS_STD) -Wno-unused-parameter
 CXXWARNFLAGS = $(CXXWARNFLAGS_STD) -Wno-unused-parameter -Wno-cast-qual -Wno-shadow
 
 CFLAGS_RELEASE += -DIOASSERT=0
-CFLAGS_DEBUG += -DIOASSERT=1
+CFLAGS_DEBUG   += -DIOASSERT=1
 
-SFLAGS+= -DKERNEL
+SFLAGS += -DKERNEL
 
 #
 # Directories for mig generated files
 #
-COMP_SUBDIRS = 
+COMP_SUBDIRS =
 
 #
 #  Make sure we don't remove this by accident if interrupted at the wrong
@@ -78,28 +78,26 @@ COMP_SUBDIRS =
 #
 ${OBJS}: ${OBJSDEPS}
 
-
 %LOAD
 
 LDOBJS = $(OBJS)
 
 $(COMPONENT).filelist: $(LDOBJS)
 	$(_v)if [ $(BUILD_MACHO_OBJ) -eq 1 ]; then \
-	for hib_file in ${HIB_FILES};		\
-	do	\
-                $(SEG_HACK) __HIB $${hib_file} -o $${hib_file}__; \
-                mv $${hib_file}__ $${hib_file} ; \
+	for hib_file in ${HIB_FILES}; \
+		do \
+		$(SEG_HACK) __HIB $${hib_file} -o $${hib_file}__; \
+		mv $${hib_file}__ $${hib_file} ; \
 	done; \
 	fi
 	@echo LDFILELIST $(COMPONENT)
 	$(_v)( for obj in ${LDOBJS}; do	\
-		 echo $(TARGET)$(COMP_OBJ_DIR)/$(KERNEL_CONFIG)/$${obj}; \
+	echo $(TARGET)$(COMP_OBJ_DIR)/$(KERNEL_CONFIG)/$${obj}; \
 	done; ) > $(COMPONENT).filelist
 
 do_depend: do_all
 	$(_v)${MD} -u Makedep -f -d `ls *.d`
-	
-	
+
 do_all: $(COMPONENT).filelist
 
 do_build_all: do_depend

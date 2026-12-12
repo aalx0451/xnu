@@ -31,7 +31,7 @@
  * (C) COPYRIGHT Apple Computer, Inc. 1992-1996
  * All Rights Reserved
  *
- */                                                                   
+ */
 
 #ifndef _NETAT_EP_H_
 #define _NETAT_EP_H_
@@ -39,12 +39,12 @@
 
 #ifdef __APPLE_API_OBSOLETE
 
-#define EP_REQUEST         	1  	/* Echo request packet 		*/
-#define EP_REPLY           	2  	/* Echo reply packet 		*/
+    #define EP_REQUEST 1 /* Echo request packet 		*/
+    #define EP_REPLY 2   /* Echo reply packet 		*/
 
-/* Misc. definitions */
+    /* Misc. definitions */
 
-#define EP_DATA_SIZE		585   	/* Maximum size of EP data 	*/
+    #define EP_DATA_SIZE 585 /* Maximum size of EP data 	*/
 
 #endif /* __APPLE_API_OBSOLETE */
 #endif /* _NETAT_EP_H_ */

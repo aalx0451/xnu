@@ -39,19 +39,15 @@
 #define super OSObject
 OSDefineMetaClassAndStructors(IOMemoryCursor, OSObject)
 
-IOMemoryCursor *
-IOMemoryCursor::withSpecification(SegmentFunction  inSegFunc,
-                                  IOPhysicalLength inMaxSegmentSize,
-                                  IOPhysicalLength inMaxTransferSize,
-                                  IOPhysicalLength inAlignment)
+IOMemoryCursor *IOMemoryCursor::withSpecification(SegmentFunction inSegFunc,
+                                                  IOPhysicalLength inMaxSegmentSize,
+                                                  IOPhysicalLength inMaxTransferSize,
+                                                  IOPhysicalLength inAlignment)
 {
-    IOMemoryCursor * me = new IOMemoryCursor;
+    IOMemoryCursor *me = new IOMemoryCursor;
 
-    if (me && !me->initWithSpecification(inSegFunc,
-                                         inMaxSegmentSize,
-                                         inMaxTransferSize,
-                                         inAlignment))
-    {
+    if (me &&
+        !me->initWithSpecification(inSegFunc, inMaxSegmentSize, inMaxTransferSize, inAlignment)) {
         me->release();
         return 0;
     }
@@ -61,22 +57,22 @@ IOMemoryCursor::withSpecification(SegmentFunction  inSegFunc,
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-bool
-IOMemoryCursor::initWithSpecification(SegmentFunction  inSegFunc,
-                                      IOPhysicalLength inMaxSegmentSize,
-                                      IOPhysicalLength inMaxTransferSize,
-                                      IOPhysicalLength inAlignment)
+bool IOMemoryCursor::initWithSpecification(SegmentFunction inSegFunc,
+                                           IOPhysicalLength inMaxSegmentSize,
+                                           IOPhysicalLength inMaxTransferSize,
+                                           IOPhysicalLength inAlignment)
 {
 // @@@ gvdl: Remove me
 #if 1
-static UInt sMaxDBDMASegment;
-if (!sMaxDBDMASegment) {
-    sMaxDBDMASegment = (UInt) -1;
-    if (PE_parse_boot_argn("mseg", &sMaxDBDMASegment, sizeof (sMaxDBDMASegment)))
-        IOLog("Setting MaxDBDMASegment to %d\n", sMaxDBDMASegment);
-}
+    static UInt sMaxDBDMASegment;
+    if (!sMaxDBDMASegment) {
+        sMaxDBDMASegment = (UInt)-1;
+        if (PE_parse_boot_argn("mseg", &sMaxDBDMASegment, sizeof(sMaxDBDMASegment)))
+            IOLog("Setting MaxDBDMASegment to %d\n", sMaxDBDMASegment);
+    }
 
-if (inMaxSegmentSize > sMaxDBDMASegment) inMaxSegmentSize = sMaxDBDMASegment;
+    if (inMaxSegmentSize > sMaxDBDMASegment)
+        inMaxSegmentSize = sMaxDBDMASegment;
 #endif
 
     if (!super::init())
@@ -85,27 +81,24 @@ if (inMaxSegmentSize > sMaxDBDMASegment) inMaxSegmentSize = sMaxDBDMASegment;
     if (!inSegFunc)
         return false;
 
-    outSeg		= inSegFunc;
-    maxSegmentSize	= inMaxSegmentSize;
+    outSeg = inSegFunc;
+    maxSegmentSize = inMaxSegmentSize;
     if (inMaxTransferSize)
         maxTransferSize = inMaxTransferSize;
     else
-        maxTransferSize = (IOPhysicalLength) -1;
-    alignMask		= inAlignment - 1;
-    assert(alignMask == 0);		// No alignment code yet!
+        maxTransferSize = (IOPhysicalLength)-1;
+    alignMask = inAlignment - 1;
+    assert(alignMask == 0); // No alignment code yet!
 
     return true;
 }
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-UInt32 
-IOMemoryCursor::genPhysicalSegments(IOMemoryDescriptor *inDescriptor,
-                                    IOByteCount		fromPosition,
-                                    void *		inSegments,
-                                    UInt32		inMaxSegments,
-                                    UInt32		inMaxTransferSize,
-                                    IOByteCount		*outTransferSize)
+UInt32 IOMemoryCursor::genPhysicalSegments(IOMemoryDescriptor *inDescriptor,
+                                           IOByteCount fromPosition, void *inSegments,
+                                           UInt32 inMaxSegments, UInt32 inMaxTransferSize,
+                                           IOByteCount *outTransferSize)
 {
     if (!inDescriptor)
         return 0;
@@ -122,56 +115,47 @@ IOMemoryCursor::genPhysicalSegments(IOMemoryDescriptor *inDescriptor,
      * If we finished cleanly return number of segments found
      * and update the position in the descriptor.
      */
-    PhysicalSegment curSeg = { 0, 0 };
+    PhysicalSegment curSeg = {0, 0};
     UInt curSegIndex = 0;
     UInt curTransferSize = 0;
     IOByteCount inDescriptorLength = inDescriptor->getLength();
-    PhysicalSegment seg = { 0, 0 };
+    PhysicalSegment seg = {0, 0};
 
-    while ((seg.location) || (fromPosition < inDescriptorLength)) 
-    {
-        if (!seg.location)
-        {
-            seg.location = inDescriptor->getPhysicalSegment(
-                               fromPosition, (IOByteCount*)&seg.length);
+    while ((seg.location) || (fromPosition < inDescriptorLength)) {
+        if (!seg.location) {
+            seg.location =
+                inDescriptor->getPhysicalSegment(fromPosition, (IOByteCount *)&seg.length);
             assert(seg.location);
             assert(seg.length);
             fromPosition += seg.length;
         }
 
-        if (!curSeg.location)
-        {
+        if (!curSeg.location) {
             curTransferSize += seg.length;
             curSeg = seg;
             seg.location = 0;
-        }
-        else if ((curSeg.location + curSeg.length == seg.location))
-        {
+        } else if ((curSeg.location + curSeg.length == seg.location)) {
             curTransferSize += seg.length;
             curSeg.length += seg.length;
             seg.location = 0;
         }
 
-        if (!seg.location)
-        {
-            if ((curSeg.length > maxSegmentSize))
-            {
+        if (!seg.location) {
+            if ((curSeg.length > maxSegmentSize)) {
                 seg.location = curSeg.location + maxSegmentSize;
                 seg.length = curSeg.length - maxSegmentSize;
                 curTransferSize -= seg.length;
                 curSeg.length -= seg.length;
             }
 
-            if ((curTransferSize >= inMaxTransferSize))
-            {
+            if ((curTransferSize >= inMaxTransferSize)) {
                 curSeg.length -= curTransferSize - inMaxTransferSize;
                 curTransferSize = inMaxTransferSize;
                 break;
             }
         }
 
-        if (seg.location)
-        {
+        if (seg.location) {
             if ((curSegIndex + 1 == inMaxSegments))
                 break;
             (*outSeg)(curSeg, inSegments, curSegIndex++);
@@ -194,24 +178,19 @@ IOMemoryCursor::genPhysicalSegments(IOMemoryDescriptor *inDescriptor,
 #define super IOMemoryCursor
 OSDefineMetaClassAndStructors(IONaturalMemoryCursor, IOMemoryCursor)
 
-void IONaturalMemoryCursor::outputSegment(PhysicalSegment segment,
-                                          void *	  outSegments,
-                                          UInt32	  outSegmentIndex)
+void IONaturalMemoryCursor::outputSegment(PhysicalSegment segment, void *outSegments,
+                                          UInt32 outSegmentIndex)
 {
-    ((PhysicalSegment *) outSegments)[outSegmentIndex] = segment;
+    ((PhysicalSegment *)outSegments)[outSegmentIndex] = segment;
 }
 
-IONaturalMemoryCursor * 
-IONaturalMemoryCursor::withSpecification(IOPhysicalLength inMaxSegmentSize,
-                                         IOPhysicalLength inMaxTransferSize,
-                                         IOPhysicalLength inAlignment)
+IONaturalMemoryCursor *IONaturalMemoryCursor::withSpecification(IOPhysicalLength inMaxSegmentSize,
+                                                                IOPhysicalLength inMaxTransferSize,
+                                                                IOPhysicalLength inAlignment)
 {
     IONaturalMemoryCursor *me = new IONaturalMemoryCursor;
 
-    if (me && !me->initWithSpecification(inMaxSegmentSize,
-                                         inMaxTransferSize,
-                                         inAlignment))
-    {
+    if (me && !me->initWithSpecification(inMaxSegmentSize, inMaxTransferSize, inAlignment)) {
         me->release();
         return 0;
     }
@@ -219,15 +198,12 @@ IONaturalMemoryCursor::withSpecification(IOPhysicalLength inMaxSegmentSize,
     return me;
 }
 
-bool 
-IONaturalMemoryCursor::initWithSpecification(IOPhysicalLength inMaxSegmentSize,
-                                             IOPhysicalLength inMaxTransferSize,
-                                             IOPhysicalLength inAlignment)
+bool IONaturalMemoryCursor::initWithSpecification(IOPhysicalLength inMaxSegmentSize,
+                                                  IOPhysicalLength inMaxTransferSize,
+                                                  IOPhysicalLength inAlignment)
 {
-    return super::initWithSpecification(&IONaturalMemoryCursor::outputSegment,
-                                        inMaxSegmentSize,
-                                        inMaxTransferSize,
-                                        inAlignment);
+    return super::initWithSpecification(&IONaturalMemoryCursor::outputSegment, inMaxSegmentSize,
+                                        inMaxTransferSize, inAlignment);
 }
 
 /************************** class IOBigMemoryCursor **************************/
@@ -236,29 +212,23 @@ IONaturalMemoryCursor::initWithSpecification(IOPhysicalLength inMaxSegmentSize,
 #define super IOMemoryCursor
 OSDefineMetaClassAndStructors(IOBigMemoryCursor, IOMemoryCursor)
 
-void 
-IOBigMemoryCursor::outputSegment(PhysicalSegment inSegment,
-                                 void *		 inSegments,
-                                 UInt32		 inSegmentIndex)
+void IOBigMemoryCursor::outputSegment(PhysicalSegment inSegment, void *inSegments,
+                                      UInt32 inSegmentIndex)
 {
-    IOPhysicalAddress * segment;
+    IOPhysicalAddress *segment;
 
-    segment = &((PhysicalSegment *) inSegments)[inSegmentIndex].location;
+    segment = &((PhysicalSegment *)inSegments)[inSegmentIndex].location;
     OSWriteBigInt(segment, 0, inSegment.location);
     OSWriteBigInt(segment, sizeof(IOPhysicalAddress), inSegment.length);
 }
 
-IOBigMemoryCursor *
-IOBigMemoryCursor::withSpecification(IOPhysicalLength inMaxSegmentSize,
-                                     IOPhysicalLength inMaxTransferSize,
-                                     IOPhysicalLength inAlignment)
+IOBigMemoryCursor *IOBigMemoryCursor::withSpecification(IOPhysicalLength inMaxSegmentSize,
+                                                        IOPhysicalLength inMaxTransferSize,
+                                                        IOPhysicalLength inAlignment)
 {
-    IOBigMemoryCursor * me = new IOBigMemoryCursor;
+    IOBigMemoryCursor *me = new IOBigMemoryCursor;
 
-    if (me && !me->initWithSpecification(inMaxSegmentSize,
-                                         inMaxTransferSize,
-                                         inAlignment))
-    {
+    if (me && !me->initWithSpecification(inMaxSegmentSize, inMaxTransferSize, inAlignment)) {
         me->release();
         return 0;
     }
@@ -266,15 +236,12 @@ IOBigMemoryCursor::withSpecification(IOPhysicalLength inMaxSegmentSize,
     return me;
 }
 
-bool 
-IOBigMemoryCursor::initWithSpecification(IOPhysicalLength inMaxSegmentSize,
-                                         IOPhysicalLength inMaxTransferSize,
-                                         IOPhysicalLength inAlignment)
+bool IOBigMemoryCursor::initWithSpecification(IOPhysicalLength inMaxSegmentSize,
+                                              IOPhysicalLength inMaxTransferSize,
+                                              IOPhysicalLength inAlignment)
 {
-    return super::initWithSpecification(&IOBigMemoryCursor::outputSegment,
-                                        inMaxSegmentSize,
-                                        inMaxTransferSize,
-                                        inAlignment);
+    return super::initWithSpecification(&IOBigMemoryCursor::outputSegment, inMaxSegmentSize,
+                                        inMaxTransferSize, inAlignment);
 }
 
 /************************* class IOLittleMemoryCursor ************************/
@@ -283,29 +250,23 @@ IOBigMemoryCursor::initWithSpecification(IOPhysicalLength inMaxSegmentSize,
 #define super IOMemoryCursor
 OSDefineMetaClassAndStructors(IOLittleMemoryCursor, IOMemoryCursor)
 
-void 
-IOLittleMemoryCursor::outputSegment(PhysicalSegment inSegment,
-                                    void *	    inSegments,
-                                    UInt32	    inSegmentIndex)
+void IOLittleMemoryCursor::outputSegment(PhysicalSegment inSegment, void *inSegments,
+                                         UInt32 inSegmentIndex)
 {
-    IOPhysicalAddress * segment;
+    IOPhysicalAddress *segment;
 
-    segment = &((PhysicalSegment *) inSegments)[inSegmentIndex].location;
+    segment = &((PhysicalSegment *)inSegments)[inSegmentIndex].location;
     OSWriteLittleInt(segment, 0, inSegment.location);
     OSWriteLittleInt(segment, sizeof(IOPhysicalAddress), inSegment.length);
 }
 
-IOLittleMemoryCursor *
-IOLittleMemoryCursor::withSpecification(IOPhysicalLength inMaxSegmentSize,
-                                        IOPhysicalLength inMaxTransferSize,
-                                        IOPhysicalLength inAlignment)
+IOLittleMemoryCursor *IOLittleMemoryCursor::withSpecification(IOPhysicalLength inMaxSegmentSize,
+                                                              IOPhysicalLength inMaxTransferSize,
+                                                              IOPhysicalLength inAlignment)
 {
-    IOLittleMemoryCursor * me = new IOLittleMemoryCursor;
+    IOLittleMemoryCursor *me = new IOLittleMemoryCursor;
 
-    if (me && !me->initWithSpecification(inMaxSegmentSize,
-                                         inMaxTransferSize,
-                                         inAlignment))
-    {
+    if (me && !me->initWithSpecification(inMaxSegmentSize, inMaxTransferSize, inAlignment)) {
         me->release();
         return 0;
     }
@@ -315,13 +276,10 @@ IOLittleMemoryCursor::withSpecification(IOPhysicalLength inMaxSegmentSize,
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-bool 
-IOLittleMemoryCursor::initWithSpecification(IOPhysicalLength inMaxSegmentSize,
-                                            IOPhysicalLength inMaxTransferSize,
-                                            IOPhysicalLength inAlignment)
+bool IOLittleMemoryCursor::initWithSpecification(IOPhysicalLength inMaxSegmentSize,
+                                                 IOPhysicalLength inMaxTransferSize,
+                                                 IOPhysicalLength inAlignment)
 {
-    return super::initWithSpecification(&IOLittleMemoryCursor::outputSegment,
-                                        inMaxSegmentSize,
-                                        inMaxTransferSize,
-                                        inAlignment);
+    return super::initWithSpecification(&IOLittleMemoryCursor::outputSegment, inMaxSegmentSize,
+                                        inMaxTransferSize, inAlignment);
 }

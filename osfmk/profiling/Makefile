@@ -3,7 +3,6 @@ export MakeInc_def=${SRCROOT}/makedefs/MakeInc.def
 export MakeInc_rule=${SRCROOT}/makedefs/MakeInc.rule
 export MakeInc_dir=${SRCROOT}/makedefs/MakeInc.dir
 
-
 include $(MakeInc_cmd)
 include $(MakeInc_def)
 
@@ -16,32 +15,30 @@ INSTINC_SUBDIRS_I386 = \
 INSTINC_SUBDIRS_X86_64 = \
 	x86_64
 
-
 EXPINC_SUBDIRS = \
 	machine
 
 EXPINC_SUBDIRS_I386 = \
 	i386
 
-
 EXPINC_SUBDIRS_X86_64 = \
 	x86_64
 
-MIG_DEFS =	\
+MIG_DEFS  = \
 
-MIG_HDRS = \
+MIG_HDRS  = \
 
 DATAFILES = \
 	profile-internal.h profile-mk.h profile-kgmon.c \
 	${MIG_DEFS}
 
-MIGINCLUDES = \
+MIGINCLUDES     = \
 
-INSTALL_MI_LIST	= ${DATAFILES} ${_MIG_HDRS_} ${MIGINCLUDES}
+INSTALL_MI_LIST = ${DATAFILES} ${_MIG_HDRS_} ${MIGINCLUDES}
 
 INSTALL_MI_DIR = profile
 
-EXPORT_MI_LIST	= ${DATAFILES} ${_MIG_HDRS_} ${MIGINCLUDES}
+EXPORT_MI_LIST = ${DATAFILES} ${_MIG_HDRS_} ${MIGINCLUDES}
 
 EXPORT_MI_DIR = profile
 
@@ -49,5 +46,3 @@ EXPORT_MI_DIR = profile
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)
-
-

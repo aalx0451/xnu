@@ -33,7 +33,7 @@
 #define __IOKIT_IOLOCKS_PRIVATE_H
 
 #ifndef KERNEL
-#error IOLocksPrivate.h is for kernel use only
+    #error IOLocksPrivate.h is for kernel use only
 #endif
 
 #include <sys/appleapiopts.h>
@@ -48,13 +48,10 @@
 extern "C" {
 #endif
 
-IORecursiveLock *
-IORecursiveLockAllocWithLockGroup ( lck_grp_t * lockGroup );
-
+IORecursiveLock *IORecursiveLockAllocWithLockGroup(lck_grp_t *lockGroup);
 
 #ifdef __cplusplus
 } /* extern "C" */
 #endif
 
 #endif /* !__IOKIT_IOLOCKS_PRIVATE_H */
-

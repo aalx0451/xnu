@@ -39,21 +39,19 @@
 #include <string.h>
 
 /*ARGSUSED*/
-int
-main(int argc, char *argv[])
+int main(int argc, char *argv[])
 {
-	char			 *tmp = strrchr(argv[0], '/');
+    char *tmp = strrchr(argv[0], '/');
 
-	if (tmp == NULL)
-		tmp = argv[0];
-	else
-		tmp++;
+    if (tmp == NULL)
+        tmp = argv[0];
+    else
+        tmp++;
 
-	(void) printf(
-	    "#\n"
-	    "# benchmark %s not compiled/supported on this platform\n"
-	    "#\n",
-	    tmp);
+    (void)printf("#\n"
+                 "# benchmark %s not compiled/supported on this platform\n"
+                 "#\n",
+                 tmp);
 
-	return (0);
+    return (0);
 }

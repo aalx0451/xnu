@@ -29,8 +29,8 @@
  * @OSF_COPYRIGHT@
  */
 
-#ifndef	_KERN_IPC_MIG_H_
-#define	_KERN_IPC_MIG_H_
+#ifndef _KERN_IPC_MIG_H_
+#define _KERN_IPC_MIG_H_
 
 #include <mach/mig.h>
 #include <mach/mach_types.h>
@@ -39,136 +39,99 @@
 
 #include <sys/cdefs.h>
 
-#ifdef	XNU_KERNEL_PRIVATE
+#ifdef XNU_KERNEL_PRIVATE
 
-#include <sys/kdebug.h>
+    #include <sys/kdebug.h>
 
-/*
+    /*
  * Define the trace points for MIG-generated calls.  One traces the input parameters
  * to MIG called things, another traces the outputs, and one traces bad message IDs.
  */
-#ifdef _MIG_TRACE_PARAMETERS_
+    #ifdef _MIG_TRACE_PARAMETERS_
 
-#define __BeforeRcvCallTrace(msgid,arg1,arg2,arg3,arg4)				      \
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,          \
-			      KDBG_MIGCODE(msgid) | DBG_FUNC_START,   \
-			      (unsigned int)(arg1),				      \
-			      (unsigned int)(arg2),				      \
-			      (unsigned int)(arg3),				      \
-			      (unsigned int)(arg4),				      \
-			      (unsigned int)(0));
+        #define __BeforeRcvCallTrace(msgid, arg1, arg2, arg3, arg4)                       \
+            KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, KDBG_MIGCODE(msgid) | DBG_FUNC_START, \
+                                      (unsigned int)(arg1), (unsigned int)(arg2),         \
+                                      (unsigned int)(arg3), (unsigned int)(arg4),         \
+                                      (unsigned int)(0));
 
-#define __AfterRcvCallTrace(msgid,arg1,arg2,arg3,arg4)				      \
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,          \
-			      KDBG_MIGCODE(msgid) | DBG_FUNC_END,     \
-			      (unsigned int)(arg1),				      \
-			      (unsigned int)(arg2),				      \
-			      (unsigned int)(arg3),				      \
-			      (unsigned int)(arg4),				      \
-			      (unsigned int)(0));
+        #define __AfterRcvCallTrace(msgid, arg1, arg2, arg3, arg4)                      \
+            KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, KDBG_MIGCODE(msgid) | DBG_FUNC_END, \
+                                      (unsigned int)(arg1), (unsigned int)(arg2),       \
+                                      (unsigned int)(arg3), (unsigned int)(arg4),       \
+                                      (unsigned int)(0));
 
-#define __BeforeSimpleCallTrace(msgid,arg1,arg2,arg3,arg4)			      \
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,          \
-			      KDBG_MIGCODE(msgid) | DBG_FUNC_START,   \
-			      (unsigned int)(arg1),				      \
-			      (unsigned int)(arg2),				      \
-			      (unsigned int)(arg3),				      \
-			      (unsigned int)(arg4),				      \
-			      (unsigned int)(0));
+        #define __BeforeSimpleCallTrace(msgid, arg1, arg2, arg3, arg4)                    \
+            KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, KDBG_MIGCODE(msgid) | DBG_FUNC_START, \
+                                      (unsigned int)(arg1), (unsigned int)(arg2),         \
+                                      (unsigned int)(arg3), (unsigned int)(arg4),         \
+                                      (unsigned int)(0));
 
-#define __AfterSimpleCallTrace(msgid,arg1,arg2,arg3,arg4)			      \
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,          \
-	              KDBG_MIGCODE(msgid) | DBG_FUNC_END,     \
-			      (unsigned int)(arg1),				      \
-			      (unsigned int)(arg2),				      \
-			      (unsigned int)(arg3),				      \
-			      (unsigned int)(arg4),				      \
-			      (unsigned int)(0));
+        #define __AfterSimpleCallTrace(msgid, arg1, arg2, arg3, arg4)                   \
+            KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, KDBG_MIGCODE(msgid) | DBG_FUNC_END, \
+                                      (unsigned int)(arg1), (unsigned int)(arg2),       \
+                                      (unsigned int)(arg3), (unsigned int)(arg4),       \
+                                      (unsigned int)(0));
 
-#else /* !_MIG_TRACE_PARAMETERS_ */
+    #else /* !_MIG_TRACE_PARAMETERS_ */
 
-#define	__BeforeRcvRpc(msgid, _NAME_)						      \
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,          \
-			      KDBG_MIGCODE(msgid) | DBG_FUNC_START,   \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0));
+        #define __BeforeRcvRpc(msgid, _NAME_)                                                  \
+            KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, KDBG_MIGCODE(msgid) | DBG_FUNC_START,      \
+                                      (unsigned int)(0), (unsigned int)(0), (unsigned int)(0), \
+                                      (unsigned int)(0), (unsigned int)(0));
 
-#define	__AfterRcvRpc(msgid, _NAME_)						      \
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,          \
-	              KDBG_MIGCODE(msgid) | DBG_FUNC_END,     \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0));
+        #define __AfterRcvRpc(msgid, _NAME_)                                                   \
+            KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, KDBG_MIGCODE(msgid) | DBG_FUNC_END,        \
+                                      (unsigned int)(0), (unsigned int)(0), (unsigned int)(0), \
+                                      (unsigned int)(0), (unsigned int)(0));
 
+        #define __BeforeRcvSimple(msgid, _NAME_)                                               \
+            KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, KDBG_MIGCODE(msgid) | DBG_FUNC_START,      \
+                                      (unsigned int)(0), (unsigned int)(0), (unsigned int)(0), \
+                                      (unsigned int)(0), (unsigned int)(0));
 
-#define	__BeforeRcvSimple(msgid, _NAME_)					      \
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,          \
-			      KDBG_MIGCODE(msgid) | DBG_FUNC_START,   \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0));
+        #define __AfterRcvSimple(msgid, _NAME_)                                                \
+            KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, KDBG_MIGCODE(msgid) | DBG_FUNC_END,        \
+                                      (unsigned int)(0), (unsigned int)(0), (unsigned int)(0), \
+                                      (unsigned int)(0), (unsigned int)(0));
 
-#define	__AfterRcvSimple(msgid, _NAME_)						      \
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,          \
-			      KDBG_MIGCODE(msgid) | DBG_FUNC_END,     \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0));
+    #endif /* !_MIG_TRACE_PARAMETERS_ */
 
-#endif /* !_MIG_TRACE_PARAMETERS_ */
+    #define _MIG_MSGID_INVALID(msgid)                                                          \
+        KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, MACHDBG_CODE(DBG_MACH_MSGID_INVALID, (msgid)), \
+                                  (unsigned int)(0), (unsigned int)(0), (unsigned int)(0),     \
+                                  (unsigned int)(0), (unsigned int)(0))
 
-#define _MIG_MSGID_INVALID(msgid)						      \
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE,          \
-			      MACHDBG_CODE(DBG_MACH_MSGID_INVALID, (msgid)),  \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0),				      \
-			      (unsigned int)(0))
-
-#endif	/* XNU_KERNEL_PRIVATE */
+#endif /* XNU_KERNEL_PRIVATE */
 
 __BEGIN_DECLS
 
 /* Send a message from the kernel */
 
-extern mach_msg_return_t mach_msg_send_from_kernel_proper(
-	mach_msg_header_t	*msg,
-	mach_msg_size_t		send_size);
+extern mach_msg_return_t mach_msg_send_from_kernel_proper(mach_msg_header_t *msg,
+                                                          mach_msg_size_t send_size);
 
 #define mach_msg_send_from_kernel mach_msg_send_from_kernel_proper
 
-extern mach_msg_return_t
-mach_msg_rpc_from_kernel_proper(
-	mach_msg_header_t	*msg,
-	mach_msg_size_t		send_size,
-	mach_msg_size_t		rcv_size);
+extern mach_msg_return_t mach_msg_rpc_from_kernel_proper(mach_msg_header_t *msg,
+                                                         mach_msg_size_t send_size,
+                                                         mach_msg_size_t rcv_size);
 
 #define mach_msg_rpc_from_kernel mach_msg_rpc_from_kernel_proper
 
-extern mach_msg_return_t mach_msg_send_from_kernel_with_options(
-	mach_msg_header_t	*msg,
-	mach_msg_size_t		send_size,
-	mach_msg_option_t	option,
-	mach_msg_timeout_t	timeout_val);
+extern mach_msg_return_t mach_msg_send_from_kernel_with_options(mach_msg_header_t *msg,
+                                                                mach_msg_size_t send_size,
+                                                                mach_msg_option_t option,
+                                                                mach_msg_timeout_t timeout_val);
 
 __END_DECLS
 
-#ifdef	MACH_KERNEL_PRIVATE
+#ifdef MACH_KERNEL_PRIVATE
 
 extern void mach_msg_receive_continue(void);
 
 /* Initialize kernel server dispatch table */
-extern void		mig_init(void) __attribute__((section("__TEXT, initcode")));
+extern void mig_init(void) __attribute__((section("__TEXT, initcode")));
 
 /*
  * Kernel implementation of the MIG object base class
@@ -179,10 +142,9 @@ extern void		mig_init(void) __attribute__((section("__TEXT, initcode")));
  */
 
 typedef struct mig_object {
-			const IMIGObjectVtbl	*pVtbl; /* our interface def */
-			mach_port_t		port;	 /* our port pointer  */
+    const IMIGObjectVtbl *pVtbl; /* our interface def */
+    mach_port_t port;            /* our port pointer  */
 } mig_object_data_t;
-
 
 /*
  * MIG notify base class definition
@@ -191,34 +153,24 @@ typedef struct mig_object {
  * chain and deliver the appropriate notification.
  */
 typedef struct mig_notify_object {
-			const IMIGNotifyObjectVtbl *pVtbl; /* our interface def */
-			mach_port_t		port;	 /* our port pointer  */
+    const IMIGNotifyObjectVtbl *pVtbl; /* our interface def */
+    mach_port_t port;                  /* our port pointer  */
 } mig_notify_object_data_t;
 
-extern kern_return_t mig_object_init(
-			mig_object_t		mig_object,
-			const IMIGObject	*interface);
+extern kern_return_t mig_object_init(mig_object_t mig_object, const IMIGObject *interface);
 
-extern void mig_object_destroy(
-			mig_object_t		mig_object);
+extern void mig_object_destroy(mig_object_t mig_object);
 
-extern void mig_object_reference(
-			mig_object_t		mig_object);
+extern void mig_object_reference(mig_object_t mig_object);
 
-extern void mig_object_deallocate(
-			mig_object_t		mig_object);
+extern void mig_object_deallocate(mig_object_t mig_object);
 
-extern ipc_port_t convert_mig_object_to_port(
-			mig_object_t		mig_object);
+extern ipc_port_t convert_mig_object_to_port(mig_object_t mig_object);
 
-extern mig_object_t convert_port_to_mig_object(
-			ipc_port_t		port,
-			const MIGIID		*iid);
+extern mig_object_t convert_port_to_mig_object(ipc_port_t port, const MIGIID *iid);
 
-boolean_t mig_object_no_senders(
-			ipc_port_t		port,
-			mach_port_mscount_t	mscount);
+boolean_t mig_object_no_senders(ipc_port_t port, mach_port_mscount_t mscount);
 
-#endif  /* MACH_KERNEL_PRIVATE */
+#endif /* MACH_KERNEL_PRIVATE */
 
-#endif	/* _KERN_IPC_MIG_H_ */
+#endif /* _KERN_IPC_MIG_H_ */

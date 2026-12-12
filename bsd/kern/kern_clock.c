@@ -82,7 +82,7 @@
 #include <sys/sysctl.h>
 
 #ifdef GPROF
-#include <sys/gmon.h>
+    #include <sys/gmon.h>
 #endif
 
 #include <kern/thread.h>
@@ -114,8 +114,8 @@ int tvtohz(struct timeval *tv);
  * The hz hardware interval timer.
  */
 
-int             hz = 100;                /* GET RID OF THIS !!! */
-int             tick = (1000000 / 100);  /* GET RID OF THIS !!! */
+int hz = 100;               /* GET RID OF THIS !!! */
+int tick = (1000000 / 100); /* GET RID OF THIS !!! */
 
 /*
  * Kernel timeout services.
@@ -128,29 +128,21 @@ int             tick = (1000000 / 100);  /* GET RID OF THIS !!! */
  *	param:		parameter to pass to function
  *	interval:	timeout interval, in hz.
  */
-void
-timeout(
-	timeout_fcn_t			fcn,
-	void					*param,
-	int						interval)
+void timeout(timeout_fcn_t fcn, void *param, int interval)
 {
-	uint64_t		deadline;
+    uint64_t deadline;
 
-	clock_interval_to_deadline(interval, NSEC_PER_SEC / hz, &deadline);
-	thread_call_func_delayed((thread_call_func_t)fcn, param, deadline);
+    clock_interval_to_deadline(interval, NSEC_PER_SEC / hz, &deadline);
+    thread_call_func_delayed((thread_call_func_t)fcn, param, deadline);
 }
 
 /*
  * Cancel a timeout.
  */
-void
-untimeout(
-	timeout_fcn_t		fcn,
-	void			*param)
+void untimeout(timeout_fcn_t fcn, void *param)
 {
-	thread_call_func_cancel((thread_call_func_t)fcn, param, FALSE);
+    thread_call_func_cancel((thread_call_func_t)fcn, param, FALSE);
 }
-
 
 /*
  *	Set a timeout.
@@ -159,47 +151,38 @@ untimeout(
  *	param:		parameter to pass to function
  *	ts:		timeout interval, in timespec
  */
-void
-bsd_timeout(
-	timeout_fcn_t			fcn,
-	void					*param,
-	struct timespec         *ts)
+void bsd_timeout(timeout_fcn_t fcn, void *param, struct timespec *ts)
 {
-	uint64_t		deadline = 0;
+    uint64_t deadline = 0;
 
-	if (ts && (ts->tv_sec || ts->tv_nsec)) {
-		nanoseconds_to_absolutetime((uint64_t)ts->tv_sec * NSEC_PER_SEC + ts->tv_nsec,  &deadline );
-		clock_absolutetime_interval_to_deadline( deadline, &deadline );
-	}
-	thread_call_func_delayed((thread_call_func_t)fcn, param, deadline);
+    if (ts && (ts->tv_sec || ts->tv_nsec)) {
+        nanoseconds_to_absolutetime((uint64_t)ts->tv_sec * NSEC_PER_SEC + ts->tv_nsec, &deadline);
+        clock_absolutetime_interval_to_deadline(deadline, &deadline);
+    }
+    thread_call_func_delayed((thread_call_func_t)fcn, param, deadline);
 }
 
 /*
  * Cancel a timeout.
  */
-void
-bsd_untimeout(
-	timeout_fcn_t		fcn,
-	void			*param)
+void bsd_untimeout(timeout_fcn_t fcn, void *param)
 {
-	thread_call_func_cancel((thread_call_func_t)fcn, param, FALSE);
+    thread_call_func_cancel((thread_call_func_t)fcn, param, FALSE);
 }
-
 
 /*
  * Compute number of hz until specified time.
  * Used to compute third argument to timeout() from an
  * absolute time.
  */
-int
-hzto(struct timeval *tv)
+int hzto(struct timeval *tv)
 {
-	struct timeval now;
-	long ticks;
-	long sec;
+    struct timeval now;
+    long ticks;
+    long sec;
 
-	microtime(&now);
-	/*
+    microtime(&now);
+    /*
 	 * If number of milliseconds will fit in 32 bit arithmetic,
 	 * then compute number of milliseconds to time and scale to
 	 * ticks.  Otherwise just compute number of hz in time, rounding
@@ -208,53 +191,48 @@ hzto(struct timeval *tv)
 	 * Delta times less than 25 days can be computed ``exactly''.
 	 * Maximum value for any timeout in 10ms ticks is 250 days.
 	 */
-	sec = tv->tv_sec - now.tv_sec;
-	if (sec <= 0x7fffffff / 1000 - 1000)
-		ticks = ((tv->tv_sec - now.tv_sec) * 1000 +
-			(tv->tv_usec - now.tv_usec) / 1000)
-				/ (tick / 1000);
-	else if (sec <= 0x7fffffff / hz)
-		ticks = sec * hz;
-	else
-		ticks = 0x7fffffff;
+    sec = tv->tv_sec - now.tv_sec;
+    if (sec <= 0x7fffffff / 1000 - 1000)
+        ticks =
+            ((tv->tv_sec - now.tv_sec) * 1000 + (tv->tv_usec - now.tv_usec) / 1000) / (tick / 1000);
+    else if (sec <= 0x7fffffff / hz)
+        ticks = sec * hz;
+    else
+        ticks = 0x7fffffff;
 
-	return (ticks);
+    return (ticks);
 }
 
 /*
  * Return information about system clocks.
  */
-static int
-sysctl_clockrate
-(__unused struct sysctl_oid *oidp, __unused void *arg1, __unused int arg2, __unused struct sysctl_req *req)
+static int sysctl_clockrate(__unused struct sysctl_oid *oidp, __unused void *arg1,
+                            __unused int arg2, __unused struct sysctl_req *req)
 {
-	struct clockinfo clkinfo;
+    struct clockinfo clkinfo;
 
-	/*
+    /*
 	 * Construct clockinfo structure.
 	 */
-	clkinfo.hz = hz;
-	clkinfo.tick = tick;
-	clkinfo.profhz = hz;
-	clkinfo.stathz = hz;
-	return sysctl_io_opaque(req, &clkinfo, sizeof(clkinfo), NULL);
+    clkinfo.hz = hz;
+    clkinfo.tick = tick;
+    clkinfo.profhz = hz;
+    clkinfo.stathz = hz;
+    return sysctl_io_opaque(req, &clkinfo, sizeof(clkinfo), NULL);
 }
 
-SYSCTL_PROC(_kern, KERN_CLOCKRATE, clockrate,
-		CTLTYPE_STRUCT | CTLFLAG_RD | CTLFLAG_LOCKED,
-		0, 0, sysctl_clockrate, "S,clockinfo", "");
-
+SYSCTL_PROC(_kern, KERN_CLOCKRATE, clockrate, CTLTYPE_STRUCT | CTLFLAG_RD | CTLFLAG_LOCKED, 0, 0,
+            sysctl_clockrate, "S,clockinfo", "");
 
 /*
  * Compute number of ticks in the specified amount of time.
  */
-int
-tvtohz(struct timeval *tv)
+int tvtohz(struct timeval *tv)
 {
-	unsigned long ticks;
-	long sec, usec;
+    unsigned long ticks;
+    long sec, usec;
 
-	/*
+    /*
 	 * If the number of usecs in the whole seconds part of the time
 	 * difference fits in a long, then the total number of usecs will
 	 * fit in an unsigned long.  Compute the total and convert it to
@@ -274,35 +252,31 @@ tvtohz(struct timeval *tv)
 	 * If ints have 32 bits, then the maximum value for any timeout in
 	 * 10ms ticks is 248 days.
 	 */
-	sec = tv->tv_sec;
-	usec = tv->tv_usec;
-	if (usec < 0) {
-		sec--;
-		usec += 1000000;
-	}
-	if (sec < 0) {
+    sec = tv->tv_sec;
+    usec = tv->tv_usec;
+    if (usec < 0) {
+        sec--;
+        usec += 1000000;
+    }
+    if (sec < 0) {
 #ifdef DIAGNOSTIC
-		if (usec > 0) {
-			sec++;
-			usec -= 1000000;
-		}
-		printf("tvotohz: negative time difference %ld sec %ld usec\n",
-		       sec, usec);
+        if (usec > 0) {
+            sec++;
+            usec -= 1000000;
+        }
+        printf("tvotohz: negative time difference %ld sec %ld usec\n", sec, usec);
 #endif
-		ticks = 1;
-	} else if (sec <= LONG_MAX / 1000000)
-		ticks = (sec * 1000000 + (unsigned long)usec + (tick - 1))
-			/ tick + 1;
-	else if (sec <= LONG_MAX / hz)
-		ticks = sec * hz
-			+ ((unsigned long)usec + (tick - 1)) / tick + 1;
-	else
-		ticks = LONG_MAX;
-	if (ticks > INT_MAX)
-		ticks = INT_MAX;
-	return ((int)ticks);
+        ticks = 1;
+    } else if (sec <= LONG_MAX / 1000000)
+        ticks = (sec * 1000000 + (unsigned long)usec + (tick - 1)) / tick + 1;
+    else if (sec <= LONG_MAX / hz)
+        ticks = sec * hz + ((unsigned long)usec + (tick - 1)) / tick + 1;
+    else
+        ticks = LONG_MAX;
+    if (ticks > INT_MAX)
+        ticks = INT_MAX;
+    return ((int)ticks);
 }
-
 
 /*
  * Start profiling on a process.
@@ -310,65 +284,59 @@ tvtohz(struct timeval *tv)
  * Kernel profiling passes kernel_proc which never exits and hence
  * keeps the profile clock running constantly.
  */
-void
-startprofclock(struct proc *p)
+void startprofclock(struct proc *p)
 {
-	if ((p->p_flag & P_PROFIL) == 0)
-		OSBitOrAtomic(P_PROFIL, &p->p_flag);
+    if ((p->p_flag & P_PROFIL) == 0)
+        OSBitOrAtomic(P_PROFIL, &p->p_flag);
 }
 
 /*
  * Stop profiling on a process.
  */
-void
-stopprofclock(struct proc *p)
+void stopprofclock(struct proc *p)
 {
-	if (p->p_flag & P_PROFIL)
-		OSBitAndAtomic(~((uint32_t)P_PROFIL), &p->p_flag);
+    if (p->p_flag & P_PROFIL)
+        OSBitAndAtomic(~((uint32_t)P_PROFIL), &p->p_flag);
 }
 
 /* TBD locking user profiling is not resolved yet */
-void
-bsd_uprofil(struct time_value *syst, user_addr_t pc)
+void bsd_uprofil(struct time_value *syst, user_addr_t pc)
 {
-	struct proc *p = current_proc();
-	int		ticks;
-	struct timeval	*tv;
-	struct timeval st;
+    struct proc *p = current_proc();
+    int ticks;
+    struct timeval *tv;
+    struct timeval st;
 
-	if (p == NULL)
-	        return;
-	if ( !(p->p_flag & P_PROFIL))
-	        return;
+    if (p == NULL)
+        return;
+    if (!(p->p_flag & P_PROFIL))
+        return;
 
-	st.tv_sec = syst->seconds;
-	st.tv_usec = syst->microseconds;
+    st.tv_sec = syst->seconds;
+    st.tv_usec = syst->microseconds;
 
-	tv = &(p->p_stats->p_ru.ru_stime);
+    tv = &(p->p_stats->p_ru.ru_stime);
 
-	ticks = ((tv->tv_sec - st.tv_sec) * 1000 +
-		(tv->tv_usec - st.tv_usec) / 1000) /
-		(tick / 1000);
-	if (ticks)
-		addupc_task(p, pc, ticks);
+    ticks = ((tv->tv_sec - st.tv_sec) * 1000 + (tv->tv_usec - st.tv_usec) / 1000) / (tick / 1000);
+    if (ticks)
+        addupc_task(p, pc, ticks);
 }
 
 /* TBD locking user profiling is not resolved yet */
-void
-get_procrustime(time_value_t *tv)
+void get_procrustime(time_value_t *tv)
 {
-	struct proc *p = current_proc();
-	struct timeval st;
+    struct proc *p = current_proc();
+    struct timeval st;
 
-	if (p == NULL) 
-		return;
-	if ( !(p->p_flag & P_PROFIL))
-	        return;
+    if (p == NULL)
+        return;
+    if (!(p->p_flag & P_PROFIL))
+        return;
 
-	//proc_lock(p);
-	st = p->p_stats->p_ru.ru_stime;
-	//proc_unlock(p);
-	
-	tv->seconds = st.tv_sec;
-	tv->microseconds = st.tv_usec;
+    //proc_lock(p);
+    st = p->p_stats->p_ru.ru_stime;
+    //proc_unlock(p);
+
+    tv->seconds = st.tv_sec;
+    tv->microseconds = st.tv_usec;
 }

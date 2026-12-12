@@ -56,8 +56,8 @@
 /*
  */
 
-#ifndef	_KERN_COUNTERS_
-#define	_KERN_COUNTERS_
+#ifndef _KERN_COUNTERS_
+#define _KERN_COUNTERS_
 
 #include <mach_counters.h>
 
@@ -69,17 +69,17 @@
  *	Use counter_always() for non-conditional counters.
  */
 
-#define counter_always(code)	code
+#define counter_always(code) code
 
-#if	MACH_COUNTERS
+#if MACH_COUNTERS
 
-#define counter(code)		counter_always(code)
+    #define counter(code) counter_always(code)
 
-#else	/* MACH_COUNTERS */
+#else /* MACH_COUNTERS */
 
-#define counter(code)
+    #define counter(code)
 
-#endif	/* MACH_COUNTERS */
+#endif /* MACH_COUNTERS */
 
 /*
  *	We define the counters with individual integers,
@@ -89,7 +89,7 @@
 
 typedef unsigned int mach_counter_t;
 
-#if	MACH_COUNTERS
+#if MACH_COUNTERS
 extern mach_counter_t c_action_thread_block;
 extern mach_counter_t c_ast_taken_block;
 extern mach_counter_t c_dev_io_blocks;
@@ -128,7 +128,6 @@ extern mach_counter_t c_vm_map_simplify_entry_called;
 extern mach_counter_t c_vm_page_wait_block;
 extern mach_counter_t c_vm_pageout_block;
 extern mach_counter_t c_vm_pageout_scan_block;
-#endif	/* MACH_COUNTERS */
+#endif /* MACH_COUNTERS */
 
-#endif	/* _KERN_COUNTERS_ */
-
+#endif /* _KERN_COUNTERS_ */

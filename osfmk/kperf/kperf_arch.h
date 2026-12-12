@@ -30,12 +30,12 @@
 
 /* per-arch header */
 #if defined(__x86_64__)
-#include "kperf/x86_64/kperf_arch.h"
+    #include "kperf/x86_64/kperf_arch.h"
 #else
-#error architecture not supported
+    #error architecture not supported
 #endif
 
 /* common definitions */
-extern int kperf_mp_broadcast( void (*func)(void*), void *arg );
+extern int kperf_mp_broadcast(void (*func)(void *), void *arg);
 
 #endif /* _KPERF_ARCH_H */

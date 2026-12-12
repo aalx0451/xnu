@@ -31,35 +31,34 @@ int __FCNTL(int, int, void *);
  *
  * This is for LP64 only.
  */
-int
-fcntl(int fd, int cmd, ...)
+int fcntl(int fd, int cmd, ...)
 {
-	va_list	ap;
-	void *arg;
+    va_list ap;
+    void *arg;
 
-	va_start(ap, cmd);
-	switch(cmd) {
-	 case F_GETLK:
-	 case F_SETLK:
-	 case F_SETLKW:
-	 case F_PREALLOCATE:
-	 case F_SETSIZE:
-	 case F_RDADVISE:
-	 case F_LOG2PHYS:
-	 case F_LOG2PHYS_EXT:
-	 case F_GETPATH:
-	 case F_GETPATH_MTMINFO:
-	 case F_PATHPKG_CHECK:
-	 case F_OPENFROM:
-	 case F_UNLINKFROM:
-	 case F_ADDSIGS:
-	 case F_ADDFILESIGS:
-		arg = va_arg(ap, void *);
-		break;
-	 default:
-		arg = (void *)((unsigned long)va_arg(ap, int));
-		break;
-	}
-	va_end(ap);
-	return (__FCNTL(fd, cmd, arg));
+    va_start(ap, cmd);
+    switch (cmd) {
+    case F_GETLK:
+    case F_SETLK:
+    case F_SETLKW:
+    case F_PREALLOCATE:
+    case F_SETSIZE:
+    case F_RDADVISE:
+    case F_LOG2PHYS:
+    case F_LOG2PHYS_EXT:
+    case F_GETPATH:
+    case F_GETPATH_MTMINFO:
+    case F_PATHPKG_CHECK:
+    case F_OPENFROM:
+    case F_UNLINKFROM:
+    case F_ADDSIGS:
+    case F_ADDFILESIGS:
+        arg = va_arg(ap, void *);
+        break;
+    default:
+        arg = (void *)((unsigned long)va_arg(ap, int));
+        break;
+    }
+    va_end(ap);
+    return (__FCNTL(fd, cmd, arg));
 }

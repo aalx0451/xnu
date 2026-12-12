@@ -26,11 +26,9 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-
-#ifdef	__sun
-#pragma ident	"@(#)lmbench_fstat.c	1.4	06/21/06 Apple Inc."
+#ifdef __sun
+    #pragma ident "@(#)lmbench_fstat.c	1.4	06/21/06 Apple Inc."
 #endif
-
 
 #include <unistd.h>
 #include <stdlib.h>
@@ -42,76 +40,70 @@
 #include "../libmicro.h"
 
 typedef struct {
-	char			*ts_buf;
-	int			ts_fd;
+    char *ts_buf;
+    int ts_fd;
 } tsd_t;
 
+#define DEFF "/dev/null"
+#define DEFS 1024
 
-#define	DEFF			"/dev/null"
-#define	DEFS			1024
-
-static char			*optf = DEFF;
+static char *optf = DEFF;
 // static long long		opts = DEFS;
 
-int
-benchmark_init()
+int benchmark_init()
 {
 
-	(void) sprintf(lm_optstr, "f:");
+    (void)sprintf(lm_optstr, "f:");
 
-	lm_tsdsize = 0;
+    lm_tsdsize = 0;
 
-	(void) sprintf(lm_usage,
-	    "       [-f file-to-stat (default %s)]\n"
-	    "notes: measures lmbench_fstat()\n",
-	    DEFF);
+    (void)sprintf(lm_usage,
+                  "       [-f file-to-stat (default %s)]\n"
+                  "notes: measures lmbench_fstat()\n",
+                  DEFF);
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	switch (opt) {
-	case 'f':
-		optf = optarg;
-		break;
-	default:
-		return (-1);
-	}
-	return (0);
+    switch (opt) {
+    case 'f':
+        optf = optarg;
+        break;
+    default:
+        return (-1);
+    }
+    return (0);
 }
 
 /*
  * This initbatch stolen from lmbench_read.c
  */
-int
-benchmark_initbatch(void *tsd)
+int benchmark_initbatch(void *tsd)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
+    tsd_t *ts = (tsd_t *)tsd;
 
-	if (ts->ts_buf == NULL) {
-		/* ts->ts_buf = malloc(opts); */
-		ts->ts_fd = open(optf, O_RDONLY);
-	}
+    if (ts->ts_buf == NULL) {
+        /* ts->ts_buf = malloc(opts); */
+        ts->ts_fd = open(optf, O_RDONLY);
+    }
 
-	/* (void) lseek(ts->ts_fd, 0, SEEK_SET); */
+    /* (void) lseek(ts->ts_fd, 0, SEEK_SET); */
 
-	return (0);
+    return (0);
 }
 
-
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int			i;
-	struct stat		sbuf;
-	tsd_t			*ts = (tsd_t *)tsd;
+    int i;
+    struct stat sbuf;
+    tsd_t *ts = (tsd_t *)tsd;
 
-	res->re_errors = 0;
-	
-/*
+    res->re_errors = 0;
+
+    /*
  * The libmicro test uses a for loop as below:
  *   for (i = 0; i < lm_optB; i++) {
  *
@@ -119,15 +111,15 @@ benchmark(void *tsd, result_t *res)
  * in the while loop below
  *
  */
- 	i = 0;
+    i = 0;
 
-//	while (i++ < lm_optB) {
+    //	while (i++ < lm_optB) {
     for (i = 0; i < lm_optB; i++) {
-		if (fstat(ts->ts_fd, &sbuf) == -1)
-			res->re_errors++;
-	}
+        if (fstat(ts->ts_fd, &sbuf) == -1)
+            res->re_errors++;
+    }
 
-	res->re_count += lm_optB;
+    res->re_count += lm_optB;
 
-	return (0);
+    return (0);
 }

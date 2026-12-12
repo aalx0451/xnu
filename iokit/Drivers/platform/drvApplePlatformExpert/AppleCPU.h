@@ -39,19 +39,18 @@
 
 class AppleCPU : public IOCPU
 {
-  OSDeclareDefaultStructors(AppleCPU);
-  
-private:
-  IOCPUInterruptController *cpuIC;
-  
-public:
-  virtual bool             start(IOService *provider);
-  virtual void             initCPU(bool boot);
-  virtual void             quiesceCPU(void);
-  virtual kern_return_t    startCPU(vm_offset_t start_paddr,
-				    vm_offset_t arg_paddr);
-  virtual void             haltCPU(void);
-  virtual const OSSymbol   *getCPUName(void);
+    OSDeclareDefaultStructors(AppleCPU);
+
+  private:
+    IOCPUInterruptController *cpuIC;
+
+  public:
+    virtual bool start(IOService *provider);
+    virtual void initCPU(bool boot);
+    virtual void quiesceCPU(void);
+    virtual kern_return_t startCPU(vm_offset_t start_paddr, vm_offset_t arg_paddr);
+    virtual void haltCPU(void);
+    virtual const OSSymbol *getCPUName(void);
 };
 
 #endif /* ! _IOKIT_APPLECPU_H */

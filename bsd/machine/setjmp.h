@@ -28,9 +28,9 @@
 /*
  * Copyright (c) 1995 NeXT Computer, Inc. All Rights Reserved
  */
-#ifndef	_MACHINE_SETJMP_H_
-#define	_MACHINE_SETJMP_H_
+#ifndef _MACHINE_SETJMP_H_
+#define _MACHINE_SETJMP_H_
 
 #include <setjmp.h>
 
-#endif	/* _MACHINE_SETJMP_H_ */
+#endif /* _MACHINE_SETJMP_H_ */

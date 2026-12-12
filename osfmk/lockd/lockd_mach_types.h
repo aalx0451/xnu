@@ -26,7 +26,6 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-
 #ifndef _LOCKD_MACH_TYPES_H_
 #define _LOCKD_MACH_TYPES_H_
 
@@ -37,9 +36,9 @@
  * land below will work on a build that does not yet have the new macro
  * definition.
  */
- 
+
 #ifndef NFSV3_MAX_FH_SIZE
-#define NFSV3_MAX_FH_SIZE 64
+    #define NFSV3_MAX_FH_SIZE 64
 #endif
 
 typedef uint32_t sock_storage[32];

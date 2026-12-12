@@ -23,12 +23,12 @@
 
 #ifndef NO_SYSCALL_LEGACY
 
-#define _NONSTD_SOURCE
-#include <sys/cdefs.h>
+    #define _NONSTD_SOURCE
+    #include <sys/cdefs.h>
 
-#include <sys/types.h>
-#include <sys/mman.h>
-#include <mach/vm_param.h>
+    #include <sys/types.h>
+    #include <sys/mman.h>
+    #include <mach/vm_param.h>
 
 /*
  * Stub function to account for the differences in standard compliance
@@ -38,28 +38,27 @@
  */
 extern int __munmap(void *, size_t);
 
-int
-munmap(void *addr, size_t len)
+int munmap(void *addr, size_t len)
 {
-	size_t	offset;
+    size_t offset;
 
-	if (len == 0) {
-		/*
+    if (len == 0) {
+        /*
 		 * Standard compliance now requires the system to return EINVAL
 		 * for munmap(addr, 0).  Return success now to maintain
 		 * backwards compatibility.
 		 */
-		return 0;
-	}
-	/*
+        return 0;
+    }
+    /*
 	 * Page-align "addr" since the system now requires it
 	 * for standards compliance.
 	 * Update "len" to reflect the adjustment and still cover the same area.
 	 */
-	offset = ((uintptr_t) addr) & PAGE_MASK;
-	addr = (void *) (((uintptr_t) addr) & ~PAGE_MASK);
-	len += offset;
-	return __munmap(addr, len);
+    offset = ((uintptr_t)addr) & PAGE_MASK;
+    addr = (void *)(((uintptr_t)addr) & ~PAGE_MASK);
+    len += offset;
+    return __munmap(addr, len);
 }
 
 #endif /* NO_SYSCALL_LEGACY */

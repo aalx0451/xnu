@@ -41,8 +41,7 @@ class OSDictionary;
  * @abstract
  * This header declares the OSSerialize class.
  */
- 
- 
+
 /*!
  * @class OSSerialize
  *
@@ -80,24 +79,23 @@ class OSSerialize : public OSObject
 {
     OSDeclareDefaultStructors(OSSerialize)
 
-protected:
-    char         * data;               // container for serialized data
-    unsigned int   length;             // of serialized data (counting NULL)
-    unsigned int   capacity;           // of container
-    unsigned int   capacityIncrement;  // of container
+  protected:
+    char *data;                     // container for serialized data
+    unsigned int length;            // of serialized data (counting NULL)
+    unsigned int capacity;          // of container
+    unsigned int capacityIncrement; // of container
 
-    unsigned int   tag;
-    OSDictionary * tags;               // tags for all objects seen
+    unsigned int tag;
+    OSDictionary *tags; // tags for all objects seen
 
-    struct ExpansionData { };
-    
+    struct ExpansionData {
+    };
+
     /* Reserved for future use. (Internal use only)  */
     ExpansionData *reserved;
 
-
-public:
-
-   /*!
+  public:
+    /*!
     * @function withCapacity
     *
     * @abstract
@@ -113,9 +111,9 @@ public:
     * @discussion
     * The serializer will grow as needed to accommodate more data.
     */
-    static OSSerialize * withCapacity(unsigned int capacity);
+    static OSSerialize *withCapacity(unsigned int capacity);
 
-   /*!
+    /*!
     * @function text
     *
     * @abstract
@@ -124,10 +122,9 @@ public:
     * @result
     * The nul-terminated XML data serialized so far.
     */
-    virtual char * text() const;
+    virtual char *text() const;
 
-
-   /*!
+    /*!
     * @function clearText
     *
     * @abstract
@@ -141,7 +138,7 @@ public:
 
     // stuff to serialize your object
 
-   /*!
+    /*!
     * @function previouslySerialized
     *
     * @abstract
@@ -173,10 +170,9 @@ public:
     * if it returns <code>true</code>, the <code>serialize</code> implementation
     * can immediately return <code>true</code>.
     */
-    virtual bool previouslySerialized(const OSMetaClassBase * object);
+    virtual bool previouslySerialized(const OSMetaClassBase *object);
 
-
-   /*!
+    /*!
     * @function addXMLStartTag
     *
     * @abstract
@@ -211,12 +207,9 @@ public:
     * <code>@link addXMLEndTag addXMLEndTag@/link</code>
     * using the same <code>tagString</code>.
     */
-    virtual bool addXMLStartTag(
-        const OSMetaClassBase * object,
-        const char            * tagString);
+    virtual bool addXMLStartTag(const OSMetaClassBase *object, const char *tagString);
 
-
-   /*!
+    /*!
     * @function addXMLEndTag
     *
     * @abstract
@@ -237,10 +230,9 @@ public:
     * <code>@link addXMLStartTag addXMLStartTag@/link</code>
     * using the same <code>tagString</code>.
     */
-    virtual bool addXMLEndTag(const char * tagString);
+    virtual bool addXMLEndTag(const char *tagString);
 
-
-   /*!
+    /*!
     * @function addChar
     *
     * @abstract
@@ -254,8 +246,7 @@ public:
     */
     virtual bool addChar(const char aChar);
 
-
-   /*!
+    /*!
     * @function addString
     *
     * @abstract
@@ -267,7 +258,7 @@ public:
     *  <code>true</code> if <code>cString</code>
     * is successfully added to the XML stream, <code>false</code> otherwise.
     */
-    virtual bool addString(const char * cString);
+    virtual bool addString(const char *cString);
 
     // stuff you should never have to use (in theory)
 
@@ -291,25 +282,20 @@ public:
 
 // xx-review: this whole class seems to be unused!
 
-typedef bool (*OSSerializerCallback)(void * target, void * ref,
-                                     OSSerialize * serializer);
+typedef bool (*OSSerializerCallback)(void *target, void *ref, OSSerialize *serializer);
 
 class OSSerializer : public OSObject
 {
     OSDeclareDefaultStructors(OSSerializer)
 
-    void * target;
-    void * ref;
+    void *target;
+    void *ref;
     OSSerializerCallback callback;
-    
-public:
 
-    static OSSerializer * forTarget(
-        void * target,
-        OSSerializerCallback callback,
-        void * ref = 0);
+  public:
+    static OSSerializer *forTarget(void *target, OSSerializerCallback callback, void *ref = 0);
 
-    virtual bool serialize(OSSerialize * serializer) const;
+    virtual bool serialize(OSSerialize *serializer) const;
 };
 
 #endif /* _OS_OSSERIALIZE_H */

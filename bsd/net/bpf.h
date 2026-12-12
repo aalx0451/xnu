@@ -83,21 +83,21 @@
 #include <sys/cdefs.h>
 
 #ifdef KERNEL
-#include <sys/kernel_types.h>
+    #include <sys/kernel_types.h>
 #endif
 
 /* BSD style release date */
-#define	BPF_RELEASE 199606
+#define BPF_RELEASE 199606
 
-typedef	int32_t	  bpf_int32;
-typedef	u_int32_t bpf_u_int32;
+typedef int32_t bpf_int32;
+typedef u_int32_t bpf_u_int32;
 
 /*
  * Alignment macros.  BPF_WORDALIGN rounds up to the next
  * even multiple of BPF_ALIGNMENT.
  */
 #define BPF_ALIGNMENT sizeof(int32_t)
-#define BPF_WORDALIGN(x) (((x)+(BPF_ALIGNMENT-1))&~(BPF_ALIGNMENT-1))
+#define BPF_WORDALIGN(x) (((x) + (BPF_ALIGNMENT - 1)) & ~(BPF_ALIGNMENT - 1))
 
 #define BPF_MAXINSNS 512
 #define BPF_MAXBUFSIZE 0x80000
@@ -107,8 +107,8 @@ typedef	u_int32_t bpf_u_int32;
  *  Structure for BIOCSETF.
  */
 struct bpf_program {
-	u_int bf_len;
-	struct bpf_insn *bf_insns;
+    u_int bf_len;
+    struct bpf_insn *bf_insns;
 };
 
 #ifdef KERNEL_PRIVATE
@@ -117,13 +117,13 @@ struct bpf_program {
  * WARNING - keep in sync with bpf_program
  */
 struct bpf_program64 {
-	u_int		bf_len;
-	user64_addr_t	bf_insns __attribute__((aligned(8)));
+    u_int bf_len;
+    user64_addr_t bf_insns __attribute__((aligned(8)));
 };
 
 struct bpf_program32 {
-	u_int		bf_len;
-	user32_addr_t	bf_insns;
+    u_int bf_len;
+    user32_addr_t bf_insns;
 };
 #endif /* KERNEL_PRIVATE */
 
@@ -131,8 +131,8 @@ struct bpf_program32 {
  * Struct returned by BIOCGSTATS.
  */
 struct bpf_stat {
-	u_int bs_recv;		/* number of packets received */
-	u_int bs_drop;		/* number of packets dropped */
+    u_int bs_recv; /* number of packets received */
+    u_int bs_drop; /* number of packets dropped */
 };
 
 /*
@@ -147,77 +147,76 @@ struct bpf_stat {
  * It has nothing to do with the source code version.
  */
 struct bpf_version {
-	u_short bv_major;
-	u_short bv_minor;
+    u_short bv_major;
+    u_short bv_minor;
 };
 #if defined(__LP64__)
-#define __need_struct_timeval32
-#include <sys/_structs.h>
-#define BPF_TIMEVAL timeval32
+    #define __need_struct_timeval32
+    #include <sys/_structs.h>
+    #define BPF_TIMEVAL timeval32
 #else
-#define BPF_TIMEVAL timeval
+    #define BPF_TIMEVAL timeval
 #endif /* __LP64__ */
 /* Current version number of filter architecture. */
 #define BPF_MAJOR_VERSION 1
 #define BPF_MINOR_VERSION 1
 
-#define	BIOCGBLEN	_IOR('B',102, u_int)
-#define	BIOCSBLEN	_IOWR('B',102, u_int)
-#define	BIOCSETF	_IOW('B',103, struct bpf_program)
+#define BIOCGBLEN _IOR('B', 102, u_int)
+#define BIOCSBLEN _IOWR('B', 102, u_int)
+#define BIOCSETF _IOW('B', 103, struct bpf_program)
 #ifdef KERNEL_PRIVATE
-#define	BIOCSETF64	_IOW('B',103, struct bpf_program64)
-#define	BIOCSETF32	_IOW('B',103, struct bpf_program32)
+    #define BIOCSETF64 _IOW('B', 103, struct bpf_program64)
+    #define BIOCSETF32 _IOW('B', 103, struct bpf_program32)
 #endif /* KERNEL_PRIVATE */
-#define	BIOCFLUSH	_IO('B',104)
-#define BIOCPROMISC	_IO('B',105)
-#define	BIOCGDLT	_IOR('B',106, u_int)
-#define BIOCGETIF	_IOR('B',107, struct ifreq)
-#define BIOCSETIF	_IOW('B',108, struct ifreq)
-#define BIOCSRTIMEOUT	_IOW('B',109, struct timeval)
+#define BIOCFLUSH _IO('B', 104)
+#define BIOCPROMISC _IO('B', 105)
+#define BIOCGDLT _IOR('B', 106, u_int)
+#define BIOCGETIF _IOR('B', 107, struct ifreq)
+#define BIOCSETIF _IOW('B', 108, struct ifreq)
+#define BIOCSRTIMEOUT _IOW('B', 109, struct timeval)
 #ifdef KERNEL_PRIVATE
-#define BIOCSRTIMEOUT64	_IOW('B',109, struct user64_timeval)
-#define BIOCSRTIMEOUT32	_IOW('B',109, struct user32_timeval)
+    #define BIOCSRTIMEOUT64 _IOW('B', 109, struct user64_timeval)
+    #define BIOCSRTIMEOUT32 _IOW('B', 109, struct user32_timeval)
 #endif /* KERNEL_PRIVATE */
-#define BIOCGRTIMEOUT	_IOR('B',110, struct timeval)
+#define BIOCGRTIMEOUT _IOR('B', 110, struct timeval)
 #ifdef KERNEL_PRIVATE
-#define BIOCGRTIMEOUT64	_IOR('B',110, struct user64_timeval)
-#define BIOCGRTIMEOUT32	_IOR('B',110, struct user32_timeval)
+    #define BIOCGRTIMEOUT64 _IOR('B', 110, struct user64_timeval)
+    #define BIOCGRTIMEOUT32 _IOR('B', 110, struct user32_timeval)
 #endif /* KERNEL_PRIVATE */
-#define BIOCGSTATS	_IOR('B',111, struct bpf_stat)
-#define BIOCIMMEDIATE	_IOW('B',112, u_int)
-#define BIOCVERSION	_IOR('B',113, struct bpf_version)
-#define BIOCGRSIG	_IOR('B',114, u_int)
-#define BIOCSRSIG	_IOW('B',115, u_int)
-#define BIOCGHDRCMPLT	_IOR('B',116, u_int)
-#define BIOCSHDRCMPLT	_IOW('B',117, u_int)
-#define BIOCGSEESENT	_IOR('B',118, u_int)
-#define BIOCSSEESENT	_IOW('B',119, u_int)
-#define BIOCSDLT        _IOW('B',120, u_int)
-#define BIOCGDLTLIST    _IOWR('B',121, struct bpf_dltlist)
+#define BIOCGSTATS _IOR('B', 111, struct bpf_stat)
+#define BIOCIMMEDIATE _IOW('B', 112, u_int)
+#define BIOCVERSION _IOR('B', 113, struct bpf_version)
+#define BIOCGRSIG _IOR('B', 114, u_int)
+#define BIOCSRSIG _IOW('B', 115, u_int)
+#define BIOCGHDRCMPLT _IOR('B', 116, u_int)
+#define BIOCSHDRCMPLT _IOW('B', 117, u_int)
+#define BIOCGSEESENT _IOR('B', 118, u_int)
+#define BIOCSSEESENT _IOW('B', 119, u_int)
+#define BIOCSDLT _IOW('B', 120, u_int)
+#define BIOCGDLTLIST _IOWR('B', 121, struct bpf_dltlist)
 #ifdef PRIVATE
-#define	BIOCGETTC	_IOR('B', 122, int)
-#define	BIOCSETTC	_IOW('B', 123, int)
-#define	BIOCSEXTHDR	_IOW('B', 124, u_int)
+    #define BIOCGETTC _IOR('B', 122, int)
+    #define BIOCSETTC _IOW('B', 123, int)
+    #define BIOCSEXTHDR _IOW('B', 124, u_int)
 #endif /* PRIVATE */
 
 /*
  * Structure prepended to each packet.
  */
 struct bpf_hdr {
-	struct BPF_TIMEVAL bh_tstamp;	/* time stamp */
-	bpf_u_int32	bh_caplen;	/* length of captured portion */
-	bpf_u_int32	bh_datalen;	/* original length of packet */
-	u_short		bh_hdrlen;	/* length of bpf header (this struct
+    struct BPF_TIMEVAL bh_tstamp; /* time stamp */
+    bpf_u_int32 bh_caplen;        /* length of captured portion */
+    bpf_u_int32 bh_datalen;       /* original length of packet */
+    u_short bh_hdrlen;            /* length of bpf header (this struct
 					   plus alignment padding) */
 };
 #ifdef KERNEL
-/*
+    /*
  * Because the structure above is not a multiple of 4 bytes, some compilers
  * will insist on inserting padding; hence, sizeof(struct bpf_hdr) won't work.
  * Only the kernel needs to know about it; applications use bh_hdrlen.
  */
-#define	SIZEOF_BPF_HDR	(sizeof(struct bpf_hdr) <= 20 ? 18 : \
-    sizeof(struct bpf_hdr))
+    #define SIZEOF_BPF_HDR (sizeof(struct bpf_hdr) <= 20 ? 18 : sizeof(struct bpf_hdr))
 #endif
 #ifdef PRIVATE
 /*
@@ -225,38 +224,38 @@ struct bpf_hdr {
  * It includes padding and spare fields that we can use later if desired.
  */
 struct bpf_hdr_ext {
-	struct BPF_TIMEVAL bh_tstamp;	/* time stamp */
-	bpf_u_int32	bh_caplen;	/* length of captured portion */
-	bpf_u_int32	bh_datalen;	/* original length of packet */
-	u_short		bh_hdrlen;	/* length of bpf header */
-	u_short		bh_flags;
-#define BPF_HDR_EXT_FLAGS_DIR_IN	0x0000
-#define BPF_HDR_EXT_FLAGS_DIR_OUT	0x0001
-#define	BPF_HDR_EXT_FLAGS_TCP		0x0002
-	pid_t		bh_pid;		/* process PID */
-	char		bh_comm[MAXCOMLEN+1]; /* process command */
-	u_char		_bh_pad2[3];
-	bpf_u_int32	bh_svc;		/* service class */
-	bpf_u_int32	bh_flowhash;	/* kernel reserved; 0 in userland */
+    struct BPF_TIMEVAL bh_tstamp; /* time stamp */
+    bpf_u_int32 bh_caplen;        /* length of captured portion */
+    bpf_u_int32 bh_datalen;       /* original length of packet */
+    u_short bh_hdrlen;            /* length of bpf header */
+    u_short bh_flags;
+    #define BPF_HDR_EXT_FLAGS_DIR_IN 0x0000
+    #define BPF_HDR_EXT_FLAGS_DIR_OUT 0x0001
+    #define BPF_HDR_EXT_FLAGS_TCP 0x0002
+    pid_t bh_pid;                /* process PID */
+    char bh_comm[MAXCOMLEN + 1]; /* process command */
+    u_char _bh_pad2[3];
+    bpf_u_int32 bh_svc;      /* service class */
+    bpf_u_int32 bh_flowhash; /* kernel reserved; 0 in userland */
 };
 #endif /* PRIVATE */
 
 /*
  * Data-link level type codes.
  */
-#define DLT_NULL	0	/* no link-layer encapsulation */
-#define DLT_EN10MB	1	/* Ethernet (10Mb) */
-#define DLT_EN3MB	2	/* Experimental Ethernet (3Mb) */
-#define DLT_AX25	3	/* Amateur Radio AX.25 */
-#define DLT_PRONET	4	/* Proteon ProNET Token Ring */
-#define DLT_CHAOS	5	/* Chaos */
-#define DLT_IEEE802	6	/* IEEE 802 Networks */
-#define DLT_ARCNET	7	/* ARCNET */
-#define DLT_SLIP	8	/* Serial Line IP */
-#define DLT_PPP		9	/* Point-to-point Protocol */
-#define DLT_FDDI	10	/* FDDI */
-#define DLT_ATM_RFC1483	11	/* LLC/SNAP encapsulated atm */
-#define DLT_RAW		12	/* raw IP */
+#define DLT_NULL 0         /* no link-layer encapsulation */
+#define DLT_EN10MB 1       /* Ethernet (10Mb) */
+#define DLT_EN3MB 2        /* Experimental Ethernet (3Mb) */
+#define DLT_AX25 3         /* Amateur Radio AX.25 */
+#define DLT_PRONET 4       /* Proteon ProNET Token Ring */
+#define DLT_CHAOS 5        /* Chaos */
+#define DLT_IEEE802 6      /* IEEE 802 Networks */
+#define DLT_ARCNET 7       /* ARCNET */
+#define DLT_SLIP 8         /* Serial Line IP */
+#define DLT_PPP 9          /* Point-to-point Protocol */
+#define DLT_FDDI 10        /* FDDI */
+#define DLT_ATM_RFC1483 11 /* LLC/SNAP encapsulated atm */
+#define DLT_RAW 12         /* raw IP */
 
 /*
  * These are values from BSD/OS's "bpf.h".
@@ -271,18 +270,18 @@ struct bpf_hdr_ext {
  * continue to compile - even though they won't correctly read
  * files of these types.
  */
-#define DLT_SLIP_BSDOS	15	/* BSD/OS Serial Line IP */
-#define DLT_PPP_BSDOS	16	/* BSD/OS Point-to-point Protocol */
+#define DLT_SLIP_BSDOS 15 /* BSD/OS Serial Line IP */
+#define DLT_PPP_BSDOS 16  /* BSD/OS Point-to-point Protocol */
 
-#define	DLT_PFSYNC	18	/* Packet filter state syncing */
-#define DLT_ATM_CLIP	19	/* Linux Classical-IP over ATM */
+#define DLT_PFSYNC 18   /* Packet filter state syncing */
+#define DLT_ATM_CLIP 19 /* Linux Classical-IP over ATM */
 
 /*
  * This value is defined by NetBSD; other platforms should refrain from
  * using it for other purposes, so that NetBSD savefiles with a link
  * type of 50 can be read as this type on all platforms.
  */
-#define DLT_PPP_SERIAL	50	/* PPP over serial with HDLC encapsulation */
+#define DLT_PPP_SERIAL 50 /* PPP over serial with HDLC encapsulation */
 
 /*
  * This value was defined by libpcap 0.5; platforms that have defined
@@ -298,8 +297,8 @@ struct bpf_hdr_ext {
  * libpcap 0.5 defined it as DLT_CHDLC; we define DLT_CHDLC as well,
  * for source compatibility with programs written for libpcap 0.5.
  */
-#define DLT_C_HDLC	104	/* Cisco HDLC */
-#define DLT_CHDLC	DLT_C_HDLC
+#define DLT_C_HDLC 104 /* Cisco HDLC */
+#define DLT_CHDLC DLT_C_HDLC
 
 /*
  * Reserved for future use.
@@ -311,7 +310,7 @@ struct bpf_hdr_ext {
  * on one platform to be read on other platforms, even if the two
  * platforms don't use the same numerical values for all DLT_ types).
  */
-#define DLT_IEEE802_11	105	/* IEEE 802.11 wireless */
+#define DLT_IEEE802_11 105 /* IEEE 802.11 wireless */
 
 /*
  * Values between 106 and 107 are used in capture file headers as
@@ -328,7 +327,7 @@ struct bpf_hdr_ext {
  * define DLT_LOOP as 12 in its version, as per the comment above -
  * and should not use 108 for any purpose.
  */
-#define DLT_LOOP	108
+#define DLT_LOOP 108
 
 /*
  * Values between 109 and 112 are used in capture file headers as
@@ -339,20 +338,20 @@ struct bpf_hdr_ext {
 /*
  * This is for Linux cooked sockets.
  */
-#define DLT_LINUX_SLL	113
+#define DLT_LINUX_SLL 113
 
 /*
  * For use in capture-file headers as a link-layer type corresponding
  * to OpenBSD PF (Packet Filter) log.
  */
-#define	DLT_PFLOG	117
+#define DLT_PFLOG 117
 
 /*
  * BSD header for 802.11 plus a number of bits of link-layer information
  * including radio information.
  */
 #ifndef DLT_IEEE802_11_RADIO
-#define DLT_IEEE802_11_RADIO	127
+    #define DLT_IEEE802_11_RADIO 127
 #endif
 
 /*
@@ -370,7 +369,7 @@ struct bpf_hdr_ext {
  * with "firewire_type" being an Ethernet type value, rather than,
  * for example, raw GASP frames being handed up.
  */
-#define DLT_APPLE_IP_OVER_IEEE1394	138
+#define DLT_APPLE_IP_OVER_IEEE1394 138
 
 /*
  * For future use with 802.11 captures - defined by AbsoluteValue
@@ -382,80 +381,79 @@ struct bpf_hdr_ext {
  * but it might be used by some non-AVS drivers now or in the
  * future.
  */
-#define DLT_IEEE802_11_RADIO_AVS 163	/* 802.11 plus AVS radio header */
-
+#define DLT_IEEE802_11_RADIO_AVS 163 /* 802.11 plus AVS radio header */
 
 /*
  * The instruction encodings.
  */
 /* instruction classes */
 #define BPF_CLASS(code) ((code) & 0x07)
-#define		BPF_LD		0x00
-#define		BPF_LDX		0x01
-#define		BPF_ST		0x02
-#define		BPF_STX		0x03
-#define		BPF_ALU		0x04
-#define		BPF_JMP		0x05
-#define		BPF_RET		0x06
-#define		BPF_MISC	0x07
+#define BPF_LD 0x00
+#define BPF_LDX 0x01
+#define BPF_ST 0x02
+#define BPF_STX 0x03
+#define BPF_ALU 0x04
+#define BPF_JMP 0x05
+#define BPF_RET 0x06
+#define BPF_MISC 0x07
 
 /* ld/ldx fields */
-#define BPF_SIZE(code)	((code) & 0x18)
-#define		BPF_W		0x00
-#define		BPF_H		0x08
-#define		BPF_B		0x10
-#define BPF_MODE(code)	((code) & 0xe0)
-#define		BPF_IMM 	0x00
-#define		BPF_ABS		0x20
-#define		BPF_IND		0x40
-#define		BPF_MEM		0x60
-#define		BPF_LEN		0x80
-#define		BPF_MSH		0xa0
+#define BPF_SIZE(code) ((code) & 0x18)
+#define BPF_W 0x00
+#define BPF_H 0x08
+#define BPF_B 0x10
+#define BPF_MODE(code) ((code) & 0xe0)
+#define BPF_IMM 0x00
+#define BPF_ABS 0x20
+#define BPF_IND 0x40
+#define BPF_MEM 0x60
+#define BPF_LEN 0x80
+#define BPF_MSH 0xa0
 
 /* alu/jmp fields */
-#define BPF_OP(code)	((code) & 0xf0)
-#define		BPF_ADD		0x00
-#define		BPF_SUB		0x10
-#define		BPF_MUL		0x20
-#define		BPF_DIV		0x30
-#define		BPF_OR		0x40
-#define		BPF_AND		0x50
-#define		BPF_LSH		0x60
-#define		BPF_RSH		0x70
-#define		BPF_NEG		0x80
-#define		BPF_JA		0x00
-#define		BPF_JEQ		0x10
-#define		BPF_JGT		0x20
-#define		BPF_JGE		0x30
-#define		BPF_JSET	0x40
-#define BPF_SRC(code)	((code) & 0x08)
-#define		BPF_K		0x00
-#define		BPF_X		0x08
+#define BPF_OP(code) ((code) & 0xf0)
+#define BPF_ADD 0x00
+#define BPF_SUB 0x10
+#define BPF_MUL 0x20
+#define BPF_DIV 0x30
+#define BPF_OR 0x40
+#define BPF_AND 0x50
+#define BPF_LSH 0x60
+#define BPF_RSH 0x70
+#define BPF_NEG 0x80
+#define BPF_JA 0x00
+#define BPF_JEQ 0x10
+#define BPF_JGT 0x20
+#define BPF_JGE 0x30
+#define BPF_JSET 0x40
+#define BPF_SRC(code) ((code) & 0x08)
+#define BPF_K 0x00
+#define BPF_X 0x08
 
 /* ret - BPF_K and BPF_X also apply */
-#define BPF_RVAL(code)	((code) & 0x18)
-#define		BPF_A		0x10
+#define BPF_RVAL(code) ((code) & 0x18)
+#define BPF_A 0x10
 
 /* misc */
 #define BPF_MISCOP(code) ((code) & 0xf8)
-#define		BPF_TAX		0x00
-#define		BPF_TXA		0x80
+#define BPF_TAX 0x00
+#define BPF_TXA 0x80
 
 /*
  * The instruction data structure.
  */
 struct bpf_insn {
-	u_short		code;
-	u_char		jt;
-	u_char		jf;
-	bpf_u_int32	k;
+    u_short code;
+    u_char jt;
+    u_char jf;
+    bpf_u_int32 k;
 };
 
 /*
  * Macros for insn array initializers.
  */
-#define BPF_STMT(code, k) { (u_short)(code), 0, 0, k }
-#define BPF_JUMP(code, k, jt, jf) { (u_short)(code), jt, jf, k }
+#define BPF_STMT(code, k) {(u_short)(code), 0, 0, k}
+#define BPF_JUMP(code, k, jt, jf) {(u_short)(code), jt, jf, k}
 
 #pragma pack(4)
 
@@ -463,11 +461,11 @@ struct bpf_insn {
  * Structure to retrieve available DLTs for the interface.
  */
 struct bpf_dltlist {
-	u_int32_t		bfl_len;	/* number of bfd_list array */
-	union {
-		u_int32_t	*bflu_list;	/* array of DLTs */
-		u_int64_t	bflu_pad;
-	} bfl_u;
+    u_int32_t bfl_len; /* number of bfd_list array */
+    union {
+        u_int32_t *bflu_list; /* array of DLTs */
+        u_int64_t bflu_pad;
+    } bfl_u;
 };
 #define bfl_list bfl_u.bflu_list
 
@@ -478,15 +476,15 @@ struct bpf_dltlist {
 struct ifnet;
 struct mbuf;
 
-extern int	bpf_validate(const struct bpf_insn *, int);
-extern void	bpfdetach(struct ifnet *);
-extern void	bpfilterattach(int);
-extern u_int	bpf_filter(const struct bpf_insn *, u_char *, u_int, u_int);
+extern int bpf_validate(const struct bpf_insn *, int);
+extern void bpfdetach(struct ifnet *);
+extern void bpfilterattach(int);
+extern u_int bpf_filter(const struct bpf_insn *, u_char *, u_int, u_int);
 #endif /* KERNEL_PRIVATE */
 
 #ifdef KERNEL
-#ifndef BPF_TAP_MODE_T
-#define BPF_TAP_MODE_T
+    #ifndef BPF_TAP_MODE_T
+        #define BPF_TAP_MODE_T
 /*!
 	@enum BPF tap mode
 	@abstract Constants defining interface families.
@@ -496,18 +494,13 @@ extern u_int	bpf_filter(const struct bpf_insn *, u_char *, u_int, u_int);
 	@constant BPF_MODE_INPUT_OUTPUT Enable input and output.
 */
 
-enum {
-	BPF_MODE_DISABLED	= 0,
-	BPF_MODE_INPUT		= 1,
-	BPF_MODE_OUTPUT		= 2,
-	BPF_MODE_INPUT_OUTPUT	= 3
-};
+enum { BPF_MODE_DISABLED = 0, BPF_MODE_INPUT = 1, BPF_MODE_OUTPUT = 2, BPF_MODE_INPUT_OUTPUT = 3 };
 /*!
 	@typedef bpf_tap_mode
 	@abstract Mode for tapping. BPF_MODE_DISABLED/BPF_MODE_INPUT_OUTPUT etc.
 */
 typedef u_int32_t bpf_tap_mode;
-#endif /* !BPF_TAP_MODE_T */
+    #endif /* !BPF_TAP_MODE_T */
 
 /*!
 	@typedef bpf_send_func
@@ -519,8 +512,7 @@ typedef u_int32_t bpf_tap_mode;
 	@param dlt The data link type the bpf device is attached to.
 	@param packet The packet to be sent.
  */
-typedef errno_t (*bpf_send_func)(ifnet_t interface, u_int32_t data_link_type,
-								 mbuf_t packet);
+typedef errno_t (*bpf_send_func)(ifnet_t interface, u_int32_t data_link_type, mbuf_t packet);
 
 /*!
 	@typedef bpf_tap_func
@@ -538,7 +530,7 @@ typedef errno_t (*bpf_send_func)(ifnet_t interface, u_int32_t data_link_type,
 	@param direction The direction of the tap.
  */
 typedef errno_t (*bpf_tap_func)(ifnet_t interface, u_int32_t data_link_type,
-								bpf_tap_mode direction);
+                                bpf_tap_mode direction);
 
 /*!
 	@function bpfattach
@@ -551,8 +543,7 @@ typedef errno_t (*bpf_tap_func)(ifnet_t interface, u_int32_t data_link_type,
 		DLT_* defines in bpf.h.
 	@param header_length The length, in bytes, of the data link header.
  */
-extern void  bpfattach(ifnet_t interface, u_int data_link_type,
-    u_int header_length);
+extern void bpfattach(ifnet_t interface, u_int data_link_type, u_int header_length);
 
 /*!
 	@function bpf_attach
@@ -570,8 +561,8 @@ extern void  bpfattach(ifnet_t interface, u_int data_link_type,
 		DLT_* defines in bpf.h.
 	@param header_length The length, in bytes, of the data link header.
  */
-extern errno_t  bpf_attach(ifnet_t interface, u_int32_t data_link_type,
-    u_int32_t header_length, bpf_send_func send, bpf_tap_func tap);
+extern errno_t bpf_attach(ifnet_t interface, u_int32_t data_link_type, u_int32_t header_length,
+                          bpf_send_func send, bpf_tap_func tap);
 
 /*!
 	@function bpf_tap_in
@@ -584,8 +575,8 @@ extern errno_t  bpf_attach(ifnet_t interface, u_int32_t data_link_type,
 	@param header An optional pointer to a header that will be prepended.
 	@param headerlen If the header was specified, the length of the header.
  */
-extern void bpf_tap_in(ifnet_t interface, u_int32_t dlt, mbuf_t packet,
-    void *header, size_t header_len);
+extern void bpf_tap_in(ifnet_t interface, u_int32_t dlt, mbuf_t packet, void *header,
+                       size_t header_len);
 
 /*!
 	@function bpf_tap_out
@@ -598,8 +589,8 @@ extern void bpf_tap_in(ifnet_t interface, u_int32_t dlt, mbuf_t packet,
 	@param header An optional pointer to a header that will be prepended.
 	@param headerlen If the header was specified, the length of the header.
  */
-extern void bpf_tap_out(ifnet_t interface, u_int32_t dlt, mbuf_t packet,
-    void *header, size_t header_len);
+extern void bpf_tap_out(ifnet_t interface, u_int32_t dlt, mbuf_t packet, void *header,
+                        size_t header_len);
 
 #endif /* KERNEL */
 

@@ -43,14 +43,14 @@ HISTORY
 
 class IOCommandQueue;
 
-typedef void (*IOCommandQueueAction)
-    (OSObject *, void *field0, void *field1, void *field2, void *field3);
+typedef void (*IOCommandQueueAction)(OSObject *, void *field0, void *field1, void *field2,
+                                     void *field3);
 
 class IOCommandQueue : public IOEventSource
 {
     OSDeclareDefaultStructors(IOCommandQueue)
 
-protected:
+  protected:
     static const int kIOCQDefaultSize = 128;
 
     void *queue;
@@ -63,20 +63,14 @@ protected:
 
     virtual bool checkForWork();
 
-public:
-    static IOCommandQueue *commandQueue(OSObject *inOwner,
-                                        IOCommandQueueAction inAction = 0,
-                                        int inSize = kIOCQDefaultSize) 
-	APPLE_KEXT_DEPRECATED;
-    virtual bool init(OSObject *inOwner,
-                      IOCommandQueueAction inAction = 0,
-                      int inSize = kIOCQDefaultSize)
-	APPLE_KEXT_DEPRECATED;
+  public:
+    static IOCommandQueue *commandQueue(OSObject *inOwner, IOCommandQueueAction inAction = 0,
+                                        int inSize = kIOCQDefaultSize) APPLE_KEXT_DEPRECATED;
+    virtual bool init(OSObject *inOwner, IOCommandQueueAction inAction = 0,
+                      int inSize = kIOCQDefaultSize) APPLE_KEXT_DEPRECATED;
 
-    virtual kern_return_t enqueueCommand(bool gotoSleep = true,
-                                         void *field0 = 0, void *field1 = 0,
-                                         void *field2 = 0, void *field3 = 0)
-	APPLE_KEXT_DEPRECATED;
+    virtual kern_return_t enqueueCommand(bool gotoSleep = true, void *field0 = 0, void *field1 = 0,
+                                         void *field2 = 0, void *field3 = 0) APPLE_KEXT_DEPRECATED;
 
     // WARNING:  This function can only be safely called from the appropriate
     // work loop context.  You should check IOWorkLoop::onThread is true.
@@ -85,8 +79,7 @@ public:
     // Lockout all new entries to the queue while iterating.
     // If the input fields are zero then the queue's owner/action will be used.
     virtual int performAndFlush(OSObject *target = 0,
-                                IOCommandQueueAction inAction = 0)
-	APPLE_KEXT_DEPRECATED;
+                                IOCommandQueueAction inAction = 0) APPLE_KEXT_DEPRECATED;
 };
 
 #endif /* !_IOKIT_IOCOMMANDQUEUE_H */

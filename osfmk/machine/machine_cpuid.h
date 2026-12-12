@@ -25,13 +25,13 @@
  * 
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
-#ifdef	KERNEL_PRIVATE
+#ifdef KERNEL_PRIVATE
 
-#ifndef _MACHINE_CPUID_H
-#define _MACHINE_CPUID_H
+    #ifndef _MACHINE_CPUID_H
+        #define _MACHINE_CPUID_H
 
-#error architecture not supported
+        #error architecture not supported
 
-#endif /* _MACHINE_CPUID_H */
+    #endif /* _MACHINE_CPUID_H */
 
-#endif	/* KERNEL_PRIVATE */
+#endif /* KERNEL_PRIVATE */

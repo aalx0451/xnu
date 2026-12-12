@@ -32,7 +32,7 @@
 #include <IOKit/IOMemoryDescriptor.h>
 
 #ifdef dequeue
-#undef dequeue
+    #undef dequeue
 #endif
 
 #define super IODataQueue
@@ -44,7 +44,7 @@ IOSharedDataQueue *IOSharedDataQueue::withCapacity(UInt32 size)
     IOSharedDataQueue *dataQueue = new IOSharedDataQueue;
 
     if (dataQueue) {
-        if  (!dataQueue->initWithCapacity(size)) {
+        if (!dataQueue->initWithCapacity(size)) {
             dataQueue->release();
             dataQueue = 0;
         }
@@ -69,24 +69,26 @@ IOSharedDataQueue *IOSharedDataQueue::withEntries(UInt32 numEntries, UInt32 entr
 
 Boolean IOSharedDataQueue::initWithCapacity(UInt32 size)
 {
-    IODataQueueAppendix *   appendix;
-    
+    IODataQueueAppendix *appendix;
+
     if (!super::init()) {
         return false;
     }
-    
-    dataQueue = (IODataQueueMemory *)IOMallocAligned(round_page(size + DATA_QUEUE_MEMORY_HEADER_SIZE + DATA_QUEUE_MEMORY_APPENDIX_SIZE), PAGE_SIZE);
+
+    dataQueue = (IODataQueueMemory *)IOMallocAligned(
+        round_page(size + DATA_QUEUE_MEMORY_HEADER_SIZE + DATA_QUEUE_MEMORY_APPENDIX_SIZE),
+        PAGE_SIZE);
     if (dataQueue == 0) {
         return false;
     }
 
-    dataQueue->queueSize    = size;
-    dataQueue->head         = 0;
-    dataQueue->tail         = 0;
-    
-    appendix            = (IODataQueueAppendix *)((UInt8 *)dataQueue + size + DATA_QUEUE_MEMORY_HEADER_SIZE);
-    appendix->version   = 0;
-    notifyMsg           = &(appendix->msgh);
+    dataQueue->queueSize = size;
+    dataQueue->head = 0;
+    dataQueue->tail = 0;
+
+    appendix = (IODataQueueAppendix *)((UInt8 *)dataQueue + size + DATA_QUEUE_MEMORY_HEADER_SIZE);
+    appendix->version = 0;
+    notifyMsg = &(appendix->msgh);
     setNotificationPort(MACH_PORT_NULL);
 
     return true;
@@ -95,7 +97,8 @@ Boolean IOSharedDataQueue::initWithCapacity(UInt32 size)
 void IOSharedDataQueue::free()
 {
     if (dataQueue) {
-        IOFreeAligned(dataQueue, round_page(dataQueue->queueSize + DATA_QUEUE_MEMORY_HEADER_SIZE + DATA_QUEUE_MEMORY_APPENDIX_SIZE));
+        IOFreeAligned(dataQueue, round_page(dataQueue->queueSize + DATA_QUEUE_MEMORY_HEADER_SIZE +
+                                            DATA_QUEUE_MEMORY_APPENDIX_SIZE));
         dataQueue = NULL;
     }
 
@@ -107,33 +110,34 @@ IOMemoryDescriptor *IOSharedDataQueue::getMemoryDescriptor()
     IOMemoryDescriptor *descriptor = 0;
 
     if (dataQueue != 0) {
-        descriptor = IOMemoryDescriptor::withAddress(dataQueue, dataQueue->queueSize + DATA_QUEUE_MEMORY_HEADER_SIZE + DATA_QUEUE_MEMORY_APPENDIX_SIZE, kIODirectionOutIn);
+        descriptor = IOMemoryDescriptor::withAddress(
+            dataQueue,
+            dataQueue->queueSize + DATA_QUEUE_MEMORY_HEADER_SIZE + DATA_QUEUE_MEMORY_APPENDIX_SIZE,
+            kIODirectionOutIn);
     }
 
     return descriptor;
 }
 
-
-IODataQueueEntry * IOSharedDataQueue::peek()
+IODataQueueEntry *IOSharedDataQueue::peek()
 {
     IODataQueueEntry *entry = 0;
 
     if (dataQueue && (dataQueue->head != dataQueue->tail)) {
-        IODataQueueEntry *  head		= 0;
-        UInt32              headSize    = 0;
-        UInt32              headOffset  = dataQueue->head;
-        UInt32              queueSize   = dataQueue->queueSize;
+        IODataQueueEntry *head = 0;
+        UInt32 headSize = 0;
+        UInt32 headOffset = dataQueue->head;
+        UInt32 queueSize = dataQueue->queueSize;
 
-        head 		= (IODataQueueEntry *)((char *)dataQueue->queue + headOffset);
-        headSize 	= head->size;
-        
-		// Check if there's enough room before the end of the queue for a header.
+        head = (IODataQueueEntry *)((char *)dataQueue->queue + headOffset);
+        headSize = head->size;
+
+        // Check if there's enough room before the end of the queue for a header.
         // If there is room, check if there's enough room to hold the header and
         // the data.
 
         if ((headOffset + DATA_QUEUE_ENTRY_HEADER_SIZE > queueSize) ||
-            ((headOffset + headSize + DATA_QUEUE_ENTRY_HEADER_SIZE) > queueSize))
-        {
+            ((headOffset + headSize + DATA_QUEUE_ENTRY_HEADER_SIZE) > queueSize)) {
             // No room for the header or the data, wrap to the beginning of the queue.
             entry = dataQueue->queue;
         } else {
@@ -146,34 +150,34 @@ IODataQueueEntry * IOSharedDataQueue::peek()
 
 Boolean IOSharedDataQueue::dequeue(void *data, UInt32 *dataSize)
 {
-    Boolean             retVal          = TRUE;
-    IODataQueueEntry *  entry           = 0;
-    UInt32              entrySize       = 0;
-    UInt32              newHeadOffset   = 0;
+    Boolean retVal = TRUE;
+    IODataQueueEntry *entry = 0;
+    UInt32 entrySize = 0;
+    UInt32 newHeadOffset = 0;
 
     if (dataQueue) {
         if (dataQueue->head != dataQueue->tail) {
-            IODataQueueEntry *  head		= 0;
-            UInt32              headSize    = 0;
-            UInt32              headOffset  = dataQueue->head;
-            UInt32              queueSize   = dataQueue->queueSize;
+            IODataQueueEntry *head = 0;
+            UInt32 headSize = 0;
+            UInt32 headOffset = dataQueue->head;
+            UInt32 queueSize = dataQueue->queueSize;
 
-            head 		= (IODataQueueEntry *)((char *)dataQueue->queue + headOffset);
-            headSize 	= head->size;
-            
+            head = (IODataQueueEntry *)((char *)dataQueue->queue + headOffset);
+            headSize = head->size;
+
             // we wraped around to beginning, so read from there
-			// either there was not even room for the header
-			if ((headOffset + DATA_QUEUE_ENTRY_HEADER_SIZE > queueSize) ||
-				// or there was room for the header, but not for the data
-				((headOffset + headSize + DATA_QUEUE_ENTRY_HEADER_SIZE) > queueSize)) {
-                entry           = dataQueue->queue;
-                entrySize       = entry->size;
-                newHeadOffset   = entrySize + DATA_QUEUE_ENTRY_HEADER_SIZE;
-            // else it is at the end
+            // either there was not even room for the header
+            if ((headOffset + DATA_QUEUE_ENTRY_HEADER_SIZE > queueSize) ||
+                // or there was room for the header, but not for the data
+                ((headOffset + headSize + DATA_QUEUE_ENTRY_HEADER_SIZE) > queueSize)) {
+                entry = dataQueue->queue;
+                entrySize = entry->size;
+                newHeadOffset = entrySize + DATA_QUEUE_ENTRY_HEADER_SIZE;
+                // else it is at the end
             } else {
-                entry           = head;
-                entrySize       = entry->size;
-                newHeadOffset   = headOffset + entrySize + DATA_QUEUE_ENTRY_HEADER_SIZE;
+                entry = head;
+                entrySize = entry->size;
+                newHeadOffset = headOffset + entrySize + DATA_QUEUE_ENTRY_HEADER_SIZE;
             }
         }
 
@@ -202,10 +206,9 @@ Boolean IOSharedDataQueue::dequeue(void *data, UInt32 *dataSize)
     } else {
         retVal = FALSE;
     }
-    
+
     return retVal;
 }
-
 
 OSMetaClassDefineReservedUnused(IOSharedDataQueue, 0);
 OSMetaClassDefineReservedUnused(IOSharedDataQueue, 1);

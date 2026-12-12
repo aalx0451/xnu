@@ -39,13 +39,13 @@
 #include <sys/ioccom.h>
 #include <sys/sys_domain.h>
 
-#define KEVENTS_ON  1
+#define KEVENTS_ON 1
 #define KEV_SNDSPACE (4 * 1024)
 #define KEV_RECVSPACE (32 * 1024)
 
-#define KEV_ANY_VENDOR    0
-#define KEV_ANY_CLASS     0
-#define KEV_ANY_SUBCLASS  0
+#define KEV_ANY_VENDOR 0
+#define KEV_ANY_CLASS 0
+#define KEV_ANY_SUBCLASS 0
 
 /*
  * Vendor Code
@@ -57,8 +57,7 @@
     	value of 1. Third party kernel events use a dynamically allocated vendor
     	code. The vendor code can be found using the SIOCGKEVVENDOR ioctl.
 */
-#define KEV_VENDOR_APPLE	1
-
+#define KEV_VENDOR_APPLE 1
 
 /*
  * Definition of top-level classifications for KEV_VENDOR_APPLE
@@ -68,37 +67,37 @@
 	@defined KEV_NETWORK_CLASS
     @discussion Network kernel event class.
 */
-#define KEV_NETWORK_CLASS 	1
+#define KEV_NETWORK_CLASS 1
 
 /*!
 	@defined KEV_IOKIT_CLASS
     @discussion IOKit kernel event class.
 */
-#define KEV_IOKIT_CLASS   	2
+#define KEV_IOKIT_CLASS 2
 
 /*!
 	@defined KEV_IOKIT_CLASS
     @discussion System kernel event class.
 */
-#define KEV_SYSTEM_CLASS  	3
+#define KEV_SYSTEM_CLASS 3
 
 /*!
 	@defined KEV_APPLESHARE_CLASS
     @discussion AppleShare kernel event class.
 */
-#define KEV_APPLESHARE_CLASS	4
+#define KEV_APPLESHARE_CLASS 4
 
 /*!
 	@defined KEV_FIREWALL_CLASS
 	@discussion Firewall kernel event class.
 */
-#define KEV_FIREWALL_CLASS	5
+#define KEV_FIREWALL_CLASS 5
 
 /*!
 	@defined KEV_IEEE80211_CLASS
 	@discussion IEEE 802.11 kernel event class.
 */
-#define KEV_IEEE80211_CLASS	6
+#define KEV_IEEE80211_CLASS 6
 
 /*!
 	@struct kern_event_msg
@@ -122,13 +121,13 @@
 		KEV_MSG_HEADER_SIZE.
 */
 struct kern_event_msg {
-	u_int32_t	total_size;	/* Size of entire event msg */
-	u_int32_t	vendor_code;	/* For non-Apple extensibility */
-	u_int32_t	kev_class;	/* Layer of event source */
-	u_int32_t	kev_subclass;	/* Component within layer */
-	u_int32_t	id;		/* Monotonically increasing value */
-	u_int32_t	event_code;	/* unique code */
-	u_int32_t	event_data[1];	/* One or more data words */
+    u_int32_t total_size;    /* Size of entire event msg */
+    u_int32_t vendor_code;   /* For non-Apple extensibility */
+    u_int32_t kev_class;     /* Layer of event source */
+    u_int32_t kev_subclass;  /* Component within layer */
+    u_int32_t id;            /* Monotonically increasing value */
+    u_int32_t event_code;    /* unique code */
+    u_int32_t event_data[1]; /* One or more data words */
 };
 
 /*!
@@ -157,9 +156,9 @@ struct kern_event_msg {
 		subclass.
 */
 struct kev_request {
-	u_int32_t	vendor_code;
-	u_int32_t	kev_class;
-	u_int32_t	kev_subclass;
+    u_int32_t vendor_code;
+    u_int32_t kev_class;
+    u_int32_t kev_subclass;
 };
 
 /*!
@@ -167,7 +166,7 @@ struct kev_request {
 	@discussion This define sets the maximum length of a string that can be used
 		to identify a vendor or kext when looking up a vendor code.
 */
-#define KEV_VENDOR_CODE_MAX_STR_LEN	200
+#define KEV_VENDOR_CODE_MAX_STR_LEN 200
 
 #pragma pack(4)
 
@@ -181,8 +180,8 @@ struct kev_request {
 	@field vendor_string A bundle style identifier.
 */
 struct kev_vendor_code {
-	u_int32_t	vendor_code;
-	char		vendor_string[KEV_VENDOR_CODE_MAX_STR_LEN];
+    u_int32_t vendor_code;
+    char vendor_string[KEV_VENDOR_CODE_MAX_STR_LEN];
 };
 
 #pragma pack()
@@ -192,35 +191,35 @@ struct kev_vendor_code {
 	@discussion Retrieve the current event id. Each event generated will have
 		a new idea. The next event to be generated will have an id of id+1.
 */
-#define SIOCGKEVID	_IOR('e', 1, u_int32_t)
+#define SIOCGKEVID _IOR('e', 1, u_int32_t)
 
 /*!
 	@defined SIOCSKEVFILT
 	@discussion Set the kernel event filter for this socket. Kernel events not
 		matching this filter will not be received on this socket.
 */
-#define SIOCSKEVFILT	_IOW('e', 2, struct kev_request)
+#define SIOCSKEVFILT _IOW('e', 2, struct kev_request)
 
 /*!
 	@defined SIOCGKEVFILT
 	@discussion Retrieve the kernel event filter for this socket. Kernel events
 		not matching this filter will not be received on this socket.
 */
-#define SIOCGKEVFILT    _IOR('e', 3, struct kev_request)
+#define SIOCGKEVFILT _IOR('e', 3, struct kev_request)
 
 /*!
 	@defined SIOCGKEVVENDOR
 	@discussion Lookup the vendor code for the specified vendor. ENOENT will be
 		returned if a vendor code for that vendor string does not exist.
 */
-#define	SIOCGKEVVENDOR	_IOWR('e', 4, struct kev_vendor_code)
+#define SIOCGKEVVENDOR _IOWR('e', 4, struct kev_vendor_code)
 
 #ifdef KERNEL
-/*!
+    /*!
 	@define N_KEV_VECTORS
 	@discussion The maximum number of kev_d_vectors for a kernel event.
 */
-#define N_KEV_VECTORS     5
+    #define N_KEV_VECTORS 5
 
 /*!
 	@struct kev_d_vectors
@@ -229,8 +228,8 @@ struct kev_vendor_code {
 	@field data_ptr A pointer to data.
 */
 struct kev_d_vectors {
-	u_int32_t	data_length;	/* Length of the event data */
-	void		*data_ptr;	/* Pointer to event data */
+    u_int32_t data_length; /* Length of the event data */
+    void *data_ptr;        /* Pointer to event data */
 };
 
 /*!
@@ -244,11 +243,11 @@ struct kev_d_vectors {
 		the kernel event.
 */
 struct kev_msg {
-	u_int32_t		vendor_code;		/* For non-Apple extensibility	*/
-	u_int32_t		kev_class;		/* Layer of event source	*/
-	u_int32_t		kev_subclass;		/* Component within layer	*/
-	u_int32_t		event_code;		/* The event code		*/
-	struct kev_d_vectors	dv[N_KEV_VECTORS];	/* Up to n data vectors		*/
+    u_int32_t vendor_code;                  /* For non-Apple extensibility	*/
+    u_int32_t kev_class;                    /* Layer of event source	*/
+    u_int32_t kev_subclass;                 /* Component within layer	*/
+    u_int32_t event_code;                   /* The event code		*/
+    struct kev_d_vectors dv[N_KEV_VECTORS]; /* Up to n data vectors		*/
 };
 
 /*!
@@ -263,7 +262,7 @@ struct kev_msg {
 	@result May return ENOMEM if memory constraints prevent allocation of a new
 		vendor code.
  */
-errno_t	kev_vendor_code_find(const char *vendor_string, u_int32_t *vendor_code);
+errno_t kev_vendor_code_find(const char *vendor_string, u_int32_t *vendor_code);
 
 /*!
 	@function kev_msg_post
@@ -277,26 +276,25 @@ errno_t	kev_vendor_code_find(const char *vendor_string, u_int32_t *vendor_code);
  */
 errno_t kev_msg_post(struct kev_msg *event_msg);
 
-#ifdef PRIVATE
+    #ifdef PRIVATE
 /*
  * Internal version of kev_post_msg. Allows posting Apple vendor code kernel
  * events.
  */
-int	kev_post_msg(struct kev_msg *event);
+int kev_post_msg(struct kev_msg *event);
 
 LIST_HEAD(kern_event_head, kern_event_pcb);
 
-struct  kern_event_pcb {
-	LIST_ENTRY(kern_event_pcb) ev_link;	/* glue on list of all PCBs */
-	struct socket	*ev_socket;		/* pointer back to socket */
-	u_int32_t	vendor_code_filter;
-	u_int32_t	class_filter;
-	u_int32_t	subclass_filter;
+struct kern_event_pcb {
+    LIST_ENTRY(kern_event_pcb) ev_link; /* glue on list of all PCBs */
+    struct socket *ev_socket;           /* pointer back to socket */
+    u_int32_t vendor_code_filter;
+    u_int32_t class_filter;
+    u_int32_t subclass_filter;
 };
 
-#define sotoevpcb(so)   ((struct kern_event_pcb *)((so)->so_pcb))
+        #define sotoevpcb(so) ((struct kern_event_pcb *)((so)->so_pcb))
 
-
-#endif /* PRIVATE */
-#endif /* KERNEL */
-#endif /* SYS_KERN_EVENT_H */
+    #endif /* PRIVATE */
+#endif     /* KERNEL */
+#endif     /* SYS_KERN_EVENT_H */

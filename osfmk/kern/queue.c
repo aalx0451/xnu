@@ -62,70 +62,60 @@
 
 #include <kern/queue.h>
 
-#if	!defined(__GNUC__)
+#if !defined(__GNUC__)
 
 /*
  *	Insert element at head of queue.
  */
-void
-enqueue_head(
-	register queue_t	que,
-	register queue_entry_t	elt)
+void enqueue_head(register queue_t que, register queue_entry_t elt)
 {
-	elt->next = que->next;
-	elt->prev = que;
-	elt->next->prev = elt;
-	que->next = elt;
+    elt->next = que->next;
+    elt->prev = que;
+    elt->next->prev = elt;
+    que->next = elt;
 }
 
 /*
  *	Insert element at tail of queue.
  */
-void
-enqueue_tail(
-	register queue_t	que,
-	register queue_entry_t	elt)
+void enqueue_tail(register queue_t que, register queue_entry_t elt)
 {
-	elt->next = que;
-	elt->prev = que->prev;
-	elt->prev->next = elt;
-	que->prev = elt;
+    elt->next = que;
+    elt->prev = que->prev;
+    elt->prev->next = elt;
+    que->prev = elt;
 }
 
 /*
  *	Remove and return element at head of queue.
  */
-queue_entry_t
-dequeue_head(
-	register queue_t	que)
+queue_entry_t dequeue_head(register queue_t que)
 {
-	register queue_entry_t	elt;
+    register queue_entry_t elt;
 
-	if (que->next == que)
-		return((queue_entry_t)0);
+    if (que->next == que)
+        return ((queue_entry_t)0);
 
-	elt = que->next;
-	elt->next->prev = que;
-	que->next = elt->next;
-	return(elt);
+    elt = que->next;
+    elt->next->prev = que;
+    que->next = elt->next;
+    return (elt);
 }
 
 /*
  *	Remove and return element at tail of queue.
  */
-queue_entry_t
-dequeue_tail(
-	register queue_t	que)
+queue_entry_t dequeue_tail(register queue_t que)
 {
-	register queue_entry_t	elt;
+    register queue_entry_t elt;
 
-	if (que->prev == que)
-		return((queue_entry_t)0);
+    if (que->prev == que)
+        return ((queue_entry_t)0);
 
-	elt = que->prev;
-	elt->prev->next = que;
-	que->prev = elt->prev;
-	return(elt);
+    elt = que->prev;
+    elt->prev->next = que;
+    que->prev = elt->prev;
+    return (elt);
 }
 
 /*
@@ -135,35 +125,28 @@ dequeue_tail(
  */
 
 /*ARGSUSED*/
-void
-remqueue(
-	register queue_entry_t	elt)
+void remqueue(register queue_entry_t elt)
 {
-	elt->next->prev = elt->prev;
-	elt->prev->next = elt->next;
+    elt->next->prev = elt->prev;
+    elt->prev->next = elt->next;
 }
 
 /*
  *	Routines to directly imitate the VAX hardware queue
  *	package.
  */
-void
-insque(
-	register queue_entry_t	entry,
-	register queue_entry_t	pred)
+void insque(register queue_entry_t entry, register queue_entry_t pred)
 {
-	entry->next = pred->next;
-	entry->prev = pred;
-	(pred->next)->prev = entry;
-	pred->next = entry;
+    entry->next = pred->next;
+    entry->prev = pred;
+    (pred->next)->prev = entry;
+    pred->next = entry;
 }
 
-void
-remque(
-	register queue_entry_t elt)
+void remque(register queue_entry_t elt)
 {
-	(elt->next)->prev = elt->prev;
-	(elt->prev)->next = elt->next;
+    (elt->next)->prev = elt->prev;
+    (elt->prev)->next = elt->next;
 }
 
 #endif

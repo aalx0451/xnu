@@ -36,53 +36,50 @@
 
 #include "libmicro.h"
 
-#define	DEFF			"/dev/null"
-static char			*optf = DEFF;
+#define DEFF "/dev/null"
+static char *optf = DEFF;
 
-int
-benchmark_init()
+int benchmark_init()
 {
 
-	(void) sprintf(lm_optstr, "f:");
+    (void)sprintf(lm_optstr, "f:");
 
-	lm_tsdsize = 0;
+    lm_tsdsize = 0;
 
-	(void) sprintf(lm_usage,
-	    "       [-f file-to-stat (default %s)]\n"
-	    "notes: measures stat()\n",
-	    DEFF);
+    (void)sprintf(lm_usage,
+                  "       [-f file-to-stat (default %s)]\n"
+                  "notes: measures stat()\n",
+                  DEFF);
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	switch (opt) {
-	case 'f':
-		optf = optarg;
-		break;
-	default:
-		return (-1);
-	}
-	return (0);
+    switch (opt) {
+    case 'f':
+        optf = optarg;
+        break;
+    default:
+        return (-1);
+    }
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int			i;
-	struct stat		sbuf;
+    int i;
+    struct stat sbuf;
 
-	res->re_errors = 0;
+    res->re_errors = 0;
 
-	for (i = 0; i < lm_optB; i++) {
-		if (stat(optf, &sbuf) == -1)
-			res->re_errors++;
-	}
+    for (i = 0; i < lm_optB; i++) {
+        if (stat(optf, &sbuf) == -1)
+            res->re_errors++;
+    }
 
-	res->re_count += lm_optB;
+    res->re_count += lm_optB;
 
-	return (0);
+    return (0);
 }

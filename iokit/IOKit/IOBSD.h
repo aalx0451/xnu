@@ -32,10 +32,10 @@
  * bsd-related registry properties
  */
 
-#define kIOBSDNameKey  "BSD Name"  // (an OSString)
+#define kIOBSDNameKey "BSD Name"   // (an OSString)
 #define kIOBSDNamesKey "BSD Names" // (an OSDictionary of OSString's, for links)
 #define kIOBSDMajorKey "BSD Major" // (an OSNumber)
 #define kIOBSDMinorKey "BSD Minor" // (an OSNumber)
-#define kIOBSDUnitKey  "BSD Unit"  // (an OSNumber)
+#define kIOBSDUnitKey "BSD Unit"   // (an OSNumber)
 
 #endif /* !_IOBSD_H */

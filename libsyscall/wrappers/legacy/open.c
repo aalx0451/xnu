@@ -23,12 +23,12 @@
 
 #ifndef NO_SYSCALL_LEGACY
 
-#define _NONSTD_SOURCE
-#include <sys/cdefs.h>
+    #define _NONSTD_SOURCE
+    #include <sys/cdefs.h>
 
-#include <sys/types.h>
-#include <sys/fcntl.h>
-#include <stdarg.h>
+    #include <sys/types.h>
+    #include <sys/fcntl.h>
+    #include <stdarg.h>
 
 int __open_nocancel(const char *path, int flags, mode_t mode);
 
@@ -36,19 +36,18 @@ int __open_nocancel(const char *path, int flags, mode_t mode);
  * open stub: The legacy interface never automatically associated a controlling
  * tty, so we always pass O_NOCTTY.
  */
-int
-open(const char *path, int flags, ...)
+int open(const char *path, int flags, ...)
 {
-	mode_t mode = 0;
+    mode_t mode = 0;
 
-	if(flags & O_CREAT) {
-		va_list ap;
-		va_start(ap, flags);
-		// compiler warns to pass int (not mode_t) to va_arg
-		mode = va_arg(ap, int);
-		va_end(ap);
-	}
-	return(__open_nocancel(path, flags | O_NOCTTY, mode));
+    if (flags & O_CREAT) {
+        va_list ap;
+        va_start(ap, flags);
+        // compiler warns to pass int (not mode_t) to va_arg
+        mode = va_arg(ap, int);
+        va_end(ap);
+    }
+    return (__open_nocancel(path, flags | O_NOCTTY, mode));
 }
 
 #endif /* NO_SYSCALL_LEGACY */

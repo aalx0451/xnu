@@ -28,10 +28,9 @@
 # Use is subject to license terms.
 #
 
-
 include Makefile.benchmarks
 
-ARCH=   i386
+ARCH = i386
 
 BINS=	$(ALL:%=../bin-$(ARCH)/%)
 
@@ -41,9 +40,7 @@ default $(ALL): $(BINS)
 clean:
 	rm -rf bin bin-*
 
-bin:	
+bin:
 	@mkdir -p ../bin-$(ARCH)
 
 $(BINS): bin
-
-

@@ -3,7 +3,6 @@ export MakeInc_def=${SRCROOT}/makedefs/MakeInc.def
 export MakeInc_rule=${SRCROOT}/makedefs/MakeInc.rule
 export MakeInc_dir=${SRCROOT}/makedefs/MakeInc.dir
 
-
 include $(MakeInc_cmd)
 include $(MakeInc_def)
 
@@ -18,20 +17,19 @@ MIG_USHDRS = \
 MIG_UUHDRS = \
 	default_pager_object.h
 
-
 MIGINCLUDES = ${MIG_UUHDRS} ${MIG_USHDRS}
 
 DATAFILES = \
 	default_pager_types.h \
 	${MIG_DEFS} 
 
-INSTALL_MI_LIST	= ${DATAFILES} 
+INSTALL_MI_LIST = ${DATAFILES} 
 
 INSTALL_MI_GEN_LIST = ${MIGINCLUDES}
 
 INSTALL_MI_DIR = default_pager
 
-EXPORT_MI_LIST	= \
+EXPORT_MI_LIST = \
 	${DATAFILES}
 
 EXPORT_MI_GEN_LIST = \
@@ -41,38 +39,38 @@ EXPORT_MI_DIR = default_pager
 
 .ORDER: ${MIG_HDRS} ${MIGINCLUDES}
 
-${MIGINCLUDES} : ${MIG_TYPES}
+${MIGINCLUDES}: ${MIG_TYPES}
 
 .ORDER: ${MIG_UUHDRS}
 
-${MIG_UUHDRS} : \
+${MIG_UUHDRS}: \
 	%.h : %.defs
 	@echo MIG $@
 	$(_v)$(MIG) $(MIGFLAGS)		\
-		-server /dev/null	\
-		-user /dev/null		\
-		-header $@ 		\
-		$<
+	-server /dev/null \
+	-user /dev/null \
+	-header $@ \
+	$<
 
 .ORDER: ${MIG_USHDRS}
 
-${MIG_USHDRS} : \
+${MIG_USHDRS}: \
 	%_server.h : %.defs
 	@echo MIG $@
 	$(_v)$(MIG) $(MIGFLAGS)		\
-		-server /dev/null	\
-		-user /dev/null		\
-		-header /dev/null	\
-		-sheader $@ 		\
-		$<
+	-server /dev/null \
+	-user /dev/null \
+	-header /dev/null \
+	-sheader $@ \
+	$<
 
 #
 # Build path
-#       
-INCFLAGS_MAKEFILE= -I..
+#
+INCFLAGS_MAKEFILE = -I..
 
-MIGKSFLAGS	= -DMACH_KERNEL_PRIVATE -DKERNEL_SERVER=1
-MIGKUFLAGS	= -DMACH_KERNEL_PRIVATE -DKERNEL_USER=1 -maxonstack 1024
+MIGKSFLAGS = -DMACH_KERNEL_PRIVATE -DKERNEL_SERVER=1
+MIGKUFLAGS = -DMACH_KERNEL_PRIVATE -DKERNEL_USER=1 -maxonstack 1024
 
 #
 # MIG-generated headers that are traditionally used by kernel
@@ -107,32 +105,31 @@ MIG_KSSRC = \
 #
 COMP_FILES = ${MIG_KUSRC} ${MIG_KSSRC} 
 
-${COMP_FILES} : ${MIG_TYPES}
-        
-.ORDER: ${MIG_KUSRC}                           
-        
-${MIG_KUSRC} : \
+${COMP_FILES}: ${MIG_TYPES}
+
+.ORDER: ${MIG_KUSRC}
+
+${MIG_KUSRC}: \
 	%_user.c : %.defs
 	@echo MIG $@
 	$(_v)${MIG} ${MIGFLAGS} ${MIGKUFLAGS}        \
-		-user    $*_user.c              \
-		-header  $*.h              \
-		-server  /dev/null		\
-		-sheader /dev/null		\
-		$<
+	-user    $*_user.c \
+	-header  $*.h \
+	-server  /dev/null \
+	-sheader /dev/null \
+	$<
 
-.ORDER: ${MIG_KSSRC}                           
-        
+.ORDER: ${MIG_KSSRC}
+
 ${MIG_KSSRC}: \
 	%_server.c : %.defs
 	@echo MIG $@
 	$(_v)${MIG} ${MIGFLAGS} ${MIGKSFLAGS}        \
-		-user    /dev/null              \
-		-header  /dev/null              \
-		-server  $*_server.c		\
-		-sheader $*_server.h		\
-		$<
-        
+	-user    /dev/null \
+	-header  /dev/null \
+	-server  $*_server.c \
+	-sheader $*_server.h \
+	$<
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)

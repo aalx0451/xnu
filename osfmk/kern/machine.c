@@ -91,7 +91,7 @@
 #include <machine/commpage.h>
 
 #if HIBERNATION
-#include <IOKit/IOHibernatePrivate.h>
+    #include <IOKit/IOHibernatePrivate.h>
 #endif
 #include <IOKit/IOPlatformExpert.h>
 
@@ -99,11 +99,10 @@
  *	Exported variables:
  */
 
-struct machine_info	machine_info;
+struct machine_info machine_info;
 
 /* Forwards */
-void			processor_doshutdown(
-					processor_t			processor);
+void processor_doshutdown(processor_t processor);
 
 /*
  *	processor_up:
@@ -111,178 +110,165 @@ void			processor_doshutdown(
  *	Flag processor as up and running, and available
  *	for scheduling.
  */
-void
-processor_up(
-	processor_t			processor)
+void processor_up(processor_t processor)
 {
-	processor_set_t		pset;
-	spl_t				s;
+    processor_set_t pset;
+    spl_t s;
 
-	s = splsched();
-	init_ast_check(processor);
-	pset = processor->processor_set;
-	pset_lock(pset);
-	if (++pset->online_processor_count == 1) {
-		pset_pri_init_hint(pset, processor);
-		pset_count_init_hint(pset, processor);
-	}
-	enqueue_tail(&pset->active_queue, (queue_entry_t)processor);
-	processor->state = PROCESSOR_RUNNING;
-	(void)hw_atomic_add(&processor_avail_count, 1);
-	commpage_update_active_cpus();
-	pset_unlock(pset);
-	ml_cpu_up();
-	splx(s);
+    s = splsched();
+    init_ast_check(processor);
+    pset = processor->processor_set;
+    pset_lock(pset);
+    if (++pset->online_processor_count == 1) {
+        pset_pri_init_hint(pset, processor);
+        pset_count_init_hint(pset, processor);
+    }
+    enqueue_tail(&pset->active_queue, (queue_entry_t)processor);
+    processor->state = PROCESSOR_RUNNING;
+    (void)hw_atomic_add(&processor_avail_count, 1);
+    commpage_update_active_cpus();
+    pset_unlock(pset);
+    ml_cpu_up();
+    splx(s);
 }
 
-kern_return_t
-host_reboot(
-	host_priv_t		host_priv,
-	int				options)
+kern_return_t host_reboot(host_priv_t host_priv, int options)
 {
-	if (host_priv == HOST_PRIV_NULL)
-		return (KERN_INVALID_HOST);
+    if (host_priv == HOST_PRIV_NULL)
+        return (KERN_INVALID_HOST);
 
-	assert(host_priv == &realhost);
+    assert(host_priv == &realhost);
 
-	if (options & HOST_REBOOT_DEBUGGER) {
-		Debugger("Debugger");
-		return (KERN_SUCCESS);
-	}
+    if (options & HOST_REBOOT_DEBUGGER) {
+        Debugger("Debugger");
+        return (KERN_SUCCESS);
+    }
 
     if (options & HOST_REBOOT_UPSDELAY) {
         // UPS power cutoff path
-        PEHaltRestart( kPEUPSDelayHaltCPU );
+        PEHaltRestart(kPEUPSDelayHaltCPU);
     } else {
-       halt_all_cpus(!(options & HOST_REBOOT_HALT));
+        halt_all_cpus(!(options & HOST_REBOOT_HALT));
     }
 
-	return (KERN_SUCCESS);
+    return (KERN_SUCCESS);
 }
 
-kern_return_t
-processor_assign(
-	__unused processor_t		processor,
-	__unused processor_set_t	new_pset,
-	__unused boolean_t		wait)
+kern_return_t processor_assign(__unused processor_t processor, __unused processor_set_t new_pset,
+                               __unused boolean_t wait)
 {
-	return (KERN_FAILURE);
+    return (KERN_FAILURE);
 }
 
-kern_return_t
-processor_shutdown(
-	processor_t			processor)
+kern_return_t processor_shutdown(processor_t processor)
 {
-	processor_set_t		pset;
-	spl_t				s;
+    processor_set_t pset;
+    spl_t s;
 
-	s = splsched();
-	pset = processor->processor_set;
-	pset_lock(pset);
-	if (processor->state == PROCESSOR_OFF_LINE) {
-		/*
+    s = splsched();
+    pset = processor->processor_set;
+    pset_lock(pset);
+    if (processor->state == PROCESSOR_OFF_LINE) {
+        /*
 		 * Success if already shutdown.
 		 */
-		pset_unlock(pset);
-		splx(s);
+        pset_unlock(pset);
+        splx(s);
 
-		return (KERN_SUCCESS);
-	}
+        return (KERN_SUCCESS);
+    }
 
-	if (processor->state == PROCESSOR_START) {
-		/*
+    if (processor->state == PROCESSOR_START) {
+        /*
 		 * Failure if currently being started.
 		 */
-		pset_unlock(pset);
-		splx(s);
+        pset_unlock(pset);
+        splx(s);
 
-		return (KERN_FAILURE);
-	}
+        return (KERN_FAILURE);
+    }
 
-	/*
+    /*
 	 * If the processor is dispatching, let it finish.
 	 */
-	while (processor->state == PROCESSOR_DISPATCHING) {
-		pset_unlock(pset);
-		delay(1);
-		pset_lock(pset);
-	}
+    while (processor->state == PROCESSOR_DISPATCHING) {
+        pset_unlock(pset);
+        delay(1);
+        pset_lock(pset);
+    }
 
-	/*
+    /*
 	 * Success if already being shutdown.
 	 */
-	if (processor->state == PROCESSOR_SHUTDOWN) {
-		pset_unlock(pset);
-		splx(s);
+    if (processor->state == PROCESSOR_SHUTDOWN) {
+        pset_unlock(pset);
+        splx(s);
 
-		return (KERN_SUCCESS);
-	}
+        return (KERN_SUCCESS);
+    }
 
-	if (processor->state == PROCESSOR_IDLE)
-		remqueue((queue_entry_t)processor);
-	else
-	if (processor->state == PROCESSOR_RUNNING)
-		remqueue((queue_entry_t)processor);
+    if (processor->state == PROCESSOR_IDLE)
+        remqueue((queue_entry_t)processor);
+    else if (processor->state == PROCESSOR_RUNNING)
+        remqueue((queue_entry_t)processor);
 
-	processor->state = PROCESSOR_SHUTDOWN;
+    processor->state = PROCESSOR_SHUTDOWN;
 
-	pset_unlock(pset);
+    pset_unlock(pset);
 
-	processor_doshutdown(processor);
-	splx(s);
+    processor_doshutdown(processor);
+    splx(s);
 
-	cpu_exit_wait(processor->cpu_id);
+    cpu_exit_wait(processor->cpu_id);
 
-	return (KERN_SUCCESS);
+    return (KERN_SUCCESS);
 }
 
 /*
  * Called with interrupts disabled.
  */
-void
-processor_doshutdown(
-	processor_t			processor)
+void processor_doshutdown(processor_t processor)
 {
-	thread_t			old_thread, self = current_thread();
-	processor_t			prev;
-	processor_set_t			pset;
+    thread_t old_thread, self = current_thread();
+    processor_t prev;
+    processor_set_t pset;
 
-	/*
+    /*
 	 *	Get onto the processor to shutdown
 	 */
-	prev = thread_bind(processor);
-	thread_block(THREAD_CONTINUE_NULL);
+    prev = thread_bind(processor);
+    thread_block(THREAD_CONTINUE_NULL);
 
-	assert(processor->state == PROCESSOR_SHUTDOWN);
+    assert(processor->state == PROCESSOR_SHUTDOWN);
 
-	ml_cpu_down();
+    ml_cpu_down();
 
 #if HIBERNATION
-	if (processor_avail_count < 2) {
-		hibernate_vm_lock();
-		hibernate_vm_unlock();
-	}
+    if (processor_avail_count < 2) {
+        hibernate_vm_lock();
+        hibernate_vm_unlock();
+    }
 #endif
 
-	pset = processor->processor_set;
-	pset_lock(pset);
-	processor->state = PROCESSOR_OFF_LINE;
-	if (--pset->online_processor_count == 0) {
-		pset_pri_init_hint(pset, PROCESSOR_NULL);
-		pset_count_init_hint(pset, PROCESSOR_NULL);
-	}
-	(void)hw_atomic_sub(&processor_avail_count, 1);
-	commpage_update_active_cpus();
-	SCHED(processor_queue_shutdown)(processor);
-	/* pset lock dropped */
+    pset = processor->processor_set;
+    pset_lock(pset);
+    processor->state = PROCESSOR_OFF_LINE;
+    if (--pset->online_processor_count == 0) {
+        pset_pri_init_hint(pset, PROCESSOR_NULL);
+        pset_count_init_hint(pset, PROCESSOR_NULL);
+    }
+    (void)hw_atomic_sub(&processor_avail_count, 1);
+    commpage_update_active_cpus();
+    SCHED(processor_queue_shutdown)(processor);
+    /* pset lock dropped */
 
-	/*
+    /*
 	 *	Continue processor shutdown in shutdown context.
 	 */
-	thread_bind(prev);
-	old_thread = machine_processor_shutdown(self, processor_offline, processor);
+    thread_bind(prev);
+    old_thread = machine_processor_shutdown(self, processor_offline, processor);
 
-	thread_dispatch(old_thread, self);
+    thread_dispatch(old_thread, self);
 }
 
 /*
@@ -290,51 +276,46 @@ processor_doshutdown(
  *
  *	Called at splsched in the shutdown context.
  */
-void
-processor_offline(
-	processor_t			processor)
+void processor_offline(processor_t processor)
 {
-	thread_t			new_thread, old_thread = processor->active_thread;
+    thread_t new_thread, old_thread = processor->active_thread;
 
-	new_thread = processor->idle_thread;
-	processor->active_thread = new_thread;
-	processor->current_pri = IDLEPRI;
-	processor->current_thmode = TH_MODE_NONE;
-	processor->deadline = UINT64_MAX;
-	new_thread->last_processor = processor;
+    new_thread = processor->idle_thread;
+    processor->active_thread = new_thread;
+    processor->current_pri = IDLEPRI;
+    processor->current_thmode = TH_MODE_NONE;
+    processor->deadline = UINT64_MAX;
+    new_thread->last_processor = processor;
 
-	processor->last_dispatch = mach_absolute_time();
-	timer_stop(PROCESSOR_DATA(processor, thread_timer), processor->last_dispatch);
+    processor->last_dispatch = mach_absolute_time();
+    timer_stop(PROCESSOR_DATA(processor, thread_timer), processor->last_dispatch);
 
-	machine_set_current_thread(new_thread);
+    machine_set_current_thread(new_thread);
 
-	thread_dispatch(old_thread, new_thread);
+    thread_dispatch(old_thread, new_thread);
 
-	PMAP_DEACTIVATE_KERNEL(processor->cpu_id);
+    PMAP_DEACTIVATE_KERNEL(processor->cpu_id);
 
-	cpu_sleep();
-	panic("zombie processor");
-	/*NOTREACHED*/
+    cpu_sleep();
+    panic("zombie processor");
+    /*NOTREACHED*/
 }
 
-kern_return_t
-host_get_boot_info(
-        host_priv_t         host_priv,
-        kernel_boot_info_t  boot_info)
+kern_return_t host_get_boot_info(host_priv_t host_priv, kernel_boot_info_t boot_info)
 {
-	const char *src = "";
-	if (host_priv == HOST_PRIV_NULL)
-		return (KERN_INVALID_HOST);
+    const char *src = "";
+    if (host_priv == HOST_PRIV_NULL)
+        return (KERN_INVALID_HOST);
 
-	assert(host_priv == &realhost);
+    assert(host_priv == &realhost);
 
-	/*
+    /*
 	 * Copy first operator string terminated by '\0' followed by
 	 *	standardized strings generated from boot string.
 	 */
-	src = machine_boot_info(boot_info, KERNEL_BOOT_INFO_MAX);
-	if (src != boot_info)
-		(void) strncpy(boot_info, src, KERNEL_BOOT_INFO_MAX);
+    src = machine_boot_info(boot_info, KERNEL_BOOT_INFO_MAX);
+    if (src != boot_info)
+        (void)strncpy(boot_info, src, KERNEL_BOOT_INFO_MAX);
 
-	return (KERN_SUCCESS);
+    return (KERN_SUCCESS);
 }

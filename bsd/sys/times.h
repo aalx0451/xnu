@@ -66,32 +66,32 @@
  *	@(#)times.h	8.4 (Berkeley) 1/21/94
  */
 
-#ifndef	_SYS_TIMES_H_
-#define	_SYS_TIMES_H_
+#ifndef _SYS_TIMES_H_
+#define _SYS_TIMES_H_
 
 #include <sys/appleapiopts.h>
 #include <sys/cdefs.h>
 #include <sys/_types.h>
 
 /* [XSI] The clock_t type shall be defined as described in <sys/types.h> */
-#ifndef	_CLOCK_T
-#define	_CLOCK_T
-typedef	__darwin_clock_t	clock_t;
+#ifndef _CLOCK_T
+    #define _CLOCK_T
+typedef __darwin_clock_t clock_t;
 #endif
 
 /*
  * [XSI] Structure whose address is passed as the first parameter to times()
  */
 struct tms {
-	clock_t	tms_utime;	/* [XSI] User CPU time */
-	clock_t	tms_stime;	/* [XSI] System CPU time */
-	clock_t	tms_cutime;	/* [XSI] Terminated children user CPU time */
-	clock_t	tms_cstime;	/* [XSI] Terminated children System CPU time */
+    clock_t tms_utime;  /* [XSI] User CPU time */
+    clock_t tms_stime;  /* [XSI] System CPU time */
+    clock_t tms_cutime; /* [XSI] Terminated children user CPU time */
+    clock_t tms_cstime; /* [XSI] Terminated children System CPU time */
 };
 
 #ifndef KERNEL
 __BEGIN_DECLS
-clock_t	times(struct tms *);
+clock_t times(struct tms *);
 __END_DECLS
 #endif
 #endif /* !_SYS_TIMES_H_ */

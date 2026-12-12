@@ -79,13 +79,10 @@
  *		Consumes a ref/soright for port.
  */
 
-void
-ipc_notify_port_deleted(
-	ipc_port_t		port,
-	mach_port_name_t	name)
+void ipc_notify_port_deleted(ipc_port_t port, mach_port_name_t name)
 {
-	(void)mach_notify_port_deleted(port, name);
-	/* send-once right consumed */
+    (void)mach_notify_port_deleted(port, name);
+    /* send-once right consumed */
 }
 
 /*
@@ -97,13 +94,10 @@ ipc_notify_port_deleted(
  *		Consumes a ref/soright for port.
  */
 
-void
-ipc_notify_send_possible(
-	ipc_port_t		port,
-	mach_port_name_t	name)
+void ipc_notify_send_possible(ipc_port_t port, mach_port_name_t name)
 {
-	(void)mach_notify_send_possible(port, name);
-	/* send-once right consumed */
+    (void)mach_notify_send_possible(port, name);
+    /* send-once right consumed */
 }
 
 /*
@@ -118,13 +112,10 @@ ipc_notify_send_possible(
  *		or in-limbo if a circularity was detected.)
  */
 
-void
-ipc_notify_port_destroyed(
-	ipc_port_t	port,
-	ipc_port_t	right)
+void ipc_notify_port_destroyed(ipc_port_t port, ipc_port_t right)
 {
-	mach_notify_port_destroyed(port, right);
-	/* send-once and receive rights consumed */
+    mach_notify_port_destroyed(port, right);
+    /* send-once and receive rights consumed */
 }
 
 /*
@@ -136,13 +127,10 @@ ipc_notify_port_destroyed(
  *		Consumes a ref/soright for port.
  */
 
-void
-ipc_notify_no_senders(
-	ipc_port_t		port,
-	mach_port_mscount_t	mscount)
+void ipc_notify_no_senders(ipc_port_t port, mach_port_mscount_t mscount)
 {
-	(void)mach_notify_no_senders(port, mscount);
-	/* send-once right consumed */
+    (void)mach_notify_no_senders(port, mscount);
+    /* send-once right consumed */
 }
 
 /*
@@ -154,12 +142,10 @@ ipc_notify_no_senders(
  *		Consumes a ref/soright for port.
  */
 
-void
-ipc_notify_send_once(
-	ipc_port_t	port)
+void ipc_notify_send_once(ipc_port_t port)
 {
-	(void)mach_notify_send_once(port);
-	/* send-once right consumed */
+    (void)mach_notify_send_once(port);
+    /* send-once right consumed */
 }
 
 /*
@@ -171,11 +157,8 @@ ipc_notify_send_once(
  *		Consumes a ref/soright for port.
  */
 
-void
-ipc_notify_dead_name(
-	ipc_port_t		port,
-	mach_port_name_t	name)
+void ipc_notify_dead_name(ipc_port_t port, mach_port_name_t name)
 {
-	(void)mach_notify_dead_name(port, name);
-	/* send-once right consumed */
+    (void)mach_notify_dead_name(port, name);
+    /* send-once right consumed */
 }

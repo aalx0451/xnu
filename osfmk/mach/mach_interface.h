@@ -26,7 +26,7 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-#ifndef	_MACH_INTERFACE_H_
+#ifndef _MACH_INTERFACE_H_
 #define _MACH_INTERFACE_H_
 
 #include <mach/clock.h>
@@ -48,14 +48,14 @@
 #include <mach/vm_map.h>
 
 #ifdef XNU_KERNEL_PRIVATE
-/*
+    /*
  * Raw EMMI interfaces are private to xnu
  * and subject to change.
  */
-#include <mach/memory_object_default_server.h>
-#include <mach/memory_object_control.h>
-#include <mach/memory_object_name.h>
-#include <mach/upl.h>
+    #include <mach/memory_object_default_server.h>
+    #include <mach/memory_object_control.h>
+    #include <mach/memory_object_name.h>
+    #include <mach/upl.h>
 #endif
 
 #endif /* _MACH_INTERFACE_H_ */

@@ -157,14 +157,11 @@
  * The amount that the BTree header leaf count can be wrong before we assume
  * it is in an infinite loop.
  */
-#define	kNumLeafRecSlack 10		
+#define kNumLeafRecSlack 10
 
 //////////////////////////////////// Globals ////////////////////////////////////
 
-
 /////////////////////////// BTree Module Entry Points ///////////////////////////
-
-
 
 /*-------------------------------------------------------------------------------
 Routine:	BTOpenPath	-	Open a file for access as a B*Tree.
@@ -185,166 +182,153 @@ Result:		noErr				- success
 
 OSStatus BTOpenPath(FCB *filePtr, KeyCompareProcPtr keyCompareProc)
 {
-	OSStatus				err;
-	BTreeControlBlockPtr	btreePtr;
-	BTHeaderRec				*header;
-	NodeRec					nodeRec;
+    OSStatus err;
+    BTreeControlBlockPtr btreePtr;
+    BTHeaderRec *header;
+    NodeRec nodeRec;
 
-	////////////////////// Preliminary Error Checking ///////////////////////////
+    ////////////////////// Preliminary Error Checking ///////////////////////////
 
-	if ( filePtr == nil )
-	{
-		return  paramErr;
-	}
+    if (filePtr == nil) {
+        return paramErr;
+    }
 
-	/*
+    /*
 	 * Subsequent opens allow key compare proc to be changed.
 	 */
-	if ( filePtr->fcbBTCBPtr != nil && keyCompareProc != nil) {
-		btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-		btreePtr->keyCompareProc = keyCompareProc;
-		return noErr;
-	}
+    if (filePtr->fcbBTCBPtr != nil && keyCompareProc != nil) {
+        btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
+        btreePtr->keyCompareProc = keyCompareProc;
+        return noErr;
+    }
 
-	if ( filePtr->fcbEOF < kMinNodeSize )
-		return fsBTInvalidFileErr;
+    if (filePtr->fcbEOF < kMinNodeSize)
+        return fsBTInvalidFileErr;
 
+    //////////////////////// Allocate Control Block /////////////////////////////
 
-	//////////////////////// Allocate Control Block /////////////////////////////
+    btreePtr = (BTreeControlBlock *)NewPtrSysClear(sizeof(BTreeControlBlock));
+    if (btreePtr == nil) {
+        Panic("BTOpen: no memory for btreePtr.");
+        return memFullErr;
+    }
 
-	btreePtr = (BTreeControlBlock*) NewPtrSysClear( sizeof( BTreeControlBlock ) );
-	if (btreePtr == nil)
-	{
-		Panic ("BTOpen: no memory for btreePtr.");
-		return	memFullErr;
-	}
+    btreePtr->getBlockProc = GetBTreeBlock;
+    btreePtr->releaseBlockProc = ReleaseBTreeBlock;
+    btreePtr->setEndOfForkProc = ExtendBTreeFile;
+    btreePtr->keyCompareProc = keyCompareProc;
 
-	btreePtr->getBlockProc		= GetBTreeBlock;
-	btreePtr->releaseBlockProc	= ReleaseBTreeBlock;
-	btreePtr->setEndOfForkProc	= ExtendBTreeFile;
-	btreePtr->keyCompareProc	= keyCompareProc;
+    /////////////////////////// Read Header Node ////////////////////////////////
 
-	/////////////////////////// Read Header Node ////////////////////////////////
+    nodeRec.buffer = nil; // so we can call ReleaseNode
+    btreePtr->fileRefNum = GetFileRefNumFromFCB(filePtr);
+    filePtr->fcbBTCBPtr = (Ptr)btreePtr; // attach btree cb to file
 
-	nodeRec.buffer				= nil;				// so we can call ReleaseNode
-	btreePtr->fileRefNum		= GetFileRefNumFromFCB(filePtr);
-	filePtr->fcbBTCBPtr			= (Ptr) btreePtr;	// attach btree cb to file
+    /* Prefer doing I/O a physical block at a time */
+    nodeRec.blockSize = VTOHFS(btreePtr->fileRefNum)->hfs_physical_block_size;
 
-	/* Prefer doing I/O a physical block at a time */
-	nodeRec.blockSize = VTOHFS(btreePtr->fileRefNum)->hfs_physical_block_size;
+    /* Start with the allocation block size for regular files. */
+    if (FTOC(filePtr)->c_fileid >= kHFSFirstUserCatalogNodeID) {
+        nodeRec.blockSize = FCBTOVCB(filePtr)->blockSize;
+    }
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
 
-	/* Start with the allocation block size for regular files. */
-	if (FTOC(filePtr)->c_fileid >= kHFSFirstUserCatalogNodeID)
-	{
-		nodeRec.blockSize = FCBTOVCB(filePtr)->blockSize;
-	}
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
+    // it is now safe to call M_ExitOnError (err)
 
-	// it is now safe to call M_ExitOnError (err)
+    err = SetBTreeBlockSize(btreePtr->fileRefNum, nodeRec.blockSize, 1);
+    M_ExitOnError(err);
 
-	err = SetBTreeBlockSize (btreePtr->fileRefNum, nodeRec.blockSize, 1);
-	M_ExitOnError (err);
+    err = GetBTreeBlock(btreePtr->fileRefNum, kHeaderNodeNum, kGetBlock, &nodeRec);
+    if (err != noErr) {
+        nodeRec.buffer = nil;
+        nodeRec.blockHeader = nil;
+        Panic("BTOpen: getNodeProc returned error getting header node.");
+        goto ErrorExit;
+    }
+    ++btreePtr->numGetNodes;
+    header = (BTHeaderRec *)((uintptr_t)nodeRec.buffer + sizeof(BTNodeDescriptor));
 
+    ///////////////////////////// verify header /////////////////////////////////
 
-	err = GetBTreeBlock(btreePtr->fileRefNum,
-						kHeaderNodeNum,
-						kGetBlock,
-						&nodeRec );
-	if (err != noErr)
-	{
-		nodeRec.buffer = nil;
-		nodeRec.blockHeader	= nil;
-		Panic("BTOpen: getNodeProc returned error getting header node.");
-		goto ErrorExit;
-	}
-	++btreePtr->numGetNodes;
-	header = (BTHeaderRec*) ((uintptr_t)nodeRec.buffer + sizeof(BTNodeDescriptor));
+    err = VerifyHeader(filePtr, header);
+    M_ExitOnError(err);
 
+    ///////////////////// Initalize fields from header //////////////////////////
 
-	///////////////////////////// verify header /////////////////////////////////
+    PanicIf((FCBTOVCB(filePtr)->vcbSigWord != 0x4244) && (header->nodeSize == 512),
+            " BTOpenPath: wrong node size for HFS+ volume!"); // 0x4244 = 'BD'
 
-	err = VerifyHeader (filePtr, header);
-	M_ExitOnError (err);
+    btreePtr->treeDepth = header->treeDepth;
+    btreePtr->rootNode = header->rootNode;
+    btreePtr->leafRecords = header->leafRecords;
+    btreePtr->firstLeafNode = header->firstLeafNode;
+    btreePtr->lastLeafNode = header->lastLeafNode;
+    btreePtr->nodeSize = header->nodeSize;
+    btreePtr->maxKeyLength = header->maxKeyLength;
+    btreePtr->totalNodes = header->totalNodes;
+    btreePtr->freeNodes = header->freeNodes;
+    if (FTOC(filePtr)->c_fileid >= kHFSFirstUserCatalogNodeID)
+        filePtr->ff_clumpsize = header->clumpSize;
+    btreePtr->btreeType = header->btreeType;
 
+    btreePtr->keyCompareType = header->keyCompareType;
 
-	///////////////////// Initalize fields from header //////////////////////////
-	
-    PanicIf ( (FCBTOVCB(filePtr)->vcbSigWord != 0x4244) && (header->nodeSize == 512), " BTOpenPath: wrong node size for HFS+ volume!");	// 0x4244 = 'BD'
+    btreePtr->attributes = header->attributes;
 
-	btreePtr->treeDepth			= header->treeDepth;
-	btreePtr->rootNode			= header->rootNode;
-	btreePtr->leafRecords		= header->leafRecords;
-	btreePtr->firstLeafNode		= header->firstLeafNode;
-	btreePtr->lastLeafNode		= header->lastLeafNode;
-	btreePtr->nodeSize			= header->nodeSize;
-	btreePtr->maxKeyLength		= header->maxKeyLength;
-	btreePtr->totalNodes		= header->totalNodes;
-	btreePtr->freeNodes			= header->freeNodes;
-	if (FTOC(filePtr)->c_fileid >= kHFSFirstUserCatalogNodeID)
-		filePtr->ff_clumpsize = header->clumpSize;
-	btreePtr->btreeType			= header->btreeType;
+    if (btreePtr->maxKeyLength > 40)
+        btreePtr->attributes |=
+            (kBTBigKeysMask + kBTVariableIndexKeysMask); //€€ we need a way to save these attributes
 
-	btreePtr->keyCompareType = header->keyCompareType;
+    /////////////////////// Initialize dynamic fields ///////////////////////////
 
-	btreePtr->attributes		= header->attributes;
+    btreePtr->version = kBTreeVersion;
+    btreePtr->flags = 0;
+    btreePtr->writeCount = 1;
 
-	if ( btreePtr->maxKeyLength > 40 )
-		btreePtr->attributes |= (kBTBigKeysMask + kBTVariableIndexKeysMask);	//€€ we need a way to save these attributes
+    /////////////////////////// Check Header Node ///////////////////////////////
 
-	/////////////////////// Initialize dynamic fields ///////////////////////////
+    // set kBadClose attribute bit, and UpdateNode
 
-	btreePtr->version			= kBTreeVersion;
-	btreePtr->flags				= 0;
-	btreePtr->writeCount		= 1;
-
-	/////////////////////////// Check Header Node ///////////////////////////////
-
-	// set kBadClose attribute bit, and UpdateNode
-
-	/* b-tree node size must be at least as big as the logical block size */
-	if (btreePtr->nodeSize < VTOHFS(btreePtr->fileRefNum)->hfs_logical_block_size)
-	{
-		/*
+    /* b-tree node size must be at least as big as the logical block size */
+    if (btreePtr->nodeSize < VTOHFS(btreePtr->fileRefNum)->hfs_logical_block_size) {
+        /*
 		 * If this tree has any records or the media is writeable then
 		 * we cannot mount using the current physical block size.
 		 */
-		if (btreePtr->leafRecords > 0 ||
-		    VTOHFS(btreePtr->fileRefNum)->hfs_flags & HFS_WRITEABLE_MEDIA)		
-		{
-			err = fsBTBadNodeSize;
-			goto ErrorExit;
-		}
-	}
+        if (btreePtr->leafRecords > 0 ||
+            VTOHFS(btreePtr->fileRefNum)->hfs_flags & HFS_WRITEABLE_MEDIA) {
+            err = fsBTBadNodeSize;
+            goto ErrorExit;
+        }
+    }
 
-	/*
+    /*
 	 * If the actual node size is different than the amount we read,
 	 * then release and trash this block, and re-read with the correct
 	 * node size.
 	 */
-	if ( btreePtr->nodeSize != nodeRec.blockSize )
-	{
-		err = SetBTreeBlockSize (btreePtr->fileRefNum, btreePtr->nodeSize, 32);
-		M_ExitOnError (err);
+    if (btreePtr->nodeSize != nodeRec.blockSize) {
+        err = SetBTreeBlockSize(btreePtr->fileRefNum, btreePtr->nodeSize, 32);
+        M_ExitOnError(err);
 
-		/*
+        /*
 		 * Need to use kTrashBlock option to force the
 		 * buffer cache to read the entire node
 		 */
-		err = ReleaseBTreeBlock(btreePtr->fileRefNum, &nodeRec, kTrashBlock);
-		++btreePtr->numReleaseNodes;
-		M_ExitOnError (err);
+        err = ReleaseBTreeBlock(btreePtr->fileRefNum, &nodeRec, kTrashBlock);
+        ++btreePtr->numReleaseNodes;
+        M_ExitOnError(err);
 
-		err = GetNode (btreePtr, kHeaderNodeNum, 0, &nodeRec );
-		M_ExitOnError (err);
-	}
+        err = GetNode(btreePtr, kHeaderNodeNum, 0, &nodeRec);
+        M_ExitOnError(err);
+    }
 
-	//€€ total nodes * node size <= LEOF?
+    //€€ total nodes * node size <= LEOF?
 
+    err = ReleaseNode(btreePtr, &nodeRec);
+    M_ExitOnError(err);
 
-	err = ReleaseNode (btreePtr, &nodeRec);
-	M_ExitOnError (err);
-
-	/*
+    /*
 	 * Under Mac OS, b-tree nodes can be non-contiguous on disk when the
 	 * allocation block size is smaller than the b-tree node size.
 	 *
@@ -354,29 +338,27 @@ OSStatus BTOpenPath(FCB *filePtr, KeyCompareProcPtr keyCompareProc)
 	 * this because it assumes that if you give it a block that it's
 	 * contiguous on disk.
 	 */
-	if ( FCBTOHFS(filePtr)->jnl && !NodesAreContiguous(FCBTOVCB(filePtr), filePtr, btreePtr->nodeSize) ) {
-		return fsBTInvalidNodeErr;
-	}
+    if (FCBTOHFS(filePtr)->jnl &&
+        !NodesAreContiguous(FCBTOVCB(filePtr), filePtr, btreePtr->nodeSize)) {
+        return fsBTInvalidNodeErr;
+    }
 
-	//////////////////////////////// Success ////////////////////////////////////
+    //////////////////////////////// Success ////////////////////////////////////
 
-	//€€ align LEOF to multiple of node size?	- just on close
+    //€€ align LEOF to multiple of node size?	- just on close
 
-	return noErr;
+    return noErr;
 
-
-	/////////////////////// Error - Clean up and Exit ///////////////////////////
+    /////////////////////// Error - Clean up and Exit ///////////////////////////
 
 ErrorExit:
 
-	filePtr->fcbBTCBPtr = nil;
-	(void) ReleaseNode (btreePtr, &nodeRec);
-	DisposePtr( (Ptr) btreePtr );
+    filePtr->fcbBTCBPtr = nil;
+    (void)ReleaseNode(btreePtr, &nodeRec);
+    DisposePtr((Ptr)btreePtr);
 
-	return err;
+    return err;
 }
-
-
 
 /*-------------------------------------------------------------------------------
 Routine:	BTClosePath	-	Flush BTree Header and Deallocate Memory for BTree.
@@ -393,37 +375,35 @@ Result:		noErr			- success
 			!= noErr		- failure
 -------------------------------------------------------------------------------*/
 
-OSStatus	BTClosePath			(FCB					*filePtr)
+OSStatus BTClosePath(FCB *filePtr)
 {
-	OSStatus				err;
-	BTreeControlBlockPtr	btreePtr;
+    OSStatus err;
+    BTreeControlBlockPtr btreePtr;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
 
-	if (btreePtr == nil)
-		return fsBTInvalidFileErr;
+    if (btreePtr == nil)
+        return fsBTInvalidFileErr;
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
 
-	////////////////////// Check for other BTree Paths //////////////////////////
+    ////////////////////// Check for other BTree Paths //////////////////////////
 
-	btreePtr->attributes &= ~kBTBadCloseMask;		// clear "bad close" attribute bit
-	err = UpdateHeader (btreePtr, true);
-	M_ExitOnError (err);
+    btreePtr->attributes &= ~kBTBadCloseMask; // clear "bad close" attribute bit
+    err = UpdateHeader(btreePtr, true);
+    M_ExitOnError(err);
 
-	DisposePtr( (Ptr) btreePtr );
-	filePtr->fcbBTCBPtr = nil;
+    DisposePtr((Ptr)btreePtr);
+    filePtr->fcbBTCBPtr = nil;
 
-	return	noErr;
+    return noErr;
 
-	/////////////////////// Error - Clean Up and Exit ///////////////////////////
+    /////////////////////// Error - Clean Up and Exit ///////////////////////////
 
 ErrorExit:
 
-	return	err;
+    return err;
 }
-
-
 
 /*-------------------------------------------------------------------------------
 Routine:	BTSearchRecord	-	Search BTree for a record with a matching key.
@@ -454,179 +434,160 @@ Result:		noErr			- success, record contains copy of record found
 			!= noErr		- failure
 -------------------------------------------------------------------------------*/
 
-OSStatus	BTSearchRecord		(FCB						*filePtr,
-								 BTreeIterator				*searchIterator,
-								 FSBufferDescriptor			*record,
-								 u_int16_t					*recordLen,
-								 BTreeIterator				*resultIterator )
+OSStatus BTSearchRecord(FCB *filePtr, BTreeIterator *searchIterator, FSBufferDescriptor *record,
+                        u_int16_t *recordLen, BTreeIterator *resultIterator)
 {
-	OSStatus				err;
-	BTreeControlBlockPtr	btreePtr;
-	TreePathTable			treePathTable;
-	u_int32_t				nodeNum;
-	BlockDescriptor			node;
-	u_int16_t				index;
-	BTreeKeyPtr				keyPtr;
-	RecordPtr				recordPtr;
-	u_int16_t				len;
-	Boolean					foundRecord;
-	Boolean					validHint;
+    OSStatus err;
+    BTreeControlBlockPtr btreePtr;
+    TreePathTable treePathTable;
+    u_int32_t nodeNum;
+    BlockDescriptor node;
+    u_int16_t index;
+    BTreeKeyPtr keyPtr;
+    RecordPtr recordPtr;
+    u_int16_t len;
+    Boolean foundRecord;
+    Boolean validHint;
 
-	if (filePtr == nil) 
-	{
-		return	paramErr;
-	}
+    if (filePtr == nil) {
+        return paramErr;
+    }
 
-	if (searchIterator == nil) 
-	{
-		return	paramErr;
-	}
+    if (searchIterator == nil) {
+        return paramErr;
+    }
 
-	node.buffer = nil;
-	node.blockHeader = nil;
+    node.buffer = nil;
+    node.blockHeader = nil;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-	if (btreePtr == nil) 
-	{
-		return	fsBTInvalidFileErr;
-	}
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
+    if (btreePtr == nil) {
+        return fsBTInvalidFileErr;
+    }
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
 
-	foundRecord = false;
+    foundRecord = false;
 
-	////////////////////////////// Take A Hint //////////////////////////////////
+    ////////////////////////////// Take A Hint //////////////////////////////////
 
-	err = IsItAHint (btreePtr, searchIterator, &validHint);
-	M_ExitOnError (err);
+    err = IsItAHint(btreePtr, searchIterator, &validHint);
+    M_ExitOnError(err);
 
-	if (validHint)
-	{
-		nodeNum = searchIterator->hint.nodeNum;
-		
-		err = GetNode (btreePtr, nodeNum, kGetNodeHint, &node);
-		if( err == noErr )
-		{
-			if ( ((BTNodeDescriptor*) node.buffer)->kind == kBTLeafNode &&
-				 ((BTNodeDescriptor*) node.buffer)->numRecords	>  0 )
-			{
-				foundRecord = SearchNode (btreePtr, node.buffer, &searchIterator->key, &index);
+    if (validHint) {
+        nodeNum = searchIterator->hint.nodeNum;
 
-				//€€ if !foundRecord, we could still skip tree search if ( 0 < index < numRecords )
-			}
+        err = GetNode(btreePtr, nodeNum, kGetNodeHint, &node);
+        if (err == noErr) {
+            if (((BTNodeDescriptor *)node.buffer)->kind == kBTLeafNode &&
+                ((BTNodeDescriptor *)node.buffer)->numRecords > 0) {
+                foundRecord = SearchNode(btreePtr, node.buffer, &searchIterator->key, &index);
 
-			if (foundRecord == false)
-			{
-				err = ReleaseNode (btreePtr, &node);
-				M_ExitOnError (err);
-			}
-			else
-			{
-				++btreePtr->numValidHints;
-			}
-		}
-		
-		if( foundRecord == false )
-			(void) BTInvalidateHint( searchIterator );
-	}
+                //€€ if !foundRecord, we could still skip tree search if ( 0 < index < numRecords )
+            }
 
+            if (foundRecord == false) {
+                err = ReleaseNode(btreePtr, &node);
+                M_ExitOnError(err);
+            } else {
+                ++btreePtr->numValidHints;
+            }
+        }
 
-	//////////////////////////// Search The Tree ////////////////////////////////
+        if (foundRecord == false)
+            (void)BTInvalidateHint(searchIterator);
+    }
 
-	if (foundRecord == false)
-	{
-		err = SearchTree ( btreePtr, &searchIterator->key, treePathTable, &nodeNum, &node, &index);
-		switch (err)
-		{
-			case noErr:			
-				foundRecord = true;				
-				break;
-			case fsBTRecordNotFoundErr:
-				break;
-			default:
-				goto ErrorExit;
-		}
-	}
+    //////////////////////////// Search The Tree ////////////////////////////////
 
+    if (foundRecord == false) {
+        err = SearchTree(btreePtr, &searchIterator->key, treePathTable, &nodeNum, &node, &index);
+        switch (err) {
+        case noErr:
+            foundRecord = true;
+            break;
+        case fsBTRecordNotFoundErr:
+            break;
+        default:
+            goto ErrorExit;
+        }
+    }
 
-	//////////////////////////// Get the Record /////////////////////////////////
+    //////////////////////////// Get the Record /////////////////////////////////
 
-	if (foundRecord == true)
-	{
-		//XXX Should check for errors! Or BlockMove could choke on recordPtr!!!
-		GetRecordByIndex (btreePtr, node.buffer, index, &keyPtr, &recordPtr, &len);
+    if (foundRecord == true) {
+        //XXX Should check for errors! Or BlockMove could choke on recordPtr!!!
+        GetRecordByIndex(btreePtr, node.buffer, index, &keyPtr, &recordPtr, &len);
 
-		if (recordLen != nil)			*recordLen = len;
+        if (recordLen != nil)
+            *recordLen = len;
 
-		if (record != nil)
-		{
-			ByteCount recordSize;
+        if (record != nil) {
+            ByteCount recordSize;
 
-			recordSize = record->itemCount * record->itemSize;
-			
-			if (len > recordSize)	len = recordSize;
+            recordSize = record->itemCount * record->itemSize;
 
-			BlockMoveData (recordPtr, record->bufferAddress, len);
-		}
-	}
+            if (len > recordSize)
+                len = recordSize;
 
+            BlockMoveData(recordPtr, record->bufferAddress, len);
+        }
+    }
 
-	/////////////////////// Success - Update Iterator ///////////////////////////
+    /////////////////////// Success - Update Iterator ///////////////////////////
 
-	if (resultIterator != nil)
-	{
-		if (foundRecord) {
-			resultIterator->hint.writeCount	= btreePtr->writeCount;
-			resultIterator->hint.nodeNum = nodeNum;
-			resultIterator->hint.index = index;
-		}
+    if (resultIterator != nil) {
+        if (foundRecord) {
+            resultIterator->hint.writeCount = btreePtr->writeCount;
+            resultIterator->hint.nodeNum = nodeNum;
+            resultIterator->hint.index = index;
+        }
 #if DEBUG_BUILD
-		resultIterator->hint.reserved1 = 0;
-		resultIterator->hint.reserved2 = 0;
-		resultIterator->version = 0;
-		resultIterator->reserved = 0;
+        resultIterator->hint.reserved1 = 0;
+        resultIterator->hint.reserved2 = 0;
+        resultIterator->version = 0;
+        resultIterator->reserved = 0;
 #endif
-		// copy the key in the BTree when found rather than searchIterator->key to get proper case/diacriticals
-		if (foundRecord == true)
-			BlockMoveData ((Ptr)keyPtr, (Ptr)&resultIterator->key, CalcKeySize(btreePtr, keyPtr));
-		else
-			BlockMoveData ((Ptr)&searchIterator->key, (Ptr)&resultIterator->key, CalcKeySize(btreePtr, &searchIterator->key));
-	}
+        // copy the key in the BTree when found rather than searchIterator->key to get proper case/diacriticals
+        if (foundRecord == true)
+            BlockMoveData((Ptr)keyPtr, (Ptr)&resultIterator->key, CalcKeySize(btreePtr, keyPtr));
+        else
+            BlockMoveData((Ptr)&searchIterator->key, (Ptr)&resultIterator->key,
+                          CalcKeySize(btreePtr, &searchIterator->key));
+    }
 
-	err = ReleaseNode (btreePtr, &node);
-	M_ExitOnError (err);
+    err = ReleaseNode(btreePtr, &node);
+    M_ExitOnError(err);
 
-	if (foundRecord == false)	return	fsBTRecordNotFoundErr;
-	else						return	noErr;
+    if (foundRecord == false)
+        return fsBTRecordNotFoundErr;
+    else
+        return noErr;
 
-
-	/////////////////////// Error - Clean Up and Exit ///////////////////////////
+    /////////////////////// Error - Clean Up and Exit ///////////////////////////
 
 ErrorExit:
 
-	if (recordLen != nil)
-		*recordLen = 0;
+    if (recordLen != nil)
+        *recordLen = 0;
 
-	if (resultIterator != nil)
-	{
-		resultIterator->hint.writeCount	= 0;
-		resultIterator->hint.nodeNum	= 0;
-		resultIterator->hint.index		= 0;
-		resultIterator->hint.reserved1	= 0;
-		resultIterator->hint.reserved2	= 0;
+    if (resultIterator != nil) {
+        resultIterator->hint.writeCount = 0;
+        resultIterator->hint.nodeNum = 0;
+        resultIterator->hint.index = 0;
+        resultIterator->hint.reserved1 = 0;
+        resultIterator->hint.reserved2 = 0;
 
-		resultIterator->version			= 0;
-		resultIterator->reserved		= 0;
-		resultIterator->key.length16	= 0;	// zero out two bytes to cover both types of keys
-	}
+        resultIterator->version = 0;
+        resultIterator->reserved = 0;
+        resultIterator->key.length16 = 0; // zero out two bytes to cover both types of keys
+    }
 
-	if ( err == fsBTEmptyErr )
-		err = fsBTRecordNotFoundErr;
+    if (err == fsBTEmptyErr)
+        err = fsBTRecordNotFoundErr;
 
-	return err;
+    return err;
 }
-
-
 
 /*-------------------------------------------------------------------------------
 Routine:	BTIterateRecord	-	Find the first, next, previous, or last record.
@@ -646,245 +607,217 @@ Result:		noErr			- success
 			!= noErr		- failure
 -------------------------------------------------------------------------------*/
 
-OSStatus	BTIterateRecord		(FCB						*filePtr,
-								 BTreeIterationOperation	 operation,
-								 BTreeIterator				*iterator,
-								 FSBufferDescriptor			*record,
-								 u_int16_t					*recordLen )
+OSStatus BTIterateRecord(FCB *filePtr, BTreeIterationOperation operation, BTreeIterator *iterator,
+                         FSBufferDescriptor *record, u_int16_t *recordLen)
 {
-	OSStatus					err;
-	BTreeControlBlockPtr		btreePtr;
-	BTreeKeyPtr					keyPtr;
-	RecordPtr					recordPtr;
-	u_int16_t					len;
+    OSStatus err;
+    BTreeControlBlockPtr btreePtr;
+    BTreeKeyPtr keyPtr;
+    RecordPtr recordPtr;
+    u_int16_t len;
 
-	Boolean						foundRecord;
-	u_int32_t					nodeNum;
+    Boolean foundRecord;
+    u_int32_t nodeNum;
 
-	BlockDescriptor				left,		node,		right;
-	u_int16_t					index;
+    BlockDescriptor left, node, right;
+    u_int16_t index;
 
+    ////////////////////////// Priliminary Checks ///////////////////////////////
 
-	////////////////////////// Priliminary Checks ///////////////////////////////
+    left.buffer = nil;
+    left.blockHeader = nil;
+    right.buffer = nil;
+    right.blockHeader = nil;
+    node.buffer = nil;
+    node.blockHeader = nil;
 
-	left.buffer		  = nil;
-	left.blockHeader  = nil;
-	right.buffer	  = nil;
-	right.blockHeader = nil;
-	node.buffer		  = nil;
-	node.blockHeader  = nil;
+    if (filePtr == nil) {
+        return paramErr;
+    }
 
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
+    if (btreePtr == nil) {
+        return fsBTInvalidFileErr; //€€ handle properly
+    }
 
-	if (filePtr == nil)
-	{
-		return	paramErr;
-	}
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-	if (btreePtr == nil)
-	{
-		return	fsBTInvalidFileErr;			//€€ handle properly
-	}
+    if ((operation != kBTreeFirstRecord) && (operation != kBTreeNextRecord) &&
+        (operation != kBTreeCurrentRecord) && (operation != kBTreePrevRecord) &&
+        (operation != kBTreeLastRecord)) {
+        err = fsInvalidIterationMovmentErr;
+        goto ErrorExit;
+    }
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
+    /////////////////////// Find First or Last Record ///////////////////////////
 
-	if ((operation != kBTreeFirstRecord)	&&
-		(operation != kBTreeNextRecord)		&&
-		(operation != kBTreeCurrentRecord)	&&
-		(operation != kBTreePrevRecord)		&&
-		(operation != kBTreeLastRecord))
-	{
-		err = fsInvalidIterationMovmentErr;
-		goto ErrorExit;
-	}
+    if ((operation == kBTreeFirstRecord) || (operation == kBTreeLastRecord)) {
+        if (operation == kBTreeFirstRecord)
+            nodeNum = btreePtr->firstLeafNode;
+        else
+            nodeNum = btreePtr->lastLeafNode;
 
-	/////////////////////// Find First or Last Record ///////////////////////////
+        if (nodeNum == 0) {
+            err = fsBTEmptyErr;
+            goto ErrorExit;
+        }
 
-	if ((operation == kBTreeFirstRecord) || (operation == kBTreeLastRecord))
-	{
-		if (operation == kBTreeFirstRecord)		nodeNum = btreePtr->firstLeafNode;
-		else									nodeNum = btreePtr->lastLeafNode;
+        err = GetNode(btreePtr, nodeNum, 0, &node);
+        M_ExitOnError(err);
 
-		if (nodeNum == 0)
-		{
-			err = fsBTEmptyErr;
-			goto ErrorExit;
-		}
+        if (((NodeDescPtr)node.buffer)->kind != kBTLeafNode ||
+            ((NodeDescPtr)node.buffer)->numRecords <= 0) {
+            err = ReleaseNode(btreePtr, &node);
+            M_ExitOnError(err);
 
-		err = GetNode (btreePtr, nodeNum, 0, &node);
-		M_ExitOnError (err);
+            err = fsBTInvalidNodeErr;
+            printf("hfs: BTIterateRecord() found invalid btree node on volume %s\n",
+                   FCBTOVCB(filePtr)->vcbVN);
+            hfs_mark_volume_inconsistent(FCBTOVCB(filePtr));
+            goto ErrorExit;
+        }
 
-		if ( ((NodeDescPtr) node.buffer)->kind != kBTLeafNode ||
-			 ((NodeDescPtr) node.buffer)->numRecords <=  0 )
-		{
-			err = ReleaseNode (btreePtr, &node);
-			M_ExitOnError (err);
+        if (operation == kBTreeFirstRecord)
+            index = 0;
+        else
+            index = ((BTNodeDescriptor *)node.buffer)->numRecords - 1;
 
-			err = fsBTInvalidNodeErr;
-			printf ("hfs: BTIterateRecord() found invalid btree node on volume %s\n", FCBTOVCB(filePtr)->vcbVN);
-			hfs_mark_volume_inconsistent(FCBTOVCB(filePtr));
-			goto ErrorExit;
-		}
+        goto CopyData; //€€ is there a cleaner way?
+    }
 
-		if (operation == kBTreeFirstRecord)		index = 0;
-		else									index = ((BTNodeDescriptor*) node.buffer)->numRecords - 1;
+    //////////////////////// Find Iterator Position /////////////////////////////
 
-		goto CopyData;						//€€ is there a cleaner way?
-	}
+    // Not called for (operation == kBTreeFirstRecord || operation == kBTreeLastRecord)
+    err = FindIteratorPosition(btreePtr, iterator, &left, &node, &right, &nodeNum, &index,
+                               &foundRecord);
+    M_ExitOnError(err);
 
+    ///////////////////// Find Next Or Previous Record //////////////////////////
 
-	//////////////////////// Find Iterator Position /////////////////////////////
+    if (operation == kBTreePrevRecord) {
+        if (index > 0) {
+            --index;
+        } else {
+            if (left.buffer == nil) {
+                nodeNum = ((NodeDescPtr)node.buffer)->bLink;
+                if (nodeNum > 0) {
+                    // BTree nodes are always grabbed in left to right order.
+                    // Therefore release the current node before looking up the
+                    // left node.
+                    err = ReleaseNode(btreePtr, &node);
+                    M_ExitOnError(err);
 
-	// Not called for (operation == kBTreeFirstRecord || operation == kBTreeLastRecord)
-	err = FindIteratorPosition (btreePtr, iterator,
-								&left, &node, &right, &nodeNum, &index, &foundRecord);
-	M_ExitOnError (err);
+                    // Look up the left node
+                    err = GetNode(btreePtr, nodeNum, 0, &left);
+                    M_ExitOnError(err);
 
+                    // Look up the current node again
+                    err = GetRightSiblingNode(btreePtr, left.buffer, &node);
+                    M_ExitOnError(err);
+                } else {
+                    err = fsBTStartOfIterationErr;
+                    goto ErrorExit;
+                }
+            }
+            //	Before we stomp on "right", we'd better release it if needed
+            if (right.buffer != nil) {
+                err = ReleaseNode(btreePtr, &right);
+                M_ExitOnError(err);
+            }
+            right = node;
+            node = left;
+            left.buffer = nil;
+            index = ((NodeDescPtr)node.buffer)->numRecords - 1;
+        }
+    } else if (operation == kBTreeNextRecord) {
+        if ((foundRecord != true) && (((NodeDescPtr)node.buffer)->fLink == 0) &&
+            (index == ((NodeDescPtr)node.buffer)->numRecords)) {
+            err = fsBTEndOfIterationErr;
+            goto ErrorExit;
+        }
 
-	///////////////////// Find Next Or Previous Record //////////////////////////
+        // we did not find the record but the index is already positioned correctly
+        if ((foundRecord == false) && (index != ((NodeDescPtr)node.buffer)->numRecords))
+            goto CopyData;
 
-	if (operation == kBTreePrevRecord)
-	{
-		if (index > 0)
-		{
-			--index;
-		}
-		else
-		{
-			if (left.buffer == nil)
-			{
-				nodeNum = ((NodeDescPtr) node.buffer)->bLink;
-				if ( nodeNum > 0)
-				{
-					// BTree nodes are always grabbed in left to right order.  
-					// Therefore release the current node before looking up the 
-					// left node.
-					err = ReleaseNode(btreePtr, &node);
-					M_ExitOnError(err);
+        // we found the record OR we have to look in the next node
+        if (index < ((NodeDescPtr)node.buffer)->numRecords - 1) {
+            ++index;
+        } else {
+            if (right.buffer == nil) {
+                nodeNum = ((NodeDescPtr)node.buffer)->fLink;
+                if (nodeNum > 0) {
+                    err = GetNode(btreePtr, nodeNum, 0, &right);
+                    M_ExitOnError(err);
+                } else {
+                    err = fsBTEndOfIterationErr;
+                    goto ErrorExit;
+                }
+            }
+            //	Before we stomp on "left", we'd better release it if needed
+            if (left.buffer != nil) {
+                err = ReleaseNode(btreePtr, &left);
+                M_ExitOnError(err);
+            }
+            left = node;
+            node = right;
+            right.buffer = nil;
+            index = 0;
+        }
+    } else // operation == kBTreeCurrentRecord
+    {
+        // make sure we have something... <CS9>
+        if ((foundRecord != true) && (index >= ((NodeDescPtr)node.buffer)->numRecords)) {
+            err = fsBTEndOfIterationErr;
+            goto ErrorExit;
+        }
+    }
 
-					// Look up the left node 
-					err = GetNode (btreePtr, nodeNum, 0, &left);
-					M_ExitOnError (err);
-
-					// Look up the current node again
-					err = GetRightSiblingNode (btreePtr, left.buffer, &node);
-					M_ExitOnError (err);
-				} else {
-					err = fsBTStartOfIterationErr;
-					goto ErrorExit;
-				}
-			}
-			//	Before we stomp on "right", we'd better release it if needed
-			if (right.buffer != nil) {
-				err = ReleaseNode(btreePtr, &right);
-				M_ExitOnError(err);
-			}
-			right		= node;
-			node		= left;
-			left.buffer	= nil;
-			index 		= ((NodeDescPtr) node.buffer)->numRecords -1;
-		}
-	}
-	else if (operation == kBTreeNextRecord)
-	{
-		if ((foundRecord != true) &&
-			(((NodeDescPtr) node.buffer)->fLink == 0) &&
-			(index == ((NodeDescPtr) node.buffer)->numRecords))
-		{
-			err = fsBTEndOfIterationErr;
-			goto ErrorExit;
-		} 
-	
-		// we did not find the record but the index is already positioned correctly
-		if ((foundRecord == false) && (index != ((NodeDescPtr) node.buffer)->numRecords)) 
-			goto CopyData;
-
-		// we found the record OR we have to look in the next node
-		if (index < ((NodeDescPtr) node.buffer)->numRecords -1)
-		{
-			++index;
-		}
-		else
-		{
-			if (right.buffer == nil)
-			{
-				nodeNum = ((NodeDescPtr) node.buffer)->fLink;
-				if ( nodeNum > 0)
-				{
-					err = GetNode (btreePtr, nodeNum, 0, &right);
-					M_ExitOnError (err);
-				} else {
-					err = fsBTEndOfIterationErr;
-					goto ErrorExit;
-				}
-			}
-			//	Before we stomp on "left", we'd better release it if needed
-			if (left.buffer != nil) {
-				err = ReleaseNode(btreePtr, &left);
-				M_ExitOnError(err);
-			}
-			left		 = node;
-			node		 = right;
-			right.buffer = nil;
-			index		 = 0;
-		}
-	}
-	else // operation == kBTreeCurrentRecord
-	{
-		// make sure we have something... <CS9>
-		if ((foundRecord != true) &&
-			(index >= ((NodeDescPtr) node.buffer)->numRecords))
-		{
-			err = fsBTEndOfIterationErr;
-			goto ErrorExit;
-		} 
-	}
-
-	//////////////////// Copy Record And Update Iterator ////////////////////////
+    //////////////////// Copy Record And Update Iterator ////////////////////////
 
 CopyData:
 
-	// added check for errors <CS9>
-	err = GetRecordByIndex (btreePtr, node.buffer, index, &keyPtr, &recordPtr, &len);
-	M_ExitOnError (err);
+    // added check for errors <CS9>
+    err = GetRecordByIndex(btreePtr, node.buffer, index, &keyPtr, &recordPtr, &len);
+    M_ExitOnError(err);
 
-	if (recordLen != nil)
-		*recordLen = len;
+    if (recordLen != nil)
+        *recordLen = len;
 
-	if (record != nil)
-	{
-		ByteCount recordSize;
+    if (record != nil) {
+        ByteCount recordSize;
 
-		recordSize = record->itemCount * record->itemSize;
-	
-		if (len > recordSize)	len = recordSize;
+        recordSize = record->itemCount * record->itemSize;
 
-		BlockMoveData (recordPtr, record->bufferAddress, len);
-	}
+        if (len > recordSize)
+            len = recordSize;
 
-	if (iterator != nil)						// first & last do not require iterator
-	{
-		iterator->hint.writeCount	= btreePtr->writeCount;
-		iterator->hint.nodeNum		= nodeNum;
-		iterator->hint.index		= index;
-		iterator->hint.reserved1	= 0;
-		iterator->hint.reserved2	= 0;
+        BlockMoveData(recordPtr, record->bufferAddress, len);
+    }
 
-		iterator->version			= 0;
-		iterator->reserved			= 0;
-		
-		/* SER
+    if (iterator != nil) // first & last do not require iterator
+    {
+        iterator->hint.writeCount = btreePtr->writeCount;
+        iterator->hint.nodeNum = nodeNum;
+        iterator->hint.index = index;
+        iterator->hint.reserved1 = 0;
+        iterator->hint.reserved2 = 0;
+
+        iterator->version = 0;
+        iterator->reserved = 0;
+
+        /* SER
 		 * Check for infinite loops by making sure we do not
 		 * process more leaf records, than can possibly be (or the BTree header
 		 * is seriously damaged)....a brute force method.
 		 */
-		if ((operation == kBTreeFirstRecord) || (operation == kBTreeLastRecord))
-			iterator->hitCount		= 1;
-		else if (operation != kBTreeCurrentRecord)
-			iterator->hitCount		+= 1;
-		/* Always use the highest max, in case the grows while iterating */
-		iterator->maxLeafRecs		= max(btreePtr->leafRecords, iterator->maxLeafRecs);
-		
+        if ((operation == kBTreeFirstRecord) || (operation == kBTreeLastRecord))
+            iterator->hitCount = 1;
+        else if (operation != kBTreeCurrentRecord)
+            iterator->hitCount += 1;
+        /* Always use the highest max, in case the grows while iterating */
+        iterator->maxLeafRecs = max(btreePtr->leafRecords, iterator->maxLeafRecs);
+
 #if 0
 		if (iterator->hitCount > iterator->maxLeafRecs + kNumLeafRecSlack)
 		{
@@ -894,60 +827,55 @@ CopyData:
 			goto ErrorExit;
 		}
 #endif
-		
-		BlockMoveData ((Ptr)keyPtr, (Ptr)&iterator->key, CalcKeySize(btreePtr, keyPtr));
-	}
 
+        BlockMoveData((Ptr)keyPtr, (Ptr)&iterator->key, CalcKeySize(btreePtr, keyPtr));
+    }
 
-	///////////////////////////// Release Nodes /////////////////////////////////
+    ///////////////////////////// Release Nodes /////////////////////////////////
 
-	err = ReleaseNode (btreePtr, &node);
-	M_ExitOnError (err);
+    err = ReleaseNode(btreePtr, &node);
+    M_ExitOnError(err);
 
-	if (left.buffer != nil)
-	{
-		err = ReleaseNode (btreePtr, &left);
-		M_ExitOnError (err);
-	}
+    if (left.buffer != nil) {
+        err = ReleaseNode(btreePtr, &left);
+        M_ExitOnError(err);
+    }
 
-	if (right.buffer != nil)
-	{
-		err = ReleaseNode (btreePtr, &right);
-		M_ExitOnError (err);
-	}
+    if (right.buffer != nil) {
+        err = ReleaseNode(btreePtr, &right);
+        M_ExitOnError(err);
+    }
 
-	return noErr;
+    return noErr;
 
-	/////////////////////// Error - Clean Up and Exit ///////////////////////////
+    /////////////////////// Error - Clean Up and Exit ///////////////////////////
 
 ErrorExit:
 
-	(void)	ReleaseNode (btreePtr, &left);
-	(void)	ReleaseNode (btreePtr, &node);
-	(void)	ReleaseNode (btreePtr, &right);
+    (void)ReleaseNode(btreePtr, &left);
+    (void)ReleaseNode(btreePtr, &node);
+    (void)ReleaseNode(btreePtr, &right);
 
-	if (recordLen != nil)
-		*recordLen = 0;
+    if (recordLen != nil)
+        *recordLen = 0;
 
-	if (iterator != nil)
-	{
-		iterator->hint.writeCount	= 0;
-		iterator->hint.nodeNum		= 0;
-		iterator->hint.index		= 0;
-		iterator->hint.reserved1	= 0;
-		iterator->hint.reserved2	= 0;
+    if (iterator != nil) {
+        iterator->hint.writeCount = 0;
+        iterator->hint.nodeNum = 0;
+        iterator->hint.index = 0;
+        iterator->hint.reserved1 = 0;
+        iterator->hint.reserved2 = 0;
 
-		iterator->version			= 0;
-		iterator->reserved			= 0;
-		iterator->key.length16		= 0;
-	}
+        iterator->version = 0;
+        iterator->reserved = 0;
+        iterator->key.length16 = 0;
+    }
 
-	if ( err == fsBTEmptyErr || err == fsBTEndOfIterationErr )
-		err = fsBTRecordNotFoundErr;
+    if (err == fsBTEmptyErr || err == fsBTEndOfIterationErr)
+        err = fsBTRecordNotFoundErr;
 
-	return err;
+    return err;
 }
-
 
 /*-------------------------------------------------------------------------------
 Routine:	BTIterateRecords
@@ -966,840 +894,757 @@ Result:		noErr		- success
 		!= noErr	- failure
 -------------------------------------------------------------------------------*/
 
-OSStatus
-BTIterateRecords(FCB *filePtr, BTreeIterationOperation operation, BTreeIterator *iterator,
-		 IterateCallBackProcPtr	 callBackProc, void * callBackState)
+OSStatus BTIterateRecords(FCB *filePtr, BTreeIterationOperation operation, BTreeIterator *iterator,
+                          IterateCallBackProcPtr callBackProc, void *callBackState)
 {
-	OSStatus		err;
-	BTreeControlBlockPtr	btreePtr;
-	BTreeKeyPtr		keyPtr;
-	RecordPtr		recordPtr;
-	u_int16_t		len;
-	Boolean			foundRecord;
-	u_int32_t		nodeNum;
-	BlockDescriptor		left, node, right;
-	u_int16_t		index;
+    OSStatus err;
+    BTreeControlBlockPtr btreePtr;
+    BTreeKeyPtr keyPtr;
+    RecordPtr recordPtr;
+    u_int16_t len;
+    Boolean foundRecord;
+    u_int32_t nodeNum;
+    BlockDescriptor left, node, right;
+    u_int16_t index;
 
+    ////////////////////////// Priliminary Checks ///////////////////////////////
 
-	////////////////////////// Priliminary Checks ///////////////////////////////
+    left.buffer = nil;
+    left.blockHeader = nil;
+    right.buffer = nil;
+    right.blockHeader = nil;
+    node.buffer = nil;
+    node.blockHeader = nil;
 
-	left.buffer       = nil;
-	left.blockHeader  = nil;
-	right.buffer      = nil;
-	right.blockHeader = nil;
-	node.buffer       = nil;
-	node.blockHeader  = nil;
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
+    if ((operation != kBTreeFirstRecord) && (operation != kBTreeNextRecord) &&
+        (operation != kBTreeCurrentRecord) && (operation != kBTreePrevRecord) &&
+        (operation != kBTreeLastRecord)) {
+        err = fsInvalidIterationMovmentErr;
+        goto ErrorExit;
+    }
 
-	if ((operation != kBTreeFirstRecord)	&&
-		(operation != kBTreeNextRecord)		&&
-		(operation != kBTreeCurrentRecord)	&&
-		(operation != kBTreePrevRecord)		&&
-		(operation != kBTreeLastRecord))
-	{
-		err = fsInvalidIterationMovmentErr;
-		goto ErrorExit;
-	}
+    /////////////////////// Find First or Last Record ///////////////////////////
 
-	/////////////////////// Find First or Last Record ///////////////////////////
+    if ((operation == kBTreeFirstRecord) || (operation == kBTreeLastRecord)) {
+        if (operation == kBTreeFirstRecord)
+            nodeNum = btreePtr->firstLeafNode;
+        else
+            nodeNum = btreePtr->lastLeafNode;
 
-	if ((operation == kBTreeFirstRecord) || (operation == kBTreeLastRecord))
-	{
-		if (operation == kBTreeFirstRecord)
-			nodeNum = btreePtr->firstLeafNode;
-		else
-			nodeNum = btreePtr->lastLeafNode;
+        if (nodeNum == 0) {
+            err = fsBTEmptyErr;
+            goto ErrorExit;
+        }
 
-		if (nodeNum == 0)
-		{
-			err = fsBTEmptyErr;
-			goto ErrorExit;
-		}
+        err = GetNode(btreePtr, nodeNum, 0, &node);
+        M_ExitOnError(err);
 
-		err = GetNode(btreePtr, nodeNum, 0, &node);
-		M_ExitOnError(err);
+        if (((NodeDescPtr)node.buffer)->kind != kBTLeafNode ||
+            ((NodeDescPtr)node.buffer)->numRecords <= 0) {
+            err = ReleaseNode(btreePtr, &node);
+            M_ExitOnError(err);
 
-		if ( ((NodeDescPtr)node.buffer)->kind != kBTLeafNode ||
-			 ((NodeDescPtr)node.buffer)->numRecords <=  0 )
-		{
-			err = ReleaseNode(btreePtr, &node);
-			M_ExitOnError(err);
+            err = fsBTInvalidNodeErr;
+            printf("hfs: BTIterateRecords() found invalid btree node on volume %s\n",
+                   FCBTOVCB(filePtr)->vcbVN);
+            hfs_mark_volume_inconsistent(FCBTOVCB(filePtr));
+            goto ErrorExit;
+        }
 
-			err = fsBTInvalidNodeErr;
-			printf ("hfs: BTIterateRecords() found invalid btree node on volume %s\n", FCBTOVCB(filePtr)->vcbVN);
-			hfs_mark_volume_inconsistent(FCBTOVCB(filePtr));
-			goto ErrorExit;
-		}
+        if (operation == kBTreeFirstRecord)
+            index = 0;
+        else
+            index = ((BTNodeDescriptor *)node.buffer)->numRecords - 1;
 
-		if (operation == kBTreeFirstRecord)
-			index = 0;
-		else
-			index = ((BTNodeDescriptor*) node.buffer)->numRecords - 1;
+        goto ProcessData;
+    }
 
-		goto ProcessData;
-	}
+    //////////////////////// Find Iterator Position /////////////////////////////
 
-	//////////////////////// Find Iterator Position /////////////////////////////
+    // Not called for (operation == kBTreeFirstRecord || operation == kBTreeLastRecord)
+    err = FindIteratorPosition(btreePtr, iterator, &left, &node, &right, &nodeNum, &index,
+                               &foundRecord);
+    if (err == fsBTRecordNotFoundErr)
+        err = 0;
+    M_ExitOnError(err);
 
-	// Not called for (operation == kBTreeFirstRecord || operation == kBTreeLastRecord)
-	err = FindIteratorPosition(btreePtr, iterator, &left, &node, &right,
-				   &nodeNum, &index, &foundRecord);
-	if (err == fsBTRecordNotFoundErr)
-		err = 0;
-	M_ExitOnError(err);
+    ///////////////////// Find Next Or Previous Record //////////////////////////
 
+    if (operation == kBTreePrevRecord) {
+        if (index > 0) {
+            --index;
+        } else {
+            if (left.buffer == nil) {
+                nodeNum = ((NodeDescPtr)node.buffer)->bLink;
+                if (nodeNum > 0) {
+                    // BTree nodes are always grabbed in left to right order.
+                    // Therefore release the current node before looking up the
+                    // left node.
+                    err = ReleaseNode(btreePtr, &node);
+                    M_ExitOnError(err);
 
-	///////////////////// Find Next Or Previous Record //////////////////////////
+                    // Look up the left node
+                    err = GetNode(btreePtr, nodeNum, 0, &left);
+                    M_ExitOnError(err);
 
-	if (operation == kBTreePrevRecord)
-	{
-		if (index > 0)
-		{
-			--index;
-		}
-		else
-		{
-			if (left.buffer == nil)
-			{
-				nodeNum = ((NodeDescPtr) node.buffer)->bLink;
-				if ( nodeNum > 0)
-				{
-					// BTree nodes are always grabbed in left to right order.  
-					// Therefore release the current node before looking up the 
-					// left node.
-					err = ReleaseNode(btreePtr, &node);
-					M_ExitOnError(err);
+                    // Look up the current node again
+                    err = GetRightSiblingNode(btreePtr, left.buffer, &node);
+                    M_ExitOnError(err);
+                } else {
+                    err = fsBTStartOfIterationErr;
+                    goto ErrorExit;
+                }
+            }
+            // Before we stomp on "right", we'd better release it if needed
+            if (right.buffer != nil) {
+                err = ReleaseNode(btreePtr, &right);
+                M_ExitOnError(err);
+            }
+            right = node;
+            node = left;
+            left.buffer = nil;
+            index = ((NodeDescPtr)node.buffer)->numRecords - 1;
+        }
+    } else if (operation == kBTreeNextRecord) {
+        if ((foundRecord != true) && (((NodeDescPtr)node.buffer)->fLink == 0) &&
+            (index == ((NodeDescPtr)node.buffer)->numRecords)) {
+            err = fsBTEndOfIterationErr;
+            goto ErrorExit;
+        }
 
-					// Look up the left node 
-					err = GetNode (btreePtr, nodeNum, 0, &left);
-					M_ExitOnError (err);
+        // we did not find the record but the index is already positioned correctly
+        if ((foundRecord == false) && (index != ((NodeDescPtr)node.buffer)->numRecords))
+            goto ProcessData;
 
-					// Look up the current node again
-					err = GetRightSiblingNode (btreePtr, left.buffer, &node);
-					M_ExitOnError (err);
-				} else {
-					err = fsBTStartOfIterationErr;
-					goto ErrorExit;
-				}
-			}
-			// Before we stomp on "right", we'd better release it if needed
-			if (right.buffer != nil) {
-				err = ReleaseNode(btreePtr, &right);
-				M_ExitOnError(err);
-			}
-			right	    = node;
-			node	    = left;
-			left.buffer = nil;
-			index	    = ((NodeDescPtr) node.buffer)->numRecords -1;
-		}
-	}
-	else if (operation == kBTreeNextRecord)
-	{
-		if ((foundRecord != true) &&
-			(((NodeDescPtr)node.buffer)->fLink == 0) &&
-			(index == ((NodeDescPtr)node.buffer)->numRecords))
-		{
-			err = fsBTEndOfIterationErr;
-			goto ErrorExit;
-		} 
-	
-		// we did not find the record but the index is already positioned correctly
-		if ((foundRecord == false) && (index != ((NodeDescPtr)node.buffer)->numRecords)) 
-			goto ProcessData;
+        // we found the record OR we have to look in the next node
+        if (index < ((NodeDescPtr)node.buffer)->numRecords - 1) {
+            ++index;
+        } else {
+            if (right.buffer == nil) {
+                nodeNum = ((NodeDescPtr)node.buffer)->fLink;
+                if (nodeNum > 0) {
+                    err = GetNode(btreePtr, nodeNum, 0, &right);
+                    M_ExitOnError(err);
+                } else {
+                    err = fsBTEndOfIterationErr;
+                    goto ErrorExit;
+                }
+            }
+            // Before we stomp on "left", we'd better release it if needed
+            if (left.buffer != nil) {
+                err = ReleaseNode(btreePtr, &left);
+                M_ExitOnError(err);
+            }
+            left = node;
+            node = right;
+            right.buffer = nil;
+            index = 0;
+        }
+    } else // operation == kBTreeCurrentRecord
+    {
+        // make sure we have something... <CS9>
+        if ((foundRecord != true) && (index >= ((NodeDescPtr)node.buffer)->numRecords)) {
+            err = fsBTEndOfIterationErr;
+            goto ErrorExit;
+        }
+    }
 
-		// we found the record OR we have to look in the next node
-		if (index < ((NodeDescPtr)node.buffer)->numRecords -1)
-		{
-			++index;
-		}
-		else
-		{
-			if (right.buffer == nil)
-			{
-				nodeNum = ((NodeDescPtr)node.buffer)->fLink;
-				if ( nodeNum > 0)
-				{
-					err = GetNode(btreePtr, nodeNum, 0, &right);
-					M_ExitOnError(err);
-				} else {
-					err = fsBTEndOfIterationErr;
-					goto ErrorExit;
-				}
-			}
-			// Before we stomp on "left", we'd better release it if needed
-			if (left.buffer != nil) {
-				err = ReleaseNode(btreePtr, &left);
-				M_ExitOnError(err);
-			}
-			left	     = node;
-			node	     = right;
-			right.buffer = nil;
-			index	     = 0;
-		}
-	}
-	else // operation == kBTreeCurrentRecord
-	{
-		// make sure we have something... <CS9>
-		if ((foundRecord != true) &&
-			(index >= ((NodeDescPtr)node.buffer)->numRecords))
-		{
-			err = fsBTEndOfIterationErr;
-			goto ErrorExit;
-		} 
-	}
-
-	////////////////////  Process Records Using Callback  ////////////////////////
+    ////////////////////  Process Records Using Callback  ////////////////////////
 
 ProcessData:
-	err = GetRecordByIndex(btreePtr, node.buffer, index, &keyPtr, &recordPtr, &len);
-	if (err) {
-		err = btBadNode;
-		goto ErrorExit;
-	}
-	
-	while (err == 0) {
-		if (callBackProc(keyPtr, recordPtr, callBackState) == 0)
-			break;
-		
-		if ((index+1) < ((NodeDescPtr)node.buffer)->numRecords) {
-			++index;
-		} else {
-			if (right.buffer == nil)
-			{
-				nodeNum = ((NodeDescPtr)node.buffer)->fLink;
-				if ( nodeNum > 0)
-				{
-					err = GetNode(btreePtr, nodeNum, 0, &right);
-					M_ExitOnError(err);
-				} else {
-					err = fsBTEndOfIterationErr;
-					break;
-				}
-			}
-			// Before we stomp on "left", we'd better release it if needed
-			if (left.buffer != nil) {
-				err = ReleaseNode(btreePtr, &left);
-				M_ExitOnError(err);
-			}
-			left	     = node;
-			node	     = right;
-			right.buffer = nil;
-			index	     = 0;
-		}
-		err = GetRecordByIndex(btreePtr, node.buffer, index,
-						&keyPtr, &recordPtr, &len);
-		if (err) {
-			err = btBadNode;
-			goto ErrorExit;
-		}
-	}
+    err = GetRecordByIndex(btreePtr, node.buffer, index, &keyPtr, &recordPtr, &len);
+    if (err) {
+        err = btBadNode;
+        goto ErrorExit;
+    }
 
+    while (err == 0) {
+        if (callBackProc(keyPtr, recordPtr, callBackState) == 0)
+            break;
 
-	///////////////// Update Iterator to Last Item Processed /////////////////////
+        if ((index + 1) < ((NodeDescPtr)node.buffer)->numRecords) {
+            ++index;
+        } else {
+            if (right.buffer == nil) {
+                nodeNum = ((NodeDescPtr)node.buffer)->fLink;
+                if (nodeNum > 0) {
+                    err = GetNode(btreePtr, nodeNum, 0, &right);
+                    M_ExitOnError(err);
+                } else {
+                    err = fsBTEndOfIterationErr;
+                    break;
+                }
+            }
+            // Before we stomp on "left", we'd better release it if needed
+            if (left.buffer != nil) {
+                err = ReleaseNode(btreePtr, &left);
+                M_ExitOnError(err);
+            }
+            left = node;
+            node = right;
+            right.buffer = nil;
+            index = 0;
+        }
+        err = GetRecordByIndex(btreePtr, node.buffer, index, &keyPtr, &recordPtr, &len);
+        if (err) {
+            err = btBadNode;
+            goto ErrorExit;
+        }
+    }
 
+    ///////////////// Update Iterator to Last Item Processed /////////////////////
 
-	if (iterator != nil)	// first & last have optional iterator
-	{
-		iterator->hint.writeCount = btreePtr->writeCount;
-		iterator->hint.nodeNum	  = nodeNum;
-		iterator->hint.index	  = index;
-		iterator->version	  = 0;
+    if (iterator != nil) // first & last have optional iterator
+    {
+        iterator->hint.writeCount = btreePtr->writeCount;
+        iterator->hint.nodeNum = nodeNum;
+        iterator->hint.index = index;
+        iterator->version = 0;
 
-		BlockMoveData((Ptr)keyPtr, (Ptr)&iterator->key, CalcKeySize(btreePtr, keyPtr));
-	}
-	M_ExitOnError(err);
+        BlockMoveData((Ptr)keyPtr, (Ptr)&iterator->key, CalcKeySize(btreePtr, keyPtr));
+    }
+    M_ExitOnError(err);
 
+    ///////////////////////////// Release Nodes /////////////////////////////////
 
-	///////////////////////////// Release Nodes /////////////////////////////////
+    err = ReleaseNode(btreePtr, &node);
+    M_ExitOnError(err);
 
-	err = ReleaseNode(btreePtr, &node);
-	M_ExitOnError(err);
+    if (left.buffer != nil) {
+        err = ReleaseNode(btreePtr, &left);
+        M_ExitOnError(err);
+    }
 
-	if (left.buffer != nil)
-	{
-		err = ReleaseNode(btreePtr, &left);
-		M_ExitOnError(err);
-	}
+    if (right.buffer != nil) {
+        err = ReleaseNode(btreePtr, &right);
+        M_ExitOnError(err);
+    }
 
-	if (right.buffer != nil)
-	{
-		err = ReleaseNode(btreePtr, &right);
-		M_ExitOnError(err);
-	}
+    return noErr;
 
-	return noErr;
-
-	/////////////////////// Error - Clean Up and Exit ///////////////////////////
+    /////////////////////// Error - Clean Up and Exit ///////////////////////////
 
 ErrorExit:
 
-	(void) ReleaseNode(btreePtr, &left);
-	(void) ReleaseNode(btreePtr, &node);
-	(void) ReleaseNode(btreePtr, &right);
+    (void)ReleaseNode(btreePtr, &left);
+    (void)ReleaseNode(btreePtr, &node);
+    (void)ReleaseNode(btreePtr, &right);
 
-	if (iterator != nil)
-	{
-		iterator->hint.writeCount = 0;
-		iterator->hint.nodeNum	  = 0;
-		iterator->hint.index	  = 0;
-		iterator->version	  = 0;
-		iterator->key.length16	  = 0;
-	}
+    if (iterator != nil) {
+        iterator->hint.writeCount = 0;
+        iterator->hint.nodeNum = 0;
+        iterator->hint.index = 0;
+        iterator->version = 0;
+        iterator->key.length16 = 0;
+    }
 
-	if ( err == fsBTEmptyErr || err == fsBTEndOfIterationErr )
-		err = fsBTRecordNotFoundErr;
+    if (err == fsBTEmptyErr || err == fsBTEndOfIterationErr)
+        err = fsBTRecordNotFoundErr;
 
-	return err;
+    return err;
 }
-
 
 //////////////////////////////// BTInsertRecord /////////////////////////////////
 
-OSStatus	BTInsertRecord		(FCB						*filePtr,
-								 BTreeIterator				*iterator,
-								 FSBufferDescriptor			*record,
-								 u_int16_t					 recordLen )
+OSStatus BTInsertRecord(FCB *filePtr, BTreeIterator *iterator, FSBufferDescriptor *record,
+                        u_int16_t recordLen)
 {
-	OSStatus				err;
-	BTreeControlBlockPtr	btreePtr;
-	TreePathTable			treePathTable;
-	u_int32_t			nodesNeeded;
-	BlockDescriptor			nodeRec;
-	u_int32_t				insertNodeNum;
-	u_int16_t				index;
-	Boolean					recordFit;
+    OSStatus err;
+    BTreeControlBlockPtr btreePtr;
+    TreePathTable treePathTable;
+    u_int32_t nodesNeeded;
+    BlockDescriptor nodeRec;
+    u_int32_t insertNodeNum;
+    u_int16_t index;
+    Boolean recordFit;
 
-	////////////////////////// Priliminary Checks ///////////////////////////////
+    ////////////////////////// Priliminary Checks ///////////////////////////////
 
-	nodeRec.buffer = nil;					// so we can call ReleaseNode
-	nodeRec.blockHeader = nil;
+    nodeRec.buffer = nil; // so we can call ReleaseNode
+    nodeRec.blockHeader = nil;
 
-	err = CheckInsertParams (filePtr, iterator, record, recordLen);
-	if (err != noErr)
-		return	err;
+    err = CheckInsertParams(filePtr, iterator, record, recordLen);
+    if (err != noErr)
+        return err;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
 
+    ///////////////////////// Find Insert Position //////////////////////////////
 
-	///////////////////////// Find Insert Position //////////////////////////////
+    // always call SearchTree for Insert
+    err = SearchTree(btreePtr, &iterator->key, treePathTable, &insertNodeNum, &nodeRec, &index);
 
-	// always call SearchTree for Insert
-	err = SearchTree (btreePtr, &iterator->key, treePathTable, &insertNodeNum, &nodeRec, &index);
+    switch (err) // set/replace/insert decision point
+    {
+    case noErr:
+        err = fsBTDuplicateRecordErr;
+        goto ErrorExit;
 
-	switch (err)				// set/replace/insert decision point
-	{
-		case noErr:			err = fsBTDuplicateRecordErr;
-								goto ErrorExit;
+    case fsBTRecordNotFoundErr:
+        break;
 
-		case fsBTRecordNotFoundErr:	break;
+    case fsBTEmptyErr: // if tree empty add 1st leaf node
 
-		case fsBTEmptyErr:	// if tree empty add 1st leaf node
+        if (btreePtr->freeNodes == 0) {
+            err = ExtendBTree(btreePtr, btreePtr->totalNodes + 1);
+            M_ExitOnError(err);
+        }
 
-								if (btreePtr->freeNodes == 0)
-								{
-									err = ExtendBTree (btreePtr, btreePtr->totalNodes + 1);
-									M_ExitOnError (err);
-								}
+        err = AllocateNode(btreePtr, &insertNodeNum);
+        M_ExitOnError(err);
 
-								err = AllocateNode (btreePtr, &insertNodeNum);
-								M_ExitOnError (err);
+        err = GetNewNode(btreePtr, insertNodeNum, &nodeRec);
+        M_ExitOnError(err);
 
-								err = GetNewNode (btreePtr, insertNodeNum, &nodeRec);
-								M_ExitOnError (err);
+        // XXXdbg
+        ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
 
-								// XXXdbg
-								ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
-								
-								((NodeDescPtr)nodeRec.buffer)->kind = kBTLeafNode;
-								((NodeDescPtr)nodeRec.buffer)->height	= 1;
+        ((NodeDescPtr)nodeRec.buffer)->kind = kBTLeafNode;
+        ((NodeDescPtr)nodeRec.buffer)->height = 1;
 
-								recordFit = InsertKeyRecord (btreePtr, nodeRec.buffer, 0,
-															 &iterator->key, KeyLength(btreePtr, &iterator->key),
-															 record->bufferAddress, recordLen );
-								if (recordFit != true)
-								{
-									err = fsBTRecordTooLargeErr;
-									goto ErrorExit;
-								}
+        recordFit =
+            InsertKeyRecord(btreePtr, nodeRec.buffer, 0, &iterator->key,
+                            KeyLength(btreePtr, &iterator->key), record->bufferAddress, recordLen);
+        if (recordFit != true) {
+            err = fsBTRecordTooLargeErr;
+            goto ErrorExit;
+        }
 
-								/*
+        /*
 								 * Update the B-tree control block.  Do this before
 								 * calling UpdateNode since it will compare the node's
 								 * height with treeDepth.
 								 */
-								btreePtr->treeDepth	 		= 1;
-								btreePtr->rootNode	 		= insertNodeNum;
-								btreePtr->firstLeafNode		= insertNodeNum;
-								btreePtr->lastLeafNode		= insertNodeNum;
+        btreePtr->treeDepth = 1;
+        btreePtr->rootNode = insertNodeNum;
+        btreePtr->firstLeafNode = insertNodeNum;
+        btreePtr->lastLeafNode = insertNodeNum;
 
-								err = UpdateNode (btreePtr, &nodeRec, 0, kLockTransaction);
-								M_ExitOnError (err);
+        err = UpdateNode(btreePtr, &nodeRec, 0, kLockTransaction);
+        M_ExitOnError(err);
 
-								M_BTreeHeaderDirty (btreePtr);
+        M_BTreeHeaderDirty(btreePtr);
 
-								goto Success;
+        goto Success;
 
-		default:				goto ErrorExit;
-	}
+    default:
+        goto ErrorExit;
+    }
 
-	if (index > 0)
-	{
-		// XXXdbg
-		ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
-								
-		recordFit = InsertKeyRecord (btreePtr, nodeRec.buffer, index,
-										&iterator->key, KeyLength(btreePtr, &iterator->key),
-										record->bufferAddress, recordLen);
-		if (recordFit == true)
-		{
-			err = UpdateNode (btreePtr, &nodeRec, 0, kLockTransaction);
-			M_ExitOnError (err);
+    if (index > 0) {
+        // XXXdbg
+        ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
 
-			goto Success;
-		}
-	}
+        recordFit =
+            InsertKeyRecord(btreePtr, nodeRec.buffer, index, &iterator->key,
+                            KeyLength(btreePtr, &iterator->key), record->bufferAddress, recordLen);
+        if (recordFit == true) {
+            err = UpdateNode(btreePtr, &nodeRec, 0, kLockTransaction);
+            M_ExitOnError(err);
 
-	/////////////////////// Extend File If Necessary ////////////////////////////
+            goto Success;
+        }
+    }
 
-	if ((btreePtr->treeDepth + 1UL) > btreePtr->freeNodes)
-	{
-		nodesNeeded = btreePtr->treeDepth + 1 + btreePtr->totalNodes - btreePtr->freeNodes;
-		if (nodesNeeded > CalcMapBits (btreePtr))	// we'll need to add a map node too!
-			++nodesNeeded;
+    /////////////////////// Extend File If Necessary ////////////////////////////
 
-		err = ExtendBTree (btreePtr, nodesNeeded);
-		M_ExitOnError (err);
-	}
+    if ((btreePtr->treeDepth + 1UL) > btreePtr->freeNodes) {
+        nodesNeeded = btreePtr->treeDepth + 1 + btreePtr->totalNodes - btreePtr->freeNodes;
+        if (nodesNeeded > CalcMapBits(btreePtr)) // we'll need to add a map node too!
+            ++nodesNeeded;
 
-	// no need to delete existing record
+        err = ExtendBTree(btreePtr, nodesNeeded);
+        M_ExitOnError(err);
+    }
 
-	err = InsertTree (btreePtr, treePathTable, &iterator->key, record->bufferAddress,
-					  recordLen, &nodeRec, index, 1, kInsertRecord, &insertNodeNum);
-	M_ExitOnError (err);
+    // no need to delete existing record
 
+    err = InsertTree(btreePtr, treePathTable, &iterator->key, record->bufferAddress, recordLen,
+                     &nodeRec, index, 1, kInsertRecord, &insertNodeNum);
+    M_ExitOnError(err);
 
-	//////////////////////////////// Success ////////////////////////////////////
+    //////////////////////////////// Success ////////////////////////////////////
 
 Success:
-	++btreePtr->writeCount;
-	++btreePtr->leafRecords;
-	M_BTreeHeaderDirty (btreePtr);
-		
-	// create hint
-	iterator->hint.writeCount 	= btreePtr->writeCount;
-	iterator->hint.nodeNum		= insertNodeNum;
-	iterator->hint.index		= 0;						// unused
-	iterator->hint.reserved1	= 0;
-	iterator->hint.reserved2	= 0;
+    ++btreePtr->writeCount;
+    ++btreePtr->leafRecords;
+    M_BTreeHeaderDirty(btreePtr);
 
-	return noErr;
+    // create hint
+    iterator->hint.writeCount = btreePtr->writeCount;
+    iterator->hint.nodeNum = insertNodeNum;
+    iterator->hint.index = 0; // unused
+    iterator->hint.reserved1 = 0;
+    iterator->hint.reserved2 = 0;
 
+    return noErr;
 
-	////////////////////////////// Error Exit ///////////////////////////////////
+    ////////////////////////////// Error Exit ///////////////////////////////////
 
 ErrorExit:
 
-	(void) ReleaseNode (btreePtr, &nodeRec);
+    (void)ReleaseNode(btreePtr, &nodeRec);
 
-	iterator->hint.writeCount 	= 0;
-	iterator->hint.nodeNum		= 0;
-	iterator->hint.index		= 0;
-	iterator->hint.reserved1	= 0;
-	iterator->hint.reserved2	= 0;
-	
-	if (err == fsBTEmptyErr)
-		err = fsBTRecordNotFoundErr;
+    iterator->hint.writeCount = 0;
+    iterator->hint.nodeNum = 0;
+    iterator->hint.index = 0;
+    iterator->hint.reserved1 = 0;
+    iterator->hint.reserved2 = 0;
 
-	return err;
+    if (err == fsBTEmptyErr)
+        err = fsBTRecordNotFoundErr;
+
+    return err;
 }
-
 
 //////////////////////////////// BTReplaceRecord ////////////////////////////////
 
-OSStatus	BTReplaceRecord		(FCB						*filePtr,
-								 BTreeIterator				*iterator,
-								 FSBufferDescriptor			*record,
-								 u_int16_t					 recordLen )
+OSStatus BTReplaceRecord(FCB *filePtr, BTreeIterator *iterator, FSBufferDescriptor *record,
+                         u_int16_t recordLen)
 {
-	OSStatus				err;
-	BTreeControlBlockPtr	btreePtr;
-	TreePathTable			treePathTable;
-	u_int32_t			nodesNeeded;
-	BlockDescriptor			nodeRec;
-	u_int32_t				insertNodeNum;
-	u_int16_t				index;
-	Boolean					recordFit;
-	Boolean					validHint;
+    OSStatus err;
+    BTreeControlBlockPtr btreePtr;
+    TreePathTable treePathTable;
+    u_int32_t nodesNeeded;
+    BlockDescriptor nodeRec;
+    u_int32_t insertNodeNum;
+    u_int16_t index;
+    Boolean recordFit;
+    Boolean validHint;
 
+    ////////////////////////// Priliminary Checks ///////////////////////////////
 
-	////////////////////////// Priliminary Checks ///////////////////////////////
+    nodeRec.buffer = nil; // so we can call ReleaseNode
+    nodeRec.blockHeader = nil;
 
-	nodeRec.buffer = nil;					// so we can call ReleaseNode
-	nodeRec.blockHeader = nil;
+    err = CheckInsertParams(filePtr, iterator, record, recordLen);
+    if (err != noErr)
+        return err;
 
-	err = CheckInsertParams (filePtr, iterator, record, recordLen);
-	if (err != noErr)
-		return err;
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
+    ////////////////////////////// Take A Hint //////////////////////////////////
 
-	////////////////////////////// Take A Hint //////////////////////////////////
+    err = IsItAHint(btreePtr, iterator, &validHint);
+    M_ExitOnError(err);
 
-	err = IsItAHint (btreePtr, iterator, &validHint);
-	M_ExitOnError (err);
+    if (validHint) {
+        insertNodeNum = iterator->hint.nodeNum;
 
-	if (validHint)
-	{
-		insertNodeNum = iterator->hint.nodeNum;
+        err = GetNode(btreePtr, insertNodeNum, kGetNodeHint, &nodeRec);
+        if (err == noErr) {
+            // XXXdbg
+            ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
 
-		err = GetNode (btreePtr, insertNodeNum, kGetNodeHint, &nodeRec);
-		if( err == noErr )
-		{
-			// XXXdbg
-			ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
-								
-			err = TrySimpleReplace (btreePtr, nodeRec.buffer, iterator, record, recordLen, &recordFit);
-			M_ExitOnError (err);
+            err =
+                TrySimpleReplace(btreePtr, nodeRec.buffer, iterator, record, recordLen, &recordFit);
+            M_ExitOnError(err);
 
-			if (recordFit)
-			{
-				err = UpdateNode (btreePtr, &nodeRec, 0, 0);
-				M_ExitOnError (err);
+            if (recordFit) {
+                err = UpdateNode(btreePtr, &nodeRec, 0, 0);
+                M_ExitOnError(err);
 
-				++btreePtr->numValidHints;
+                ++btreePtr->numValidHints;
 
-				goto Success;
-			}
-			else
-			{
-				(void) BTInvalidateHint( iterator );
-			}
-			
-			err = ReleaseNode (btreePtr, &nodeRec);
-			M_ExitOnError (err);
-		}
-		else
-		{
-			(void) BTInvalidateHint( iterator );
-		}
-	}
+                goto Success;
+            } else {
+                (void)BTInvalidateHint(iterator);
+            }
 
+            err = ReleaseNode(btreePtr, &nodeRec);
+            M_ExitOnError(err);
+        } else {
+            (void)BTInvalidateHint(iterator);
+        }
+    }
 
-	////////////////////////////// Get A Clue ///////////////////////////////////
+    ////////////////////////////// Get A Clue ///////////////////////////////////
 
-	err = SearchTree (btreePtr, &iterator->key, treePathTable, &insertNodeNum, &nodeRec, &index);
-	M_ExitOnError (err);					// record must exit for Replace
+    err = SearchTree(btreePtr, &iterator->key, treePathTable, &insertNodeNum, &nodeRec, &index);
+    M_ExitOnError(err); // record must exit for Replace
 
-	// optimization - if simple replace will work then don't extend btree
-	// €€ if we tried this before, and failed because it wouldn't fit then we shouldn't try this again...
+    // optimization - if simple replace will work then don't extend btree
+    // €€ if we tried this before, and failed because it wouldn't fit then we shouldn't try this again...
 
-	// XXXdbg
-	ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
+    // XXXdbg
+    ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
 
-	err = TrySimpleReplace (btreePtr, nodeRec.buffer, iterator, record, recordLen, &recordFit);
-	M_ExitOnError (err);
+    err = TrySimpleReplace(btreePtr, nodeRec.buffer, iterator, record, recordLen, &recordFit);
+    M_ExitOnError(err);
 
-	if (recordFit)
-	{
-		err = UpdateNode (btreePtr, &nodeRec, 0, 0);
-		M_ExitOnError (err);
+    if (recordFit) {
+        err = UpdateNode(btreePtr, &nodeRec, 0, 0);
+        M_ExitOnError(err);
 
-		goto Success;
-	}
+        goto Success;
+    }
 
+    //////////////////////////// Make Some Room /////////////////////////////////
 
-	//////////////////////////// Make Some Room /////////////////////////////////
+    if ((btreePtr->treeDepth + 1UL) > btreePtr->freeNodes) {
+        nodesNeeded = btreePtr->treeDepth + 1 + btreePtr->totalNodes - btreePtr->freeNodes;
+        if (nodesNeeded > CalcMapBits(btreePtr)) // we'll need to add a map node too!
+            ++nodesNeeded;
 
-	if ((btreePtr->treeDepth + 1UL) > btreePtr->freeNodes)
-	{
-		nodesNeeded = btreePtr->treeDepth + 1 + btreePtr->totalNodes - btreePtr->freeNodes;
-		if (nodesNeeded > CalcMapBits (btreePtr))	// we'll need to add a map node too!
-			++nodesNeeded;
+        err = ExtendBTree(btreePtr, nodesNeeded);
+        M_ExitOnError(err);
+    }
 
-		err = ExtendBTree (btreePtr, nodesNeeded);
-		M_ExitOnError (err);
-	}
+    // XXXdbg
+    ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
 
-	// XXXdbg
-	ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
-								
-	DeleteRecord (btreePtr, nodeRec.buffer, index);	// delete existing key/record
+    DeleteRecord(btreePtr, nodeRec.buffer, index); // delete existing key/record
 
-	err = InsertTree (btreePtr, treePathTable, &iterator->key, record->bufferAddress,
-					  recordLen, &nodeRec, index, 1, kReplaceRecord, &insertNodeNum);
-	M_ExitOnError (err);
+    err = InsertTree(btreePtr, treePathTable, &iterator->key, record->bufferAddress, recordLen,
+                     &nodeRec, index, 1, kReplaceRecord, &insertNodeNum);
+    M_ExitOnError(err);
 
-	++btreePtr->writeCount;	/* writeCount changes only if the tree structure changed */
+    ++btreePtr->writeCount; /* writeCount changes only if the tree structure changed */
 
 Success:
-	// create hint
-	iterator->hint.writeCount 	= btreePtr->writeCount;
-	iterator->hint.nodeNum		= insertNodeNum;
-	iterator->hint.index		= 0;						// unused
-	iterator->hint.reserved1	= 0;
-	iterator->hint.reserved2	= 0;
+    // create hint
+    iterator->hint.writeCount = btreePtr->writeCount;
+    iterator->hint.nodeNum = insertNodeNum;
+    iterator->hint.index = 0; // unused
+    iterator->hint.reserved1 = 0;
+    iterator->hint.reserved2 = 0;
 
-	return noErr;
+    return noErr;
 
-
-	////////////////////////////// Error Exit ///////////////////////////////////
+    ////////////////////////////// Error Exit ///////////////////////////////////
 
 ErrorExit:
 
-	(void) ReleaseNode (btreePtr, &nodeRec);
+    (void)ReleaseNode(btreePtr, &nodeRec);
 
-	iterator->hint.writeCount 	= 0;
-	iterator->hint.nodeNum		= 0;
-	iterator->hint.index		= 0;
-	iterator->hint.reserved1	= 0;
-	iterator->hint.reserved2	= 0;
+    iterator->hint.writeCount = 0;
+    iterator->hint.nodeNum = 0;
+    iterator->hint.index = 0;
+    iterator->hint.reserved1 = 0;
+    iterator->hint.reserved2 = 0;
 
-	return err;
+    return err;
 }
-
-
 
 //////////////////////////////// BTUpdateRecord ////////////////////////////////
 
-OSStatus
-BTUpdateRecord(FCB *filePtr, BTreeIterator *iterator,
-               IterateCallBackProcPtr callBackProc, void * callBackState)
+OSStatus BTUpdateRecord(FCB *filePtr, BTreeIterator *iterator, IterateCallBackProcPtr callBackProc,
+                        void *callBackState)
 {
-	OSStatus				err;
-	BTreeControlBlockPtr	btreePtr;
-	TreePathTable			treePathTable;
-	BlockDescriptor			nodeRec;
-	RecordPtr				recordPtr;
-	BTreeKeyPtr				keyPtr;
-	u_int32_t				insertNodeNum;
-	u_int16_t				recordLen;
-	u_int16_t				index;
-	Boolean					validHint;
+    OSStatus err;
+    BTreeControlBlockPtr btreePtr;
+    TreePathTable treePathTable;
+    BlockDescriptor nodeRec;
+    RecordPtr recordPtr;
+    BTreeKeyPtr keyPtr;
+    u_int32_t insertNodeNum;
+    u_int16_t recordLen;
+    u_int16_t index;
+    Boolean validHint;
 
+    ////////////////////////// Priliminary Checks ///////////////////////////////
 
-	////////////////////////// Priliminary Checks ///////////////////////////////
+    nodeRec.buffer = nil; // so we can call ReleaseNode
+    nodeRec.blockHeader = nil;
 
-	nodeRec.buffer = nil;					// so we can call ReleaseNode
-	nodeRec.blockHeader = nil;
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
+    ////////////////////////////// Take A Hint //////////////////////////////////
 
-	////////////////////////////// Take A Hint //////////////////////////////////
+    err = IsItAHint(btreePtr, iterator, &validHint);
+    M_ExitOnError(err);
 
-	err = IsItAHint (btreePtr, iterator, &validHint);
-	M_ExitOnError (err);
+    if (validHint) {
+        insertNodeNum = iterator->hint.nodeNum;
 
-	if (validHint)
-	{
-		insertNodeNum = iterator->hint.nodeNum;
+        err = GetNode(btreePtr, insertNodeNum, kGetNodeHint, &nodeRec);
+        if (err == noErr) {
+            if (((NodeDescPtr)nodeRec.buffer)->kind == kBTLeafNode &&
+                SearchNode(btreePtr, nodeRec.buffer, &iterator->key, &index)) {
+                err = GetRecordByIndex(btreePtr, nodeRec.buffer, index, &keyPtr, &recordPtr,
+                                       &recordLen);
+                M_ExitOnError(err);
 
-		err = GetNode (btreePtr, insertNodeNum, kGetNodeHint, &nodeRec);
-		if (err == noErr)
-		{
-			if (((NodeDescPtr)nodeRec.buffer)->kind == kBTLeafNode &&
-			    SearchNode (btreePtr, nodeRec.buffer, &iterator->key, &index))
-			{
-				err = GetRecordByIndex(btreePtr, nodeRec.buffer, index, &keyPtr, &recordPtr, &recordLen);
-				M_ExitOnError (err);
+                // XXXdbg
+                ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
 
-				// XXXdbg
-				ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
-								
-				err = callBackProc(keyPtr, recordPtr, callBackState);
-				M_ExitOnError (err);
+                err = callBackProc(keyPtr, recordPtr, callBackState);
+                M_ExitOnError(err);
 
-				err = UpdateNode (btreePtr, &nodeRec, 0, 0);
-				M_ExitOnError (err);
+                err = UpdateNode(btreePtr, &nodeRec, 0, 0);
+                M_ExitOnError(err);
 
-				++btreePtr->numValidHints;
+                ++btreePtr->numValidHints;
 
-				goto Success;
-			}
-			else
-			{
-				(void) BTInvalidateHint( iterator );
-			}
-			
-			err = ReleaseNode (btreePtr, &nodeRec);
-			M_ExitOnError (err);
-		}
-		else
-		{
-			(void) BTInvalidateHint( iterator );
-		}
-	}
+                goto Success;
+            } else {
+                (void)BTInvalidateHint(iterator);
+            }
 
-	////////////////////////////// Get A Clue ///////////////////////////////////
+            err = ReleaseNode(btreePtr, &nodeRec);
+            M_ExitOnError(err);
+        } else {
+            (void)BTInvalidateHint(iterator);
+        }
+    }
 
-	err = SearchTree (btreePtr, &iterator->key, treePathTable, &insertNodeNum, &nodeRec, &index);
-	M_ExitOnError (err);
+    ////////////////////////////// Get A Clue ///////////////////////////////////
 
-	err = GetRecordByIndex(btreePtr, nodeRec.buffer, index, &keyPtr, &recordPtr, &recordLen);
-	M_ExitOnError (err);
+    err = SearchTree(btreePtr, &iterator->key, treePathTable, &insertNodeNum, &nodeRec, &index);
+    M_ExitOnError(err);
 
-	// XXXdbg
-	ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
-								
-	err = callBackProc(keyPtr, recordPtr, callBackState);
-	M_ExitOnError (err);
+    err = GetRecordByIndex(btreePtr, nodeRec.buffer, index, &keyPtr, &recordPtr, &recordLen);
+    M_ExitOnError(err);
 
-	err = UpdateNode (btreePtr, &nodeRec, 0, 0);
-	M_ExitOnError (err);
+    // XXXdbg
+    ModifyBlockStart(btreePtr->fileRefNum, &nodeRec);
+
+    err = callBackProc(keyPtr, recordPtr, callBackState);
+    M_ExitOnError(err);
+
+    err = UpdateNode(btreePtr, &nodeRec, 0, 0);
+    M_ExitOnError(err);
 
 Success:
-	// create hint
-	iterator->hint.writeCount 	= btreePtr->writeCount;
-	iterator->hint.nodeNum		= insertNodeNum;
-	iterator->hint.index		= 0;
-	iterator->hint.reserved1	= 0;
-	iterator->hint.reserved2	= 0;
-	return noErr;
+    // create hint
+    iterator->hint.writeCount = btreePtr->writeCount;
+    iterator->hint.nodeNum = insertNodeNum;
+    iterator->hint.index = 0;
+    iterator->hint.reserved1 = 0;
+    iterator->hint.reserved2 = 0;
+    return noErr;
 
-	////////////////////////////// Error Exit ///////////////////////////////////
+    ////////////////////////////// Error Exit ///////////////////////////////////
 
 ErrorExit:
 
-	(void) ReleaseNode (btreePtr, &nodeRec);
+    (void)ReleaseNode(btreePtr, &nodeRec);
 
-	iterator->hint.writeCount 	= 0;
-	iterator->hint.nodeNum		= 0;
-	iterator->hint.index		= 0;
-	iterator->hint.reserved1	= 0;
-	iterator->hint.reserved2	= 0;
-	return err;
+    iterator->hint.writeCount = 0;
+    iterator->hint.nodeNum = 0;
+    iterator->hint.index = 0;
+    iterator->hint.reserved1 = 0;
+    iterator->hint.reserved2 = 0;
+    return err;
 }
-
-
 
 //////////////////////////////// BTDeleteRecord /////////////////////////////////
 
-OSStatus	BTDeleteRecord		(FCB						*filePtr,
-								 BTreeIterator				*iterator )
+OSStatus BTDeleteRecord(FCB *filePtr, BTreeIterator *iterator)
 {
-	OSStatus				err;
-	BTreeControlBlockPtr	btreePtr;
-	TreePathTable			treePathTable;
-	BlockDescriptor			nodeRec;
-	u_int32_t 			nodesNeeded;
-	u_int32_t				nodeNum;
-	u_int16_t				index;
+    OSStatus err;
+    BTreeControlBlockPtr btreePtr;
+    TreePathTable treePathTable;
+    BlockDescriptor nodeRec;
+    u_int32_t nodesNeeded;
+    u_int32_t nodeNum;
+    u_int16_t index;
 
+    ////////////////////////// Priliminary Checks ///////////////////////////////
 
-	////////////////////////// Priliminary Checks ///////////////////////////////
+    nodeRec.buffer = nil; // so we can call ReleaseNode
+    nodeRec.blockHeader = nil;
 
-	nodeRec.buffer = nil;					// so we can call ReleaseNode
-	nodeRec.blockHeader = nil;
+    M_ReturnErrorIf(filePtr == nil, paramErr);
+    M_ReturnErrorIf(iterator == nil, paramErr);
 
-	M_ReturnErrorIf (filePtr == nil, 	paramErr);
-	M_ReturnErrorIf (iterator == nil,	paramErr);
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
+    if (btreePtr == nil) {
+        err = fsBTInvalidFileErr;
+        goto ErrorExit;
+    }
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-	if (btreePtr == nil)
-	{
-		err = fsBTInvalidFileErr;
-		goto ErrorExit;
-	}
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
+    /////////////////////////////// Find Key ////////////////////////////////////
 
+    // check hint for simple delete case (index > 0, numRecords > 2)
 
-	/////////////////////////////// Find Key ////////////////////////////////////
+    err = SearchTree(btreePtr, &iterator->key, treePathTable, &nodeNum, &nodeRec, &index);
+    M_ExitOnError(err); // record must exit for Delete
 
-	// check hint for simple delete case (index > 0, numRecords > 2)
+    /////////////////////// Extend File If Necessary ////////////////////////////
 
-	err = SearchTree (btreePtr, &iterator->key, treePathTable, &nodeNum, &nodeRec, &index);
-	M_ExitOnError (err);					// record must exit for Delete
+    if ((btreePtr->treeDepth + 1UL) > btreePtr->totalNodes) {
+        nodesNeeded = btreePtr->treeDepth + 1 + btreePtr->totalNodes;
+        if (nodesNeeded > CalcMapBits(btreePtr))
+            ++nodesNeeded;
 
+        err = ExtendBTree(btreePtr, nodesNeeded);
+        M_ExitOnError(err);
+    }
 
-	/////////////////////// Extend File If Necessary ////////////////////////////
+    ///////////////////////////// Delete Record /////////////////////////////////
 
-	if ((btreePtr->treeDepth + 1UL) > btreePtr->totalNodes)
-	{
-		nodesNeeded = btreePtr->treeDepth + 1 + btreePtr->totalNodes;
-		if (nodesNeeded > CalcMapBits (btreePtr))
-			++nodesNeeded;
+    err = DeleteTree(btreePtr, treePathTable, &nodeRec, index, 1);
+    M_ExitOnError(err);
 
-		err = ExtendBTree (btreePtr, nodesNeeded);
-		M_ExitOnError (err);
-	}
+    ++btreePtr->writeCount;
+    --btreePtr->leafRecords;
+    M_BTreeHeaderDirty(btreePtr);
 
-	///////////////////////////// Delete Record /////////////////////////////////
+    iterator->hint.nodeNum = 0;
 
-	err = DeleteTree (btreePtr, treePathTable, &nodeRec, index, 1);
-	M_ExitOnError (err);
+    return noErr;
 
-	++btreePtr->writeCount;
-	--btreePtr->leafRecords;
-	M_BTreeHeaderDirty (btreePtr);
-		
-	iterator->hint.nodeNum	= 0;
-
-	return noErr;
-
-	////////////////////////////// Error Exit ///////////////////////////////////
+    ////////////////////////////// Error Exit ///////////////////////////////////
 
 ErrorExit:
-	(void) ReleaseNode (btreePtr, &nodeRec);
+    (void)ReleaseNode(btreePtr, &nodeRec);
 
-	return	err;
+    return err;
 }
 
-
-
-OSStatus	BTGetInformation	(FCB					*filePtr,
-								 u_int16_t				 file_version,
-								 BTreeInfoRec			*info )
+OSStatus BTGetInformation(FCB *filePtr, u_int16_t file_version, BTreeInfoRec *info)
 {
-#pragma unused (file_version)
+#pragma unused(file_version)
 
-	BTreeControlBlockPtr	btreePtr;
+    BTreeControlBlockPtr btreePtr;
 
+    M_ReturnErrorIf(filePtr == nil, paramErr);
 
-	M_ReturnErrorIf (filePtr == nil, 	paramErr);
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-
-	/*
+    /*
 	 * XXX SER
 	 * This should not require the whole tree to be locked, just maybe the BTreeControlBlockPtr
 	 * 
 	 * REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
 	 */
 
-	M_ReturnErrorIf (btreePtr == nil,	fsBTInvalidFileErr);
-	M_ReturnErrorIf (info == nil,		paramErr);
+    M_ReturnErrorIf(btreePtr == nil, fsBTInvalidFileErr);
+    M_ReturnErrorIf(info == nil, paramErr);
 
-	//€€ check version?
+    //€€ check version?
 
-	info->nodeSize		= btreePtr->nodeSize;
-	info->maxKeyLength	= btreePtr->maxKeyLength;
-	info->treeDepth		= btreePtr->treeDepth;
-	info->numRecords	= btreePtr->leafRecords;
-	info->numNodes		= btreePtr->totalNodes;
-	info->numFreeNodes	= btreePtr->freeNodes;
-	info->lastfsync		= btreePtr->lastfsync;
-	info->keyCompareType	= btreePtr->keyCompareType;
-	return noErr;
+    info->nodeSize = btreePtr->nodeSize;
+    info->maxKeyLength = btreePtr->maxKeyLength;
+    info->treeDepth = btreePtr->treeDepth;
+    info->numRecords = btreePtr->leafRecords;
+    info->numNodes = btreePtr->totalNodes;
+    info->numFreeNodes = btreePtr->freeNodes;
+    info->lastfsync = btreePtr->lastfsync;
+    info->keyCompareType = btreePtr->keyCompareType;
+    return noErr;
 }
 
 // XXXdbg
-__private_extern__
-OSStatus
-BTIsDirty(FCB *filePtr)
+__private_extern__ OSStatus BTIsDirty(FCB *filePtr)
 {
-	BTreeControlBlockPtr	btreePtr;
+    BTreeControlBlockPtr btreePtr;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-	return TreeIsDirty(btreePtr);
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
+    return TreeIsDirty(btreePtr);
 }
 
 /*-------------------------------------------------------------------------------
@@ -1816,25 +1661,23 @@ Result:		noErr		- success
 			!= noErr	- failure
 -------------------------------------------------------------------------------*/
 
-OSStatus	BTFlushPath				(FCB					*filePtr)
+OSStatus BTFlushPath(FCB *filePtr)
 {
-	OSStatus				err;
-	BTreeControlBlockPtr	btreePtr;
+    OSStatus err;
+    BTreeControlBlockPtr btreePtr;
 
+    M_ReturnErrorIf(filePtr == nil, paramErr);
 
-	M_ReturnErrorIf (filePtr == nil, 	paramErr);
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
+    M_ReturnErrorIf(btreePtr == nil, fsBTInvalidFileErr);
 
-	M_ReturnErrorIf (btreePtr == nil,	fsBTInvalidFileErr);
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
+    err = UpdateHeader(btreePtr, false);
 
-	err = UpdateHeader (btreePtr, false);
-
-	return	err;
+    return err;
 }
-
 
 /*-------------------------------------------------------------------------------
 Routine:	BTReload  -  Reload B-tree Header Data.
@@ -1852,48 +1695,45 @@ Result:		noErr - success
 	     != noErr - failure
 -------------------------------------------------------------------------------*/
 
-OSStatus
-BTReloadData(FCB *filePtr)
+OSStatus BTReloadData(FCB *filePtr)
 {
-	OSStatus err;
-	BTreeControlBlockPtr btreePtr;
-	BlockDescriptor node;
-	BTHeaderRec *header;	
+    OSStatus err;
+    BTreeControlBlockPtr btreePtr;
+    BlockDescriptor node;
+    BTHeaderRec *header;
 
+    node.buffer = nil;
+    node.blockHeader = nil;
 
-	node.buffer = nil;
-	node.blockHeader = nil;
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
+    if (btreePtr == nil)
+        return (fsBTInvalidFileErr);
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-	if (btreePtr == nil)
-		return (fsBTInvalidFileErr);
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
+    err = GetNode(btreePtr, kHeaderNodeNum, 0, &node);
+    if (err != noErr)
+        return (err);
 
-	err = GetNode(btreePtr, kHeaderNodeNum, 0, &node);
-	if (err != noErr)
-		return (err);
-	
-	header = (BTHeaderRec*)((char *)node.buffer + sizeof(BTNodeDescriptor));
-	if ((err = VerifyHeader (filePtr, header)) == 0) {
-		btreePtr->treeDepth     = header->treeDepth;
-		btreePtr->rootNode      = header->rootNode;
-		btreePtr->leafRecords   = header->leafRecords;
-		btreePtr->firstLeafNode = header->firstLeafNode;
-		btreePtr->lastLeafNode  = header->lastLeafNode;
-		btreePtr->maxKeyLength  = header->maxKeyLength;
-		btreePtr->totalNodes    = header->totalNodes;
-		btreePtr->freeNodes     = header->freeNodes;
-		btreePtr->btreeType     = header->btreeType;
+    header = (BTHeaderRec *)((char *)node.buffer + sizeof(BTNodeDescriptor));
+    if ((err = VerifyHeader(filePtr, header)) == 0) {
+        btreePtr->treeDepth = header->treeDepth;
+        btreePtr->rootNode = header->rootNode;
+        btreePtr->leafRecords = header->leafRecords;
+        btreePtr->firstLeafNode = header->firstLeafNode;
+        btreePtr->lastLeafNode = header->lastLeafNode;
+        btreePtr->maxKeyLength = header->maxKeyLength;
+        btreePtr->totalNodes = header->totalNodes;
+        btreePtr->freeNodes = header->freeNodes;
+        btreePtr->btreeType = header->btreeType;
 
-		btreePtr->flags &= (~kBTHeaderDirty);
-	} 
+        btreePtr->flags &= (~kBTHeaderDirty);
+    }
 
-	(void) ReleaseNode(btreePtr, &node);
+    (void)ReleaseNode(btreePtr, &node);
 
-	return	err;
+    return err;
 }
-
 
 /*-------------------------------------------------------------------------------
 Routine:	BTInvalidateHint	-	Invalidates the hint within a BTreeInterator.
@@ -1909,19 +1749,15 @@ Result:		noErr			- success
 			paramErr	- iterator == nil
 -------------------------------------------------------------------------------*/
 
-
-OSStatus	BTInvalidateHint	(BTreeIterator				*iterator )
+OSStatus BTInvalidateHint(BTreeIterator *iterator)
 {
-	if (iterator == nil)
-		return	paramErr;
+    if (iterator == nil)
+        return paramErr;
 
-	iterator->hint.nodeNum = 0;
+    iterator->hint.nodeNum = 0;
 
-	return	noErr;
+    return noErr;
 }
-
-
-
 
 /*-------------------------------------------------------------------------------
 Routine:	BTGetLastSync
@@ -1936,30 +1772,24 @@ Result:		noErr			- success
 			paramErr	- iterator == nil
 -------------------------------------------------------------------------------*/
 
-
-OSStatus	BTGetLastSync		(FCB					*filePtr,
-								 u_int32_t				*lastsync)
+OSStatus BTGetLastSync(FCB *filePtr, u_int32_t *lastsync)
 {
-	BTreeControlBlockPtr	btreePtr;
+    BTreeControlBlockPtr btreePtr;
 
+    M_ReturnErrorIf(filePtr == nil, paramErr);
 
-	M_ReturnErrorIf (filePtr == nil, 	paramErr);
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-	
-	/* Maybe instead of requiring a lock..an atomic set might be more appropriate */
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
+    /* Maybe instead of requiring a lock..an atomic set might be more appropriate */
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
 
-	M_ReturnErrorIf (btreePtr == nil,	fsBTInvalidFileErr);
-	M_ReturnErrorIf (lastsync == nil,	paramErr);
+    M_ReturnErrorIf(btreePtr == nil, fsBTInvalidFileErr);
+    M_ReturnErrorIf(lastsync == nil, paramErr);
 
-	*lastsync		= btreePtr->lastfsync;
+    *lastsync = btreePtr->lastfsync;
 
-	return noErr;
+    return noErr;
 }
-
-
-
 
 /*-------------------------------------------------------------------------------
 Routine:	BTSetLastSync
@@ -1975,45 +1805,39 @@ Result:		noErr			- success
 			paramErr	- iterator == nil
 -------------------------------------------------------------------------------*/
 
-
-OSStatus	BTSetLastSync		(FCB					*filePtr,
-								 u_int32_t				lastsync)
+OSStatus BTSetLastSync(FCB *filePtr, u_int32_t lastsync)
 {
-	BTreeControlBlockPtr	btreePtr;
+    BTreeControlBlockPtr btreePtr;
 
+    M_ReturnErrorIf(filePtr == nil, paramErr);
 
-	M_ReturnErrorIf (filePtr == nil, 	paramErr);
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-	
-	/* Maybe instead of requiring a lock..an atomic set might be more appropriate */
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
+    /* Maybe instead of requiring a lock..an atomic set might be more appropriate */
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
 
-	M_ReturnErrorIf (btreePtr == nil,	fsBTInvalidFileErr);
-	M_ReturnErrorIf (lastsync == 0,	paramErr);
+    M_ReturnErrorIf(btreePtr == nil, fsBTInvalidFileErr);
+    M_ReturnErrorIf(lastsync == 0, paramErr);
 
-	btreePtr->lastfsync = lastsync;
+    btreePtr->lastfsync = lastsync;
 
-	return noErr;
+    return noErr;
 }
 
-__private_extern__
-OSStatus	BTHasContiguousNodes	(FCB	 				*filePtr)
+__private_extern__ OSStatus BTHasContiguousNodes(FCB *filePtr)
 {
-	BTreeControlBlockPtr	btreePtr;
+    BTreeControlBlockPtr btreePtr;
 
+    M_ReturnErrorIf(filePtr == nil, paramErr);
 
-	M_ReturnErrorIf (filePtr == nil, 	paramErr);
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-	
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, true);
 
-	M_ReturnErrorIf (btreePtr == nil,	fsBTInvalidFileErr);
+    M_ReturnErrorIf(btreePtr == nil, fsBTInvalidFileErr);
 
-	return NodesAreContiguous(FCBTOVCB(filePtr), filePtr, btreePtr->nodeSize);
+    return NodesAreContiguous(FCBTOVCB(filePtr), filePtr, btreePtr->nodeSize);
 }
-
 
 /*-------------------------------------------------------------------------------
 Routine:	BTGetUserData
@@ -2021,73 +1845,69 @@ Routine:	BTGetUserData
 Function:	Read the user data area of the b-tree header node.
 
 -------------------------------------------------------------------------------*/
-OSStatus
-BTGetUserData(FCB *filePtr, void * dataPtr, int dataSize)
+OSStatus BTGetUserData(FCB *filePtr, void *dataPtr, int dataSize)
 {
-	BTreeControlBlockPtr btreePtr;
-	BlockDescriptor node;
-	char * offset;
-	OSStatus err;
+    BTreeControlBlockPtr btreePtr;
+    BlockDescriptor node;
+    char *offset;
+    OSStatus err;
 
-	if (dataSize > kBTreeHeaderUserBytes)
-		return (EINVAL);
-	node.buffer = nil;
-	node.blockHeader = nil;
+    if (dataSize > kBTreeHeaderUserBytes)
+        return (EINVAL);
+    node.buffer = nil;
+    node.blockHeader = nil;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-	if (btreePtr == nil)
-		return (fsBTInvalidFileErr);
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
+    if (btreePtr == nil)
+        return (fsBTInvalidFileErr);
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
 
-	err = GetNode(btreePtr, kHeaderNodeNum, 0, &node);
-	if (err)
-		return (err);
-	
-	offset = (char *)node.buffer + sizeof(BTNodeDescriptor) + sizeof(BTHeaderRec);
-	bcopy(offset, dataPtr, dataSize);
+    err = GetNode(btreePtr, kHeaderNodeNum, 0, &node);
+    if (err)
+        return (err);
 
-	(void) ReleaseNode(btreePtr, &node);
+    offset = (char *)node.buffer + sizeof(BTNodeDescriptor) + sizeof(BTHeaderRec);
+    bcopy(offset, dataPtr, dataSize);
 
-	return	(0);
+    (void)ReleaseNode(btreePtr, &node);
+
+    return (0);
 }
-
 
 /*-------------------------------------------------------------------------------
 Routine:	BTSetUserData
 
 Function:	Write the user data area of the b-tree header node.
 -------------------------------------------------------------------------------*/
-OSStatus
-BTSetUserData(FCB *filePtr, void * dataPtr, int dataSize)
+OSStatus BTSetUserData(FCB *filePtr, void *dataPtr, int dataSize)
 {
-	BTreeControlBlockPtr btreePtr;
-	BlockDescriptor node;
-	char * offset;
-	OSStatus err;
+    BTreeControlBlockPtr btreePtr;
+    BlockDescriptor node;
+    char *offset;
+    OSStatus err;
 
-	if (dataSize > kBTreeHeaderUserBytes)
-		return (EINVAL);
-	node.buffer = nil;
-	node.blockHeader = nil;
+    if (dataSize > kBTreeHeaderUserBytes)
+        return (EINVAL);
+    node.buffer = nil;
+    node.blockHeader = nil;
 
-	btreePtr = (BTreeControlBlockPtr) filePtr->fcbBTCBPtr;
-	if (btreePtr == nil)
-		return (fsBTInvalidFileErr);
+    btreePtr = (BTreeControlBlockPtr)filePtr->fcbBTCBPtr;
+    if (btreePtr == nil)
+        return (fsBTInvalidFileErr);
 
-	REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
+    REQUIRE_FILE_LOCK(btreePtr->fileRefNum, false);
 
-	err = GetNode(btreePtr, kHeaderNodeNum, 0, &node);
-	if (err)
-		return (err);
-	
-	ModifyBlockStart(btreePtr->fileRefNum, &node);
+    err = GetNode(btreePtr, kHeaderNodeNum, 0, &node);
+    if (err)
+        return (err);
 
-	offset = (char *)node.buffer + sizeof(BTNodeDescriptor) + sizeof(BTHeaderRec);
-	bcopy(dataPtr, offset, dataSize);
+    ModifyBlockStart(btreePtr->fileRefNum, &node);
 
-	err = UpdateNode (btreePtr, &node, 0, 0);
+    offset = (char *)node.buffer + sizeof(BTNodeDescriptor) + sizeof(BTHeaderRec);
+    bcopy(dataPtr, offset, dataSize);
 
-	return	(err);
+    err = UpdateNode(btreePtr, &node, 0, 0);
+
+    return (err);
 }
-

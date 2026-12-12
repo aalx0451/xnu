@@ -64,11 +64,11 @@
  *	Machine-dependent kernel return definitions.
  */
 
-#ifndef	_MACH_I386_KERN_RETURN_H_
+#ifndef _MACH_I386_KERN_RETURN_H_
 #define _MACH_I386_KERN_RETURN_H_
 
-#ifndef	ASSEMBLER
-typedef	int		kern_return_t;
-#endif	/* ASSEMBLER */
+#ifndef ASSEMBLER
+typedef int kern_return_t;
+#endif /* ASSEMBLER */
 
-#endif	/* _MACH_I386_KERN_RETURN_H_ */
+#endif /* _MACH_I386_KERN_RETURN_H_ */

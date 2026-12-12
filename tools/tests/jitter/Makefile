@@ -1,8 +1,8 @@
 
-ARCHS=x86_64 i386
-SDKROOT=/
-CC=xcrun -sdk "$(SDKROOT)" cc
-CFLAGS=$(patsubst %, -arch %,$(ARCHS)) -g -Wall -Os -isysroot $(SDKROOT)
+ARCHS   = x86_64 i386
+SDKROOT = /
+CC      = xcrun -sdk "$(SDKROOT)" cc
+CFLAGS  = $(patsubst %, -arch %,$(ARCHS)) -g -Wall -Os -isysroot $(SDKROOT)
 
 all: jitter
 

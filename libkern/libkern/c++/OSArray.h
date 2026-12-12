@@ -41,8 +41,7 @@ class OSSerialize;
  * @abstract
  * This header declares the OSArray collection class.
  */
- 
- 
+
 /*!
  * @class OSArray
  *
@@ -91,25 +90,25 @@ class OSArray : public OSCollection
 
     OSDeclareDefaultStructors(OSArray)
 
-protected:
-    const OSMetaClassBase ** array;
-    unsigned int             count;
-    unsigned int             capacity;
-    unsigned int             capacityIncrement;
+  protected:
+    const OSMetaClassBase **array;
+    unsigned int count;
+    unsigned int capacity;
+    unsigned int capacityIncrement;
 
-    struct ExpansionData { };
-    
-   /* Reserved for future use. (Internal use only) */
-    ExpansionData          * reserved;
+    struct ExpansionData {
+    };
 
-   /* OSCollectionIterator interfaces. */
+    /* Reserved for future use. (Internal use only) */
+    ExpansionData *reserved;
+
+    /* OSCollectionIterator interfaces. */
     virtual unsigned int iteratorSize() const;
-    virtual bool initIterator(void * iterator) const;
-    virtual bool getNextObjectForIterator(void * iterator, OSObject ** ret) const;
+    virtual bool initIterator(void *iterator) const;
+    virtual bool getNextObjectForIterator(void *iterator, OSObject **ret) const;
 
-public:
-
-   /*!
+  public:
+    /*!
     * @function withCapacity
     *
     * @abstract
@@ -127,10 +126,9 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001502 CFMutableArray@/link,
     * for which the initial capacity is a hard limit).
     */
-    static OSArray * withCapacity(unsigned int capacity);
+    static OSArray *withCapacity(unsigned int capacity);
 
-
-   /*!
+    /*!
     * @function withObjects
     *
     * @abstract
@@ -155,13 +153,10 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001502 CFMutableArray@/link,
     * for which the initial capacity is a hard limit).
     */
-    static OSArray * withObjects(
-        const OSObject * objects[],
-        unsigned int     count,
-        unsigned int     capacity = 0);
+    static OSArray *withObjects(const OSObject *objects[], unsigned int count,
+                                unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function withArray
     *
     * @abstract
@@ -193,12 +188,9 @@ public:
     * for storage in the new OSArray,
     * not copied.
     */
-    static OSArray * withArray(
-        const OSArray * array,
-        unsigned int    capacity = 0);
+    static OSArray *withArray(const OSArray *array, unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function initWithCapacity
     *
     * @abstract
@@ -222,8 +214,7 @@ public:
     */
     virtual bool initWithCapacity(unsigned int capacity);
 
-
-   /*!
+    /*!
     * @function initWithObjects
     *
     * @abstract
@@ -253,12 +244,10 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001502 CFMutableArray@/link,
     * for which the initial capacity is a hard limit).
     */
-    virtual bool initWithObjects(
-        const OSObject * objects[],
-        unsigned int     count,
-        unsigned int     capacity = 0);
+    virtual bool initWithObjects(const OSObject *objects[], unsigned int count,
+                                 unsigned int capacity = 0);
 
-   /*!
+    /*!
     * @function initWithArray
     *
     * @abstract
@@ -291,12 +280,9 @@ public:
     * The objects in <code>array</code> are retained for storage in the new OSArray,
     * not copied.
     */
-    virtual bool initWithArray(
-        const OSArray * anArray,
-        unsigned int    capacity = 0);
+    virtual bool initWithArray(const OSArray *anArray, unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function free
     *
     * @abstract
@@ -313,8 +299,7 @@ public:
     */
     virtual void free();
 
-
-   /*!
+    /*!
     * @function getCount
     *
     * @abstract
@@ -325,8 +310,7 @@ public:
     */
     virtual unsigned int getCount() const;
 
-
-   /*!
+    /*!
     * @function getCapacity
     *
     * @abstract
@@ -349,9 +333,8 @@ public:
     * <code>ensureCapacity</code>.@/link
     */
     virtual unsigned int getCapacity() const;
-    
-    
-   /*!
+
+    /*!
     * @function getCapacityIncrement
     *
     * @abstract
@@ -366,8 +349,7 @@ public:
     */
     virtual unsigned int getCapacityIncrement() const;
 
-
-   /*!
+    /*!
     * @function setCapacityIncrement
     *
     * @abstract
@@ -384,8 +366,7 @@ public:
     */
     virtual unsigned int setCapacityIncrement(unsigned increment);
 
-
-   /*!
+    /*!
     * @function ensureCapacity
     *
     * @abstract
@@ -410,8 +391,7 @@ public:
     */
     virtual unsigned int ensureCapacity(unsigned int newCapacity);
 
-
-   /*!
+    /*!
     * @function flushCollection
     *
     * @abstract
@@ -423,8 +403,7 @@ public:
     */
     virtual void flushCollection();
 
-
-   /*!
+    /*!
     * @function setObject
     *
     * @abstract
@@ -441,10 +420,9 @@ public:
     * The array adds storage to accomodate the new object, if necessary.
     * If successfully added, the object is retained.
     */
-    virtual bool setObject(const OSMetaClassBase * anObject);
+    virtual bool setObject(const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function setObject
     *
     * @abstract
@@ -477,12 +455,9 @@ public:
     * //apple_ref/cpp/instm/OSArray/ensureCapacity/virtualunsignedint/(unsignedint)
     * ensureCapacity@/link</code>.
     */
-    virtual bool setObject(
-        unsigned int            index,
-        const OSMetaClassBase * anObject);
+    virtual bool setObject(unsigned int index, const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function merge
     *
     * @abstract
@@ -498,10 +473,9 @@ public:
     * Duplicates are not avoided and no sorting is performed.
     * Objects successfully added to the receiver are retained.
     */
-    virtual bool merge(const OSArray * otherArray);
+    virtual bool merge(const OSArray *otherArray);
 
-
-   /*!
+    /*!
     * @function replaceObject
     *
     * @abstract
@@ -514,12 +488,9 @@ public:
     * @discussion
     * The original object is released and the new object is retained.
     */
-    virtual void replaceObject(
-        unsigned int            index,
-        const OSMetaClassBase * anObject);
+    virtual void replaceObject(unsigned int index, const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function removeObject
     *
     * @abstract
@@ -534,8 +505,7 @@ public:
     */
     virtual void removeObject(unsigned int index);
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -554,10 +524,9 @@ public:
     * //apple_ref/cpp/instm/OSMetaClassBase/isEqualTo/virtualbool/(constOSMetaClassBase*)
     * isEqualTo@/link</code>.
     */
-    virtual bool isEqualTo(const OSArray * anArray) const;
+    virtual bool isEqualTo(const OSArray *anArray) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -574,10 +543,9 @@ public:
     * if that object is derived from OSArray
     * and contains the same or equivalent objects.
     */
-    virtual bool isEqualTo(const OSMetaClassBase * anObject) const;
+    virtual bool isEqualTo(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function getObject
     *
     * @abstract
@@ -597,10 +565,9 @@ public:
     * retain@/link</code>
     * on that object.
     */
-    virtual OSObject * getObject(unsigned int index) const;
+    virtual OSObject *getObject(unsigned int index) const;
 
-
-   /*!
+    /*!
     * @function getLastObject
     *
     * @abstract
@@ -618,10 +585,9 @@ public:
     * retain@/link</code>
     * on that object.
     */
-    virtual OSObject * getLastObject() const;
+    virtual OSObject *getLastObject() const;
 
-
-   /*!
+    /*!
     * @function getNextIndexOfObject
     *
     * @abstract
@@ -641,11 +607,10 @@ public:
     * //apple_ref/cpp/instm/OSMetaClassBase/isEqualTo/virtualbool/(constOSMetaClassBase*)
     * isEqualTo@/link</code>.
     */
-    virtual unsigned int getNextIndexOfObject(
-        const OSMetaClassBase * anObject,
-        unsigned int            index) const;
+    virtual unsigned int getNextIndexOfObject(const OSMetaClassBase *anObject,
+                                              unsigned int index) const;
 
-   /*!
+    /*!
     * @function serialize
     *
     * @abstract
@@ -656,10 +621,9 @@ public:
     * @result
     * <code>true</code> if serialization succeeds, <code>false</code> if not.
     */
-    virtual bool serialize(OSSerialize * serializer) const;
+    virtual bool serialize(OSSerialize *serializer) const;
 
-
-   /*!
+    /*!
     * @function setOptions
     *
     * @abstract
@@ -682,13 +646,9 @@ public:
     * Child collections' options are changed only if the receiving array's
     * options actually change.
     */
-    virtual unsigned setOptions(
-        unsigned   options,
-        unsigned   mask,
-        void     * context = 0);
+    virtual unsigned setOptions(unsigned options, unsigned mask, void *context = 0);
 
-
-   /*!
+    /*!
     * @function copyCollection
     *
     * @abstract
@@ -710,7 +670,7 @@ public:
     * Objects that are not derived from OSCollection are retained
     * rather than copied.
     */
-    OSCollection * copyCollection(OSDictionary * cycleDict = 0);
+    OSCollection *copyCollection(OSDictionary *cycleDict = 0);
 
     OSMetaClassDeclareReservedUnused(OSArray, 0);
     OSMetaClassDeclareReservedUnused(OSArray, 1);

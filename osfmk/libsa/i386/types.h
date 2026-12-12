@@ -53,24 +53,27 @@
  * $EndLog$
  */
 
-#ifndef	_MACH_MACHINE_TYPES_H_
-#define _MACH_MACHINE_TYPES_H_ 1
+#ifndef _MACH_MACHINE_TYPES_H_
+    #define _MACH_MACHINE_TYPES_H_ 1
 
-typedef int		dev_t;		/* device number (major+minor) */
+typedef int dev_t; /* device number (major+minor) */
 
-typedef signed char	bit8_t;		/* signed 8-bit quantity */
-typedef unsigned char	u_bit8_t;	/* unsigned 8-bit quantity */
+typedef signed char bit8_t;     /* signed 8-bit quantity */
+typedef unsigned char u_bit8_t; /* unsigned 8-bit quantity */
 
-typedef short		bit16_t;	/* signed 16-bit quantity */
-typedef unsigned short	u_bit16_t;	/* unsigned 16-bit quantity */
+typedef short bit16_t;            /* signed 16-bit quantity */
+typedef unsigned short u_bit16_t; /* unsigned 16-bit quantity */
 
-typedef int		bit32_t;	/* signed 32-bit quantity */
-typedef unsigned int	u_bit32_t;	/* unsigned 32-bit quantity */
+typedef int bit32_t;            /* signed 32-bit quantity */
+typedef unsigned int u_bit32_t; /* unsigned 32-bit quantity */
 
 /* Only 32 bits of the "bit64_t" are significant on this 32-bit machine */
-typedef struct { int __val[2]; } bit64_t;	/* signed 64-bit quantity */
-typedef struct { unsigned int __val[2]; } u_bit64_t;/* unsigned 64-bit quantity */
-#define	_SIG64_BITS	__val[0]	/* bits of interest (32) */
+typedef struct {
+    int __val[2];
+} bit64_t; /* signed 64-bit quantity */
+typedef struct {
+    unsigned int __val[2];
+} u_bit64_t;                     /* unsigned 64-bit quantity */
+    #define _SIG64_BITS __val[0] /* bits of interest (32) */
 
 #endif /*  _MACH_MACHINE_TYPES_H_ */
-

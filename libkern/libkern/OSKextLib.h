@@ -37,11 +37,11 @@ __BEGIN_DECLS
 #include <mach/vm_types.h>
 
 #ifdef KERNEL
-#include <libkern/OSTypes.h>
-#include <libkern/OSReturn.h>
+    #include <libkern/OSTypes.h>
+    #include <libkern/OSReturn.h>
 #else
-#include <CoreFoundation/CoreFoundation.h>
-#include <System/libkern/OSReturn.h>
+    #include <CoreFoundation/CoreFoundation.h>
+    #include <System/libkern/OSReturn.h>
 #endif /* KERNEL */
 
 /*!
@@ -52,9 +52,9 @@ __BEGIN_DECLS
  */
 
 #if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark OSReturn Values for Kernel Extensions
+    #pragma mark -
+    /********************************************************************/
+    #pragma mark OSReturn Values for Kernel Extensions
 /********************************************************************/
 #endif
 /*!
@@ -72,9 +72,8 @@ __BEGIN_DECLS
 *********************************************************************/
 #endif /* XNU_KERNEL_PRIVATE */
 
-#define sub_libkern_kext           err_sub(2)
-#define libkern_kext_err(code)     (sys_libkern|sub_libkern_kext|(code))
-
+#define sub_libkern_kext err_sub(2)
+#define libkern_kext_err(code) (sys_libkern | sub_libkern_kext | (code))
 
 /*!
  * @define   kOSKextReturnInternalError
@@ -82,165 +81,165 @@ __BEGIN_DECLS
  *           Contrast with <code>@link //apple_ref/c/econst/OSReturnError
  *           OSReturnError@/link</code>.
  */
-#define kOSKextReturnInternalError                   libkern_kext_err(0x1)
+#define kOSKextReturnInternalError libkern_kext_err(0x1)
 
 /*!
  * @define   kOSKextReturnNoMemory
  * @abstract Memory allocation failed.
  */
-#define kOSKextReturnNoMemory                        libkern_kext_err(0x2)
+#define kOSKextReturnNoMemory libkern_kext_err(0x2)
 
 /*!
  * @define   kOSKextReturnNoResources
  * @abstract Some resource other than memory (such as available load tags)
  *           is exhausted.
  */
-#define kOSKextReturnNoResources                     libkern_kext_err(0x3)
+#define kOSKextReturnNoResources libkern_kext_err(0x3)
 
 /*!
  * @define   kOSKextReturnNotPrivileged
  * @abstract The caller lacks privileges to perform the requested operation.
  */
-#define kOSKextReturnNotPrivileged                   libkern_kext_err(0x4)
+#define kOSKextReturnNotPrivileged libkern_kext_err(0x4)
 
 /*!
  * @define   kOSKextReturnInvalidArgument
  * @abstract Invalid argument.
  */
-#define kOSKextReturnInvalidArgument                 libkern_kext_err(0x5)
+#define kOSKextReturnInvalidArgument libkern_kext_err(0x5)
 
 /*!
  * @define   kOSKextReturnNotFound
  * @abstract Search item not found.
  */
-#define kOSKextReturnNotFound                        libkern_kext_err(0x6)
+#define kOSKextReturnNotFound libkern_kext_err(0x6)
 
 /*!
  * @define   kOSKextReturnBadData
  * @abstract Malformed data (not used for XML).
  */
-#define kOSKextReturnBadData                         libkern_kext_err(0x7)
+#define kOSKextReturnBadData libkern_kext_err(0x7)
 
 /*!
  * @define   kOSKextReturnSerialization
  * @abstract Error converting or (un)serializing URL, string, or XML.
  */
-#define kOSKextReturnSerialization                   libkern_kext_err(0x8)
+#define kOSKextReturnSerialization libkern_kext_err(0x8)
 
 /*!
  * @define   kOSKextReturnUnsupported
  * @abstract Operation is no longer or not yet supported.
  */
-#define kOSKextReturnUnsupported                     libkern_kext_err(0x9)
+#define kOSKextReturnUnsupported libkern_kext_err(0x9)
 
 /*!
  * @define   kOSKextReturnDisabled
  * @abstract Operation is currently disabled.
  */
-#define kOSKextReturnDisabled                        libkern_kext_err(0xa)
+#define kOSKextReturnDisabled libkern_kext_err(0xa)
 
 /*!
  * @define   kOSKextReturnNotAKext
  * @abstract Bundle is not a kernel extension.
  */
-#define kOSKextReturnNotAKext                        libkern_kext_err(0xb)
+#define kOSKextReturnNotAKext libkern_kext_err(0xb)
 
 /*!
  * @define   kOSKextReturnValidation
  * @abstract Validation failures encountered; check diagnostics for details.
  */
-#define kOSKextReturnValidation                      libkern_kext_err(0xc)
+#define kOSKextReturnValidation libkern_kext_err(0xc)
 
 /*!
  * @define   kOSKextReturnAuthentication
  * @abstract Authetication failures encountered; check diagnostics for details.
  */
-#define kOSKextReturnAuthentication                  libkern_kext_err(0xd)
+#define kOSKextReturnAuthentication libkern_kext_err(0xd)
 
 /*!
  * @define   kOSKextReturnDependencies
  * @abstract Dependency resolution failures encountered; check diagnostics for details.
  */
-#define kOSKextReturnDependencies                    libkern_kext_err(0xe)
+#define kOSKextReturnDependencies libkern_kext_err(0xe)
 
 /*!
  * @define   kOSKextReturnArchNotFound
  * @abstract Kext does not contain code for the requested architecture.
  */
-#define kOSKextReturnArchNotFound                    libkern_kext_err(0xf)
+#define kOSKextReturnArchNotFound libkern_kext_err(0xf)
 
 /*!
  * @define   kOSKextReturnCache
  * @abstract An error occurred processing a system kext cache.
  */
-#define kOSKextReturnCache                           libkern_kext_err(0x10)
+#define kOSKextReturnCache libkern_kext_err(0x10)
 
 /*!
  * @define   kOSKextReturnDeferred
  * @abstract Operation has been posted asynchronously to user space (kernel only).
  */
-#define kOSKextReturnDeferred                        libkern_kext_err(0x11)
+#define kOSKextReturnDeferred libkern_kext_err(0x11)
 
 /*!
  * @define   kOSKextReturnBootLevel
  * @abstract Kext not loadable or operation not allowed at current boot level.
  */
-#define kOSKextReturnBootLevel                       libkern_kext_err(0x12)
+#define kOSKextReturnBootLevel libkern_kext_err(0x12)
 
 /*!
  * @define   kOSKextReturnNotLoadable
  * @abstract Kext cannot be loaded; check diagnostics for details.
  */
-#define kOSKextReturnNotLoadable                     libkern_kext_err(0x13)
+#define kOSKextReturnNotLoadable libkern_kext_err(0x13)
 
 /*!
  * @define   kOSKextReturnLoadedVersionDiffers
  * @abstract A different version (or executable UUID, or executable by checksum)
  *           of the requested kext is already loaded.
  */
-#define kOSKextReturnLoadedVersionDiffers            libkern_kext_err(0x14)
+#define kOSKextReturnLoadedVersionDiffers libkern_kext_err(0x14)
 
 /*!
  * @define   kOSKextReturnDependencyLoadError
  * @abstract A load error occurred on a dependency of the kext being loaded.
  */
-#define kOSKextReturnDependencyLoadError             libkern_kext_err(0x15)
+#define kOSKextReturnDependencyLoadError libkern_kext_err(0x15)
 
 /*!
  * @define   kOSKextReturnLinkError
  * @abstract A link failure occured with this kext or a dependency.
  */
-#define kOSKextReturnLinkError                       libkern_kext_err(0x16)
+#define kOSKextReturnLinkError libkern_kext_err(0x16)
 
 /*!
  * @define   kOSKextReturnStartStopError
  * @abstract The kext start or stop routine returned an error.
  */
-#define kOSKextReturnStartStopError                  libkern_kext_err(0x17)
+#define kOSKextReturnStartStopError libkern_kext_err(0x17)
 
 /*!
  * @define   kOSKextReturnInUse
  * @abstract The kext is currently in use or has outstanding references,
  *           and cannot be unloaded.
  */
-#define kOSKextReturnInUse                           libkern_kext_err(0x18)
+#define kOSKextReturnInUse libkern_kext_err(0x18)
 
 /*!
  * @define   kOSKextReturnTimeout
  * @abstract A kext request has timed out.
  */
-#define kOSKextReturnTimeout                         libkern_kext_err(0x19)
+#define kOSKextReturnTimeout libkern_kext_err(0x19)
 
 /*!
  * @define   kOSKextReturnStopping
  * @abstract The kext is in the process of stopping; requests cannot be made.
  */
-#define kOSKextReturnStopping                        libkern_kext_err(0x1a)
+#define kOSKextReturnStopping libkern_kext_err(0x1a)
 
 #if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Kext/OSBundle Property List Keys
+    #pragma mark -
+    /********************************************************************/
+    #pragma mark Kext/OSBundle Property List Keys
 /********************************************************************/
 #endif
 /*!
@@ -251,12 +250,12 @@ __BEGIN_DECLS
  */
 
 #ifdef KERNEL
-/* Define C-string versions of the CFBundle keys for use in the kernel.
+    /* Define C-string versions of the CFBundle keys for use in the kernel.
  */
-#define kCFBundleIdentifierKey                  "CFBundleIdentifier"
-#define kCFBundleVersionKey                     "CFBundleVersion"
-#define kCFBundleNameKey                        "CFBundleName"
-#define kCFBundleExecutableKey                  "CFBundleExecutable"
+    #define kCFBundleIdentifierKey "CFBundleIdentifier"
+    #define kCFBundleVersionKey "CFBundleVersion"
+    #define kCFBundleNameKey "CFBundleName"
+    #define kCFBundleExecutableKey "CFBundleExecutable"
 #endif /* KERNEL */
 
 /*!
@@ -265,7 +264,7 @@ __BEGIN_DECLS
  *           in extended Mac OS 'vers' format (####.##.##s{1-255} where 's'
  *           is a build stage 'd', 'a', 'b', 'f' or 'fc').
  */
-#define kOSBundleCompatibleVersionKey           "OSBundleCompatibleVersion"
+#define kOSBundleCompatibleVersionKey "OSBundleCompatibleVersion"
 
 /*!
  * @define   kOSBundleEnableKextLoggingKey
@@ -274,21 +273,21 @@ __BEGIN_DECLS
  *           See <code>@link //apple_ref/c/econst/OSKextLogSpec
  *           OSKextLogSpec@/link</code>.
  */
-#define kOSBundleEnableKextLoggingKey           "OSBundleEnableKextLogging"
+#define kOSBundleEnableKextLoggingKey "OSBundleEnableKextLogging"
 
 /*!
  * @define   kOSBundleIsInterfaceKey
  * @abstract A boolean value indicating whether the kext executable
  *           contains only symbol references.
  */
-#define kOSBundleIsInterfaceKey                 "OSBundleIsInterface"
+#define kOSBundleIsInterfaceKey "OSBundleIsInterface"
 
 /*!
  * @define   kOSBundleLibrariesKey
  * @abstract A dictionary listing link dependencies for this kext.
  *           Keys are bundle identifiers, values are version strings.
  */
-#define kOSBundleLibrariesKey                   "OSBundleLibraries"
+#define kOSBundleLibrariesKey "OSBundleLibraries"
 
 /*!
  * @define   kOSBundleRequiredKey
@@ -310,7 +309,7 @@ __BEGIN_DECLS
  * increases startup time, as the booter must read it into memory,
  * or startup kext caches must include it.
  */
-#define kOSBundleRequiredKey                    "OSBundleRequired"
+#define kOSBundleRequiredKey "OSBundleRequired"
 
 /*!
  * @define   kOSBundleAllowUserLoadKey
@@ -323,20 +322,20 @@ __BEGIN_DECLS
  * and <code>@link //apple_ref/doc/compositePage/c/func/KextManagerLoadKextWithIdentifier
  * KextManagerLoadKextWithIdentifier@/link</code>.
  */
-#define kOSBundleAllowUserLoadKey               "OSBundleAllowUserLoad"
+#define kOSBundleAllowUserLoadKey "OSBundleAllowUserLoad"
 
 /*!
  * @define   kOSKernelResourceKey
  * @abstract A boolean value indicating whether the kext represents a built-in
  *           component of the kernel.
  */
-#define kOSKernelResourceKey                    "OSKernelResource"
+#define kOSKernelResourceKey "OSKernelResource"
 
 /*!
  * @define   kIOKitPersonalitiesKey
  * @abstract A dictionary of dictionaries used in matching for I/O Kit drivers.
  */
-#define kIOKitPersonalitiesKey                  "IOKitPersonalities"
+#define kIOKitPersonalitiesKey "IOKitPersonalities"
 
 /*
  * @define   kIOPersonalityPublisherKey
@@ -344,21 +343,19 @@ __BEGIN_DECLS
  *           contains the CFBundleIdentifier of the kext
  *           that the personality originated in.
  */
-#define kIOPersonalityPublisherKey              "IOPersonalityPublisher"
+#define kIOPersonalityPublisherKey "IOPersonalityPublisher"
 
 #if CONFIG_KEC_FIPS
-/*
+    /*
  * @define   kAppleTextHashesKey
  * @abstract A dictionary conataining hashes for corecrypto kext.
  */
-#define kAppleTextHashesKey                     "AppleTextHashes"
+    #define kAppleTextHashesKey "AppleTextHashes"
 #endif
 
-
-
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark Kext/OSBundle Property Deprecated Keys
+    /********************************************************************/
+    #pragma mark Kext/OSBundle Property Deprecated Keys
 /********************************************************************/
 #endif
 /*
@@ -370,7 +367,7 @@ __BEGIN_DECLS
  * On 10.6 Snow Leopard, use <code>@link OSKextEnableKextLogging
  * OSKextEnableKextLogging@/link</code>.
  */
-#define kOSBundleDebugLevelKey                  "OSBundleDebugLevel"
+#define kOSBundleDebugLevelKey "OSBundleDebugLevel"
 
 /*!
  * @define   kOSBundleSharedExecutableIdentifierKey
@@ -379,12 +376,11 @@ __BEGIN_DECLS
  *           Value is the bundle identifier of the pseudokext
  *           that contains an executable shared by this kext.
  */
-#define kOSBundleSharedExecutableIdentifierKey  "OSBundleSharedExecutableIdentifier"
-
+#define kOSBundleSharedExecutableIdentifierKey "OSBundleSharedExecutableIdentifier"
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark Kext/OSBundle Property List Values
+    /********************************************************************/
+    #pragma mark Kext/OSBundle Property List Values
 /********************************************************************/
 #endif
 
@@ -399,7 +395,7 @@ __BEGIN_DECLS
 * @abstract
 * This is the CFBundleIdentifier user for the kernel itself.
 */
-#define kOSKextKernelIdentifier                 "__kernel__"
+#define kOSKextKernelIdentifier "__kernel__"
 
 /*!
 * @define   kOSBundleRequiredRoot
@@ -408,7 +404,7 @@ __BEGIN_DECLS
 * value indicates that the kext may be needed to mount the root filesystem
 * whether starting from a local or a network volume.
 */
-#define kOSBundleRequiredRoot                   "Root"
+#define kOSBundleRequiredRoot "Root"
 
 /*!
 * @define   kOSBundleRequiredLocalRoot
@@ -417,7 +413,7 @@ __BEGIN_DECLS
 * value indicates that the kext may be needed to mount the root filesystem
 * when starting from a local disk.
 */
-#define kOSBundleRequiredLocalRoot              "Local-Root"
+#define kOSBundleRequiredLocalRoot "Local-Root"
 
 /*!
 * @define   kOSBundleRequiredNetworkRoot
@@ -426,7 +422,7 @@ __BEGIN_DECLS
 * value indicates that the kext may be needed to mount the root filesystem
 * when starting over a network connection.
 */
-#define kOSBundleRequiredNetworkRoot            "Network-Root"
+#define kOSBundleRequiredNetworkRoot "Network-Root"
 
 /*!
 * @define   kOSBundleRequiredSafeBoot
@@ -436,7 +432,7 @@ __BEGIN_DECLS
 * This value does not normally cause the kext to be read by the booter
 * or included in startup kext caches.
 */
-#define kOSBundleRequiredSafeBoot               "Safe Boot"
+#define kOSBundleRequiredSafeBoot "Safe Boot"
 
 /*!
 * @define   kOSBundleRequiredConsole
@@ -448,13 +444,12 @@ __BEGIN_DECLS
 * does not run)
 * and should be loaded during early startup.
 */
-#define kOSBundleRequiredConsole                "Console"
-
+#define kOSBundleRequiredConsole "Console"
 
 #if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Kext Information
+    #pragma mark -
+    /********************************************************************/
+    #pragma mark Kext Information
 /********************************************************************/
 #endif
 /*!
@@ -482,7 +477,7 @@ __BEGIN_DECLS
  * <code>@link OSKextReleaseKextWithLoadTag
  * OSKextReleaseKextWithLoadTag@/link</code>.
  */
-typedef uint32_t  OSKextLoadTag;
+typedef uint32_t OSKextLoadTag;
 
 /*!
  * @define kOSKextInvalidLoadTag
@@ -491,14 +486,13 @@ typedef uint32_t  OSKextLoadTag;
  * A load tag value that will never be used for a loaded kext;
  * indicates kext not found.
  */
-#define  kOSKextInvalidLoadTag  ((OSKextLoadTag)(-1))
-
+#define kOSKextInvalidLoadTag ((OSKextLoadTag)(-1))
 
 #ifdef KERNEL
 
-/* Make these visible to kexts only and *not* the kernel.
+    /* Make these visible to kexts only and *not* the kernel.
  */
-#if !XNU_KERNEL_PRIVATE
+    #if !XNU_KERNEL_PRIVATE
 
 /*!
  * @function OSKextGetCurrentLoadTag
@@ -526,7 +520,7 @@ OSKextLoadTag OSKextGetCurrentLoadTag(void);
  * @result
  * The CFBundleIdentifier for the calling kext as a C string.
  */
-const char * OSKextGetCurrentIdentifier(void);
+const char *OSKextGetCurrentIdentifier(void);
 
 /*!
  * @function OSKextGetCurrentVersionString
@@ -537,21 +531,21 @@ const char * OSKextGetCurrentIdentifier(void);
  * @result
  * The CFBundleVersion for the calling kext as a C string.
  */
-const char * OSKextGetCurrentVersionString(void);
+const char *OSKextGetCurrentVersionString(void);
 
-#endif /* !XNU_KERNEL_PRIVATE */
+    #endif /* !XNU_KERNEL_PRIVATE */
 
-#if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Kext Loading C Functions
-/********************************************************************/
-#endif
+    #if PRAGMA_MARK
+        #pragma mark -
+        /********************************************************************/
+        #pragma mark Kext Loading C Functions
+    /********************************************************************/
+    #endif
 /*!
  * @group Kext Loading C Functions
  * Functions for loading and tracking kexts in the kernel.
  */
- 
+
 /*!
  * @function OSKextLoadKextWithIdentifier
  *
@@ -575,8 +569,7 @@ const char * OSKextGetCurrentVersionString(void);
  * and  <code>@link //apple_ref/c/macro/kOSKextReturnDeferred kOSKextReturnDeferred@/link</code> is returned.
  * There is no general notification or callback mechanism for load requests.
  */
-OSReturn OSKextLoadKextWithIdentifier(const char * kextIdentifier);
-
+OSReturn OSKextLoadKextWithIdentifier(const char *kextIdentifier);
 
 /*!
  * @function OSKextRetainKextWithLoadTag
@@ -621,7 +614,6 @@ OSReturn OSKextLoadKextWithIdentifier(const char * kextIdentifier);
  * are accounted for internally.
  */
 OSReturn OSKextRetainKextWithLoadTag(OSKextLoadTag loadTag);
-
 
 /*!
  * @function OSKextReleaseKextWithLoadTag
@@ -674,12 +666,12 @@ OSReturn OSKextRetainKextWithLoadTag(OSKextLoadTag loadTag);
  */
 OSReturn OSKextReleaseKextWithLoadTag(OSKextLoadTag loadTag);
 
-#if PRAGMA_MARK
-/********************************************************************/
-#pragma mark -
-#pragma mark Kext Requests
-/********************************************************************/
-#endif
+    #if PRAGMA_MARK
+        /********************************************************************/
+        #pragma mark -
+        #pragma mark Kext Requests
+    /********************************************************************/
+    #endif
 /*!
  * @group Kext Requests to User Space
  * Functions for making requests to kextd in user space.
@@ -693,14 +685,14 @@ OSReturn OSKextReleaseKextWithLoadTag(OSKextLoadTag loadTag);
  */
 typedef uint32_t OSKextRequestTag;
 
-/*!
+    /*!
  * @define kOSKextRequestTagInvalid
  *
  * @abstract
  * A request tag value that will never be used for a kext request;
  * indicates failure to create/queue the request.
  */
-#define kOSKextRequestTagInvalid  ((OSKextRequestTag)-1)
+    #define kOSKextRequestTagInvalid ((OSKextRequestTag) - 1)
 
 /*!
  * @typedef OSKextRequestResourceCallback
@@ -729,12 +721,9 @@ typedef uint32_t OSKextRequestTag;
  *                             <code>@link OSKextRequestResource
  *                             OSKextRequestResource@/link</code>.
  */
-typedef void (* OSKextRequestResourceCallback)(
-    OSKextRequestTag                requestTag,
-    OSReturn                        result,
-    const void                    * resourceData,
-    uint32_t                        resourceDataLength,
-    void                          * context);
+typedef void (*OSKextRequestResourceCallback)(OSKextRequestTag requestTag, OSReturn result,
+                                              const void *resourceData, uint32_t resourceDataLength,
+                                              void *context);
 
 /*!
  * @function OSKextRequestResource
@@ -819,12 +808,9 @@ typedef void (* OSKextRequestResourceCallback)(
  * If the kext does prevent unloading, it can reissue resource requests
  * outside of the stop function.
  */
-OSReturn OSKextRequestResource(
-    const char                    * kextIdentifier,
-    const char                    * resourceName,
-    OSKextRequestResourceCallback   callback,
-    void                          * context,
-    OSKextRequestTag              * requestTagOut);
+OSReturn OSKextRequestResource(const char *kextIdentifier, const char *resourceName,
+                               OSKextRequestResourceCallback callback, void *context,
+                               OSKextRequestTag *requestTagOut);
 
 /*!
  * @function OSKextCancelRequest
@@ -857,17 +843,14 @@ OSReturn OSKextRequestResource(
  * <code>@link kOSKextReturnTimeout kOSKextReturnTimeout@/link</code>
  * before the stop function is called.
  */
-OSReturn OSKextCancelRequest(
-    OSKextRequestTag    requestTag,
-    void             ** contextOut);
+OSReturn OSKextCancelRequest(OSKextRequestTag requestTag, void **contextOut);
 
-
-#if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Weak linking
-/********************************************************************/
-#endif
+    #if PRAGMA_MARK
+        #pragma mark -
+        /********************************************************************/
+        #pragma mark Weak linking
+    /********************************************************************/
+    #endif
 /*!
  * @group Weak Linking
  * Support for weak references to symbols in kexts.
@@ -894,9 +877,9 @@ OSReturn OSKextCancelRequest(
  * @/textblock
  * </pre>
  */
-extern const void * gOSKextUnresolved;
+extern const void *gOSKextUnresolved;
 
-/*!
+    /*!
  * @define OSKextSymbolIsResolved
  *
  * @abstract 
@@ -922,27 +905,25 @@ extern const void * gOSKextUnresolved;
  * @/textblock
  * </pre>
  */
-#define OSKextSymbolIsResolved(weak_sym)        \
-    (&(weak_sym) != gOSKextUnresolved)
+    #define OSKextSymbolIsResolved(weak_sym) (&(weak_sym) != gOSKextUnresolved)
 
+    #if CONFIG_KEC_FIPS
 
-#if CONFIG_KEC_FIPS
-
-#if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Kernel External Components for FIPS compliance
-/********************************************************************/
-#endif
+        #if PRAGMA_MARK
+            #pragma mark -
+            /********************************************************************/
+            #pragma mark Kernel External Components for FIPS compliance
+        /********************************************************************/
+        #endif
 
 // Kernel External Components for FIPS compliance (KEC_FIPS)
 // WARNING - ath_hash is owned by the kernel, do not free
 typedef struct AppleTEXTHash {
-    const int       ath_version;    // version of this structure (value is 1)
-    int             ath_length;     // length of hash data
-    void *          ath_hash;       // hash extracted from AppleTextHashes dict 
+    const int ath_version; // version of this structure (value is 1)
+    int ath_length;        // length of hash data
+    void *ath_hash;        // hash extracted from AppleTextHashes dict
 } AppleTEXTHash_t;
-#endif // CONFIG_KEC_FIPS
+    #endif // CONFIG_KEC_FIPS
 
 #endif /* KERNEL */
 

@@ -97,7 +97,7 @@
 #include <sys/lock.h>
 #include <sys/subr_prf.h>
 
-#include <kern/cpu_number.h>	/* for cpu_number() */
+#include <kern/cpu_number.h> /* for cpu_number() */
 #include <machine/spl.h>
 #include <libkern/libkern.h>
 
@@ -109,98 +109,88 @@ extern void bsd_log_unlock(void);
 void _printf(int, struct tty *, const char *, ...);
 
 struct snprintf_arg {
-	char *str;
-	size_t remain;
+    char *str;
+    size_t remain;
 };
-
 
 /*
  * In case console is off,
  * panicstr contains argument to last
  * call to panic.
  */
-extern const char	*panicstr;
+extern const char *panicstr;
 
-extern	void cnputc(char);		/* standard console putc */
-void	(*v_putc)(char) = cnputc;	/* routine to putc on virtual console */
+extern void cnputc(char);      /* standard console putc */
+void (*v_putc)(char) = cnputc; /* routine to putc on virtual console */
 
-extern	struct tty cons;		/* standard console tty */
-extern struct	tty *constty;		/* pointer to console "window" tty */
-extern int  __doprnt(const char *fmt,
-					 va_list    argp,
-					 void       (*)(int, void *),
-					 void       *arg,
-					 int        radix);
+extern struct tty cons;     /* standard console tty */
+extern struct tty *constty; /* pointer to console "window" tty */
+extern int __doprnt(const char *fmt, va_list argp, void (*)(int, void *), void *arg, int radix);
 
 /*
  *	Record cpu that panic'd and lock around panic data
  */
 static void printn(uint32_t n, int b, int flags, struct tty *ttyp, int zf, int fld_size);
 
-extern	void logwakeup(void);
-extern	void halt_cpu(void);
+extern void logwakeup(void);
+extern void halt_cpu(void);
 
-static void
-snprintf_func(int ch, void *arg);
+static void snprintf_func(int ch, void *arg);
 
 struct putchar_args {
-	int flags;
-	struct tty *tty;
+    int flags;
+    struct tty *tty;
 };
 static void putchar(int c, void *arg);
-
 
 /*
  * Uprintf prints to the controlling terminal for the current process.
  * It may block if the tty queue is overfull.  No message is printed if
  * the queue does not clear in a reasonable time.
  */
-void
-uprintf(const char *fmt, ...)
+void uprintf(const char *fmt, ...)
 {
-	struct proc *p = current_proc();
-	struct putchar_args pca;
-	va_list ap;
-	struct session *sessp;
-	
-	sessp = proc_session(p);
+    struct proc *p = current_proc();
+    struct putchar_args pca;
+    va_list ap;
+    struct session *sessp;
 
-	if (p->p_flag & P_CONTROLT && sessp != SESSION_NULL && sessp->s_ttyvp) {
-		pca.flags = TOTTY;
-		pca.tty   = SESSION_TP(sessp);
-		if (pca.tty != NULL)
-			tty_lock(pca.tty);
-		va_start(ap, fmt);
-		__doprnt(fmt, ap, putchar, &pca, 10);
-		va_end(ap);
-		if (pca.tty != NULL)
-		tty_unlock(pca.tty);
-	}
-	if (sessp != SESSION_NULL)
-		session_rele(sessp);
+    sessp = proc_session(p);
+
+    if (p->p_flag & P_CONTROLT && sessp != SESSION_NULL && sessp->s_ttyvp) {
+        pca.flags = TOTTY;
+        pca.tty = SESSION_TP(sessp);
+        if (pca.tty != NULL)
+            tty_lock(pca.tty);
+        va_start(ap, fmt);
+        __doprnt(fmt, ap, putchar, &pca, 10);
+        va_end(ap);
+        if (pca.tty != NULL)
+            tty_unlock(pca.tty);
+    }
+    if (sessp != SESSION_NULL)
+        session_rele(sessp);
 }
 
-tpr_t
-tprintf_open(struct proc *p)
+tpr_t tprintf_open(struct proc *p)
 {
-	struct session * sessp;
+    struct session *sessp;
 
-	sessp = proc_session(p);
+    sessp = proc_session(p);
 
-	if (p->p_flag & P_CONTROLT && sessp->s_ttyvp) {
-		return ((tpr_t)sessp);
-	}
-	if (sessp != SESSION_NULL)
-		session_rele(sessp);
+    if (p->p_flag & P_CONTROLT && sessp->s_ttyvp) {
+        return ((tpr_t)sessp);
+    }
+    if (sessp != SESSION_NULL)
+        session_rele(sessp);
 
-	return ((tpr_t) NULL);
+    return ((tpr_t)NULL);
 }
 
-void
-tprintf_close(tpr_t sessp)
+void tprintf_close(tpr_t sessp)
 {
-	if (sessp)
-		session_rele((struct session *) sessp);
+    if (sessp)
+        session_rele((struct session *)sessp);
 }
 
 /*
@@ -209,40 +199,39 @@ tprintf_close(tpr_t sessp)
  *
  * NOTE:	No one else should call this function!!!
  */
-void
-tprintf(tpr_t tpr, const char *fmt, ...)
+void tprintf(tpr_t tpr, const char *fmt, ...)
 {
-	struct session *sess = (struct session *)tpr;
-	struct tty *tp = TTY_NULL;
-	int flags = TOLOG;
-	va_list ap;
-	struct putchar_args pca;
+    struct session *sess = (struct session *)tpr;
+    struct tty *tp = TTY_NULL;
+    int flags = TOLOG;
+    va_list ap;
+    struct putchar_args pca;
 
-	logpri(LOG_INFO);
+    logpri(LOG_INFO);
 
-	if (sess && (tp = SESSION_TP(sess)) != TTY_NULL) {
-		/* ttycheckoutq(), tputchar() require a locked tp */
-		tty_lock(tp);
-		if(ttycheckoutq(tp, 0)) {
-			flags |= TOTTY;
-			/* going to the tty; leave locked */
-		} else {
-			/* not going to the tty... */
-			tty_unlock(tp);
-			tp = TTY_NULL;
-		}
-	}
-	
-	pca.flags = flags;
-	pca.tty   = tp;
-	va_start(ap, fmt);
-	__doprnt(fmt, ap, putchar, &pca, 10);
-	va_end(ap);
+    if (sess && (tp = SESSION_TP(sess)) != TTY_NULL) {
+        /* ttycheckoutq(), tputchar() require a locked tp */
+        tty_lock(tp);
+        if (ttycheckoutq(tp, 0)) {
+            flags |= TOTTY;
+            /* going to the tty; leave locked */
+        } else {
+            /* not going to the tty... */
+            tty_unlock(tp);
+            tp = TTY_NULL;
+        }
+    }
 
-	if (tp != NULL)
-		tty_unlock(tp);	/* lock/unlock is guarded by tp, above */
+    pca.flags = flags;
+    pca.tty = tp;
+    va_start(ap, fmt);
+    __doprnt(fmt, ap, putchar, &pca, 10);
+    va_end(ap);
 
-	logwakeup();
+    if (tp != NULL)
+        tty_unlock(tp); /* lock/unlock is guarded by tp, above */
+
+    logwakeup();
 }
 
 /*
@@ -254,149 +243,137 @@ tprintf(tpr_t tpr, const char *fmt, ...)
  *		to this function.  Ensuring this is the responsibility
  *		of the caller.
  */
-void
-ttyprintf(struct tty *tp, const char *fmt, ...)
+void ttyprintf(struct tty *tp, const char *fmt, ...)
 {
-	va_list ap;
+    va_list ap;
 
-	if (tp != NULL) {
-		struct putchar_args pca;
-		pca.flags = TOTTY;
-		pca.tty   = tp;
-		
-		va_start(ap, fmt);
-		__doprnt(fmt, ap, putchar, &pca, 10);
-		va_end(ap);
-	}
+    if (tp != NULL) {
+        struct putchar_args pca;
+        pca.flags = TOTTY;
+        pca.tty = tp;
+
+        va_start(ap, fmt);
+        __doprnt(fmt, ap, putchar, &pca, 10);
+        va_end(ap);
+    }
 }
 
+extern int log_open;
 
-extern	int log_open;
-
-
-void
-logpri(int level)
+void logpri(int level)
 {
-	struct putchar_args pca;
-	pca.flags = TOLOG;
-	pca.tty   = NULL;
-	
-	putchar('<', &pca);
-	printn((uint32_t)level, 10, TOLOG, (struct tty *)0, 0, 0);
-	putchar('>', &pca);
+    struct putchar_args pca;
+    pca.flags = TOLOG;
+    pca.tty = NULL;
+
+    putchar('<', &pca);
+    printn((uint32_t)level, 10, TOLOG, (struct tty *)0, 0, 0);
+    putchar('>', &pca);
 }
 
-static void
-_logtime(const char *fmt, ...)
+static void _logtime(const char *fmt, ...)
 {
-	va_list ap;
-	va_start(ap, fmt);
-	vaddlog(fmt, ap);
-	va_end(ap);
+    va_list ap;
+    va_start(ap, fmt);
+    vaddlog(fmt, ap);
+    va_end(ap);
 }
 
-void
-logtime(time_t secs)
+void logtime(time_t secs)
 {
-	_logtime("         0 [Time %ld] [Message ", secs);
+    _logtime("         0 [Time %ld] [Message ", secs);
 }
 
-int
-vaddlog(const char *fmt, va_list ap)
+int vaddlog(const char *fmt, va_list ap)
 {
-	struct putchar_args pca;
+    struct putchar_args pca;
 
-	pca.flags = TOLOGLOCKED;
-	pca.tty   = NULL;
+    pca.flags = TOLOGLOCKED;
+    pca.tty = NULL;
 
-	if (!log_open) {
-		pca.flags |= TOCONS;
-	}
+    if (!log_open) {
+        pca.flags |= TOCONS;
+    }
 
-	bsd_log_lock();
-	__doprnt(fmt, ap, putchar, &pca, 10);
-	bsd_log_unlock();
-	
-	logwakeup();
-	return 0;
+    bsd_log_lock();
+    __doprnt(fmt, ap, putchar, &pca, 10);
+    bsd_log_unlock();
+
+    logwakeup();
+    return 0;
 }
 
-void
-_printf(int flags, struct tty *ttyp, const char *format, ...)
+void _printf(int flags, struct tty *ttyp, const char *format, ...)
 {
-	va_list ap;
-	struct putchar_args pca;
+    va_list ap;
+    struct putchar_args pca;
 
-	pca.flags = flags;
-	pca.tty   = ttyp;
+    pca.flags = flags;
+    pca.tty = ttyp;
 
-	if (ttyp != NULL) {
-		tty_lock(ttyp);
-	
-		va_start(ap, format);
-		__doprnt(format, ap, putchar, &pca, 10);
-		va_end(ap);
+    if (ttyp != NULL) {
+        tty_lock(ttyp);
 
-		tty_unlock(ttyp);
-	}
+        va_start(ap, format);
+        __doprnt(format, ap, putchar, &pca, 10);
+        va_end(ap);
+
+        tty_unlock(ttyp);
+    }
 }
 
-int
-prf(const char *fmt, va_list ap, int flags, struct tty *ttyp)
+int prf(const char *fmt, va_list ap, int flags, struct tty *ttyp)
 {
-	struct putchar_args pca;
+    struct putchar_args pca;
 
-	pca.flags = flags;
-	pca.tty   = ttyp;
+    pca.flags = flags;
+    pca.tty = ttyp;
 
-	__doprnt(fmt, ap, putchar, &pca, 10);
+    __doprnt(fmt, ap, putchar, &pca, 10);
 
-	return 0;
+    return 0;
 }
 
 /*
  * Printn prints a number n in base b.
  * We don't use recursion to avoid deep kernel stacks.
  */
-static void
-printn(uint32_t n, int b, int flags, struct tty *ttyp, int zf, int fld_size)
+static void printn(uint32_t n, int b, int flags, struct tty *ttyp, int zf, int fld_size)
 {
-	char prbuf[11];
-	char *cp;
-	struct putchar_args pca;
+    char prbuf[11];
+    char *cp;
+    struct putchar_args pca;
 
-	pca.flags = flags;
-	pca.tty   = ttyp;
+    pca.flags = flags;
+    pca.tty = ttyp;
 
-	if (b == 10 && (int)n < 0) {
-		putchar('-', &pca);
-		n = (unsigned)(-(int)n);
-	}
-	cp = prbuf;
-	do {
-		*cp++ = "0123456789abcdef"[n%b];
-		n /= b;
-	} while (n);
-	if (fld_size) {
-		for (fld_size -= cp - prbuf; fld_size > 0; fld_size--)
-			if (zf)
-				putchar('0', &pca);
-			else
-				putchar(' ', &pca);
-	}
-	do
-		putchar(*--cp, &pca);
-	while (cp > prbuf);
+    if (b == 10 && (int)n < 0) {
+        putchar('-', &pca);
+        n = (unsigned)(-(int)n);
+    }
+    cp = prbuf;
+    do {
+        *cp++ = "0123456789abcdef"[n % b];
+        n /= b;
+    } while (n);
+    if (fld_size) {
+        for (fld_size -= cp - prbuf; fld_size > 0; fld_size--)
+            if (zf)
+                putchar('0', &pca);
+            else
+                putchar(' ', &pca);
+    }
+    do
+        putchar(*--cp, &pca);
+    while (cp > prbuf);
 }
-
-
 
 /*
  * Warn that a system table is full.
  */
 void tablefull(const char *tab)
 {
-	log(LOG_ERR, "%s: table is full\n", tab);
+    log(LOG_ERR, "%s: table is full\n", tab);
 }
 
 /*
@@ -408,42 +385,40 @@ void tablefull(const char *tab)
  *		over the call to this function.
  */
 /*ARGSUSED*/
-void
-putchar(int c, void *arg)
+void putchar(int c, void *arg)
 {
-	struct putchar_args *pca = arg;
-	char **sp = (char**) pca->tty;
+    struct putchar_args *pca = arg;
+    char **sp = (char **)pca->tty;
 
-	if (panicstr)
-		constty = 0;
-	if ((pca->flags & TOCONS) && pca->tty == NULL && constty) {
-		pca->tty = constty;
-		pca->flags |= TOTTY;
-	}
-	if ((pca->flags & TOTTY) && pca->tty && tputchar(c, pca->tty) < 0 &&
-	    (pca->flags & TOCONS) && pca->tty == constty)
-		constty = 0;
-	if ((pca->flags & TOLOG) && c != '\0' && c != '\r' && c != 0177)
-		log_putc(c);
-	if ((pca->flags & TOLOGLOCKED) && c != '\0' && c != '\r' && c != 0177)
-		log_putc_locked(c);
-	if ((pca->flags & TOCONS) && constty == 0 && c != '\0')
-		(*v_putc)(c);
-	if (pca->flags & TOSTR) {
-		**sp = c;
-		(*sp)++;
-	}
+    if (panicstr)
+        constty = 0;
+    if ((pca->flags & TOCONS) && pca->tty == NULL && constty) {
+        pca->tty = constty;
+        pca->flags |= TOTTY;
+    }
+    if ((pca->flags & TOTTY) && pca->tty && tputchar(c, pca->tty) < 0 && (pca->flags & TOCONS) &&
+        pca->tty == constty)
+        constty = 0;
+    if ((pca->flags & TOLOG) && c != '\0' && c != '\r' && c != 0177)
+        log_putc(c);
+    if ((pca->flags & TOLOGLOCKED) && c != '\0' && c != '\r' && c != 0177)
+        log_putc_locked(c);
+    if ((pca->flags & TOCONS) && constty == 0 && c != '\0')
+        (*v_putc)(c);
+    if (pca->flags & TOSTR) {
+        **sp = c;
+        (*sp)++;
+    }
 }
 
-int
-vprintf(const char *fmt, va_list ap)
+int vprintf(const char *fmt, va_list ap)
 {
-	struct putchar_args pca;
+    struct putchar_args pca;
 
-	pca.flags = TOLOG | TOCONS;
-	pca.tty   = NULL;
-	__doprnt(fmt, ap, putchar, &pca, 10);
-	return 0;
+    pca.flags = TOLOG | TOCONS;
+    pca.tty = NULL;
+    __doprnt(fmt, ap, putchar, &pca, 10);
+    return 0;
 }
 
 #if !CONFIG_EMBEDDED
@@ -454,70 +429,64 @@ vprintf(const char *fmt, va_list ap)
  * Deprecation Warning:
  *	vsprintf() is being deprecated. Please use vsnprintf() instead. 
  */
-int
-vsprintf(char *buf, const char *cfmt, va_list ap)
+int vsprintf(char *buf, const char *cfmt, va_list ap)
 {
-	int retval;
-	struct snprintf_arg info;
+    int retval;
+    struct snprintf_arg info;
 
-	info.str = buf;
-	info.remain = 999999;
+    info.str = buf;
+    info.remain = 999999;
 
-	retval = __doprnt(cfmt, ap, snprintf_func, &info, 10);
-	if (info.remain >= 1) {
-		*info.str++ = '\0';
-	}
-	return 0;
+    retval = __doprnt(cfmt, ap, snprintf_func, &info, 10);
+    if (info.remain >= 1) {
+        *info.str++ = '\0';
+    }
+    return 0;
 }
-#endif	/* !CONFIG_EMBEDDED */
+#endif /* !CONFIG_EMBEDDED */
 
 /*
  * Scaled down version of snprintf(3).
  */
-int
-snprintf(char *str, size_t size, const char *format, ...)
+int snprintf(char *str, size_t size, const char *format, ...)
 {
-	int retval;
-	va_list ap;
+    int retval;
+    va_list ap;
 
-	va_start(ap, format);
-	retval = vsnprintf(str, size, format, ap);
-	va_end(ap);
-	return(retval);
+    va_start(ap, format);
+    retval = vsnprintf(str, size, format, ap);
+    va_end(ap);
+    return (retval);
 }
 
 /*
  * Scaled down version of vsnprintf(3).
  */
-int
-vsnprintf(char *str, size_t size, const char *format, va_list ap)
+int vsnprintf(char *str, size_t size, const char *format, va_list ap)
 {
-	struct snprintf_arg info;
-	int retval;
+    struct snprintf_arg info;
+    int retval;
 
-	info.str = str;
-	info.remain = size;
-	retval = __doprnt(format, ap, snprintf_func, &info, 10);
-	if (info.remain >= 1)
-		*info.str++ = '\0';
-	return retval;
+    info.str = str;
+    info.remain = size;
+    retval = __doprnt(format, ap, snprintf_func, &info, 10);
+    if (info.remain >= 1)
+        *info.str++ = '\0';
+    return retval;
 }
 
-static void
-snprintf_func(int ch, void *arg)
+static void snprintf_func(int ch, void *arg)
 {
-	struct snprintf_arg *const info = arg;
+    struct snprintf_arg *const info = arg;
 
-	if (info->remain >= 2) {
-		*info->str++ = ch;
-		info->remain--;
-	}
+    if (info->remain >= 2) {
+        *info->str++ = ch;
+        info->remain--;
+    }
 }
 
-int
-kvprintf(char const *fmt, void (*func)(int, void*), void *arg, int radix, va_list ap)
+int kvprintf(char const *fmt, void (*func)(int, void *), void *arg, int radix, va_list ap)
 {
-	__doprnt(fmt, ap, func, arg, radix);
-	return 0;
+    __doprnt(fmt, ap, func, arg, radix);
+    return 0;
 }
-

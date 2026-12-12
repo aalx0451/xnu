@@ -74,16 +74,17 @@ static void InitContinue(CCBPtr, struct adspcmd *);
 */
 static void InitContinue(sp, pb) /* (CCBPtr sp, DSPPBPtr pb, int soc) */
     CCBPtr sp;
-    struct adspcmd *pb;
+struct adspcmd *pb;
 {
 
     /* Save connection's socket # in CCB */
-    sp->localSocket = pb->socket; 
+    sp->localSocket = pb->socket;
 
     /*
      * Link the new ccb onto queue.  Must be done with interrupts off.
      */
-    qAddToEnd((struct qlink **)AT_ADSP_STREAMS, (struct qlink *)sp); /* Put on linked list of connections */
+    qAddToEnd((struct qlink **)AT_ADSP_STREAMS,
+              (struct qlink *)sp); /* Put on linked list of connections */
     return;
 }
 
@@ -107,57 +108,56 @@ static void InitContinue(sp, pb) /* (CCBPtr sp, DSPPBPtr pb, int soc) */
  * ERRORS:
  *	EADDRINUSE or 0
  */
-int adspInit(sp, ap)		/* (DSPPBPtr pb) */
-    CCBPtr sp;
-    struct adspcmd *ap;
+int adspInit(sp, ap) /* (DSPPBPtr pb) */
+CCBPtr sp;
+struct adspcmd *ap;
 {
     /*
      * Set connection end defaults
      */
-    sp->badSeqMax = 3;		/* # of out-of-sequence packets received */
-				/* until a retransmit advice packet is sent */
-    sp->probeInterval = 6 * 30;	/* 30 second probe interval */
-    sp->rtmtInterval = 6 * 5;	/* Just a guess --- 5 seconds */
+    sp->badSeqMax = 3; /* # of out-of-sequence packets received */
+    /* until a retransmit advice packet is sent */
+    sp->probeInterval = 6 * 30; /* 30 second probe interval */
+    sp->rtmtInterval = 6 * 5;   /* Just a guess --- 5 seconds */
     sp->sendBlocking = 16;
     sp->sendInterval = 6;
-    sp->badSeqMax = 3;		/* This is the default */
-	
-    sp->ProbeTimer.type	= kProbeTimerType;
+    sp->badSeqMax = 3; /* This is the default */
+
+    sp->ProbeTimer.type = kProbeTimerType;
     sp->FlushTimer.type = kFlushTimerType;
     sp->RetryTimer.type = kRetryTimerType;
-    sp->AttnTimer.type	= kAttnTimerType;
+    sp->AttnTimer.type = kAttnTimerType;
     sp->ResetTimer.type = kResetTimerType;
-	
+
     if (ap->csCode == dspInit) { /* Only do this if not connection Listener */
-	/*
+        /*
 	 * Initialize send and receive queue.  Make sure they are the 
 	 * right size
 	 */
-	sp->rbuflen = RecvQSize;
-	sp->rbuf_mb = 0;
-	sp->sbuflen = SendQSize;
-	sp->sbuf_mb = 0;
-	sp->csbuf_mb = 0;
+        sp->rbuflen = RecvQSize;
+        sp->rbuf_mb = 0;
+        sp->sbuflen = SendQSize;
+        sp->sbuf_mb = 0;
+        sp->csbuf_mb = 0;
 
-	/*
+        /*
 	 * Initialize send and receive defaults
 	 */
-	
-	sp->attn_mb = 0;
-	sp->state = sClosed;    /* Set state for connection end */
-	/* end dspInit */	    
-    } else {  
-	
-	/* dspCLInit */
-	sp->state = sListening;		      /* Set state for conn end */
-    }      /* end dspCLInit */
+
+        sp->attn_mb = 0;
+        sp->state = sClosed; /* Set state for connection end */
+                             /* end dspInit */
+    } else {
+
+        /* dspCLInit */
+        sp->state = sListening; /* Set state for conn end */
+    } /* end dspCLInit */
     /*
      * User opens the socket, so continue with the init stuff
      */
     InitContinue(sp, ap);
-    return(0);
+    return (0);
 }
-
 
 #if 0
 /*

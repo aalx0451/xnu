@@ -62,40 +62,36 @@
 #include <i386/pmap.h>
 #include <i386/io_map_entries.h>
 
-extern vm_offset_t	virtual_avail;
+extern vm_offset_t virtual_avail;
 
 /*
  * Allocate and map memory for devices that may need to be mapped before
  * Mach VM is running.
  */
-vm_offset_t
-io_map(vm_map_offset_t phys_addr, vm_size_t size, unsigned int flags)
+vm_offset_t io_map(vm_map_offset_t phys_addr, vm_size_t size, unsigned int flags)
 {
-	vm_offset_t	start;
+    vm_offset_t start;
 
-	if (kernel_map == VM_MAP_NULL) {
-	    /*
+    if (kernel_map == VM_MAP_NULL) {
+        /*
 	     * VM is not initialized.  Grab memory.
 	     */
-	    start = virtual_avail;
-	    virtual_avail += round_page(size);
+        start = virtual_avail;
+        virtual_avail += round_page(size);
 
-	    (void) pmap_map_bd(start, phys_addr, phys_addr + round_page(size),
-			       VM_PROT_READ|VM_PROT_WRITE,
-			       flags);
-	}
-	else {
-	    (void) kmem_alloc_pageable(kernel_map, &start, round_page(size));
-	    (void) pmap_map(start, phys_addr, phys_addr + round_page(size),
-			    VM_PROT_READ|VM_PROT_WRITE,
-			    flags);
-	}
-	return (start);
+        (void)pmap_map_bd(start, phys_addr, phys_addr + round_page(size),
+                          VM_PROT_READ | VM_PROT_WRITE, flags);
+    } else {
+        (void)kmem_alloc_pageable(kernel_map, &start, round_page(size));
+        (void)pmap_map(start, phys_addr, phys_addr + round_page(size), VM_PROT_READ | VM_PROT_WRITE,
+                       flags);
+    }
+    return (start);
 }
 
 /* just wrap this since io_map handles it */
 
 vm_offset_t io_map_spec(vm_map_offset_t phys_addr, vm_size_t size, unsigned int flags)
 {
-  return (io_map(phys_addr, size, flags));
+    return (io_map(phys_addr, size, flags));
 }

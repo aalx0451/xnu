@@ -41,7 +41,6 @@
 #define super OSObject
 OSDefineMetaClassAndStructors(IOCommand, OSObject);
 
-
 //--------------------------------------------------------------------------
 //	init -	initialize our data structures
 //--------------------------------------------------------------------------
@@ -51,7 +50,6 @@ bool IOCommand::init(void)
     if (super::init()) {
         queue_init(&fCommandChain);
         return true;
-    }
-    else
+    } else
         return false;
 }

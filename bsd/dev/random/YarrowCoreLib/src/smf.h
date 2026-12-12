@@ -50,7 +50,7 @@ extern "C" {
 
 /* smf.h */
 
-	/*  
+/*  
 	Header file for secure malloc and free routines used by the Counterpane
 	PRNG. Use this code to set up a memory-mapped file out of the system 
 	paging file, allocate and free memory from it, and then return
@@ -60,37 +60,34 @@ extern "C" {
 	Ari Benbasat (pigsfly@unixg.ubc.ca)
 	*/
 
+#if defined(macintosh) || defined(__APPLE__)
+    #include "macOnly.h"
+    #define MMPTR void *
 
+    #ifndef SMFAPI
+        #define SMFAPI
+    #endif
 
-#if		defined(macintosh) || defined(__APPLE__)
-#include "macOnly.h"
-#define MMPTR	void *
+#else /* original Yarrow */
 
-#ifndef SMFAPI 
-#define SMFAPI 
-#endif
-
-#else	/* original Yarrow */
-
-/* Declare HOOKSAPI as __declspec(dllexport) before
+    /* Declare HOOKSAPI as __declspec(dllexport) before
    including this file in the actual DLL */
-#ifndef SMFAPI 
-#define SMFAPI __declspec(dllimport)
-#endif
-#define MMPTR	BYTE
+    #ifndef SMFAPI
+        #define SMFAPI __declspec(dllimport)
+    #endif
+    #define MMPTR BYTE
 
 #endif /* macintosh */
 
-
-#define MM_NULL	((void *)0)
+#define MM_NULL ((void *)0)
 
 /* Function forward declarations */
-SMFAPI void mmInit( void );
+SMFAPI void mmInit(void);
 SMFAPI MMPTR mmMalloc(DWORD request);
 SMFAPI void mmFree(MMPTR ptrnum);
 SMFAPI LPVOID mmGetPtr(MMPTR ptrnum);
 SMFAPI void mmReturnPtr(MMPTR ptrnum);
-#if	0
+#if 0
 SMFAPI void mmFreePtr(LPVOID ptr);
 #endif
 
@@ -98,4 +95,4 @@ SMFAPI void mmFreePtr(LPVOID ptr);
 }
 #endif
 
-#endif	/* _YARROW_SMF_H_*/
+#endif /* _YARROW_SMF_H_*/

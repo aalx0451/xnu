@@ -29,9 +29,9 @@
 #define _KXLD_H
 
 #include <sys/types.h>
-#include <mach/boolean.h>       // boolean_t
-#include <mach/kern_return.h>   // kern_return_t
-#include <mach/machine.h>       // cpu_type_t and cpu_subtype_t
+#include <mach/boolean.h>     // boolean_t
+#include <mach/kern_return.h> // kern_return_t
+#include <mach/machine.h>     // cpu_type_t and cpu_subtype_t
 #include <mach/vm_types.h>
 
 #include "kxld_types.h"
@@ -51,22 +51,16 @@
 *   cputype             The target arch's CPU type (0 for host arch)
 *   cpusubtype          The target arch's CPU subtype (0 for host subtype)
 *******************************************************************************/
-kern_return_t kxld_create_context(
-    KXLDContext **context, 
-    KXLDAllocateCallback allocate_callback,
-    KXLDLoggingCallback log_callback,
-    KXLDFlags flags,
-    cpu_type_t cputype,
-    cpu_subtype_t cpusubtype)
-    __attribute__((nonnull(1,2),visibility("default")));
+kern_return_t kxld_create_context(KXLDContext **context, KXLDAllocateCallback allocate_callback,
+                                  KXLDLoggingCallback log_callback, KXLDFlags flags,
+                                  cpu_type_t cputype, cpu_subtype_t cpusubtype)
+    __attribute__((nonnull(1, 2), visibility("default")));
 
 /*******************************************************************************
 * Destroys a link context and frees all associated memory.  Should be called at
 * the end of a link thread's life.
 *******************************************************************************/
-void kxld_destroy_context(
-    KXLDContext *context)
-    __attribute__((nonnull,visibility("default")));
+void kxld_destroy_context(KXLDContext *context) __attribute__((nonnull, visibility("default")));
 
 /*******************************************************************************
 * Links a kext against its dependencies, using a callback to allocate the memory 
@@ -89,17 +83,11 @@ void kxld_destroy_context(
 *                       that should be freed by the caller.
 *   kmod_info_kern      Kernel address of the kmod_info_t structure.
 ******************************************************************************/
-kern_return_t kxld_link_file(
-    KXLDContext *context,
-    u_char *file,
-    u_long size,
-    const char *name,
-    void *callback_data,
-    KXLDDependency *dependencies,
-    u_int num_dependencies,
-    u_char **linked_object,
-    kxld_addr_t *kmod_info_kern)
-    __attribute__((nonnull(1,2,4,6,8,9), visibility("default")));
+kern_return_t kxld_link_file(KXLDContext *context, u_char *file, u_long size, const char *name,
+                             void *callback_data, KXLDDependency *dependencies,
+                             u_int num_dependencies, u_char **linked_object,
+                             kxld_addr_t *kmod_info_kern)
+    __attribute__((nonnull(1, 2, 4, 6, 8, 9), visibility("default")));
 
 /*******************************************************************************
 *******************************************************************************/
@@ -107,4 +95,3 @@ boolean_t kxld_validate_copyright_string(const char *str)
     __attribute__((pure, nonnull, visibility("default")));
 
 #endif // _KXLD_H_
-

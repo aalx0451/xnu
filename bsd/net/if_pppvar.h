@@ -71,76 +71,74 @@
 
 #include <sys/appleapiopts.h>
 #ifndef DONT_WARN_OBSOLETE
-#warning if_pppvar.h is not used by the darwin kernel
+    #warning if_pppvar.h is not used by the darwin kernel
 #endif
 
 #ifdef KERNEL_PRIVATE
 
-/*
+    /*
  * Supported network protocols.  These values are used for
  * indexing sc_npmode.
  */
-#define NP_IP	0		/* Internet Protocol */
-#define NUM_NP	1		/* Number of NPs. */
+    #define NP_IP 0  /* Internet Protocol */
+    #define NUM_NP 1 /* Number of NPs. */
 
 /*
  * Structure describing each ppp unit.
  */
 struct ppp_softc {
-	struct	ifnet sc_if;		/* network-visible interface */
-/*hi*/	u_int	sc_flags;		/* control/status bits; see if_ppp.h */
-	struct	callout_handle sc_ch;	/* Used for scheduling timeouts */
-	void	*sc_devp;		/* pointer to device-dep structure */
-	void	(*sc_start)(struct ppp_softc *);	/* start output proc */
-	void	(*sc_ctlp)(struct ppp_softc *); /* rcvd control pkt */
-	void	(*sc_relinq)(struct ppp_softc *); /* relinquish ifunit */
-	void	(*sc_setmtu)(struct ppp_softc *); /* set mtu */
-	short	sc_mru;			/* max receive unit */
-	pid_t	sc_xfer;		/* used in transferring unit */
-/*hi*/	struct	ifqueue sc_rawq;	/* received packets */
-/*net*/	struct	ifqueue sc_inq;		/* queue of input packets for daemon */
-/*net*/	struct	ifqueue sc_fastq;	/* interactive output packet q */
-	struct	mbuf *sc_npqueue;	/* output packets not to be sent yet */
-	struct	mbuf **sc_npqtail;	/* ptr to last next ptr in npqueue */
-	struct	pppstat sc_stats;	/* count of bytes/pkts sent/rcvd */
-	enum	NPmode sc_npmode[NUM_NP]; /* what to do with each NP */
-	struct	compressor *sc_xcomp;	/* transmit compressor */
-	void	*sc_xc_state;		/* transmit compressor state */
-	struct	compressor *sc_rcomp;	/* receive decompressor */
-	void	*sc_rc_state;		/* receive decompressor state */
-	time_t	sc_last_sent;		/* time (secs) last NP pkt sent */
-	time_t	sc_last_recv;		/* time (secs) last NP pkt rcvd */
-#if PPP_FILTER
-	struct	bpf_program sc_pass_filt;   /* filter for packets to pass */
-	struct	bpf_program sc_active_filt; /* filter for "non-idle" packets */
-#endif /* PPP_FILTER */
-#if	VJC
-	struct	slcompress *sc_comp; 	/* vjc control buffer */
-#endif
+    struct ifnet sc_if;                    /* network-visible interface */
+    /*hi*/ u_int sc_flags;                 /* control/status bits; see if_ppp.h */
+    struct callout_handle sc_ch;           /* Used for scheduling timeouts */
+    void *sc_devp;                         /* pointer to device-dep structure */
+    void (*sc_start)(struct ppp_softc *);  /* start output proc */
+    void (*sc_ctlp)(struct ppp_softc *);   /* rcvd control pkt */
+    void (*sc_relinq)(struct ppp_softc *); /* relinquish ifunit */
+    void (*sc_setmtu)(struct ppp_softc *); /* set mtu */
+    short sc_mru;                          /* max receive unit */
+    pid_t sc_xfer;                         /* used in transferring unit */
+    /*hi*/ struct ifqueue sc_rawq;         /* received packets */
+    /*net*/ struct ifqueue sc_inq;         /* queue of input packets for daemon */
+    /*net*/ struct ifqueue sc_fastq;       /* interactive output packet q */
+    struct mbuf *sc_npqueue;               /* output packets not to be sent yet */
+    struct mbuf **sc_npqtail;              /* ptr to last next ptr in npqueue */
+    struct pppstat sc_stats;               /* count of bytes/pkts sent/rcvd */
+    enum NPmode sc_npmode[NUM_NP];         /* what to do with each NP */
+    struct compressor *sc_xcomp;           /* transmit compressor */
+    void *sc_xc_state;                     /* transmit compressor state */
+    struct compressor *sc_rcomp;           /* receive decompressor */
+    void *sc_rc_state;                     /* receive decompressor state */
+    time_t sc_last_sent;                   /* time (secs) last NP pkt sent */
+    time_t sc_last_recv;                   /* time (secs) last NP pkt rcvd */
+    #if PPP_FILTER
+    struct bpf_program sc_pass_filt;   /* filter for packets to pass */
+    struct bpf_program sc_active_filt; /* filter for "non-idle" packets */
+    #endif                             /* PPP_FILTER */
+    #if VJC
+    struct slcompress *sc_comp; /* vjc control buffer */
+    #endif
 
-	/* Device-dependent part for async lines. */
-	ext_accm sc_asyncmap;		/* async control character map */
-	u_int32_t	sc_rasyncmap;		/* receive async control char map */
-	struct	mbuf *sc_outm;		/* mbuf chain currently being output */
-	struct	mbuf *sc_m;		/* pointer to input mbuf chain */
-	struct	mbuf *sc_mc;		/* pointer to current input mbuf */
-	char	*sc_mp;			/* ptr to next char in input mbuf */
-	short	sc_ilen;		/* length of input packet so far */
-	u_short	sc_fcs;			/* FCS so far (input) */
-	u_short	sc_outfcs;		/* FCS so far for output packet */
-	u_char	sc_rawin[16];		/* chars as received */
-	int	sc_rawin_count;		/* # in sc_rawin */
+    /* Device-dependent part for async lines. */
+    ext_accm sc_asyncmap;   /* async control character map */
+    u_int32_t sc_rasyncmap; /* receive async control char map */
+    struct mbuf *sc_outm;   /* mbuf chain currently being output */
+    struct mbuf *sc_m;      /* pointer to input mbuf chain */
+    struct mbuf *sc_mc;     /* pointer to current input mbuf */
+    char *sc_mp;            /* ptr to next char in input mbuf */
+    short sc_ilen;          /* length of input packet so far */
+    u_short sc_fcs;         /* FCS so far (input) */
+    u_short sc_outfcs;      /* FCS so far for output packet */
+    u_char sc_rawin[16];    /* chars as received */
+    int sc_rawin_count;     /* # in sc_rawin */
 };
 
 extern struct ppp_softc ppp_softc[];
 
-struct	ppp_softc *pppalloc(pid_t pid);
-void	pppdealloc(struct ppp_softc *sc);
-int	pppioctl(struct ppp_softc *sc, u_long cmd, caddr_t data,
-		      int flag, struct proc *p);
-int	pppoutput(struct ifnet *ifp, struct mbuf *m0,
-		       struct sockaddr *dst, struct rtentry *rtp);
-void	ppp_restart(struct ppp_softc *sc);
-void	ppppktin(struct ppp_softc *sc, struct mbuf *m, int lost);
-struct	mbuf *ppp_dequeue(struct ppp_softc *sc);
+struct ppp_softc *pppalloc(pid_t pid);
+void pppdealloc(struct ppp_softc *sc);
+int pppioctl(struct ppp_softc *sc, u_long cmd, caddr_t data, int flag, struct proc *p);
+int pppoutput(struct ifnet *ifp, struct mbuf *m0, struct sockaddr *dst, struct rtentry *rtp);
+void ppp_restart(struct ppp_softc *sc);
+void ppppktin(struct ppp_softc *sc, struct mbuf *m, int lost);
+struct mbuf *ppp_dequeue(struct ppp_softc *sc);
 #endif /* __APPLE_API_PRIVATE */

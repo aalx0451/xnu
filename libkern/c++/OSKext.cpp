@@ -59,44 +59,36 @@ extern "C" {
 #include <IOKit/IOStatisticsPrivate.h>
 
 #if PRAGMA_MARK
-#pragma mark External & Internal Function Protos
+    #pragma mark External & Internal Function Protos
 #endif
 /*********************************************************************
 *********************************************************************/
 extern "C" {
-extern int  IODTGetLoaderInfo(const char * key, void ** infoAddr, int * infoSize);
-extern void IODTFreeLoaderInfo(const char * key, void * infoAddr, int infoSize);
-extern void OSRuntimeUnloadCPPForSegment(kernel_segment_command_t * segment);
-extern void OSRuntimeUnloadCPP(kmod_info_t * ki, void * data);
+extern int IODTGetLoaderInfo(const char *key, void **infoAddr, int *infoSize);
+extern void IODTFreeLoaderInfo(const char *key, void *infoAddr, int infoSize);
+extern void OSRuntimeUnloadCPPForSegment(kernel_segment_command_t *segment);
+extern void OSRuntimeUnloadCPP(kmod_info_t *ki, void *data);
 
 extern ppnum_t pmap_find_phys(pmap_t pmap, addr64_t va); /* osfmk/machine/pmap.h */
 }
 
-static OSReturn _OSKextCreateRequest(
-    const char    * predicate,
-    OSDictionary ** requestP);
-static OSString * _OSKextGetRequestPredicate(OSDictionary * requestDict);
-static OSObject * _OSKextGetRequestArgument(
-    OSDictionary * requestDict,
-    const char   * argName);
-static bool _OSKextSetRequestArgument(
-    OSDictionary * requestDict,
-    const char   * argName,
-    OSObject     * value);
-static void * _OSKextExtractPointer(OSData * wrapper);
-static OSReturn _OSDictionarySetCStringValue(
-    OSDictionary * dict,
-    const char   * key,
-    const char   * value);
+static OSReturn _OSKextCreateRequest(const char *predicate, OSDictionary **requestP);
+static OSString *_OSKextGetRequestPredicate(OSDictionary *requestDict);
+static OSObject *_OSKextGetRequestArgument(OSDictionary *requestDict, const char *argName);
+static bool _OSKextSetRequestArgument(OSDictionary *requestDict, const char *argName,
+                                      OSObject *value);
+static void *_OSKextExtractPointer(OSData *wrapper);
+static OSReturn _OSDictionarySetCStringValue(OSDictionary *dict, const char *key,
+                                             const char *value);
 static bool _OSKextInPrelinkRebuildWindow(void);
-static bool _OSKextInUnloadedPrelinkedKexts(const OSSymbol * theBundleID);
-    
+static bool _OSKextInUnloadedPrelinkedKexts(const OSSymbol *theBundleID);
+
 // We really should add containsObject() & containsCString to OSCollection & subclasses.
 // So few pad slots, though....
-static bool _OSArrayContainsCString(OSArray * array, const char * cString);
+static bool _OSArrayContainsCString(OSArray *array, const char *cString);
 
 #if CONFIG_KEC_FIPS
-static void * GetAppleTEXTHashForKext(OSKext * theKext, OSDictionary *theInfoDict);
+static void *GetAppleTEXTHashForKext(OSKext *theKext, OSDictionary *theInfoDict);
 #endif // CONFIG_KEC_FIPS
 
 /* Prelinked arm kexts do not have VM entries because the method we use to
@@ -105,15 +97,15 @@ static void * GetAppleTEXTHashForKext(OSKext * theKext, OSDictionary *theInfoDic
  * executables with ml_static_mfree() instead of kext_free().
  */
 #if __i386__ || __x86_64__
-#define VM_MAPPED_KEXTS 1
-#define KASLR_KEXT_DEBUG 0
-#define KASLR_IOREG_DEBUG 0
+    #define VM_MAPPED_KEXTS 1
+    #define KASLR_KEXT_DEBUG 0
+    #define KASLR_IOREG_DEBUG 0
 #else
-#error Unsupported architecture
+    #error Unsupported architecture
 #endif
 
 #if PRAGMA_MARK
-#pragma mark Constants & Macros
+    #pragma mark Constants & Macros
 #endif
 /*********************************************************************
 * Constants & Macros
@@ -122,32 +114,32 @@ static void * GetAppleTEXTHashForKext(OSKext * theKext, OSDictionary *theInfoDic
 /* A typical Snow Leopard system has a bit under 120 kexts loaded.
  * Use this number to create containers.
  */
-#define kOSKextTypicalLoadCount      (120)
+#define kOSKextTypicalLoadCount (120)
 
 /* Any kext will have at least 1 retain for the internal lookup-by-ID dict.
  * A loaded kext will no dependents or external retains will have 2 retains.
  */
-#define kOSKextMinRetainCount        (1)
-#define kOSKextMinLoadedRetainCount  (2)
+#define kOSKextMinRetainCount (1)
+#define kOSKextMinLoadedRetainCount (2)
 
 /**********
  * Strings and substrings used in dependency resolution.
  */
-#define APPLE_KEXT_PREFIX            "com.apple."
-#define KERNEL_LIB                   "com.apple.kernel"
+#define APPLE_KEXT_PREFIX "com.apple."
+#define KERNEL_LIB "com.apple.kernel"
 
-#define PRIVATE_KPI                  "com.apple.kpi.private"
+#define PRIVATE_KPI "com.apple.kpi.private"
 
 /* Version for compatbility pseudokexts (com.apple.kernel.*),
  * compatible back to v6.0.
  */
-#define KERNEL6_LIB                  "com.apple.kernel.6.0"
-#define KERNEL6_VERSION              "7.9.9"
+#define KERNEL6_LIB "com.apple.kernel.6.0"
+#define KERNEL6_VERSION "7.9.9"
 
-#define KERNEL_LIB_PREFIX            "com.apple.kernel."
-#define KPI_LIB_PREFIX               "com.apple.kpi."
+#define KERNEL_LIB_PREFIX "com.apple.kernel."
+#define KPI_LIB_PREFIX "com.apple.kpi."
 
-#define STRING_HAS_PREFIX(s, p)      (strncmp((s), (p), strlen(p)) == 0)
+#define STRING_HAS_PREFIX(s, p) (strncmp((s), (p), strlen(p)) == 0)
 
 #define REBUILD_MAX_TIME (60 * 5) // 5 minutes
 #define MINIMUM_WAKEUP_SECONDS (30)
@@ -159,21 +151,21 @@ static void * GetAppleTEXTHashForKext(OSKext * theKext, OSDictionary *theInfoDic
 
 /* A usable, uncompressed file is stored under this key.
  */
-#define _kOSKextExecutableKey                "_OSKextExecutable"
+#define _kOSKextExecutableKey "_OSKextExecutable"
 
 /* An indirect reference to the executable file from an mkext
  * is stored under this key.
  */
-#define _kOSKextMkextExecutableReferenceKey  "_OSKextMkextExecutableReference"
+#define _kOSKextMkextExecutableReferenceKey "_OSKextMkextExecutableReference"
 
 /* If the file is contained in a larger buffer laid down by the booter or
  * sent from user space, the OSKext stores that OSData under this key so that
  * references are properly tracked. This is always an mkext, right now.
  */
-#define _kOSKextExecutableExternalDataKey    "_OSKextExecutableExternalData"
+#define _kOSKextExecutableExternalDataKey "_OSKextExecutableExternalData"
 
 #if PRAGMA_MARK
-#pragma mark Typedefs
+    #pragma mark Typedefs
 #endif
 /*********************************************************************
 * Typedefs
@@ -189,20 +181,20 @@ static void * GetAppleTEXTHashForKext(OSKext * theKext, OSDictionary *theInfoDic
 * Snow Leopard.
 *********************************************************************/
 typedef struct MkextEntryRef {
-    mkext_basic_header * mkext;     // beginning of whole mkext file
-    void               * fileinfo;  // mkext2_file_entry or equiv; see mkext.h
+    mkext_basic_header *mkext; // beginning of whole mkext file
+    void *fileinfo;            // mkext2_file_entry or equiv; see mkext.h
 } MkextEntryRef;
 
 #if PRAGMA_MARK
-#pragma mark Global and static Module Variables
+    #pragma mark Global and static Module Variables
 #endif
 /*********************************************************************
 * Global & static variables, used to keep track of kexts.
 *********************************************************************/
 
-static  bool                sPrelinkBoot               = false;
-static  bool                sSafeBoot                  = false;
-static  bool                sKeepSymbols               = false;
+static bool sPrelinkBoot = false;
+static bool sSafeBoot = false;
+static bool sKeepSymbols = false;
 
 /*********************************************************************
 * sKextLock is the principal lock for OSKext, and guards all static
@@ -223,41 +215,41 @@ static  bool                sKeepSymbols               = false;
 *    3. sKextSummariesLock
 *    4. sKextLoggingLock
 */
-static IORecursiveLock    * sKextLock                  = NULL;
+static IORecursiveLock *sKextLock = NULL;
 
-static OSDictionary       * sKextsByID                 = NULL;
-static OSArray            * sLoadedKexts               = NULL;
-static OSArray            * sUnloadedPrelinkedKexts    = NULL;
+static OSDictionary *sKextsByID = NULL;
+static OSArray *sLoadedKexts = NULL;
+static OSArray *sUnloadedPrelinkedKexts = NULL;
 
 // Requests to kextd waiting to be picked up.
-static OSArray            * sKernelRequests            = NULL;
+static OSArray *sKernelRequests = NULL;
 // Identifier of kext load requests in sKernelRequests
-static OSSet              * sPostedKextLoadIdentifiers = NULL;
-static OSArray            * sRequestCallbackRecords    = NULL;
+static OSSet *sPostedKextLoadIdentifiers = NULL;
+static OSArray *sRequestCallbackRecords = NULL;
 
 // Identifiers of all kexts ever requested in kernel; used for prelinked kernel
-static OSSet              * sAllKextLoadIdentifiers    = NULL;
-static KXLDContext        * sKxldContext               = NULL;
-static uint32_t             sNextLoadTag               = 0;
-static uint32_t             sNextRequestTag            = 0;
+static OSSet *sAllKextLoadIdentifiers = NULL;
+static KXLDContext *sKxldContext = NULL;
+static uint32_t sNextLoadTag = 0;
+static uint32_t sNextRequestTag = 0;
 
-static bool                 sUserLoadsActive           = false;
-static bool                 sKextdActive               = false;
-static bool                 sDeferredLoadSucceeded     = false;
-static bool                 sConsiderUnloadsExecuted   = false;
+static bool sUserLoadsActive = false;
+static bool sKextdActive = false;
+static bool sDeferredLoadSucceeded = false;
+static bool sConsiderUnloadsExecuted = false;
 
 #if NO_KEXTD
-static bool                 sKernelRequestsEnabled     = false;
+static bool sKernelRequestsEnabled = false;
 #else
-static bool                 sKernelRequestsEnabled     = true;
+static bool sKernelRequestsEnabled = true;
 #endif
-static bool                 sLoadEnabled               = true;
-static bool                 sUnloadEnabled             = true;
+static bool sLoadEnabled = true;
+static bool sUnloadEnabled = true;
 
 /*********************************************************************
 * Stuff for the OSKext representing the kernel itself.
 **********/
-static OSKext          * sKernelKext             = NULL;
+static OSKext *sKernelKext = NULL;
 
 /* Set up a fake kmod_info struct for the kernel.
  * It's used in OSRuntime.cpp to call OSRuntimeInitializeCPP()
@@ -274,43 +266,41 @@ static OSKext          * sKernelKext             = NULL;
 kmod_info_t g_kernel_kmod_info = {
     /* next            */ 0,
     /* info_version    */ KMOD_INFO_VERSION,
-    /* id              */ 0,                 // loadTag: kernel is always 0
-    /* name            */ kOSKextKernelIdentifier,    // bundle identifier
-    /* version         */ "0",               // filled in in OSKext::initialize()
-    /* reference_count */ -1,                // never adjusted; kernel never unloads
+    /* id              */ 0,                       // loadTag: kernel is always 0
+    /* name            */ kOSKextKernelIdentifier, // bundle identifier
+    /* version         */ "0",                     // filled in in OSKext::initialize()
+    /* reference_count */ -1,                      // never adjusted; kernel never unloads
     /* reference_list  */ NULL,
     /* address         */ NULL,
-    /* size            */ 0,                 // filled in in OSKext::initialize()
+    /* size            */ 0, // filled in in OSKext::initialize()
     /* hdr_size        */ 0,
     /* start           */ 0,
-    /* stop            */ 0
-};
+    /* stop            */ 0};
 
 extern "C" {
 // symbol 'kmod' referenced in: model_dep.c, db_trace.c, symbols.c, db_low_trace.c,
 // dtrace.c, dtrace_glue.h, OSKext.cpp, locore.s, lowmem_vectors.s,
 // misc_protos.h, db_low_trace.c, kgmacros
 // 'kmod' is a holdover from the old kmod system, we can't rename it.
-kmod_info_t * kmod = NULL;
+kmod_info_t *kmod = NULL;
 
-#define KEXT_PANICLIST_SIZE  (2 * PAGE_SIZE)
+#define KEXT_PANICLIST_SIZE (2 * PAGE_SIZE)
 
+static char *loaded_kext_paniclist = NULL;
+static uint32_t loaded_kext_paniclist_size = 0;
+static uint32_t loaded_kext_paniclist_length = 0;
 
-static char     * loaded_kext_paniclist         = NULL;
-static uint32_t   loaded_kext_paniclist_size    = 0;
-static uint32_t   loaded_kext_paniclist_length  = 0;
+AbsoluteTime last_loaded_timestamp;
+static char last_loaded_str[2 * KMOD_MAX_NAME];
+static u_long last_loaded_strlen = 0;
+static void *last_loaded_address = NULL;
+static u_long last_loaded_size = 0;
 
-AbsoluteTime      last_loaded_timestamp;
-static char       last_loaded_str[2*KMOD_MAX_NAME];
-static u_long     last_loaded_strlen            = 0;
-static void     * last_loaded_address           = NULL;
-static u_long     last_loaded_size              = 0;
-
-AbsoluteTime      last_unloaded_timestamp;
-static char       last_unloaded_str[2*KMOD_MAX_NAME];
-static u_long     last_unloaded_strlen          = 0;
-static void     * last_unloaded_address         = NULL;
-static u_long     last_unloaded_size            = 0;
+AbsoluteTime last_unloaded_timestamp;
+static char last_unloaded_str[2 * KMOD_MAX_NAME];
+static u_long last_unloaded_strlen = 0;
+static void *last_unloaded_address = NULL;
+static u_long last_unloaded_size = 0;
 
 /*********************************************************************
 * sKextInnerLock protects against cross-calls with IOService and
@@ -324,17 +314,17 @@ static u_long     last_unloaded_size            = 0;
 * spawn an independent thread to avoid potential deadlocks for threads
 * calling into OSKext.
 **********/
-static IORecursiveLock *    sKextInnerLock             = NULL;
+static IORecursiveLock *sKextInnerLock = NULL;
 
-static bool                 sAutounloadEnabled         = true;
-static bool                 sConsiderUnloadsCalled     = false;
-static bool                 sConsiderUnloadsPending    = false;
+static bool sAutounloadEnabled = true;
+static bool sConsiderUnloadsCalled = false;
+static bool sConsiderUnloadsPending = false;
 
-static unsigned int         sConsiderUnloadDelay       = 60;     // seconds
-static thread_call_t        sUnloadCallout             = 0;
-static thread_call_t        sDestroyLinkContextThread  = 0;      // one-shot, one-at-a-time thread
-static bool                 sSystemSleep               = false;  // true when system going to sleep
-static AbsoluteTime         sLastWakeTime;                       // last time we woke up   
+static unsigned int sConsiderUnloadDelay = 60; // seconds
+static thread_call_t sUnloadCallout = 0;
+static thread_call_t sDestroyLinkContextThread = 0; // one-shot, one-at-a-time thread
+static bool sSystemSleep = false;                   // true when system going to sleep
+static AbsoluteTime sLastWakeTime;                  // last time we woke up
 
 /*********************************************************************
 * Backtraces can be printed at various times so we need a tight lock
@@ -344,113 +334,102 @@ static AbsoluteTime         sLastWakeTime;                       // last time we
 * gLoadedKextSummaries is accessed by other modules, but only during
 * a panic so the lock isn't needed then.
 **********/
-static IOLock                 * sKextSummariesLock                = NULL;
+static IOLock *sKextSummariesLock = NULL;
 
 void (*sLoadedKextSummariesUpdated)(void) = OSKextLoadedKextSummariesUpdated;
-OSKextLoadedKextSummaryHeader * gLoadedKextSummaries = NULL;
+OSKextLoadedKextSummaryHeader *gLoadedKextSummaries = NULL;
 static size_t sLoadedKextSummariesAllocSize = 0;
-OSKextLoadedKextSummaryHeader * sPrevLoadedKextSummaries = NULL;
+OSKextLoadedKextSummaryHeader *sPrevLoadedKextSummaries = NULL;
 static size_t sPrevLoadedKextSummariesAllocSize = 0;
 };
 
 /*********************************************************************
 * sKextLoggingLock protects the logging variables declared immediately below.
 **********/
-static IOLock             * sKextLoggingLock           = NULL;
+static IOLock *sKextLoggingLock = NULL;
 
-static  const OSKextLogSpec kDefaultKernelLogFilter    = kOSKextLogBasicLevel |
-                                                         kOSKextLogVerboseFlagsMask;
-static  OSKextLogSpec       sKernelLogFilter           = kDefaultKernelLogFilter;
-static  bool                sBootArgLogFilterFound     = false;
+static const OSKextLogSpec kDefaultKernelLogFilter =
+    kOSKextLogBasicLevel | kOSKextLogVerboseFlagsMask;
+static OSKextLogSpec sKernelLogFilter = kDefaultKernelLogFilter;
+static bool sBootArgLogFilterFound = false;
 SYSCTL_INT(_debug, OID_AUTO, kextlog, CTLFLAG_RW | CTLFLAG_LOCKED, &sKernelLogFilter,
-    sKernelLogFilter, "kernel kext logging");
+           sKernelLogFilter, "kernel kext logging");
 
-static  OSKextLogSpec       sUserSpaceKextLogFilter    = kOSKextLogSilentFilter;
-static  OSArray           * sUserSpaceLogSpecArray     = NULL;
-static  OSArray           * sUserSpaceLogMessageArray  = NULL;
+static OSKextLogSpec sUserSpaceKextLogFilter = kOSKextLogSilentFilter;
+static OSArray *sUserSpaceLogSpecArray = NULL;
+static OSArray *sUserSpaceLogMessageArray = NULL;
 
 /*********
 * End scope for sKextInnerLock-protected variables.
 *********************************************************************/
 
 #if PRAGMA_MARK
-#pragma mark OSData callbacks (need to move to OSData)
+    #pragma mark OSData callbacks (need to move to OSData)
 #endif
 /*********************************************************************
 * C functions used for callbacks.
 *********************************************************************/
 extern "C" {
-void osdata_kmem_free(void * ptr, unsigned int length) {
+void osdata_kmem_free(void *ptr, unsigned int length)
+{
     kmem_free(kernel_map, (vm_address_t)ptr, length);
     return;
 }
 
-void osdata_phys_free(void * ptr, unsigned int length) {
+void osdata_phys_free(void *ptr, unsigned int length)
+{
     ml_static_mfree((vm_offset_t)ptr, length);
     return;
 }
 
-void osdata_vm_deallocate(void * ptr, unsigned int length)
+void osdata_vm_deallocate(void *ptr, unsigned int length)
 {
     (void)vm_deallocate(kernel_map, (vm_offset_t)ptr, length);
     return;
 }
 
-void osdata_kext_free(void * ptr, unsigned int length)
+void osdata_kext_free(void *ptr, unsigned int length)
 {
     (void)kext_free((vm_offset_t)ptr, length);
 }
-
 };
 
 #if PRAGMA_MARK
-#pragma mark KXLD Allocation Callback
+    #pragma mark KXLD Allocation Callback
 #endif
 /*********************************************************************
 * KXLD Allocation Callback
 *********************************************************************/
-kxld_addr_t
-kern_allocate(
-    u_long              size,
-    KXLDAllocateFlags * flags,
-    void              * user_data)
+kxld_addr_t kern_allocate(u_long size, KXLDAllocateFlags *flags, void *user_data)
 {
-    vm_address_t  result       = 0;     // returned
-    kern_return_t mach_result  = KERN_FAILURE;
-    bool          success      = false;
-    OSKext      * theKext      = (OSKext *)user_data;
-    u_long        roundSize    = round_page(size);
-    OSData      * linkBuffer   = NULL;  // must release
+    vm_address_t result = 0; // returned
+    kern_return_t mach_result = KERN_FAILURE;
+    bool success = false;
+    OSKext *theKext = (OSKext *)user_data;
+    u_long roundSize = round_page(size);
+    OSData *linkBuffer = NULL; // must release
 
     mach_result = kext_alloc(&result, roundSize, /* fixed */ FALSE);
     if (mach_result != KERN_SUCCESS) {
-        OSKextLog(theKext,
-            kOSKextLogErrorLevel |
-            kOSKextLogGeneralFlag,
-            "Can't allocate kernel memory to link %s.",
-            theKext->getIdentifierCString());
+        OSKextLog(theKext, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                  "Can't allocate kernel memory to link %s.", theKext->getIdentifierCString());
         goto finish;
     }
 
-   /* Create an OSData wrapper for the allocated buffer.
+    /* Create an OSData wrapper for the allocated buffer.
     */
     linkBuffer = OSData::withBytesNoCopy((void *)result, roundSize);
     if (!linkBuffer) {
-        OSKextLog(theKext,
-            kOSKextLogErrorLevel |
-            kOSKextLogGeneralFlag,
-            "Can't allocate linked executable wrapper for %s.",
-            theKext->getIdentifierCString());
+        OSKextLog(theKext, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                  "Can't allocate linked executable wrapper for %s.",
+                  theKext->getIdentifierCString());
         goto finish;
     }
     linkBuffer->setDeallocFunction(osdata_kext_free);
 
-    OSKextLog(theKext,
-        kOSKextLogProgressLevel |
-        kOSKextLogLoadFlag | kOSKextLogLinkFlag,
-        "Allocated link buffer for kext %s at %p (%lu bytes).",
-        theKext->getIdentifierCString(),
-        (void *)result, (unsigned long)roundSize);
+    OSKextLog(theKext, kOSKextLogProgressLevel | kOSKextLogLoadFlag | kOSKextLogLinkFlag,
+              "Allocated link buffer for kext %s at %p (%lu bytes).",
+              theKext->getIdentifierCString(), (void *)result, (unsigned long)roundSize);
 
     theKext->setLinkedExecutable(linkBuffer);
 
@@ -470,15 +449,10 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-void
-kxld_log_callback(
-    KXLDLogSubsystem    subsystem,
-    KXLDLogLevel        level,
-    const char        * format,
-    va_list             argList,
-    void              * user_data)
+void kxld_log_callback(KXLDLogSubsystem subsystem, KXLDLogLevel level, const char *format,
+                       va_list argList, void *user_data)
 {
-    OSKext *theKext = (OSKext *) user_data;
+    OSKext *theKext = (OSKext *)user_data;
     OSKextLogSpec logSpec = 0;
 
     switch (subsystem) {
@@ -515,42 +489,42 @@ kxld_log_callback(
 }
 
 #if PRAGMA_MARK
-#pragma mark IOStatistics defines
+    #pragma mark IOStatistics defines
 #endif
 
 #if IOKITSTATS
 
-#define notifyKextLoadObservers(kext, kmod_info) \
-do { \
-    IOStatistics::onKextLoad(kext, kmod_info); \
-} while (0)
+    #define notifyKextLoadObservers(kext, kmod_info)   \
+        do {                                           \
+            IOStatistics::onKextLoad(kext, kmod_info); \
+        } while (0)
 
-#define notifyKextUnloadObservers(kext) \
-do { \
-    IOStatistics::onKextUnload(kext); \
-} while (0)
+    #define notifyKextUnloadObservers(kext)   \
+        do {                                  \
+            IOStatistics::onKextUnload(kext); \
+        } while (0)
 
-#define notifyAddClassObservers(kext, addedClass, flags) \
-do { \
-    IOStatistics::onClassAdded(kext, addedClass); \
-} while (0)
+    #define notifyAddClassObservers(kext, addedClass, flags) \
+        do {                                                 \
+            IOStatistics::onClassAdded(kext, addedClass);    \
+        } while (0)
 
-#define notifyRemoveClassObservers(kext, removedClass, flags) \
-do { \
-    IOStatistics::onClassRemoved(kext, removedClass); \
-} while (0)
+    #define notifyRemoveClassObservers(kext, removedClass, flags) \
+        do {                                                      \
+            IOStatistics::onClassRemoved(kext, removedClass);     \
+        } while (0)
 
 #else
 
-#define notifyKextLoadObservers(kext, kmod_info)
-#define notifyKextUnloadObservers(kext)
-#define notifyAddClassObservers(kext, addedClass, flags)
-#define notifyRemoveClassObservers(kext, removedClass, flags)
+    #define notifyKextLoadObservers(kext, kmod_info)
+    #define notifyKextUnloadObservers(kext)
+    #define notifyAddClassObservers(kext, addedClass, flags)
+    #define notifyRemoveClassObservers(kext, removedClass, flags)
 
 #endif /* IOKITSTATS */
 
 #if PRAGMA_MARK
-#pragma mark Module Config (Startup & Shutdown)
+    #pragma mark Module Config (Startup & Shutdown)
 #endif
 /*********************************************************************
 * Module Config (Class Definition & Class Methods)
@@ -561,22 +535,21 @@ OSDefineMetaClassAndStructors(OSKext, OSObject)
 /*********************************************************************
 *********************************************************************/
 /* static */
-void
-OSKext::initialize(void)
+void OSKext::initialize(void)
 {
-    OSData          * kernelExecutable   = NULL;  // do not release
-    u_char          * kernelStart        = NULL;  // do not free
-    size_t            kernelLength       = 0;
-    OSString        * scratchString      = NULL;  // must release
-    IORegistryEntry * registryRoot       = NULL;  // do not release
-    OSNumber        * kernelCPUType      = NULL;  // must release
-    OSNumber        * kernelCPUSubtype   = NULL;  // must release
-    OSKextLogSpec     bootLogFilter      = kOSKextLogSilentFilter;
-    bool              setResult          = false;
-    uint64_t        * timestamp          = 0;
-    char              bootArgBuffer[16];  // for PE_parse_boot_argn w/strings
+    OSData *kernelExecutable = NULL; // do not release
+    u_char *kernelStart = NULL;      // do not free
+    size_t kernelLength = 0;
+    OSString *scratchString = NULL;       // must release
+    IORegistryEntry *registryRoot = NULL; // do not release
+    OSNumber *kernelCPUType = NULL;       // must release
+    OSNumber *kernelCPUSubtype = NULL;    // must release
+    OSKextLogSpec bootLogFilter = kOSKextLogSilentFilter;
+    bool setResult = false;
+    uint64_t *timestamp = 0;
+    char bootArgBuffer[16]; // for PE_parse_boot_argn w/strings
 
-   /* This must be the first thing allocated. Everything else grabs this lock.
+    /* This must be the first thing allocated. Everything else grabs this lock.
     */
     sKextLock = IORecursiveLockAlloc();
     sKextInnerLock = IORecursiveLockAlloc();
@@ -594,61 +567,51 @@ OSKext::initialize(void)
     sPostedKextLoadIdentifiers = OSSet::withCapacity(0);
     sAllKextLoadIdentifiers = OSSet::withCapacity(kOSKextTypicalLoadCount);
     sRequestCallbackRecords = OSArray::withCapacity(0);
-    assert(sKextsByID && sLoadedKexts && sKernelRequests &&
-        sPostedKextLoadIdentifiers && sAllKextLoadIdentifiers &&
-        sRequestCallbackRecords && sUnloadedPrelinkedKexts);
+    assert(sKextsByID && sLoadedKexts && sKernelRequests && sPostedKextLoadIdentifiers &&
+           sAllKextLoadIdentifiers && sRequestCallbackRecords && sUnloadedPrelinkedKexts);
 
-   /* Read the log flag boot-args and set the log flags.
+    /* Read the log flag boot-args and set the log flags.
     */
     if (PE_parse_boot_argn("kextlog", &bootLogFilter, sizeof(bootLogFilter))) {
         sBootArgLogFilterFound = true;
         sKernelLogFilter = bootLogFilter;
         // log this if any flags are set
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogBasicLevel |
-            kOSKextLogFlagsMask,
-            "Kernel kext log filter 0x%x per kextlog boot arg.",
-            (unsigned)sKernelLogFilter);
+        OSKextLog(/* kext */ NULL, kOSKextLogBasicLevel | kOSKextLogFlagsMask,
+                  "Kernel kext log filter 0x%x per kextlog boot arg.", (unsigned)sKernelLogFilter);
     }
 
-    sSafeBoot = PE_parse_boot_argn("-x", bootArgBuffer,
-        sizeof(bootArgBuffer)) ? true : false;
+    sSafeBoot = PE_parse_boot_argn("-x", bootArgBuffer, sizeof(bootArgBuffer)) ? true : false;
 
     if (sSafeBoot) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogWarningLevel |
-            kOSKextLogGeneralFlag,
-            "SAFE BOOT DETECTED - "
-            "only valid OSBundleRequired kexts will be loaded.");
+        OSKextLog(/* kext */ NULL, kOSKextLogWarningLevel | kOSKextLogGeneralFlag,
+                  "SAFE BOOT DETECTED - "
+                  "only valid OSBundleRequired kexts will be loaded.");
     }
 
     PE_parse_boot_argn("keepsyms", &sKeepSymbols, sizeof(sKeepSymbols));
 
-   /* Set up an OSKext instance to represent the kernel itself.
+    /* Set up an OSKext instance to represent the kernel itself.
     */
     sKernelKext = new OSKext;
     assert(sKernelKext);
 
     kernelStart = (u_char *)&_mh_execute_header;
     kernelLength = getlastaddr() - (vm_offset_t)kernelStart;
-    kernelExecutable = OSData::withBytesNoCopy(
-        kernelStart, kernelLength);
+    kernelExecutable = OSData::withBytesNoCopy(kernelStart, kernelLength);
     assert(kernelExecutable);
 
-#if KASLR_KEXT_DEBUG 
-    IOLog("kaslr: kernel start 0x%lx end 0x%lx length %lu \n", 
-          (unsigned long)kernelStart, 
-          (unsigned long)getlastaddr(),
-          kernelLength);
+#if KASLR_KEXT_DEBUG
+    IOLog("kaslr: kernel start 0x%lx end 0x%lx length %lu \n", (unsigned long)kernelStart,
+          (unsigned long)getlastaddr(), kernelLength);
 #endif
 
-    sKernelKext->loadTag = sNextLoadTag++;  // the kernel is load tag 0
+    sKernelKext->loadTag = sNextLoadTag++; // the kernel is load tag 0
     sKernelKext->bundleID = OSSymbol::withCString(kOSKextKernelIdentifier);
-    
+
     sKernelKext->version = OSKextParseVersionString(osrelease);
     sKernelKext->compatibleVersion = sKernelKext->version;
     sKernelKext->linkedExecutable = kernelExecutable;
-    
+
     sKernelKext->flags.hasAllDependencies = 1;
     sKernelKext->flags.kernelComponent = 1;
     sKernelKext->flags.prelinked = 0;
@@ -658,38 +621,33 @@ OSKext::initialize(void)
     sKernelKext->flags.jettisonLinkeditSeg = 0;
 
     sKernelKext->kmod_info = &g_kernel_kmod_info;
-    strlcpy(g_kernel_kmod_info.version, osrelease,
-        sizeof(g_kernel_kmod_info.version));
+    strlcpy(g_kernel_kmod_info.version, osrelease, sizeof(g_kernel_kmod_info.version));
     g_kernel_kmod_info.size = kernelLength;
     g_kernel_kmod_info.id = sKernelKext->loadTag;
 
-   /* Cons up an info dict, so we don't have to have special-case
+    /* Cons up an info dict, so we don't have to have special-case
     * checking all over.
     */
     sKernelKext->infoDict = OSDictionary::withCapacity(5);
     assert(sKernelKext->infoDict);
-    setResult = sKernelKext->infoDict->setObject(kCFBundleIdentifierKey,
-        sKernelKext->bundleID);
+    setResult = sKernelKext->infoDict->setObject(kCFBundleIdentifierKey, sKernelKext->bundleID);
     assert(setResult);
-    setResult = sKernelKext->infoDict->setObject(kOSKernelResourceKey,
-        kOSBooleanTrue);
+    setResult = sKernelKext->infoDict->setObject(kOSKernelResourceKey, kOSBooleanTrue);
     assert(setResult);
-        
+
     scratchString = OSString::withCStringNoCopy(osrelease);
     assert(scratchString);
-    setResult = sKernelKext->infoDict->setObject(kCFBundleVersionKey,
-        scratchString);
+    setResult = sKernelKext->infoDict->setObject(kCFBundleVersionKey, scratchString);
     assert(setResult);
     OSSafeReleaseNULL(scratchString);
 
     scratchString = OSString::withCStringNoCopy("mach_kernel");
     assert(scratchString);
-    setResult = sKernelKext->infoDict->setObject(kCFBundleNameKey,
-        scratchString);
+    setResult = sKernelKext->infoDict->setObject(kCFBundleNameKey, scratchString);
     assert(setResult);
     OSSafeReleaseNULL(scratchString);
 
-   /* Add the kernel kext to the bookkeeping dictionaries. Note that
+    /* Add the kernel kext to the bookkeeping dictionaries. Note that
     * the kernel kext doesn't have a kmod_info struct. copyInfo()
     * gathers info from other places anyhow.
     */
@@ -700,14 +658,12 @@ OSKext::initialize(void)
     sKernelKext->release();
 
     registryRoot = IORegistryEntry::getRegistryRoot();
-    kernelCPUType = OSNumber::withNumber(
-        (long long unsigned int)_mh_execute_header.cputype,
-        8 * sizeof(_mh_execute_header.cputype));
-    kernelCPUSubtype = OSNumber::withNumber(
-        (long long unsigned int)_mh_execute_header.cpusubtype,
-        8 * sizeof(_mh_execute_header.cpusubtype));
+    kernelCPUType = OSNumber::withNumber((long long unsigned int)_mh_execute_header.cputype,
+                                         8 * sizeof(_mh_execute_header.cputype));
+    kernelCPUSubtype = OSNumber::withNumber((long long unsigned int)_mh_execute_header.cpusubtype,
+                                            8 * sizeof(_mh_execute_header.cpusubtype));
     assert(registryRoot && kernelCPUSubtype && kernelCPUType);
-    
+
     registryRoot->setProperty(kOSKernelCPUTypeKey, kernelCPUType);
     registryRoot->setProperty(kOSKernelCPUSubtypeKey, kernelCPUSubtype);
 
@@ -721,10 +677,8 @@ OSKext::initialize(void)
     timestamp = __OSAbsoluteTimePtr(&sLastWakeTime);
     *timestamp = 0;
 
-    OSKextLog(/* kext */ NULL,
-        kOSKextLogProgressLevel |
-        kOSKextLogGeneralFlag,
-        "Kext system initialized.");
+    OSKextLog(/* kext */ NULL, kOSKextLogProgressLevel | kOSKextLogGeneralFlag,
+              "Kext system initialized.");
 
     notifyKextLoadObservers(sKernelKext, sKernelKext->kmod_info);
 
@@ -736,57 +690,51 @@ OSKext::initialize(void)
 * while removing all the segments and sKextLock will do.
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::removeKextBootstrap(void)
+OSReturn OSKext::removeKextBootstrap(void)
 {
-    OSReturn                   result                = kOSReturnError;
-    
-    static bool                alreadyDone           = false;
+    OSReturn result = kOSReturnError;
 
-    const char               * dt_kernel_header_name = "Kernel-__HEADER";
-    const char               * dt_kernel_symtab_name = "Kernel-__SYMTAB";
-    kernel_mach_header_t     * dt_mach_header        = NULL;
-    int                        dt_mach_header_size   = 0;
-    struct symtab_command    * dt_symtab             = NULL;
-    int                        dt_symtab_size        = 0;
-    int                        dt_result             = 0;
+    static bool alreadyDone = false;
 
-    kernel_segment_command_t * seg_to_remove         = NULL;
+    const char *dt_kernel_header_name = "Kernel-__HEADER";
+    const char *dt_kernel_symtab_name = "Kernel-__SYMTAB";
+    kernel_mach_header_t *dt_mach_header = NULL;
+    int dt_mach_header_size = 0;
+    struct symtab_command *dt_symtab = NULL;
+    int dt_symtab_size = 0;
+    int dt_result = 0;
 
+    kernel_segment_command_t *seg_to_remove = NULL;
 
-   /* This must be the very first thing done by this function.
+    /* This must be the very first thing done by this function.
     */
     IORecursiveLockLock(sKextLock);
 
-   /* If we already did this, it's a success.
+    /* If we already did this, it's a success.
     */
     if (alreadyDone) {
         result = kOSReturnSuccess;
         goto finish;
     }
 
-    OSKextLog(/* kext */ NULL,
-        kOSKextLogProgressLevel |
-        kOSKextLogGeneralFlag,
-        "Jettisoning kext bootstrap segments.");
+    OSKextLog(/* kext */ NULL, kOSKextLogProgressLevel | kOSKextLogGeneralFlag,
+              "Jettisoning kext bootstrap segments.");
 
-   /*****
+    /*****
     * Dispose of unnecessary stuff that the booter didn't need to load.
     */
-    dt_result = IODTGetLoaderInfo(dt_kernel_header_name,
-        (void **)&dt_mach_header, &dt_mach_header_size);
+    dt_result =
+        IODTGetLoaderInfo(dt_kernel_header_name, (void **)&dt_mach_header, &dt_mach_header_size);
     if (dt_result == 0 && dt_mach_header) {
         IODTFreeLoaderInfo(dt_kernel_header_name, (void *)dt_mach_header,
-            round_page_32(dt_mach_header_size));
+                           round_page_32(dt_mach_header_size));
     }
-    dt_result = IODTGetLoaderInfo(dt_kernel_symtab_name,
-        (void **)&dt_symtab, &dt_symtab_size);
+    dt_result = IODTGetLoaderInfo(dt_kernel_symtab_name, (void **)&dt_symtab, &dt_symtab_size);
     if (dt_result == 0 && dt_symtab) {
-        IODTFreeLoaderInfo(dt_kernel_symtab_name, (void *)dt_symtab,
-            round_page_32(dt_symtab_size));
+        IODTFreeLoaderInfo(dt_kernel_symtab_name, (void *)dt_symtab, round_page_32(dt_symtab_size));
     }
 
-   /*****
+    /*****
     * KLD bootstrap segment.
     */
     // xxx - should rename KLD segment
@@ -795,8 +743,8 @@ OSKext::removeKextBootstrap(void)
         OSRuntimeUnloadCPPForSegment(seg_to_remove);
     }
 
-#if   __i386__ || __x86_64__
-   /* On x86, use the mapping data from the segment load command to
+#if __i386__ || __x86_64__
+    /* On x86, use the mapping data from the segment load command to
     * unload KLD directly.
     * This may invalidate any assumptions about  "avail_start"
     * defining the lower bound for valid physical addresses.
@@ -805,11 +753,11 @@ OSKext::removeKextBootstrap(void)
         // 04/18/11 - gab: <rdar://problem/9236163>
         // overwrite memory occupied by KLD segment with random data before
         // releasing it.
-        read_random((void *) seg_to_remove->vmaddr, seg_to_remove->vmsize);
+        read_random((void *)seg_to_remove->vmaddr, seg_to_remove->vmsize);
         ml_static_mfree(seg_to_remove->vmaddr, seg_to_remove->vmsize);
     }
 #else
-#error arch
+    #error arch
 #endif
 
     seg_to_remove = NULL;
@@ -817,7 +765,7 @@ OSKext::removeKextBootstrap(void)
     /*****
     * Prelinked kernel's symtab (if there is one).
     */
-    kernel_section_t * sect;
+    kernel_section_t *sect;
     sect = getsectbyname("__PRELINK", "__symtab");
     if (sect && sect->addr && sect->size) {
         ml_static_mfree(sect->addr, sect->size);
@@ -839,85 +787,72 @@ OSKext::removeKextBootstrap(void)
         vm_map_offset_t seg_copy_offset = 0;
         vm_map_size_t seg_length = 0;
 
-        seg_data = (void *) seg_to_remove->vmaddr;
-        seg_offset = (vm_map_offset_t) seg_to_remove->vmaddr;
-        seg_length = (vm_map_size_t) seg_to_remove->vmsize;
+        seg_data = (void *)seg_to_remove->vmaddr;
+        seg_offset = (vm_map_offset_t)seg_to_remove->vmaddr;
+        seg_length = (vm_map_size_t)seg_to_remove->vmsize;
 
-       /* Allocate space for the LINKEDIT copy.
+        /* Allocate space for the LINKEDIT copy.
         */
-        mem_result = kmem_alloc(kernel_map, (vm_offset_t *) &seg_copy,
-            seg_length);
+        mem_result = kmem_alloc(kernel_map, (vm_offset_t *)&seg_copy, seg_length);
         if (mem_result != KERN_SUCCESS) {
             OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogGeneralFlag | kOSKextLogArchiveFlag,
-                "Can't copy __LINKEDIT segment for VM reassign.");
+                      kOSKextLogErrorLevel | kOSKextLogGeneralFlag | kOSKextLogArchiveFlag,
+                      "Can't copy __LINKEDIT segment for VM reassign.");
             goto finish;
         }
-        seg_copy_offset = (vm_map_offset_t) seg_copy;
+        seg_copy_offset = (vm_map_offset_t)seg_copy;
 
-       /* Copy it out.
+        /* Copy it out.
         */
         memcpy(seg_copy, seg_data, seg_length);
 
-       /* Dump the booter memory.
+        /* Dump the booter memory.
         */
         ml_static_mfree(seg_offset, seg_length);
 
-       /* Set up the VM region.
+        /* Set up the VM region.
         */
-        mem_result = vm_map_enter_mem_object(
-            kernel_map,
-            &seg_offset,
-            seg_length, /* mask */ 0, 
-            VM_FLAGS_FIXED | VM_FLAGS_OVERWRITE, 
-            (ipc_port_t)NULL,
-            (vm_object_offset_t) 0,
-            /* copy */ FALSE,
-            /* cur_protection */ VM_PROT_READ | VM_PROT_WRITE,
-            /* max_protection */ VM_PROT_ALL,
-            /* inheritance */ VM_INHERIT_DEFAULT);
-        if ((mem_result != KERN_SUCCESS) || 
-            (seg_offset != (vm_map_offset_t) seg_data))
-        {
+        mem_result = vm_map_enter_mem_object(kernel_map, &seg_offset, seg_length, /* mask */ 0,
+                                             VM_FLAGS_FIXED | VM_FLAGS_OVERWRITE, (ipc_port_t)NULL,
+                                             (vm_object_offset_t)0,
+                                             /* copy */ FALSE,
+                                             /* cur_protection */ VM_PROT_READ | VM_PROT_WRITE,
+                                             /* max_protection */ VM_PROT_ALL,
+                                             /* inheritance */ VM_INHERIT_DEFAULT);
+        if ((mem_result != KERN_SUCCESS) || (seg_offset != (vm_map_offset_t)seg_data)) {
             OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogGeneralFlag | kOSKextLogArchiveFlag,
-                "Can't create __LINKEDIT VM entry at %p, length 0x%llx (error 0x%x).",
-                seg_data, seg_length, mem_result);
+                      kOSKextLogErrorLevel | kOSKextLogGeneralFlag | kOSKextLogArchiveFlag,
+                      "Can't create __LINKEDIT VM entry at %p, length 0x%llx (error 0x%x).",
+                      seg_data, seg_length, mem_result);
             goto finish;
         }
 
-       /* And copy it back.
+        /* And copy it back.
         */
         memcpy(seg_data, seg_copy, seg_length);
 
-       /* Free the copy.
+        /* Free the copy.
         */
         kmem_free(kernel_map, seg_copy_offset, seg_length);
     }
 #else /* we are not CONFIG_KXLD */
-#error CONFIG_KXLD is expected for this arch
+    #error CONFIG_KXLD is expected for this arch
 
     /*****
     * Dump the LINKEDIT segment, unless keepsyms is set.
     */
     if (!sKeepSymbols) {
         const char *dt_segment_name = "Kernel-__LINKEDIT";
-        if (0 == IODTGetLoaderInfo(dt_segment_name,
-            &segment_paddress, &segment_size)) {
-#ifdef SECURE_KERNEL
+        if (0 == IODTGetLoaderInfo(dt_segment_name, &segment_paddress, &segment_size)) {
+    #ifdef SECURE_KERNEL
             vm_offset_t vmaddr = ml_static_ptovirt((vm_offset_t)segment_paddress);
-            bzero((void*)vmaddr, segment_size);
-#endif
-            IODTFreeLoaderInfo(dt_segment_name, (void *)segment_paddress,
-                (int)segment_size);
+            bzero((void *)vmaddr, segment_size);
+    #endif
+            IODTFreeLoaderInfo(dt_segment_name, (void *)segment_paddress, (int)segment_size);
         }
     } else {
-        OSKextLog(/* kext */ NULL,
-           kOSKextLogBasicLevel |
-           kOSKextLogGeneralFlag,
-           "keepsyms boot arg specified; keeping linkedit segment for symbols.");
+        OSKextLog(/* kext */ NULL, kOSKextLogBasicLevel | kOSKextLogGeneralFlag,
+                  "keepsyms boot arg specified; keeping linkedit segment for symbols.");
     }
 #endif /* CONFIG_KXLD */
 
@@ -928,7 +863,7 @@ OSKext::removeKextBootstrap(void)
 
 finish:
 
-   /* This must be the very last thing done before returning.
+    /* This must be the very last thing done before returning.
     */
     IORecursiveLockUnlock(sKextLock);
 
@@ -937,27 +872,23 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-void
-OSKext::flushNonloadedKexts(
-    Boolean flushPrelinkedKexts)
+void OSKext::flushNonloadedKexts(Boolean flushPrelinkedKexts)
 {
-    OSSet                * prelinkedKexts  = NULL;  // must release
-    OSCollectionIterator * kextIterator    = NULL;  // must release
-    OSCollectionIterator * prelinkIterator = NULL;  // must release
-    const OSSymbol       * thisID          = NULL;  // do not release
-    OSKext               * thisKext        = NULL;  // do not release
-    uint32_t               count, i;
+    OSSet *prelinkedKexts = NULL;                 // must release
+    OSCollectionIterator *kextIterator = NULL;    // must release
+    OSCollectionIterator *prelinkIterator = NULL; // must release
+    const OSSymbol *thisID = NULL;                // do not release
+    OSKext *thisKext = NULL;                      // do not release
+    uint32_t count, i;
 
     IORecursiveLockLock(sKextLock);
 
-    OSKextLog(/* kext */ NULL,
-        kOSKextLogProgressLevel |
-        kOSKextLogKextBookkeepingFlag,
-        "Flushing nonloaded kexts and other unused data.");
+    OSKextLog(/* kext */ NULL, kOSKextLogProgressLevel | kOSKextLogKextBookkeepingFlag,
+              "Flushing nonloaded kexts and other unused data.");
 
     OSKext::considerDestroyingLinkContext();
 
-   /* If we aren't flushing unused prelinked kexts, we have to put them
+    /* If we aren't flushing unused prelinked kexts, we have to put them
     * aside while we flush everything else so make a container for them.
     */
     if (!flushPrelinkedKexts) {
@@ -966,8 +897,8 @@ OSKext::flushNonloadedKexts(
             goto finish;
         }
     }
-    
-   /* Set aside prelinked kexts (in-use or not) and break
+
+    /* Set aside prelinked kexts (in-use or not) and break
     * any lingering inter-kext references for nonloaded kexts
     * so they have min. retain counts.
     */
@@ -976,8 +907,7 @@ OSKext::flushNonloadedKexts(
         goto finish;
     }
 
-    while ((thisID = OSDynamicCast(OSSymbol, 
-            kextIterator->getNextObject()))) {
+    while ((thisID = OSDynamicCast(OSSymbol, kextIterator->getNextObject()))) {
 
         thisKext = OSDynamicCast(OSKext, sKextsByID->getObject(thisID));
 
@@ -989,11 +919,11 @@ OSKext::flushNonloadedKexts(
         }
     }
 
-   /* Dump all the kexts in the ID dictionary; we'll repopulate it shortly.
+    /* Dump all the kexts in the ID dictionary; we'll repopulate it shortly.
     */
     sKextsByID->flushCollection();
 
-   /* Now put the loaded kexts back into the ID dictionary.
+    /* Now put the loaded kexts back into the ID dictionary.
     */
     count = sLoadedKexts->getCount();
     for (i = 0; i < count; i++) {
@@ -1001,7 +931,7 @@ OSKext::flushNonloadedKexts(
         sKextsByID->setObject(thisKext->getIdentifierCString(), thisKext);
     }
 
-   /* Finally, put back the prelinked kexts if we saved any.
+    /* Finally, put back the prelinked kexts if we saved any.
     */
     if (prelinkedKexts) {
         prelinkIterator = OSCollectionIterator::withCollection(prelinkedKexts);
@@ -1009,11 +939,9 @@ OSKext::flushNonloadedKexts(
             goto finish;
         }
 
-        while ((thisKext = OSDynamicCast(OSKext,
-            prelinkIterator->getNextObject()))) {
+        while ((thisKext = OSDynamicCast(OSKext, prelinkIterator->getNextObject()))) {
 
-            sKextsByID->setObject(thisKext->getIdentifierCString(),
-                thisKext);
+            sKextsByID->setObject(thisKext->getIdentifierCString(), thisKext);
         }
     }
 
@@ -1030,8 +958,7 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-void
-OSKext::setKextdActive(Boolean active)
+void OSKext::setKextdActive(Boolean active)
 {
     IORecursiveLockLock(sKextLock);
     sKextdActive = active;
@@ -1052,33 +979,28 @@ extern void ipc_port_release_send(ipc_port_t);
 };
 
 /* static */
-OSReturn
-OSKext::pingKextd(void)
+OSReturn OSKext::pingKextd(void)
 {
-    OSReturn    result     = kOSReturnError;
+    OSReturn result = kOSReturnError;
 #if !NO_KEXTD
     mach_port_t kextd_port = IPC_PORT_NULL;
 
     if (!sKextdActive) {
-        result = kOSKextReturnDisabled;  // basically unavailable
+        result = kOSKextReturnDisabled; // basically unavailable
         goto finish;
     }
 
     result = host_get_kextd_port(host_priv_self(), &kextd_port);
     if (result != KERN_SUCCESS || !IPC_PORT_VALID(kextd_port)) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogIPCFlag,
-            "Can't get kextd port.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Can't get kextd port.");
         goto finish;
     }
 
     result = kextd_ping(kextd_port);
     if (result != KERN_SUCCESS) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogIPCFlag,
-            "kextd ping failed (0x%x).", (int)result);
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "kextd ping failed (0x%x).", (int)result);
         goto finish;
     }
 
@@ -1094,8 +1016,7 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-void
-OSKext::setDeferredLoadSucceeded(Boolean succeeded)
+void OSKext::setDeferredLoadSucceeded(Boolean succeeded)
 {
     IORecursiveLockLock(sKextLock);
     sDeferredLoadSucceeded = succeeded;
@@ -1108,13 +1029,12 @@ OSKext::setDeferredLoadSucceeded(Boolean succeeded)
 * Called from IOSystemShutdownNotification.
 *********************************************************************/
 /* static */
-void
-OSKext::willShutdown(void)
+void OSKext::willShutdown(void)
 {
 #if !NO_KEXTD
-    OSReturn       checkResult = kOSReturnError;
+    OSReturn checkResult = kOSReturnError;
 #endif
-    OSDictionary * exitRequest = NULL;  // must release
+    OSDictionary *exitRequest = NULL; // must release
 
     IORecursiveLockLock(sKextLock);
 
@@ -1124,13 +1044,10 @@ OSKext::willShutdown(void)
     OSKext::setKernelRequestsEnabled(false);
 
 #if !NO_KEXTD
-    OSKextLog(/* kext */ NULL,
-        kOSKextLogProgressLevel |
-        kOSKextLogGeneralFlag,
-        "System shutdown; requesting immediate kextd exit.");
+    OSKextLog(/* kext */ NULL, kOSKextLogProgressLevel | kOSKextLogGeneralFlag,
+              "System shutdown; requesting immediate kextd exit.");
 
-    checkResult = _OSKextCreateRequest(kKextRequestPredicateRequestKextdExit,
-        &exitRequest);
+    checkResult = _OSKextCreateRequest(kKextRequestPredicateRequestKextdExit, &exitRequest);
     if (checkResult != kOSReturnSuccess) {
         goto finish;
     }
@@ -1152,8 +1069,7 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-bool
-OSKext::getLoadEnabled(void)
+bool OSKext::getLoadEnabled(void)
 {
     bool result;
 
@@ -1166,20 +1082,17 @@ OSKext::getLoadEnabled(void)
 /*********************************************************************
 *********************************************************************/
 /* static */
-bool
-OSKext::setLoadEnabled(bool flag)
+bool OSKext::setLoadEnabled(bool flag)
 {
     bool result;
 
     IORecursiveLockLock(sKextLock);
     result = sLoadEnabled;
     sLoadEnabled = (flag ? true : false);
-    
+
     if (sLoadEnabled != result) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogBasicLevel |
-            kOSKextLogLoadFlag,
-            "Kext loading now %sabled.", sLoadEnabled ? "en" : "dis");
+        OSKextLog(/* kext */ NULL, kOSKextLogBasicLevel | kOSKextLogLoadFlag,
+                  "Kext loading now %sabled.", sLoadEnabled ? "en" : "dis");
     }
 
     IORecursiveLockUnlock(sKextLock);
@@ -1190,8 +1103,7 @@ OSKext::setLoadEnabled(bool flag)
 /*********************************************************************
 *********************************************************************/
 /* static */
-bool
-OSKext::getUnloadEnabled(void)
+bool OSKext::getUnloadEnabled(void)
 {
     bool result;
 
@@ -1204,8 +1116,7 @@ OSKext::getUnloadEnabled(void)
 /*********************************************************************
 *********************************************************************/
 /* static */
-bool
-OSKext::setUnloadEnabled(bool flag)
+bool OSKext::setUnloadEnabled(bool flag)
 {
     bool result;
 
@@ -1213,12 +1124,11 @@ OSKext::setUnloadEnabled(bool flag)
     result = sUnloadEnabled;
     sUnloadEnabled = (flag ? true : false);
     IORecursiveLockUnlock(sKextLock);
-    
+
     if (sUnloadEnabled != result) {
         OSKextLog(/* kext */ NULL,
-            kOSKextLogBasicLevel |
-            kOSKextLogGeneralFlag | kOSKextLogLoadFlag,
-            "Kext unloading now %sabled.", sUnloadEnabled ? "en" : "dis");
+                  kOSKextLogBasicLevel | kOSKextLogGeneralFlag | kOSKextLogLoadFlag,
+                  "Kext unloading now %sabled.", sUnloadEnabled ? "en" : "dis");
     }
 
     return result;
@@ -1228,8 +1138,7 @@ OSKext::setUnloadEnabled(bool flag)
 * Do not call any function that takes sKextLock here!
 *********************************************************************/
 /* static */
-bool
-OSKext::getAutounloadEnabled(void)
+bool OSKext::getAutounloadEnabled(void)
 {
     bool result;
 
@@ -1243,8 +1152,7 @@ OSKext::getAutounloadEnabled(void)
 * Do not call any function that takes sKextLock here!
 *********************************************************************/
 /* static */
-bool
-OSKext::setAutounloadsEnabled(bool flag)
+bool OSKext::setAutounloadsEnabled(bool flag)
 {
     bool result;
 
@@ -1255,13 +1163,11 @@ OSKext::setAutounloadsEnabled(bool flag)
     if (!sAutounloadEnabled && sUnloadCallout) {
         thread_call_cancel(sUnloadCallout);
     }
-    
+
     if (sAutounloadEnabled != result) {
         OSKextLog(/* kext */ NULL,
-            kOSKextLogBasicLevel |
-            kOSKextLogGeneralFlag | kOSKextLogLoadFlag,
-            "Kext autounloading now %sabled.",
-            sAutounloadEnabled ? "en" : "dis");
+                  kOSKextLogBasicLevel | kOSKextLogGeneralFlag | kOSKextLogLoadFlag,
+                  "Kext autounloading now %sabled.", sAutounloadEnabled ? "en" : "dis");
     }
 
     IORecursiveLockUnlock(sKextInnerLock);
@@ -1272,19 +1178,16 @@ OSKext::setAutounloadsEnabled(bool flag)
 /*********************************************************************
 *********************************************************************/
 /* instance method operating on OSKext field */
-bool
-OSKext::setAutounloadEnabled(bool flag)
+bool OSKext::setAutounloadEnabled(bool flag)
 {
     bool result = flags.autounloadEnabled ? true : false;
     flags.autounloadEnabled = flag ? 1 : 0;
-    
+
     if (result != (flag ? true : false)) {
         OSKextLog(this,
-            kOSKextLogProgressLevel |
-            kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
-            "Autounloading for kext %s now %sabled.",
-            getIdentifierCString(),
-            flags.autounloadEnabled ? "en" : "dis");
+                  kOSKextLogProgressLevel | kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
+                  "Autounloading for kext %s now %sabled.", getIdentifierCString(),
+                  flags.autounloadEnabled ? "en" : "dis");
     }
     return result;
 }
@@ -1292,21 +1195,17 @@ OSKext::setAutounloadEnabled(bool flag)
 /*********************************************************************
 *********************************************************************/
 /* static */
-bool
-OSKext::setKernelRequestsEnabled(bool flag)
+bool OSKext::setKernelRequestsEnabled(bool flag)
 {
     bool result;
 
     IORecursiveLockLock(sKextLock);
     result = sKernelRequestsEnabled;
     sKernelRequestsEnabled = flag ? true : false;
-    
+
     if (sKernelRequestsEnabled != result) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogBasicLevel |
-            kOSKextLogGeneralFlag,
-            "Kernel requests now %sabled.",
-            sKernelRequestsEnabled ? "en" : "dis");
+        OSKextLog(/* kext */ NULL, kOSKextLogBasicLevel | kOSKextLogGeneralFlag,
+                  "Kernel requests now %sabled.", sKernelRequestsEnabled ? "en" : "dis");
     }
     IORecursiveLockUnlock(sKextLock);
     return result;
@@ -1315,8 +1214,7 @@ OSKext::setKernelRequestsEnabled(bool flag)
 /*********************************************************************
 *********************************************************************/
 /* static */
-bool
-OSKext::getKernelRequestsEnabled(void)
+bool OSKext::getKernelRequestsEnabled(void)
 {
     bool result;
 
@@ -1327,15 +1225,13 @@ OSKext::getKernelRequestsEnabled(void)
 }
 
 #if PRAGMA_MARK
-#pragma mark Kext Life Cycle
+    #pragma mark Kext Life Cycle
 #endif
 /*********************************************************************
 *********************************************************************/
-OSKext *
-OSKext::withPrelinkedInfoDict(
-    OSDictionary * anInfoDict)
+OSKext *OSKext::withPrelinkedInfoDict(OSDictionary *anInfoDict)
 {
-    OSKext * newKext = new OSKext;
+    OSKext *newKext = new OSKext;
 
     if (newKext && !newKext->initWithPrelinkedInfoDict(anInfoDict)) {
         newKext->release();
@@ -1347,27 +1243,24 @@ OSKext::withPrelinkedInfoDict(
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::initWithPrelinkedInfoDict(
-    OSDictionary * anInfoDict)
+bool OSKext::initWithPrelinkedInfoDict(OSDictionary *anInfoDict)
 {
-    bool            result              = false;
-    OSString      * kextPath            = NULL;  // do not release
-    OSNumber      * addressNum          = NULL;  // reused; do not release
-    OSNumber      * lengthNum           = NULL;  // reused; do not release
-    void          * data                = NULL;  // do not free
-    void          * srcData             = NULL;  // do not free
-    OSData        * prelinkedExecutable = NULL;  // must release
-    uint32_t        length              = 0;     // reused
+    bool result = false;
+    OSString *kextPath = NULL;          // do not release
+    OSNumber *addressNum = NULL;        // reused; do not release
+    OSNumber *lengthNum = NULL;         // reused; do not release
+    void *data = NULL;                  // do not free
+    void *srcData = NULL;               // do not free
+    OSData *prelinkedExecutable = NULL; // must release
+    uint32_t length = 0;                // reused
 
     if (!super::init()) {
         goto finish;
     }
 
-   /* Get the path. Don't look for an arch-specific path property.
+    /* Get the path. Don't look for an arch-specific path property.
     */
-    kextPath = OSDynamicCast(OSString,
-        anInfoDict->getObject(kPrelinkBundlePathKey));
+    kextPath = OSDynamicCast(OSString, anInfoDict->getObject(kPrelinkBundlePathKey));
 
     if (!setInfoDictionaryAndPath(anInfoDict, kextPath)) {
         goto finish;
@@ -1376,60 +1269,52 @@ OSKext::initWithPrelinkedInfoDict(
     IOLog("kaslr: kext %s \n", getIdentifierCString());
 #endif
 
-   /* Also get the executable's bundle-relative path if present.
+    /* Also get the executable's bundle-relative path if present.
     * Don't look for an arch-specific path property.
     */
-    executableRelPath = OSDynamicCast(OSString,
-        anInfoDict->getObject(kPrelinkExecutableRelativePathKey));
+    executableRelPath =
+        OSDynamicCast(OSString, anInfoDict->getObject(kPrelinkExecutableRelativePathKey));
     if (executableRelPath) {
         executableRelPath->retain();
     }
 
-   /* Don't need the paths to be in the info dictionary any more.
+    /* Don't need the paths to be in the info dictionary any more.
     */
     anInfoDict->removeObject(kPrelinkBundlePathKey);
     anInfoDict->removeObject(kPrelinkExecutableRelativePathKey);
 
-   /* Create an OSData wrapper around the linked executable.
+    /* Create an OSData wrapper around the linked executable.
     */
-    addressNum = OSDynamicCast(OSNumber,
-        anInfoDict->getObject(kPrelinkExecutableLoadKey));
+    addressNum = OSDynamicCast(OSNumber, anInfoDict->getObject(kPrelinkExecutableLoadKey));
     if (addressNum) {
-        lengthNum = OSDynamicCast(OSNumber,
-            anInfoDict->getObject(kPrelinkExecutableSizeKey));
+        lengthNum = OSDynamicCast(OSNumber, anInfoDict->getObject(kPrelinkExecutableSizeKey));
         if (!lengthNum) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Kext %s can't find prelinked kext executable size.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Kext %s can't find prelinked kext executable size.", getIdentifierCString());
             goto finish;
         }
 
-        data = (void *) ((intptr_t) (addressNum->unsigned64BitValue()) + vm_kernel_slide);
-        length = (uint32_t) (lengthNum->unsigned32BitValue());
+        data = (void *)((intptr_t)(addressNum->unsigned64BitValue()) + vm_kernel_slide);
+        length = (uint32_t)(lengthNum->unsigned32BitValue());
 
 #if KASLR_KEXT_DEBUG
-        IOLog("kaslr: unslid 0x%lx slid 0x%lx length %u - prelink executable \n", 
-              (unsigned long)VM_KERNEL_UNSLIDE(data), 
-              (unsigned long)data,
-              length);
+        IOLog("kaslr: unslid 0x%lx slid 0x%lx length %u - prelink executable \n",
+              (unsigned long)VM_KERNEL_UNSLIDE(data), (unsigned long)data, length);
 #endif
 
         anInfoDict->removeObject(kPrelinkExecutableLoadKey);
         anInfoDict->removeObject(kPrelinkExecutableSizeKey);
 
-       /* If the kext's load address differs from its source address, allocate
+        /* If the kext's load address differs from its source address, allocate
         * space in the kext map at the load address and copy the kext over.
         */
         addressNum = OSDynamicCast(OSNumber, anInfoDict->getObject(kPrelinkExecutableSourceKey));
         if (addressNum) {
-            srcData = (void *) ((intptr_t) (addressNum->unsigned64BitValue()) + vm_kernel_slide);
+            srcData = (void *)((intptr_t)(addressNum->unsigned64BitValue()) + vm_kernel_slide);
 
 #if KASLR_KEXT_DEBUG
-            IOLog("kaslr: unslid 0x%lx slid 0x%lx - prelink executable source \n", 
-                  (unsigned long)VM_KERNEL_UNSLIDE(srcData), 
-                  (unsigned long)srcData);
+            IOLog("kaslr: unslid 0x%lx slid 0x%lx - prelink executable source \n",
+                  (unsigned long)VM_KERNEL_UNSLIDE(srcData), (unsigned long)srcData);
 #endif
 
             if (data != srcData) {
@@ -1438,19 +1323,17 @@ OSKext::initWithPrelinkedInfoDict(
 
                 alloc_result = kext_alloc((vm_offset_t *)&data, length, /* fixed */ TRUE);
                 if (alloc_result != KERN_SUCCESS) {
-                    OSKextLog(this,
-                        kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
-                        "Failed to allocate space for prelinked kext %s.",
-                        getIdentifierCString());
+                    OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                              "Failed to allocate space for prelinked kext %s.",
+                              getIdentifierCString());
                     goto finish;
                 }
                 memcpy(data, srcData, length);
 #else
-                OSKextLog(this,
-                    kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
-                    "Error: prelinked kext %s - source and load addresses "
-                    "differ on ILP32 architecture.",
-                    getIdentifierCString());
+                OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                          "Error: prelinked kext %s - source and load addresses "
+                          "differ on ILP32 architecture.",
+                          getIdentifierCString());
                 goto finish;
 #endif /* __LP64__ */
             }
@@ -1460,11 +1343,8 @@ OSKext::initWithPrelinkedInfoDict(
 
         prelinkedExecutable = OSData::withBytesNoCopy(data, length);
         if (!prelinkedExecutable) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogGeneralFlag | kOSKextLogArchiveFlag,
-                "Kext %s failed to create executable wrapper.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag | kOSKextLogArchiveFlag,
+                      "Kext %s failed to create executable wrapper.", getIdentifierCString());
             goto finish;
         }
 
@@ -1475,38 +1355,34 @@ OSKext::initWithPrelinkedInfoDict(
 #endif
         setLinkedExecutable(prelinkedExecutable);
 
-        addressNum = OSDynamicCast(OSNumber,
-            anInfoDict->getObject(kPrelinkKmodInfoKey));
+        addressNum = OSDynamicCast(OSNumber, anInfoDict->getObject(kPrelinkKmodInfoKey));
         if (!addressNum) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag, 
-                "Kext %s can't find prelinked kext kmod_info address.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Kext %s can't find prelinked kext kmod_info address.",
+                      getIdentifierCString());
             goto finish;
         }
 
         if (addressNum->unsigned64BitValue() != 0) {
-            kmod_info = (kmod_info_t *) (intptr_t) (addressNum->unsigned64BitValue() + vm_kernel_slide);
+            kmod_info =
+                (kmod_info_t *)(intptr_t)(addressNum->unsigned64BitValue() + vm_kernel_slide);
             kmod_info->address += vm_kernel_slide;
 #if KASLR_KEXT_DEBUG
-            IOLog("kaslr: unslid 0x%lx slid 0x%lx - kmod_info \n", 
-                  (unsigned long)VM_KERNEL_UNSLIDE(kmod_info), 
-                  (unsigned long)kmod_info);
-            IOLog("kaslr: unslid 0x%lx slid 0x%lx - kmod_info->address \n", 
-                  (unsigned long)VM_KERNEL_UNSLIDE(kmod_info->address), 
+            IOLog("kaslr: unslid 0x%lx slid 0x%lx - kmod_info \n",
+                  (unsigned long)VM_KERNEL_UNSLIDE(kmod_info), (unsigned long)kmod_info);
+            IOLog("kaslr: unslid 0x%lx slid 0x%lx - kmod_info->address \n",
+                  (unsigned long)VM_KERNEL_UNSLIDE(kmod_info->address),
                   (unsigned long)kmod_info->address);
- #endif
+#endif
         }
 
         anInfoDict->removeObject(kPrelinkKmodInfoKey);
     }
 
-   /* If the plist has a UUID for an interface, save that off.
+    /* If the plist has a UUID for an interface, save that off.
     */
     if (isInterface()) {
-        interfaceUUID = OSDynamicCast(OSData,
-            anInfoDict->getObject(kPrelinkInterfaceUUIDKey));
+        interfaceUUID = OSDynamicCast(OSData, anInfoDict->getObject(kPrelinkInterfaceUUIDKey));
         if (interfaceUUID) {
             interfaceUUID->retain();
             anInfoDict->removeObject(kPrelinkInterfaceUUIDKey);
@@ -1515,7 +1391,7 @@ OSKext::initWithPrelinkedInfoDict(
 
     flags.prelinked = true;
 
-   /* If we created a kext from prelink info,
+    /* If we created a kext from prelink info,
     * we must be booting from a prelinked kernel.
     */
     sPrelinkBoot = true;
@@ -1530,48 +1406,42 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-OSKext *
-OSKext::withBooterData(
-    OSString * deviceTreeName,
-    OSData   * booterData)
+OSKext *OSKext::withBooterData(OSString *deviceTreeName, OSData *booterData)
 {
-    OSKext * newKext = new OSKext;
+    OSKext *newKext = new OSKext;
 
     if (newKext && !newKext->initWithBooterData(deviceTreeName, booterData)) {
         newKext->release();
         return NULL;
     }
-    
+
     return newKext;
 }
 
 /*********************************************************************
 *********************************************************************/
 typedef struct _BooterKextFileInfo {
-    uint32_t  infoDictPhysAddr;
-    uint32_t  infoDictLength;
-    uint32_t  executablePhysAddr;
-    uint32_t  executableLength;
-    uint32_t  bundlePathPhysAddr;
-    uint32_t  bundlePathLength;
+    uint32_t infoDictPhysAddr;
+    uint32_t infoDictLength;
+    uint32_t executablePhysAddr;
+    uint32_t executableLength;
+    uint32_t bundlePathPhysAddr;
+    uint32_t bundlePathLength;
 } _BooterKextFileInfo;
 
-bool
-OSKext::initWithBooterData(
-    OSString * deviceTreeName,
-    OSData   * booterData)
+bool OSKext::initWithBooterData(OSString *deviceTreeName, OSData *booterData)
 {
-    bool                  result         = false;
-    _BooterKextFileInfo * kextFileInfo   = NULL;  // do not free
-    char                * infoDictAddr   = NULL;  // do not free
-    void                * executableAddr = NULL;  // do not free
-    char                * bundlePathAddr = NULL;  // do not free
+    bool result = false;
+    _BooterKextFileInfo *kextFileInfo = NULL; // do not free
+    char *infoDictAddr = NULL;                // do not free
+    void *executableAddr = NULL;              // do not free
+    char *bundlePathAddr = NULL;              // do not free
 
-    OSObject            * parsedXML      = NULL;  // must release
-    OSDictionary        * theInfoDict    = NULL;  // do not release
-    OSString            * kextPath       = NULL;  // must release
-    OSString            * errorString    = NULL;  // must release
-    OSData              * executable     = NULL;  // must release
+    OSObject *parsedXML = NULL;       // must release
+    OSDictionary *theInfoDict = NULL; // do not release
+    OSString *kextPath = NULL;        // must release
+    OSString *errorString = NULL;     // must release
+    OSData *executable = NULL;        // must release
 
     if (!super::init()) {
         goto finish;
@@ -1579,34 +1449,27 @@ OSKext::initWithBooterData(
 
     kextFileInfo = (_BooterKextFileInfo *)booterData->getBytesNoCopy();
     if (!kextFileInfo) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogGeneralFlag, 
-            "No booter-provided data for kext device tree entry %s.",
-            deviceTreeName->getCStringNoCopy());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                  "No booter-provided data for kext device tree entry %s.",
+                  deviceTreeName->getCStringNoCopy());
         goto finish;
     }
 
-   /* The info plist must exist or we can't read the kext.
+    /* The info plist must exist or we can't read the kext.
     */
     if (!kextFileInfo->infoDictPhysAddr || !kextFileInfo->infoDictLength) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogGeneralFlag, 
-            "No kext info dictionary for booter device tree entry %s.",
-            deviceTreeName->getCStringNoCopy());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                  "No kext info dictionary for booter device tree entry %s.",
+                  deviceTreeName->getCStringNoCopy());
         goto finish;
     }
-    
+
     infoDictAddr = (char *)ml_static_ptovirt(kextFileInfo->infoDictPhysAddr);
     if (!infoDictAddr) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogGeneralFlag, 
-            "Can't translate physical address 0x%x of kext info dictionary "
-            "for device tree entry %s.",
-            (int)kextFileInfo->infoDictPhysAddr,
-            deviceTreeName->getCStringNoCopy());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                  "Can't translate physical address 0x%x of kext info dictionary "
+                  "for device tree entry %s.",
+                  (int)kextFileInfo->infoDictPhysAddr, deviceTreeName->getCStringNoCopy());
         goto finish;
     }
 
@@ -1615,44 +1478,37 @@ OSKext::initWithBooterData(
         theInfoDict = OSDynamicCast(OSDictionary, parsedXML);
     }
     if (!theInfoDict) {
-        const char * errorCString = "(unknown error)";
-        
+        const char *errorCString = "(unknown error)";
+
         if (errorString && errorString->getCStringNoCopy()) {
             errorCString = errorString->getCStringNoCopy();
         } else if (parsedXML) {
             errorCString = "not a dictionary";
         }
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogGeneralFlag, 
-            "Error unserializing info dictionary for device tree entry %s: %s.",
-            deviceTreeName->getCStringNoCopy(), errorCString);
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                  "Error unserializing info dictionary for device tree entry %s: %s.",
+                  deviceTreeName->getCStringNoCopy(), errorCString);
         goto finish;
     }
 
-   /* A bundle path is not mandatory.
+    /* A bundle path is not mandatory.
     */
     if (kextFileInfo->bundlePathPhysAddr && kextFileInfo->bundlePathLength) {
         bundlePathAddr = (char *)ml_static_ptovirt(kextFileInfo->bundlePathPhysAddr);
         if (!bundlePathAddr) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogGeneralFlag, 
-                "Can't translate physical address 0x%x of kext bundle path "
-                "for device tree entry %s.",
-                (int)kextFileInfo->bundlePathPhysAddr,
-                deviceTreeName->getCStringNoCopy());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                      "Can't translate physical address 0x%x of kext bundle path "
+                      "for device tree entry %s.",
+                      (int)kextFileInfo->bundlePathPhysAddr, deviceTreeName->getCStringNoCopy());
             goto finish;
         }
-        bundlePathAddr[kextFileInfo->bundlePathLength-1] = '\0'; // just in case!
-        
+        bundlePathAddr[kextFileInfo->bundlePathLength - 1] = '\0'; // just in case!
+
         kextPath = OSString::withCString(bundlePathAddr);
         if (!kextPath) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogGeneralFlag, 
-                "Failed to create wrapper for device tree entry %s kext path %s.",
-                deviceTreeName->getCStringNoCopy(), bundlePathAddr);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                      "Failed to create wrapper for device tree entry %s kext path %s.",
+                      deviceTreeName->getCStringNoCopy(), bundlePathAddr);
             goto finish;
         }
     }
@@ -1661,41 +1517,33 @@ OSKext::initWithBooterData(
         goto finish;
     }
 
-   /* An executable is not mandatory.
+    /* An executable is not mandatory.
     */
     if (kextFileInfo->executablePhysAddr && kextFileInfo->executableLength) {
         executableAddr = (void *)ml_static_ptovirt(kextFileInfo->executablePhysAddr);
         if (!executableAddr) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogGeneralFlag, 
-                "Can't translate physical address 0x%x of kext executable "
-                "for device tree entry %s.",
-                (int)kextFileInfo->executablePhysAddr,
-                deviceTreeName->getCStringNoCopy());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                      "Can't translate physical address 0x%x of kext executable "
+                      "for device tree entry %s.",
+                      (int)kextFileInfo->executablePhysAddr, deviceTreeName->getCStringNoCopy());
             goto finish;
         }
 
-        executable = OSData::withBytesNoCopy(executableAddr,
-            kextFileInfo->executableLength);
+        executable = OSData::withBytesNoCopy(executableAddr, kextFileInfo->executableLength);
         if (!executable) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogGeneralFlag, 
-                "Failed to create executable wrapper for device tree entry %s.",
-                deviceTreeName->getCStringNoCopy());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                      "Failed to create executable wrapper for device tree entry %s.",
+                      deviceTreeName->getCStringNoCopy());
             goto finish;
         }
 
-       /* A kext with an executable needs to retain the whole booterData
+        /* A kext with an executable needs to retain the whole booterData
         * object to keep the executable in memory.
         */
         if (!setExecutable(executable, booterData)) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogGeneralFlag, 
-                "Failed to set kext executable for device tree entry %s.",
-                deviceTreeName->getCStringNoCopy());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                      "Failed to set kext executable for device tree entry %s.",
+                      deviceTreeName->getCStringNoCopy());
             goto finish;
         }
     }
@@ -1713,29 +1561,27 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::registerIdentifier(void)
+bool OSKext::registerIdentifier(void)
 {
-    bool            result              = false;
-    OSKext        * existingKext        = NULL;  // do not release
-    bool            existingIsLoaded    = false;
-    bool            existingIsPrelinked = false;
-    OSKextVersion   newVersion          = -1;
-    OSKextVersion   existingVersion     = -1;
-    char            newVersionCString[kOSKextVersionMaxLength];
-    char            existingVersionCString[kOSKextVersionMaxLength];
-    OSData        * newUUID             = NULL;  // must release
-    OSData        * existingUUID        = NULL;  // must release
+    bool result = false;
+    OSKext *existingKext = NULL; // do not release
+    bool existingIsLoaded = false;
+    bool existingIsPrelinked = false;
+    OSKextVersion newVersion = -1;
+    OSKextVersion existingVersion = -1;
+    char newVersionCString[kOSKextVersionMaxLength];
+    char existingVersionCString[kOSKextVersionMaxLength];
+    OSData *newUUID = NULL;      // must release
+    OSData *existingUUID = NULL; // must release
 
     IORecursiveLockLock(sKextLock);
 
-   /* Get the new kext's version for checks & log messages.
+    /* Get the new kext's version for checks & log messages.
     */
     newVersion = getVersion();
-    OSKextVersionGetString(newVersion, newVersionCString,
-        kOSKextVersionMaxLength);
+    OSKextVersionGetString(newVersion, newVersionCString, kOSKextVersionMaxLength);
 
-   /* If we don't have an existing kext with this identifier,
+    /* If we don't have an existing kext with this identifier,
     * just record the new kext and we're done!
     */
     existingKext = OSDynamicCast(OSKext, sKextsByID->getObject(bundleID));
@@ -1745,16 +1591,15 @@ OSKext::registerIdentifier(void)
         goto finish;
     }
 
-   /* Get the existing kext's version for checks & log messages.
+    /* Get the existing kext's version for checks & log messages.
     */
     existingVersion = existingKext->getVersion();
-    OSKextVersionGetString(existingVersion,
-        existingVersionCString, kOSKextVersionMaxLength);
+    OSKextVersionGetString(existingVersion, existingVersionCString, kOSKextVersionMaxLength);
 
     existingIsLoaded = existingKext->isLoaded();
     existingIsPrelinked = existingKext->isPrelinked();
 
-   /* If we have a kext with this identifier that's already loaded/prelinked,
+    /* If we have a kext with this identifier that's already loaded/prelinked,
     * we can't use the new one, but let's be really thorough and check how
     * the two are related for a precise diagnostic log message.
     *
@@ -1765,16 +1610,16 @@ OSKext::registerIdentifier(void)
     */
     if (existingIsLoaded || existingIsPrelinked) {
         bool sameVersion = (newVersion == existingVersion);
-        bool sameExecutable = true;  // assume true unless we have UUIDs
+        bool sameExecutable = true; // assume true unless we have UUIDs
 
-       /* Only get the UUID if the existing kext is loaded. Doing so
+        /* Only get the UUID if the existing kext is loaded. Doing so
         * might have to uncompress an mkext executable and we shouldn't
         * take that hit when neither kext is loaded.
         */
         newUUID = copyUUID();
         existingUUID = existingKext->copyUUID();
 
-       /* I'm entirely too paranoid about checking equivalence of executables,
+        /* I'm entirely too paranoid about checking equivalence of executables,
         * but I remember nasty problems with it in the past.
         *
         * - If we have UUIDs for both kexts, compare them.
@@ -1785,63 +1630,54 @@ OSKext::registerIdentifier(void)
         } else if (newUUID || existingUUID) {
             sameExecutable = false;
         }
-        
+
         if (!newUUID && !existingUUID) {
 
-           /* If there are no UUIDs, we can't really tell that the executables
+            /* If there are no UUIDs, we can't really tell that the executables
             * are *different* without a lot of work; the loaded kext's
             * unrelocated executable is no longer around (and we never had it
             * in-kernel for a prelinked kext). We certainly don't want to do
             * a whole fake link for the new kext just to compare, either.
             */
 
-            OSKextVersionGetString(version, newVersionCString,
-                sizeof(newVersionCString));
-            OSKextLog(this,
-                kOSKextLogWarningLevel |
-                kOSKextLogKextBookkeepingFlag,
-                "Notice - new kext %s, v%s matches %s kext "
-                "but can't determine if executables are the same (no UUIDs).",
-                getIdentifierCString(),
-                newVersionCString,
-                (existingIsLoaded ? "loaded" : "prelinked"));
+            OSKextVersionGetString(version, newVersionCString, sizeof(newVersionCString));
+            OSKextLog(this, kOSKextLogWarningLevel | kOSKextLogKextBookkeepingFlag,
+                      "Notice - new kext %s, v%s matches %s kext "
+                      "but can't determine if executables are the same (no UUIDs).",
+                      getIdentifierCString(), newVersionCString,
+                      (existingIsLoaded ? "loaded" : "prelinked"));
         }
 
         if (sameVersion && sameExecutable) {
             OSKextLog(this,
-                (existingIsLoaded ? kOSKextLogWarningLevel : kOSKextLogStepLevel) |
-                kOSKextLogKextBookkeepingFlag,
-                "Refusing new kext %s, v%s: a %s copy is already present "
-                "(same version and executable).",
-                getIdentifierCString(), newVersionCString,
-                (existingIsLoaded ? "loaded" : "prelinked"));
+                      (existingIsLoaded ? kOSKextLogWarningLevel : kOSKextLogStepLevel) |
+                          kOSKextLogKextBookkeepingFlag,
+                      "Refusing new kext %s, v%s: a %s copy is already present "
+                      "(same version and executable).",
+                      getIdentifierCString(), newVersionCString,
+                      (existingIsLoaded ? "loaded" : "prelinked"));
         } else {
             if (!sameVersion) {
-               /* This condition is significant so log it under warnings.
+                /* This condition is significant so log it under warnings.
                 */
-                OSKextLog(this,
-                    kOSKextLogWarningLevel |
-                    kOSKextLogKextBookkeepingFlag,
-                    "Refusing new kext %s, v%s: already have %s v%s.",
-                    getIdentifierCString(),
-                    newVersionCString,
-                    (existingIsLoaded ? "loaded" : "prelinked"),
-                    existingVersionCString);
+                OSKextLog(this, kOSKextLogWarningLevel | kOSKextLogKextBookkeepingFlag,
+                          "Refusing new kext %s, v%s: already have %s v%s.", getIdentifierCString(),
+                          newVersionCString, (existingIsLoaded ? "loaded" : "prelinked"),
+                          existingVersionCString);
             } else {
-               /* This condition is significant so log it under warnings.
+                /* This condition is significant so log it under warnings.
                 */
-                OSKextLog(this,
-                    kOSKextLogWarningLevel | kOSKextLogKextBookkeepingFlag,
-                    "Refusing new kext %s, v%s: a %s copy with a different "
-                    "executable UUID is already present.",
-                    getIdentifierCString(), newVersionCString,
-                    (existingIsLoaded ? "loaded" : "prelinked"));
+                OSKextLog(this, kOSKextLogWarningLevel | kOSKextLogKextBookkeepingFlag,
+                          "Refusing new kext %s, v%s: a %s copy with a different "
+                          "executable UUID is already present.",
+                          getIdentifierCString(), newVersionCString,
+                          (existingIsLoaded ? "loaded" : "prelinked"));
             }
         }
         goto finish;
     } /* if (existingIsLoaded || existingIsPrelinked) */
 
-   /* We have two nonloaded/nonprelinked kexts, so our decision depends on whether
+    /* We have two nonloaded/nonprelinked kexts, so our decision depends on whether
     * user loads are happening or if we're still in early boot. User agents are
     * supposed to resolve dependencies topside and include only the exact
     * kexts needed; so we always accept the new kext (in fact we should never
@@ -1851,18 +1687,14 @@ OSKext::registerIdentifier(void)
         sKextsByID->setObject(bundleID, this);
         result = true;
 
-        OSKextLog(this,
-            kOSKextLogStepLevel |
-            kOSKextLogKextBookkeepingFlag,
-            "Dropping old copy of kext %s (v%s) for newly-added (v%s).",
-            getIdentifierCString(),
-            existingVersionCString,
-            newVersionCString);
+        OSKextLog(this, kOSKextLogStepLevel | kOSKextLogKextBookkeepingFlag,
+                  "Dropping old copy of kext %s (v%s) for newly-added (v%s).",
+                  getIdentifierCString(), existingVersionCString, newVersionCString);
 
         goto finish;
     }
-    
-   /* During early boot, the kext with the highest version always wins out.
+
+    /* During early boot, the kext with the highest version always wins out.
     * Prelinked kernels will never hit this, but mkexts and booter-read
     * kexts might have duplicates.
     */
@@ -1870,37 +1702,27 @@ OSKext::registerIdentifier(void)
         sKextsByID->setObject(bundleID, this);
         result = true;
 
-        OSKextLog(this,
-            kOSKextLogStepLevel |
-            kOSKextLogKextBookkeepingFlag,
-            "Dropping lower version (v%s) of registered kext %s for higher (v%s).",
-            existingVersionCString,
-            getIdentifierCString(),
-            newVersionCString);
+        OSKextLog(this, kOSKextLogStepLevel | kOSKextLogKextBookkeepingFlag,
+                  "Dropping lower version (v%s) of registered kext %s for higher (v%s).",
+                  existingVersionCString, getIdentifierCString(), newVersionCString);
 
     } else {
-        OSKextLog(this,
-            kOSKextLogStepLevel |
-            kOSKextLogKextBookkeepingFlag,
-            "Kext %s is already registered with a higher/same version (v%s); "
-            "dropping newly-added (v%s).",
-            getIdentifierCString(),
-            existingVersionCString,
-            newVersionCString);
+        OSKextLog(this, kOSKextLogStepLevel | kOSKextLogKextBookkeepingFlag,
+                  "Kext %s is already registered with a higher/same version (v%s); "
+                  "dropping newly-added (v%s).",
+                  getIdentifierCString(), existingVersionCString, newVersionCString);
     }
 
-   /* result has been set appropriately by now. */
+    /* result has been set appropriately by now. */
 
 finish:
 
     IORecursiveLockUnlock(sKextLock);
 
     if (result) {
-        OSKextLog(this,
-            kOSKextLogStepLevel |
-            kOSKextLogKextBookkeepingFlag,
-            "Kext %s, v%s registered and available for loading.",
-            getIdentifierCString(), newVersionCString);
+        OSKextLog(this, kOSKextLogStepLevel | kOSKextLogKextBookkeepingFlag,
+                  "Kext %s, v%s registered and available for loading.", getIdentifierCString(),
+                  newVersionCString);
     }
 
     OSSafeRelease(newUUID);
@@ -1913,24 +1735,21 @@ finish:
 * Does the bare minimum validation to look up a kext.
 * All other validation is done on the spot as needed.
 **********************************************************************/
-bool
-OSKext::setInfoDictionaryAndPath(
-    OSDictionary * aDictionary,
-    OSString     * aPath)
+bool OSKext::setInfoDictionaryAndPath(OSDictionary *aDictionary, OSString *aPath)
 {
-    bool           result                   = false;
-    OSString     * bundleIDString           = NULL;  // do not release
-    OSString     * versionString            = NULL;  // do not release
-    OSString     * compatibleVersionString  = NULL;  // do not release
-    const char   * versionCString           = NULL;  // do not free
-    const char   * compatibleVersionCString = NULL;  // do not free
-    OSBoolean    * scratchBool              = NULL;  // do not release
-    OSDictionary * scratchDict              = NULL;  // do not release
+    bool result = false;
+    OSString *bundleIDString = NULL;             // do not release
+    OSString *versionString = NULL;              // do not release
+    OSString *compatibleVersionString = NULL;    // do not release
+    const char *versionCString = NULL;           // do not free
+    const char *compatibleVersionCString = NULL; // do not free
+    OSBoolean *scratchBool = NULL;               // do not release
+    OSDictionary *scratchDict = NULL;            // do not release
 
     if (infoDict) {
         panic("Attempt to set info dictionary on a kext "
-            "that already has one (%s).",
-            getIdentifierCString());
+              "that already has one (%s).",
+              getIdentifierCString());
     }
 
     if (!aDictionary || !OSDynamicCast(OSDictionary, aDictionary)) {
@@ -1940,39 +1759,33 @@ OSKext::setInfoDictionaryAndPath(
     infoDict = aDictionary;
     infoDict->retain();
 
-   /* Check right away if the info dictionary has any log flags.
+    /* Check right away if the info dictionary has any log flags.
     */
-    scratchBool = OSDynamicCast(OSBoolean,
-        getPropertyForHostArch(kOSBundleEnableKextLoggingKey));
+    scratchBool = OSDynamicCast(OSBoolean, getPropertyForHostArch(kOSBundleEnableKextLoggingKey));
     if (scratchBool == kOSBooleanTrue) {
         flags.loggingEnabled = 1;
     }
 
-   /* The very next thing to get is the bundle identifier. Unlike
+    /* The very next thing to get is the bundle identifier. Unlike
     * in user space, a kext with no bundle identifier gets axed
     * immediately.
     */
-    bundleIDString = OSDynamicCast(OSString,
-        getPropertyForHostArch(kCFBundleIdentifierKey));
+    bundleIDString = OSDynamicCast(OSString, getPropertyForHostArch(kCFBundleIdentifierKey));
     if (!bundleIDString) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogValidationFlag,
-            "CFBundleIdentifier missing/invalid type in kext %s.",
-            aPath ? aPath->getCStringNoCopy() : "(unknown)");
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogValidationFlag,
+                  "CFBundleIdentifier missing/invalid type in kext %s.",
+                  aPath ? aPath->getCStringNoCopy() : "(unknown)");
         goto finish;
     }
     bundleID = OSSymbol::withString(bundleIDString);
     if (!bundleID) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogValidationFlag,
-            "Can't copy bundle identifier as symbol for kext %s.",
-            bundleIDString->getCStringNoCopy());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogValidationFlag,
+                  "Can't copy bundle identifier as symbol for kext %s.",
+                  bundleIDString->getCStringNoCopy());
         goto finish;
     }
 
-   /* Save the path if we got one (it should always be available but it's
+    /* Save the path if we got one (it should always be available but it's
     * just something nice to have for bookkeeping).
     */
     if (aPath) {
@@ -1980,94 +1793,78 @@ OSKext::setInfoDictionaryAndPath(
         path->retain();
     }
 
-   /*****
+    /*****
     * Minimal validation to initialize. We'll do other validation on the spot.
     */
     if (bundleID->getLength() >= KMOD_MAX_NAME) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogValidationFlag,
-            "Kext %s error - CFBundleIdentifier over max length %d.",
-            getIdentifierCString(), KMOD_MAX_NAME - 1);
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogValidationFlag,
+                  "Kext %s error - CFBundleIdentifier over max length %d.", getIdentifierCString(),
+                  KMOD_MAX_NAME - 1);
         goto finish;
     }
 
     version = compatibleVersion = -1;
 
-    versionString = OSDynamicCast(OSString,
-        getPropertyForHostArch(kCFBundleVersionKey));
+    versionString = OSDynamicCast(OSString, getPropertyForHostArch(kCFBundleVersionKey));
     if (!versionString) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogValidationFlag,
-            "Kext %s error - CFBundleVersion missing/invalid type.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogValidationFlag,
+                  "Kext %s error - CFBundleVersion missing/invalid type.", getIdentifierCString());
         goto finish;
     }
     versionCString = versionString->getCStringNoCopy();
     version = OSKextParseVersionString(versionCString);
     if (version < 0) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogValidationFlag,
-            "Kext %s error - CFBundleVersion bad value '%s'.",
-            getIdentifierCString(), versionCString);
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogValidationFlag,
+                  "Kext %s error - CFBundleVersion bad value '%s'.", getIdentifierCString(),
+                  versionCString);
         goto finish;
     }
 
-    compatibleVersion = -1;  // set to illegal value for kexts that don't have
+    compatibleVersion = -1; // set to illegal value for kexts that don't have
 
-    compatibleVersionString = OSDynamicCast(OSString,
-        getPropertyForHostArch(kOSBundleCompatibleVersionKey));
+    compatibleVersionString =
+        OSDynamicCast(OSString, getPropertyForHostArch(kOSBundleCompatibleVersionKey));
     if (compatibleVersionString) {
         compatibleVersionCString = compatibleVersionString->getCStringNoCopy();
         compatibleVersion = OSKextParseVersionString(compatibleVersionCString);
         if (compatibleVersion < 0) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogValidationFlag,
-                "Kext %s error - OSBundleCompatibleVersion bad value '%s'.",
-                getIdentifierCString(), compatibleVersionCString);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogValidationFlag,
+                      "Kext %s error - OSBundleCompatibleVersion bad value '%s'.",
+                      getIdentifierCString(), compatibleVersionCString);
             goto finish;
         }
 
         if (compatibleVersion > version) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogValidationFlag,
-                "Kext %s error - %s %s > %s %s (must be <=).",
-                getIdentifierCString(),
-                kOSBundleCompatibleVersionKey, compatibleVersionCString,
-                kCFBundleVersionKey,  versionCString);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogValidationFlag,
+                      "Kext %s error - %s %s > %s %s (must be <=).", getIdentifierCString(),
+                      kOSBundleCompatibleVersionKey, compatibleVersionCString, kCFBundleVersionKey,
+                      versionCString);
             goto finish;
         }
     }
 
-   /* Set flags for later use if the infoDict gets flushed. We only
+    /* Set flags for later use if the infoDict gets flushed. We only
     * check for true values, not false ones(!)
     */
-    scratchBool = OSDynamicCast(OSBoolean,
-        getPropertyForHostArch(kOSBundleIsInterfaceKey));
+    scratchBool = OSDynamicCast(OSBoolean, getPropertyForHostArch(kOSBundleIsInterfaceKey));
     if (scratchBool == kOSBooleanTrue) {
         flags.interface = 1;
     }
-    
-    scratchBool = OSDynamicCast(OSBoolean,
-        getPropertyForHostArch(kOSKernelResourceKey));
+
+    scratchBool = OSDynamicCast(OSBoolean, getPropertyForHostArch(kOSKernelResourceKey));
     if (scratchBool == kOSBooleanTrue) {
         flags.kernelComponent = 1;
-        flags.interface = 1;  // xxx - hm. the kernel itself isn't an interface...
+        flags.interface = 1; // xxx - hm. the kernel itself isn't an interface...
         flags.started = 1;
-        
-       /* A kernel component has one implicit dependency on the kernel.
+
+        /* A kernel component has one implicit dependency on the kernel.
         */
         flags.hasAllDependencies = 1;
     }
 
-   /* Make sure common string values in personalities are uniqued to OSSymbols.
+    /* Make sure common string values in personalities are uniqued to OSSymbols.
     */
-    scratchDict = OSDynamicCast(OSDictionary, 
-        getPropertyForHostArch(kIOKitPersonalitiesKey));
+    scratchDict = OSDynamicCast(OSDictionary, getPropertyForHostArch(kIOKitPersonalitiesKey));
     if (scratchDict) {
         uniquePersonalityProperties(scratchDict);
     }
@@ -2083,14 +1880,10 @@ finish:
 * Not used for prelinked kernel boot as there is no unrelocated
 * executable.
 *********************************************************************/
-bool
-OSKext::setExecutable(
-    OSData * anExecutable,
-    OSData * externalData,
-    bool     externalDataIsMkext)
+bool OSKext::setExecutable(OSData *anExecutable, OSData *externalData, bool externalDataIsMkext)
 {
-    bool         result        = false;
-    const char * executableKey = NULL;  // do not free
+    bool result = false;
+    const char *executableKey = NULL; // do not free
 
     if (!anExecutable) {
         infoDict->removeObject(_kOSKextExecutableKey);
@@ -2104,8 +1897,8 @@ OSKext::setExecutable(
         infoDict->getObject(_kOSKextMkextExecutableReferenceKey)) {
 
         panic("Attempt to set an executable on a kext "
-            "that already has one (%s).",
-            getIdentifierCString());
+              "that already has one (%s).",
+              getIdentifierCString());
         goto finish;
     }
 
@@ -2130,52 +1923,52 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-static void
-uniqueStringPlistProperty(OSDictionary * dict, const char * key)
+static void uniqueStringPlistProperty(OSDictionary *dict, const char *key)
 {
-    OSString       * stringValue = NULL;  // do not release
-    const OSSymbol * symbolValue = NULL;  // must release
+    OSString *stringValue = NULL;       // do not release
+    const OSSymbol *symbolValue = NULL; // must release
 
     stringValue = OSDynamicCast(OSString, dict->getObject(key));
     if (!stringValue) {
         goto finish;
     }
-    
+
     symbolValue = OSSymbol::withString(stringValue);
     if (!symbolValue) {
         goto finish;
     }
 
     dict->setObject(key, symbolValue);
-    
+
 finish:
-    if (symbolValue) symbolValue->release();
+    if (symbolValue)
+        symbolValue->release();
 
     return;
 }
 
 /*********************************************************************
 *********************************************************************/
-static void
-uniqueStringPlistProperty(OSDictionary * dict, const OSString * key)
+static void uniqueStringPlistProperty(OSDictionary *dict, const OSString *key)
 {
-    OSString       * stringValue = NULL;  // do not release
-    const OSSymbol * symbolValue = NULL;  // must release
+    OSString *stringValue = NULL;       // do not release
+    const OSSymbol *symbolValue = NULL; // must release
 
     stringValue = OSDynamicCast(OSString, dict->getObject(key));
     if (!stringValue) {
         goto finish;
     }
-    
+
     symbolValue = OSSymbol::withString(stringValue);
     if (!symbolValue) {
         goto finish;
     }
 
     dict->setObject(key, symbolValue);
-    
+
 finish:
-    if (symbolValue) symbolValue->release();
+    if (symbolValue)
+        symbolValue->release();
 
     return;
 }
@@ -2185,16 +1978,15 @@ finish:
 * to save on wired memory.
 *********************************************************************/
 /* static */
-void
-OSKext::uniquePersonalityProperties(OSDictionary * personalityDict)
+void OSKext::uniquePersonalityProperties(OSDictionary *personalityDict)
 {
-   /* Properties every personality has.
+    /* Properties every personality has.
     */
     uniqueStringPlistProperty(personalityDict, kCFBundleIdentifierKey);
     uniqueStringPlistProperty(personalityDict, kIOProviderClassKey);
     uniqueStringPlistProperty(personalityDict, gIOClassKey);
-    
-   /* Other commonly used properties.
+
+    /* Other commonly used properties.
     */
     uniqueStringPlistProperty(personalityDict, gIOMatchCategoryKey);
     uniqueStringPlistProperty(personalityDict, gIOResourceMatchKey);
@@ -2204,7 +1996,7 @@ OSKext::uniquePersonalityProperties(OSDictionary * personalityDict)
     uniqueStringPlistProperty(personalityDict, "HIDPointerAccelerationType");
     uniqueStringPlistProperty(personalityDict, "HIDRemoteControlType");
     uniqueStringPlistProperty(personalityDict, "HIDScrollAccelerationType");
-    uniqueStringPlistProperty(personalityDict, "IOPersonalityPublisher"); 
+    uniqueStringPlistProperty(personalityDict, "IOPersonalityPublisher");
     uniqueStringPlistProperty(personalityDict, "Physical Interconnect");
     uniqueStringPlistProperty(personalityDict, "Physical Interconnect Location");
     uniqueStringPlistProperty(personalityDict, "Vendor");
@@ -2219,8 +2011,7 @@ OSKext::uniquePersonalityProperties(OSDictionary * personalityDict)
 
 /*********************************************************************
 *********************************************************************/
-void
-OSKext::free(void)
+void OSKext::free(void)
 {
     if (isLoaded()) {
         panic("Attempt to free loaded kext %s.", getIdentifierCString());
@@ -2244,46 +2035,38 @@ OSKext::free(void)
 }
 
 #if PRAGMA_MARK
-#pragma mark Mkext files
+    #pragma mark Mkext files
 #endif
 /*********************************************************************
 *********************************************************************/
-OSReturn
-OSKext::readMkextArchive(OSData * mkextData,
-    uint32_t * checksumPtr)
+OSReturn OSKext::readMkextArchive(OSData *mkextData, uint32_t *checksumPtr)
 {
-    OSReturn       result       = kOSKextReturnBadData;
-    uint32_t       mkextLength  = 0;
-    mkext_header * mkextHeader  = 0;   // do not free
-    uint32_t       mkextVersion = 0;
+    OSReturn result = kOSKextReturnBadData;
+    uint32_t mkextLength = 0;
+    mkext_header *mkextHeader = 0; // do not free
+    uint32_t mkextVersion = 0;
 
-   /* Note default return of kOSKextReturnBadData above.
+    /* Note default return of kOSKextReturnBadData above.
     */
     mkextLength = mkextData->getLength();
     if (mkextLength < sizeof(mkext_basic_header)) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-            "Mkext archive too small to be valid.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Mkext archive too small to be valid.");
         goto finish;
     }
 
     mkextHeader = (mkext_header *)mkextData->getBytesNoCopy();
-    
+
     if (MKEXT_GET_MAGIC(mkextHeader) != MKEXT_MAGIC ||
         MKEXT_GET_SIGNATURE(mkextHeader) != MKEXT_SIGN) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-            "Mkext archive has invalid magic or signature.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Mkext archive has invalid magic or signature.");
         goto finish;
     }
 
     if (MKEXT_GET_LENGTH(mkextHeader) != mkextLength) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-            "Mkext archive recorded length doesn't match actual file length.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Mkext archive recorded length doesn't match actual file length.");
         goto finish;
     }
 
@@ -2294,10 +2077,8 @@ OSKext::readMkextArchive(OSData * mkextData,
     } else if (mkextVersion == MKEXT_VERS_1) {
         result = OSKext::readMkext1Archive(mkextData, checksumPtr);
     } else {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-            "Mkext archive of unsupported mkext version 0x%x.", mkextVersion);
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Mkext archive of unsupported mkext version 0x%x.", mkextVersion);
         result = kOSKextReturnUnsupported;
     }
 
@@ -2317,26 +2098,23 @@ finish:
 * add a level of buffering?
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::readMkext1Archive(
-    OSData   * mkextData,
-    uint32_t * checksumPtr)
+OSReturn OSKext::readMkext1Archive(OSData *mkextData, uint32_t *checksumPtr)
 {
-    OSReturn        result              = kOSReturnError;
-    uint32_t        mkextLength;
-    mkext1_header * mkextHeader         = 0;  // do not free
-    void          * mkextEnd            = 0;  // do not free
-    uint32_t        mkextVersion;
-    uint8_t       * crc_address         = 0;
-    uint32_t        checksum;
-    uint32_t        numKexts            = 0;
-    
-    OSData        * infoDictDataObject  = NULL;  // must release
-    OSObject      * parsedXML           = NULL;  // must release
-    OSDictionary  * infoDict            = NULL;  // do not release
-    OSString      * errorString         = NULL;  // must release
-    OSData        * mkextExecutableInfo = NULL;  // must release
-    OSKext        * theKext             = NULL;  // must release
+    OSReturn result = kOSReturnError;
+    uint32_t mkextLength;
+    mkext1_header *mkextHeader = 0; // do not free
+    void *mkextEnd = 0;             // do not free
+    uint32_t mkextVersion;
+    uint8_t *crc_address = 0;
+    uint32_t checksum;
+    uint32_t numKexts = 0;
+
+    OSData *infoDictDataObject = NULL;  // must release
+    OSObject *parsedXML = NULL;         // must release
+    OSDictionary *infoDict = NULL;      // do not release
+    OSString *errorString = NULL;       // must release
+    OSData *mkextExecutableInfo = NULL; // must release
+    OSKext *theKext = NULL;             // must release
 
     mkextLength = mkextData->getLength();
     mkextHeader = (mkext1_header *)mkextData->getBytesNoCopy();
@@ -2344,14 +2122,13 @@ OSKext::readMkext1Archive(
     mkextVersion = OSSwapBigToHostInt32(mkextHeader->version);
 
     crc_address = (u_int8_t *)&mkextHeader->version;
-    checksum = mkext_adler32(crc_address,
-        (uintptr_t)mkextHeader +
-        OSSwapBigToHostInt32(mkextHeader->length) - (uintptr_t)crc_address);
+    checksum = mkext_adler32(crc_address, (uintptr_t)mkextHeader +
+                                              OSSwapBigToHostInt32(mkextHeader->length) -
+                                              (uintptr_t)crc_address);
 
     if (OSSwapBigToHostInt32(mkextHeader->adler32) != checksum) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
-            "Kext archive has a bad checksum.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Kext archive has a bad checksum.");
         result = kOSKextReturnBadData;
         goto finish;
     }
@@ -2360,20 +2137,18 @@ OSKext::readMkext1Archive(
         *checksumPtr = checksum;
     }
 
-   /* Check that the CPU type & subtype match that of the running kernel. */
+    /* Check that the CPU type & subtype match that of the running kernel. */
     if (OSSwapBigToHostInt32(mkextHeader->cputype) != (UInt32)CPU_TYPE_ANY) {
-        if ((UInt32)_mh_execute_header.cputype !=
-            OSSwapBigToHostInt32(mkextHeader->cputype)) {
+        if ((UInt32)_mh_execute_header.cputype != OSSwapBigToHostInt32(mkextHeader->cputype)) {
 
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
-                "Kext archive doesn't contain software "
-                "for this computer's CPU type.");
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Kext archive doesn't contain software "
+                      "for this computer's CPU type.");
             result = kOSKextReturnArchNotFound;
             goto finish;
         }
     }
-    
+
     numKexts = OSSwapBigToHostInt32(mkextHeader->numkexts);
 
     for (uint32_t i = 0; i < numKexts; i++) {
@@ -2384,104 +2159,98 @@ OSKext::readMkext1Archive(
         OSSafeReleaseNULL(errorString);
         OSSafeReleaseNULL(theKext);
 
-        mkext_kext * kextEntry = &mkextHeader->kext[i];
-        mkext_file * infoDictPtr = &kextEntry->plist;
-        mkext_file * executablePtr = &kextEntry->module;
+        mkext_kext *kextEntry = &mkextHeader->kext[i];
+        mkext_file *infoDictPtr = &kextEntry->plist;
+        mkext_file *executablePtr = &kextEntry->module;
         if (kextEntry >= mkextEnd) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
-                "Mkext file overrun.");
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Mkext file overrun.");
             result = kOSKextReturnBadData;
             goto finish;
         }
 
-       /* Note that we're pretty tolerant of errors in individual entries.
+        /* Note that we're pretty tolerant of errors in individual entries.
         * As long as we can keep processing, we do.
         */
-        infoDictDataObject = OSKext::extractMkext1Entry(
-            mkextHeader, infoDictPtr);
+        infoDictDataObject = OSKext::extractMkext1Entry(mkextHeader, infoDictPtr);
         if (!infoDictDataObject) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
-                "Can't uncompress info dictionary "
-                "from mkext archive entry %d.", i);
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Can't uncompress info dictionary "
+                      "from mkext archive entry %d.",
+                      i);
             continue;
         }
 
-        parsedXML = OSUnserializeXML(
-                (const char *)infoDictDataObject->getBytesNoCopy(),
-                &errorString);
+        parsedXML =
+            OSUnserializeXML((const char *)infoDictDataObject->getBytesNoCopy(), &errorString);
         if (parsedXML) {
             infoDict = OSDynamicCast(OSDictionary, parsedXML);
         }
         if (!infoDict) {
-            const char * errorCString = "(unknown error)";
-            
+            const char *errorCString = "(unknown error)";
+
             if (errorString && errorString->getCStringNoCopy()) {
                 errorCString = errorString->getCStringNoCopy();
             } else if (parsedXML) {
                 errorCString = "not a dictionary";
             }
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
-                "Error: Can't read XML property list "
-                  "for mkext archive entry %d: %s.", i, errorCString);
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Error: Can't read XML property list "
+                      "for mkext archive entry %d: %s.",
+                      i, errorCString);
             continue;
         }
 
         theKext = new OSKext;
         if (!theKext) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
-                "Kext allocation failure.");
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Kext allocation failure.");
             continue;
         }
 
-       /*****
+        /*****
         * Prepare an entry to hold the mkext entry info for the
         * compressed binary module, if there is one. If all four fields
         * of the module entry are zero, there isn't one.
         */
         if ((OSSwapBigToHostInt32(executablePtr->offset) ||
-            OSSwapBigToHostInt32(executablePtr->compsize) ||
-            OSSwapBigToHostInt32(executablePtr->realsize) ||
-            OSSwapBigToHostInt32(executablePtr->modifiedsecs))) {
+             OSSwapBigToHostInt32(executablePtr->compsize) ||
+             OSSwapBigToHostInt32(executablePtr->realsize) ||
+             OSSwapBigToHostInt32(executablePtr->modifiedsecs))) {
 
             MkextEntryRef entryRef;
 
             mkextExecutableInfo = OSData::withCapacity(sizeof(entryRef));
             if (!mkextExecutableInfo) {
                 panic("Error: Couldn't allocate data object "
-                      "for mkext archive entry %d.\n", i);
+                      "for mkext archive entry %d.\n",
+                      i);
             }
 
             entryRef.mkext = (mkext_basic_header *)mkextHeader;
             entryRef.fileinfo = (uint8_t *)executablePtr;
-            if (!mkextExecutableInfo->appendBytes(&entryRef,
-                sizeof(entryRef))) {
+            if (!mkextExecutableInfo->appendBytes(&entryRef, sizeof(entryRef))) {
 
-                OSKextLog(/* kext */ NULL,
-                    kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
-                    "Couldn't record executable info "
-                    "for mkext archive entry %d.", i);
+                OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                          "Couldn't record executable info "
+                          "for mkext archive entry %d.",
+                          i);
                 // we might hit a load error later but oh well
                 // xxx - should probably remove theKext
                 continue;
             }
-
         }
 
-       /* Init can fail because of a data/runtime error, or because the
+        /* Init can fail because of a data/runtime error, or because the
         * kext is a dup. Either way, we don't care here.
         */
-        if (!theKext->initWithMkext1Info(infoDict, mkextExecutableInfo,
-            mkextData)) {
+        if (!theKext->initWithMkext1Info(infoDict, mkextExecutableInfo, mkextData)) {
 
             // theKext is released at the top of the loop or in the finish block
             continue;
         }
 
-       /* If we got even one kext out of the mkext archive,
+        /* If we got even one kext out of the mkext archive,
         * we have successfully read the archive, in that we
         * have data references into its mapped memory.
         */
@@ -2501,14 +2270,11 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::initWithMkext1Info(
-    OSDictionary * anInfoDict,
-    OSData       * executableWrapper,
-    OSData       * mkextData)
+bool OSKext::initWithMkext1Info(OSDictionary *anInfoDict, OSData *executableWrapper,
+                                OSData *mkextData)
 {
     bool result = false;
-    
+
     // mkext1 doesn't allow for path (might stuff in info dict)
     if (!setInfoDictionaryAndPath(anInfoDict, /* path */ NULL)) {
         goto finish;
@@ -2517,16 +2283,16 @@ OSKext::initWithMkext1Info(
     if (!registerIdentifier()) {
         goto finish;
     }
-    
+
     if (!setExecutable(executableWrapper, mkextData, true)) {
         goto finish;
     }
-    
+
     result = true;
-    
+
 finish:
 
-   /* If we can't init, remove the kext from the lookup dictionary.
+    /* If we can't init, remove the kext from the lookup dictionary.
     * This is safe to call in init because there's an implicit retain.
     */
     if (!result) {
@@ -2540,18 +2306,15 @@ finish:
 * xxx - this should take the input data length
 *********************************************************************/
 /* static */
-OSData *
-OSKext::extractMkext1Entry(
-    const void  * mkextFileBase,
-    const void  * entry)
+OSData *OSKext::extractMkext1Entry(const void *mkextFileBase, const void *entry)
 {
-    OSData      * result                 = NULL;
-    OSData      * uncompressedData       = NULL;  // release on error
-    const char  * errmsg                 = NULL;
+    OSData *result = NULL;
+    OSData *uncompressedData = NULL; // release on error
+    const char *errmsg = NULL;
 
-    mkext_file  * fileinfo;
-    uint8_t     * uncompressedDataBuffer = 0; // do not free (panic on alloc. fail)
-    size_t        uncompressed_size      = 0;
+    mkext_file *fileinfo;
+    uint8_t *uncompressedDataBuffer = 0; // do not free (panic on alloc. fail)
+    size_t uncompressed_size = 0;
     kern_return_t kern_result;
 
     fileinfo = (mkext_file *)entry;
@@ -2565,50 +2328,42 @@ OSKext::extractMkext1Entry(
     size_t alloc_size = expected_size + 1;
     time_t modifiedsecs = OSSwapBigToHostInt32(fileinfo->modifiedsecs);
 
-   /* If these four fields are zero there's no file, but it's up to
+    /* If these four fields are zero there's no file, but it's up to
     * the calling context to decide if that's an error.
     */
-    if (offset == 0 && compressed_size == 0 &&
-        expected_size == 0 && modifiedsecs == 0) {
+    if (offset == 0 && compressed_size == 0 && expected_size == 0 && modifiedsecs == 0) {
         goto finish;
     }
 
-    kern_result = kmem_alloc(kernel_map,
-        (vm_offset_t *)&uncompressedDataBuffer,
-        alloc_size);
+    kern_result = kmem_alloc(kernel_map, (vm_offset_t *)&uncompressedDataBuffer, alloc_size);
     if (kern_result != KERN_SUCCESS) {
         panic(ALLOC_FAIL);
         goto finish;
     }
 
-    uncompressedData = OSData::withBytesNoCopy(uncompressedDataBuffer,
-        alloc_size);
+    uncompressedData = OSData::withBytesNoCopy(uncompressedDataBuffer, alloc_size);
     if (uncompressedData == NULL) {
-       /* No need to free uncompressedDataBuffer here, either. */
+        /* No need to free uncompressedDataBuffer here, either. */
         panic(ALLOC_FAIL);
         goto finish;
     }
     uncompressedData->setDeallocFunction(&osdata_kmem_free);
 
-   /* Do the decompression if necessary. Note that even if the file isn't
+    /* Do the decompression if necessary. Note that even if the file isn't
     * compressed, we want to make a copy so that we don't have the tie to
     * the larger mkext file buffer any more.
     * xxx - need to detect decompression overflow too
     */
     if (compressed_size != 0) {
         errmsg = "OSKext::uncompressMkext - "
-            "uncompressed file shorter than expected";
-        uncompressed_size = decompress_lzss(uncompressedDataBuffer,
-            expected_size,
-            ((uint8_t *)mkextFileBase) + offset,
-            compressed_size);
+                 "uncompressed file shorter than expected";
+        uncompressed_size = decompress_lzss(uncompressedDataBuffer, expected_size,
+                                            ((uint8_t *)mkextFileBase) + offset, compressed_size);
         if (uncompressed_size != expected_size) {
             goto finish;
         }
     } else {
-        memcpy(uncompressedDataBuffer,
-            ((uint8_t *)mkextFileBase) + offset,
-            expected_size);
+        memcpy(uncompressedDataBuffer, ((uint8_t *)mkextFileBase) + offset, expected_size);
     }
 
     // Add a terminating nul character in case the data is XML.
@@ -2620,9 +2375,7 @@ OSKext::extractMkext1Entry(
 
 finish:
     if (!result) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
-            "%s", errmsg);
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag, "%s", errmsg);
 
         if (uncompressedData) {
             uncompressedData->release();
@@ -2641,30 +2394,27 @@ finish:
 * add a level of buffering?
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::readMkext2Archive(
-    OSData        * mkextData,
-    OSDictionary ** mkextPlistOut,
-    uint32_t      * checksumPtr)
+OSReturn OSKext::readMkext2Archive(OSData *mkextData, OSDictionary **mkextPlistOut,
+                                   uint32_t *checksumPtr)
 {
-    OSReturn        result                     = kOSReturnError;
-    uint32_t        mkextLength;
-    mkext2_header * mkextHeader                = NULL;  // do not free
-    void          * mkextEnd                   = NULL;  // do not free
-    uint32_t        mkextVersion;
-    uint8_t       * crc_address                = NULL;
-    uint32_t        checksum;
-    uint32_t        mkextPlistOffset;
-    uint32_t        mkextPlistCompressedSize;
-    char          * mkextPlistEnd              = NULL;  // do not free
-    uint32_t        mkextPlistFullSize;
-    OSString      * errorString                = NULL;  // must release
-    OSData        * mkextPlistUncompressedData = NULL;  // must release
-    const char    * mkextPlistDataBuffer       = NULL;  // do not free
-    OSObject      * parsedXML                  = NULL;  // must release
-    OSDictionary  * mkextPlist                 = NULL;  // do not release
-    OSArray       * mkextInfoDictArray         = NULL;  // do not release
-    uint32_t        count, i;
+    OSReturn result = kOSReturnError;
+    uint32_t mkextLength;
+    mkext2_header *mkextHeader = NULL; // do not free
+    void *mkextEnd = NULL;             // do not free
+    uint32_t mkextVersion;
+    uint8_t *crc_address = NULL;
+    uint32_t checksum;
+    uint32_t mkextPlistOffset;
+    uint32_t mkextPlistCompressedSize;
+    char *mkextPlistEnd = NULL; // do not free
+    uint32_t mkextPlistFullSize;
+    OSString *errorString = NULL;              // must release
+    OSData *mkextPlistUncompressedData = NULL; // must release
+    const char *mkextPlistDataBuffer = NULL;   // do not free
+    OSObject *parsedXML = NULL;                // must release
+    OSDictionary *mkextPlist = NULL;           // do not release
+    OSArray *mkextInfoDictArray = NULL;        // do not release
+    uint32_t count, i;
 
     mkextLength = mkextData->getLength();
     mkextHeader = (mkext2_header *)mkextData->getBytesNoCopy();
@@ -2672,15 +2422,12 @@ OSKext::readMkext2Archive(
     mkextVersion = MKEXT_GET_VERSION(mkextHeader);
 
     crc_address = (u_int8_t *)&mkextHeader->version;
-    checksum = mkext_adler32(crc_address,
-        (uintptr_t)mkextHeader +
-        MKEXT_GET_LENGTH(mkextHeader) - (uintptr_t)crc_address);
+    checksum = mkext_adler32(crc_address, (uintptr_t)mkextHeader + MKEXT_GET_LENGTH(mkextHeader) -
+                                              (uintptr_t)crc_address);
 
     if (MKEXT_GET_CHECKSUM(mkextHeader) != checksum) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-            "Mkext archive has bad checksum.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Mkext archive has bad checksum.");
         result = kOSKextReturnBadData;
         goto finish;
     }
@@ -2689,22 +2436,17 @@ OSKext::readMkext2Archive(
         *checksumPtr = checksum;
     }
 
-   /* Check that the CPU type & subtype match that of the running kernel. */
+    /* Check that the CPU type & subtype match that of the running kernel. */
     if (MKEXT_GET_CPUTYPE(mkextHeader) == (UInt32)CPU_TYPE_ANY) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-            "Mkext archive must have a specific CPU type.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Mkext archive must have a specific CPU type.");
         result = kOSKextReturnBadData;
         goto finish;
     } else {
-        if ((UInt32)_mh_execute_header.cputype !=
-            MKEXT_GET_CPUTYPE(mkextHeader)) {
+        if ((UInt32)_mh_execute_header.cputype != MKEXT_GET_CPUTYPE(mkextHeader)) {
 
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Mkext archive does not match the running kernel's CPU type.");
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Mkext archive does not match the running kernel's CPU type.");
             result = kOSKextReturnArchNotFound;
             goto finish;
         }
@@ -2712,53 +2454,46 @@ OSKext::readMkext2Archive(
 
     mkextPlistOffset = MKEXT2_GET_PLIST(mkextHeader);
     mkextPlistCompressedSize = MKEXT2_GET_PLIST_COMPSIZE(mkextHeader);
-    mkextPlistEnd = (char *)mkextHeader + mkextPlistOffset +
-        mkextPlistCompressedSize;
+    mkextPlistEnd = (char *)mkextHeader + mkextPlistOffset + mkextPlistCompressedSize;
     if (mkextPlistEnd > mkextEnd) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-            "Mkext archive file overrun.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Mkext archive file overrun.");
         result = kOSKextReturnBadData;
     }
 
     mkextPlistFullSize = MKEXT2_GET_PLIST_FULLSIZE(mkextHeader);
     if (mkextPlistCompressedSize) {
-        mkextPlistUncompressedData = sKernelKext->extractMkext2FileData(
-            (UInt8 *)mkextHeader + mkextPlistOffset,
-            "plist",
-            mkextPlistCompressedSize, mkextPlistFullSize);
+        mkextPlistUncompressedData =
+            sKernelKext->extractMkext2FileData((UInt8 *)mkextHeader + mkextPlistOffset, "plist",
+                                               mkextPlistCompressedSize, mkextPlistFullSize);
         if (!mkextPlistUncompressedData) {
             goto finish;
         }
-        mkextPlistDataBuffer = (const char *)
-            mkextPlistUncompressedData->getBytesNoCopy();
+        mkextPlistDataBuffer = (const char *)mkextPlistUncompressedData->getBytesNoCopy();
     } else {
         mkextPlistDataBuffer = (const char *)mkextHeader + mkextPlistOffset;
     }
 
-   /* IOCFSerialize added a nul byte to the end of the string. Very nice of it.
+    /* IOCFSerialize added a nul byte to the end of the string. Very nice of it.
     */
     parsedXML = OSUnserializeXML(mkextPlistDataBuffer, &errorString);
     if (parsedXML) {
         mkextPlist = OSDynamicCast(OSDictionary, parsedXML);
     }
     if (!mkextPlist) {
-        const char * errorCString = "(unknown error)";
-        
+        const char *errorCString = "(unknown error)";
+
         if (errorString && errorString->getCStringNoCopy()) {
             errorCString = errorString->getCStringNoCopy();
         } else if (parsedXML) {
             errorCString = "not a dictionary";
         }
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-            "Error unserializing mkext plist: %s.", errorCString);
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Error unserializing mkext plist: %s.", errorCString);
         goto finish;
     }
 
-   /* If the caller needs the plist, hand it back and retain it.
+    /* If the caller needs the plist, hand it back and retain it.
     * (This function releases it at the end.)
     */
     if (mkextPlistOut) {
@@ -2766,33 +2501,28 @@ OSKext::readMkext2Archive(
         (*mkextPlistOut)->retain();
     }
 
-    mkextInfoDictArray = OSDynamicCast(OSArray,
-        mkextPlist->getObject(kMKEXTInfoDictionariesKey));
+    mkextInfoDictArray = OSDynamicCast(OSArray, mkextPlist->getObject(kMKEXTInfoDictionariesKey));
     if (!mkextInfoDictArray) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-            "Mkext archive contains no kext info dictionaries.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Mkext archive contains no kext info dictionaries.");
         goto finish;
     }
 
     count = mkextInfoDictArray->getCount();
     for (i = 0; i < count; i++) {
-        OSDictionary * infoDict;
+        OSDictionary *infoDict;
 
+        infoDict = OSDynamicCast(OSDictionary, mkextInfoDictArray->getObject(i));
 
-        infoDict = OSDynamicCast(OSDictionary,
-            mkextInfoDictArray->getObject(i));
-
-       /* Create the kext for the entry, then release it, because the
+        /* Create the kext for the entry, then release it, because the
         * kext system keeps them around until explicitly removed.
         * Any creation/registration failures are already logged for us.
         */
-        OSKext * newKext = OSKext::withMkext2Info(infoDict, mkextData);
+        OSKext *newKext = OSKext::withMkext2Info(infoDict, mkextData);
         OSSafeRelease(newKext);
     }
 
-   /* Even if we didn't keep any kexts from the mkext, we may have a load
+    /* Even if we didn't keep any kexts from the mkext, we may have a load
     * request to process, so we are successful (no errors occurred).
     */
     result = kOSReturnSuccess;
@@ -2809,12 +2539,9 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-OSKext *
-OSKext::withMkext2Info(
-    OSDictionary * anInfoDict,
-    OSData       * mkextData)
+OSKext *OSKext::withMkext2Info(OSDictionary *anInfoDict, OSData *mkextData)
 {
-    OSKext * newKext = new OSKext;
+    OSKext *newKext = new OSKext;
 
     if (newKext && !newKext->initWithMkext2Info(anInfoDict, mkextData)) {
         newKext->release();
@@ -2826,48 +2553,42 @@ OSKext::withMkext2Info(
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::initWithMkext2Info(
-    OSDictionary * anInfoDict,
-    OSData       * mkextData)
+bool OSKext::initWithMkext2Info(OSDictionary *anInfoDict, OSData *mkextData)
 {
-    bool                   result              = false;
-    OSString             * kextPath            = NULL;  // do not release
-    OSNumber             * executableOffsetNum = NULL;  // do not release
-    OSCollectionIterator * iterator            = NULL;  // must release
-    OSData               * executable          = NULL;  // must release
+    bool result = false;
+    OSString *kextPath = NULL;             // do not release
+    OSNumber *executableOffsetNum = NULL;  // do not release
+    OSCollectionIterator *iterator = NULL; // must release
+    OSData *executable = NULL;             // must release
 
     if (!super::init()) {
         goto finish;
     }
 
-   /* Get the path. Don't look for an arch-specific path property.
+    /* Get the path. Don't look for an arch-specific path property.
     */
-    kextPath = OSDynamicCast(OSString,
-        anInfoDict->getObject(kMKEXTBundlePathKey));
+    kextPath = OSDynamicCast(OSString, anInfoDict->getObject(kMKEXTBundlePathKey));
 
     if (!setInfoDictionaryAndPath(anInfoDict, kextPath)) {
         goto finish;
     }
 
-   /* If we have a path to the executable, save it.
+    /* If we have a path to the executable, save it.
     */
-    executableRelPath = OSDynamicCast(OSString,
-        anInfoDict->getObject(kMKEXTExecutableRelativePathKey));
+    executableRelPath =
+        OSDynamicCast(OSString, anInfoDict->getObject(kMKEXTExecutableRelativePathKey));
     if (executableRelPath) {
         executableRelPath->retain();
     }
 
-   /* Don't need the paths to be in the info dictionary any more.
+    /* Don't need the paths to be in the info dictionary any more.
     */
     anInfoDict->removeObject(kMKEXTBundlePathKey);
     anInfoDict->removeObject(kMKEXTExecutableRelativePathKey);
 
-    executableOffsetNum = OSDynamicCast(OSNumber,
-        infoDict->getObject(kMKEXTExecutableKey));
+    executableOffsetNum = OSDynamicCast(OSNumber, infoDict->getObject(kMKEXTExecutableKey));
     if (executableOffsetNum) {
-        executable = createMkext2FileEntry(mkextData,
-            executableOffsetNum, "executable");
+        executable = createMkext2FileEntry(mkextData, executableOffsetNum, "executable");
         infoDict->removeObject(kMKEXTExecutableKey);
         if (!executable) {
             goto finish;
@@ -2888,16 +2609,12 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-OSData *
-OSKext::createMkext2FileEntry(
-    OSData     * mkextData,
-    OSNumber   * offsetNum,
-    const char * name)
+OSData *OSKext::createMkext2FileEntry(OSData *mkextData, OSNumber *offsetNum, const char *name)
 {
-    OSData        * result      = NULL;
-    MkextEntryRef   entryRef;
-    uint8_t       * mkextBuffer = (uint8_t *)mkextData->getBytesNoCopy();
-    uint32_t        entryOffset = offsetNum->unsigned32BitValue();
+    OSData *result = NULL;
+    MkextEntryRef entryRef;
+    uint8_t *mkextBuffer = (uint8_t *)mkextData->getBytesNoCopy();
+    uint32_t entryOffset = offsetNum->unsigned32BitValue();
 
     result = OSData::withCapacity(sizeof(entryRef));
     if (!result) {
@@ -2913,11 +2630,9 @@ OSKext::createMkext2FileEntry(
 
 finish:
     if (!result) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-            "Can't create wrapper for mkext file entry '%s' of kext %s.",
-            name, getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Can't create wrapper for mkext file entry '%s' of kext %s.", name,
+                  getIdentifierCString());
     }
     return result;
 }
@@ -2925,25 +2640,24 @@ finish:
 /*********************************************************************
 *********************************************************************/
 extern "C" {
-static void * z_alloc(void *, u_int items, u_int size);
-static void   z_free(void *, void *ptr);
+static void *z_alloc(void *, u_int items, u_int size);
+static void z_free(void *, void *ptr);
 
 typedef struct z_mem {
     uint32_t alloc_size;
-    uint8_t  data[0];
+    uint8_t data[0];
 } z_mem;
 
 /*
  * Space allocation and freeing routines for use by zlib routines.
  */
-void *
-z_alloc(void * notused __unused, u_int num_items, u_int size)
+void *z_alloc(void *notused __unused, u_int num_items, u_int size)
 {
-    void     * result = NULL;
-    z_mem    * zmem = NULL;
-    uint32_t   total = num_items * size;
-    uint32_t   allocSize =  total + sizeof(zmem);
-    
+    void *result = NULL;
+    z_mem *zmem = NULL;
+    uint32_t total = num_items * size;
+    uint32_t allocSize = total + sizeof(zmem);
+
     zmem = (z_mem *)kalloc(allocSize);
     if (!zmem) {
         goto finish;
@@ -2954,34 +2668,29 @@ finish:
     return result;
 }
 
-void
-z_free(void * notused __unused, void * ptr)
+void z_free(void *notused __unused, void *ptr)
 {
-    uint32_t * skipper = (uint32_t *)ptr - 1;
-    z_mem    * zmem = (z_mem *)skipper;
+    uint32_t *skipper = (uint32_t *)ptr - 1;
+    z_mem *zmem = (z_mem *)skipper;
     kfree((void *)zmem, zmem->alloc_size);
     return;
 }
 };
 
-OSData *
-OSKext::extractMkext2FileData(
-    UInt8      * data,
-    const char * name,
-    uint32_t     compressedSize,
-    uint32_t     fullSize)
+OSData *OSKext::extractMkext2FileData(UInt8 *data, const char *name, uint32_t compressedSize,
+                                      uint32_t fullSize)
 {
-    OSData      * result = NULL;
-    
-    OSData      * uncompressedData = NULL;   // release on error
+    OSData *result = NULL;
 
-    uint8_t     * uncompressedDataBuffer = 0;    // do not free
+    OSData *uncompressedData = NULL; // release on error
+
+    uint8_t *uncompressedDataBuffer = 0; // do not free
     unsigned long uncompressedSize;
-    z_stream      zstream;
-    bool          zstream_inited = false;
-    int           zlib_result;
+    z_stream zstream;
+    bool zstream_inited = false;
+    int zlib_result;
 
-   /* If the file isn't compressed, we want to make a copy
+    /* If the file isn't compressed, we want to make a copy
     * so that we don't have the tie to the larger mkext file buffer any more.
     */
     if (!compressedSize) {
@@ -2991,23 +2700,18 @@ OSKext::extractMkext2FileData(
         goto finish;
     }
 
-    if (KERN_SUCCESS != kmem_alloc(kernel_map,
-        (vm_offset_t*)&uncompressedDataBuffer, fullSize)) {
+    if (KERN_SUCCESS != kmem_alloc(kernel_map, (vm_offset_t *)&uncompressedDataBuffer, fullSize)) {
 
-       /* How's this for cheesy? The kernel is only asked to extract
+        /* How's this for cheesy? The kernel is only asked to extract
         * kext plists so we tailor the log messages.
         */
         if (isKernel()) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Allocation failure extracting %s from mkext.", name);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Allocation failure extracting %s from mkext.", name);
         } else {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Allocation failure extracting %s from mkext for kext %s.",
-                name, getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Allocation failure extracting %s from mkext for kext %s.", name,
+                      getIdentifierCString());
         }
 
         goto finish;
@@ -3015,59 +2719,46 @@ OSKext::extractMkext2FileData(
     uncompressedData = OSData::withBytesNoCopy(uncompressedDataBuffer, fullSize);
     if (!uncompressedData) {
         if (isKernel()) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Allocation failure extracting %s from mkext.", name);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Allocation failure extracting %s from mkext.", name);
         } else {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Allocation failure extracting %s from mkext for kext %s.",
-                name, getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Allocation failure extracting %s from mkext for kext %s.", name,
+                      getIdentifierCString());
         }
         goto finish;
     }
     uncompressedData->setDeallocFunction(&osdata_kmem_free);
 
     if (isKernel()) {
-        OSKextLog(this,
-            kOSKextLogDetailLevel |
-            kOSKextLogArchiveFlag,
-            "Kernel extracted %s from mkext - compressed size %d, uncompressed size %d.",
-            name, compressedSize, fullSize);
+        OSKextLog(this, kOSKextLogDetailLevel | kOSKextLogArchiveFlag,
+                  "Kernel extracted %s from mkext - compressed size %d, uncompressed size %d.",
+                  name, compressedSize, fullSize);
     } else {
-        OSKextLog(this,
-            kOSKextLogDetailLevel |
-            kOSKextLogArchiveFlag,
-            "Kext %s extracted %s from mkext - compressed size %d, uncompressed size %d.",
-            getIdentifierCString(), name, compressedSize, fullSize);
+        OSKextLog(this, kOSKextLogDetailLevel | kOSKextLogArchiveFlag,
+                  "Kext %s extracted %s from mkext - compressed size %d, uncompressed size %d.",
+                  getIdentifierCString(), name, compressedSize, fullSize);
     }
 
     bzero(&zstream, sizeof(zstream));
-    zstream.next_in   = (UInt8 *)data;
-    zstream.avail_in  = compressedSize;
+    zstream.next_in = (UInt8 *)data;
+    zstream.avail_in = compressedSize;
 
-    zstream.next_out  = uncompressedDataBuffer;
+    zstream.next_out = uncompressedDataBuffer;
     zstream.avail_out = fullSize;
 
-    zstream.zalloc    = z_alloc;
-    zstream.zfree     = z_free;
+    zstream.zalloc = z_alloc;
+    zstream.zfree = z_free;
 
     zlib_result = inflateInit(&zstream);
     if (Z_OK != zlib_result) {
         if (isKernel()) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Mkext error; zlib inflateInit failed (%d) for %s.",
-                zlib_result, name);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Mkext error; zlib inflateInit failed (%d) for %s.", zlib_result, name);
         } else {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Kext %s - mkext error; zlib inflateInit failed (%d) for %s .",
-                getIdentifierCString(), zlib_result, name);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Kext %s - mkext error; zlib inflateInit failed (%d) for %s .",
+                      getIdentifierCString(), zlib_result, name);
         }
         goto finish;
     } else {
@@ -3080,41 +2771,31 @@ OSKext::extractMkext2FileData(
         uncompressedSize = zstream.total_out;
     } else {
         if (isKernel()) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Mkext error; zlib inflate failed (%d) for %s.",
-                zlib_result, name);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Mkext error; zlib inflate failed (%d) for %s.", zlib_result, name);
         } else {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Kext %s - mkext error; zlib inflate failed (%d) for %s .",
-                getIdentifierCString(), zlib_result, name);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Kext %s - mkext error; zlib inflate failed (%d) for %s .",
+                      getIdentifierCString(), zlib_result, name);
         }
         if (zstream.msg) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "zlib error: %s.", zstream.msg);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag, "zlib error: %s.",
+                      zstream.msg);
         }
         goto finish;
     }
 
     if (uncompressedSize != fullSize) {
         if (isKernel()) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Mkext error; zlib inflate discrepancy for %s, "
-                "uncompressed size != original size.", name);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Mkext error; zlib inflate discrepancy for %s, "
+                      "uncompressed size != original size.",
+                      name);
         } else {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogArchiveFlag,
-                "Kext %s - mkext error; zlib inflate discrepancy for %s, "
-                "uncompressed size != original size.",
-                getIdentifierCString(), name);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Kext %s - mkext error; zlib inflate discrepancy for %s, "
+                      "uncompressed size != original size.",
+                      getIdentifierCString(), name);
         }
         goto finish;
     }
@@ -3122,9 +2803,10 @@ OSKext::extractMkext2FileData(
     result = uncompressedData;
 
 finish:
-   /* Don't bother checking return, nothing we can do on fail.
+    /* Don't bother checking return, nothing we can do on fail.
     */
-    if (zstream_inited) inflateEnd(&zstream);
+    if (zstream_inited)
+        inflateEnd(&zstream);
 
     if (!result) {
         OSSafeRelease(uncompressedData);
@@ -3136,37 +2818,33 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::loadFromMkext(
-    OSKextLogSpec   clientLogFilter,
-    char          * mkextBuffer,
-    uint32_t        mkextBufferLength,
-    char         ** logInfoOut,
-    uint32_t      * logInfoLengthOut)
+OSReturn OSKext::loadFromMkext(OSKextLogSpec clientLogFilter, char *mkextBuffer,
+                               uint32_t mkextBufferLength, char **logInfoOut,
+                               uint32_t *logInfoLengthOut)
 {
-    OSReturn         result                      = kOSReturnError;
-    OSReturn         tempResult                  = kOSReturnError;
+    OSReturn result = kOSReturnError;
+    OSReturn tempResult = kOSReturnError;
 
-    OSData         * mkextData                   = NULL;  // must release
-    OSDictionary   * mkextPlist                  = NULL;  // must release
+    OSData *mkextData = NULL;        // must release
+    OSDictionary *mkextPlist = NULL; // must release
 
-    OSArray        * logInfoArray                = NULL;  // must release
-    OSSerialize    * serializer                  = NULL;  // must release
+    OSArray *logInfoArray = NULL;   // must release
+    OSSerialize *serializer = NULL; // must release
 
-    OSString       * predicate                   = NULL;  // do not release
-    OSDictionary   * requestArgs                 = NULL;  // do not release
+    OSString *predicate = NULL;       // do not release
+    OSDictionary *requestArgs = NULL; // do not release
 
-    OSString       * kextIdentifier              = NULL;  // do not release
-    OSNumber       * startKextExcludeNum         = NULL;  // do not release
-    OSNumber       * startMatchingExcludeNum     = NULL;  // do not release
-    OSBoolean      * delayAutounloadBool         = NULL;  // do not release
-    OSArray        * personalityNames            = NULL;  // do not release
+    OSString *kextIdentifier = NULL;          // do not release
+    OSNumber *startKextExcludeNum = NULL;     // do not release
+    OSNumber *startMatchingExcludeNum = NULL; // do not release
+    OSBoolean *delayAutounloadBool = NULL;    // do not release
+    OSArray *personalityNames = NULL;         // do not release
 
-   /* Default values for these two options: regular autounload behavior,
+    /* Default values for these two options: regular autounload behavior,
     * load all kexts, send no personalities.
     */
-    Boolean            delayAutounload           = false;
-    OSKextExcludeLevel startKextExcludeLevel     = kOSKextExcludeNone;
+    Boolean delayAutounload = false;
+    OSKextExcludeLevel startKextExcludeLevel = kOSKextExcludeNone;
     OSKextExcludeLevel startMatchingExcludeLevel = kOSKextExcludeAll;
 
     IORecursiveLockLock(sKextLock);
@@ -3178,98 +2856,81 @@ OSKext::loadFromMkext(
 
     OSKext::setUserSpaceLogFilter(clientLogFilter, logInfoOut ? true : false);
 
-    OSKextLog(/* kext */ NULL,
-        kOSKextLogDebugLevel |
-        kOSKextLogIPCFlag,
-        "Received kext load request from user space.");
-    
-   /* Regardless of processing, the fact that we have gotten here means some
+    OSKextLog(/* kext */ NULL, kOSKextLogDebugLevel | kOSKextLogIPCFlag,
+              "Received kext load request from user space.");
+
+    /* Regardless of processing, the fact that we have gotten here means some
     * user-space program is up and talking to us, so we'll switch our kext
     * registration to reflect that.
     */
     if (!sUserLoadsActive) {
         OSKextLog(/* kext */ NULL,
-            kOSKextLogProgressLevel |
-            kOSKextLogGeneralFlag | kOSKextLogLoadFlag,
-            "Switching to late startup (user-space) kext loading policy.");
+                  kOSKextLogProgressLevel | kOSKextLogGeneralFlag | kOSKextLogLoadFlag,
+                  "Switching to late startup (user-space) kext loading policy.");
 
         sUserLoadsActive = true;
     }
-  
+
     if (!sLoadEnabled) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext loading is disabled.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext loading is disabled.");
         result = kOSKextReturnDisabled;
         goto finish;
     }
 
-   /* Note that we do not set a dealloc function on this OSData
+    /* Note that we do not set a dealloc function on this OSData
     * object! No references to it can remain after the loadFromMkext()
     * call since we are in a MIG function, and will vm_deallocate()
     * the buffer.
     */
-    mkextData = OSData::withBytesNoCopy(mkextBuffer,
-        mkextBufferLength);
+    mkextData = OSData::withBytesNoCopy(mkextBuffer, mkextBufferLength);
     if (!mkextData) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag | kOSKextLogIPCFlag,
-            "Failed to create wrapper for kext load request.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogIPCFlag,
+                  "Failed to create wrapper for kext load request.");
         result = kOSKextReturnNoMemory;
         goto finish;
     }
 
     result = readMkext2Archive(mkextData, &mkextPlist, NULL);
     if (result != kOSReturnSuccess) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Failed to read kext load request.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Failed to read kext load request.");
         goto finish;
     }
 
     predicate = _OSKextGetRequestPredicate(mkextPlist);
     if (!predicate || !predicate->isEqualTo(kKextRequestPredicateLoad)) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Received kext load request with no predicate; skipping.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Received kext load request with no predicate; skipping.");
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
 
-    requestArgs = OSDynamicCast(OSDictionary,
-        mkextPlist->getObject(kKextRequestArgumentsKey));
+    requestArgs = OSDynamicCast(OSDictionary, mkextPlist->getObject(kKextRequestArgumentsKey));
     if (!requestArgs || !requestArgs->getCount()) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Received kext load request with no arguments.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Received kext load request with no arguments.");
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
 
-    kextIdentifier = OSDynamicCast(OSString,
-        requestArgs->getObject(kKextRequestArgumentBundleIdentifierKey));
+    kextIdentifier =
+        OSDynamicCast(OSString, requestArgs->getObject(kKextRequestArgumentBundleIdentifierKey));
     if (!kextIdentifier) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Received kext load request with no kext identifier.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Received kext load request with no kext identifier.");
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
 
-    startKextExcludeNum = OSDynamicCast(OSNumber,
-        requestArgs->getObject(kKextRequestArgumentStartExcludeKey));
-    startMatchingExcludeNum = OSDynamicCast(OSNumber,
-        requestArgs->getObject(kKextRequestArgumentStartMatchingExcludeKey));
-    delayAutounloadBool = OSDynamicCast(OSBoolean,
-        requestArgs->getObject(kKextRequestArgumentDelayAutounloadKey));
-    personalityNames = OSDynamicCast(OSArray,
-        requestArgs->getObject(kKextRequestArgumentPersonalityNamesKey));
+    startKextExcludeNum =
+        OSDynamicCast(OSNumber, requestArgs->getObject(kKextRequestArgumentStartExcludeKey));
+    startMatchingExcludeNum = OSDynamicCast(
+        OSNumber, requestArgs->getObject(kKextRequestArgumentStartMatchingExcludeKey));
+    delayAutounloadBool =
+        OSDynamicCast(OSBoolean, requestArgs->getObject(kKextRequestArgumentDelayAutounloadKey));
+    personalityNames =
+        OSDynamicCast(OSArray, requestArgs->getObject(kKextRequestArgumentPersonalityNamesKey));
 
     if (delayAutounloadBool) {
         delayAutounload = delayAutounloadBool->getValue();
@@ -3280,43 +2941,37 @@ OSKext::loadFromMkext(
     if (startMatchingExcludeNum) {
         startMatchingExcludeLevel = startMatchingExcludeNum->unsigned8BitValue();
     }
-    
-    OSKextLog(/* kext */ NULL,
-        kOSKextLogProgressLevel |
-        kOSKextLogIPCFlag,
-        "Received request from user space to load kext %s.",
-        kextIdentifier->getCStringNoCopy());
 
-   /* Load the kext, with no deferral, since this is a load from outside
+    OSKextLog(/* kext */ NULL, kOSKextLogProgressLevel | kOSKextLogIPCFlag,
+              "Received request from user space to load kext %s.",
+              kextIdentifier->getCStringNoCopy());
+
+    /* Load the kext, with no deferral, since this is a load from outside
     * the kernel.
     * xxx - Would like a better way to handle the default values for the
     * xxx - start/match opt args.
     */
-    result = OSKext::loadKextWithIdentifier(
-        kextIdentifier,
-        /* allowDefer */ false,
-        delayAutounload,
-        startKextExcludeLevel,
-        startMatchingExcludeLevel,
-        personalityNames);
+    result = OSKext::loadKextWithIdentifier(kextIdentifier,
+                                            /* allowDefer */ false, delayAutounload,
+                                            startKextExcludeLevel, startMatchingExcludeLevel,
+                                            personalityNames);
     if (result != kOSReturnSuccess) {
         goto finish;
     }
-   /* If the load came down from kextd, it will shortly inform IOCatalogue
+    /* If the load came down from kextd, it will shortly inform IOCatalogue
     * for matching via a separate IOKit calldown.
     */
 
 finish:
 
-   /* Gather up the collected log messages for user space. Any
+    /* Gather up the collected log messages for user space. Any
     * error messages past this call will not make it up as log messages
     * but will be in the system log.
     */
     logInfoArray = OSKext::clearUserSpaceLogFilter();
 
     if (logInfoArray && logInfoOut && logInfoLengthOut) {
-        tempResult = OSKext::serializeLogInfo(logInfoArray,
-            logInfoOut, logInfoLengthOut);
+        tempResult = OSKext::serializeLogInfo(logInfoArray, logInfoOut, logInfoLengthOut);
         if (tempResult != kOSReturnSuccess) {
             result = tempResult;
         }
@@ -3324,16 +2979,14 @@ finish:
 
     OSKext::flushNonloadedKexts(/* flushPrelinkedKexts */ false);
 
-   /* Note: mkextDataObject will have been retained by every kext w/an
+    /* Note: mkextDataObject will have been retained by every kext w/an
     * executable in it. That should all have been flushed out at the
     * and of the load operation, but you never know....
     */
     if (mkextData && mkextData->getRetainCount() > 1) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag | kOSKextLogIPCFlag,
-            "Kext load request buffer from user space still retained by a kext; "
-            "probable memory leak.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogIPCFlag,
+                  "Kext load request buffer from user space still retained by a kext; "
+                  "probable memory leak.");
     }
 
     IORecursiveLockUnlock(sKextLock);
@@ -3349,45 +3002,36 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::serializeLogInfo(
-    OSArray   * logInfoArray,
-    char     ** logInfoOut,
-    uint32_t  * logInfoLengthOut)
+OSReturn OSKext::serializeLogInfo(OSArray *logInfoArray, char **logInfoOut,
+                                  uint32_t *logInfoLengthOut)
 {
-    OSReturn        result      = kOSReturnError;
-    char          * buffer      = NULL;
-    kern_return_t   kmem_result = KERN_FAILURE;
-    OSSerialize  * serializer   = NULL;  // must release; reused
-    char         * logInfo            = NULL;  // returned by reference
-    uint32_t       logInfoLength      = 0;
+    OSReturn result = kOSReturnError;
+    char *buffer = NULL;
+    kern_return_t kmem_result = KERN_FAILURE;
+    OSSerialize *serializer = NULL; // must release; reused
+    char *logInfo = NULL;           // returned by reference
+    uint32_t logInfoLength = 0;
 
     if (!logInfoArray || !logInfoOut || !logInfoLengthOut) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogIPCFlag,
-            "Internal error; invalid arguments to OSKext::serializeLogInfo().");
-       /* Bad programmer. */
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Internal error; invalid arguments to OSKext::serializeLogInfo().");
+        /* Bad programmer. */
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
 
     serializer = OSSerialize::withCapacity(0);
     if (!serializer) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogIPCFlag,
-            "Failed to create serializer on log info for request from user space.");
-       /* Incidental error; we're going to (try to) allow the request
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Failed to create serializer on log info for request from user space.");
+        /* Incidental error; we're going to (try to) allow the request
         * itself to succeed. */
     }
 
     if (!logInfoArray->serialize(serializer)) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogIPCFlag,
-            "Failed to serialize log info for request from user space.");
-       /* Incidental error; we're going to (try to) allow the request
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Failed to serialize log info for request from user space.");
+        /* Incidental error; we're going to (try to) allow the request
         * itself to succeed. */
     } else {
         logInfo = serializer->text();
@@ -3395,11 +3039,9 @@ OSKext::serializeLogInfo(
 
         kmem_result = kmem_alloc(kernel_map, (vm_offset_t *)&buffer, logInfoLength);
         if (kmem_result != KERN_SUCCESS) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Failed to copy log info for request from user space.");
-           /* Incidental error; we're going to (try to) allow the request
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Failed to copy log info for request from user space.");
+            /* Incidental error; we're going to (try to) allow the request
             * to succeed. */
         } else {
             memcpy(buffer, logInfo, logInfoLength);
@@ -3407,7 +3049,7 @@ OSKext::serializeLogInfo(
             *logInfoLengthOut = logInfoLength;
         }
     }
-    
+
     result = kOSReturnSuccess;
 finish:
     OSSafeRelease(serializer);
@@ -3415,14 +3057,13 @@ finish:
 }
 
 #if PRAGMA_MARK
-#pragma mark Instance Management Methods
+    #pragma mark Instance Management Methods
 #endif
 /*********************************************************************
 *********************************************************************/
-OSKext *
-OSKext::lookupKextWithIdentifier(const char * kextIdentifier)
+OSKext *OSKext::lookupKextWithIdentifier(const char *kextIdentifier)
 {
-    OSKext * foundKext = NULL;
+    OSKext *foundKext = NULL;
 
     IORecursiveLockLock(sKextLock);
     foundKext = OSDynamicCast(OSKext, sKextsByID->getObject(kextIdentifier));
@@ -3436,32 +3077,30 @@ OSKext::lookupKextWithIdentifier(const char * kextIdentifier)
 
 /*********************************************************************
 *********************************************************************/
-OSKext *
-OSKext::lookupKextWithIdentifier(OSString * kextIdentifier)
+OSKext *OSKext::lookupKextWithIdentifier(OSString *kextIdentifier)
 {
     return OSKext::lookupKextWithIdentifier(kextIdentifier->getCStringNoCopy());
 }
 
 /*********************************************************************
 *********************************************************************/
-OSKext *
-OSKext::lookupKextWithLoadTag(uint32_t aTag)
+OSKext *OSKext::lookupKextWithLoadTag(uint32_t aTag)
 {
-    OSKext * foundKext = NULL;                 // returned
+    OSKext *foundKext = NULL; // returned
     uint32_t count, i;
 
     IORecursiveLockLock(sKextLock);
-    
+
     count = sLoadedKexts->getCount();
     for (i = 0; i < count; i++) {
-        OSKext * thisKext = OSDynamicCast(OSKext, sLoadedKexts->getObject(i));
+        OSKext *thisKext = OSDynamicCast(OSKext, sLoadedKexts->getObject(i));
         if (thisKext->getLoadTag() == aTag) {
             foundKext = thisKext;
             foundKext->retain();
             goto finish;
         }
     }
-    
+
 finish:
     IORecursiveLockUnlock(sKextLock);
 
@@ -3470,23 +3109,20 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-OSKext *
-OSKext::lookupKextWithAddress(vm_address_t address)
+OSKext *OSKext::lookupKextWithAddress(vm_address_t address)
 {
-    OSKext * foundKext = NULL;                 // returned
+    OSKext *foundKext = NULL; // returned
     uint32_t count, i;
 
     IORecursiveLockLock(sKextLock);
-    
+
     count = sLoadedKexts->getCount();
     for (i = 0; i < count; i++) {
-        OSKext * thisKext = OSDynamicCast(OSKext, sLoadedKexts->getObject(i));
+        OSKext *thisKext = OSDynamicCast(OSKext, sLoadedKexts->getObject(i));
         if (thisKext->linkedExecutable) {
-            vm_address_t kext_start =
-                (vm_address_t)thisKext->linkedExecutable->getBytesNoCopy();
-            vm_address_t kext_end = kext_start +
-                thisKext->linkedExecutable->getLength();
-            
+            vm_address_t kext_start = (vm_address_t)thisKext->linkedExecutable->getBytesNoCopy();
+            vm_address_t kext_end = kext_start + thisKext->linkedExecutable->getLength();
+
             if ((kext_start <= address) && (address < kext_end)) {
                 foundKext = thisKext;
                 foundKext->retain();
@@ -3494,7 +3130,7 @@ OSKext::lookupKextWithAddress(vm_address_t address)
             }
         }
     }
-    
+
 finish:
     IORecursiveLockUnlock(sKextLock);
 
@@ -3504,10 +3140,10 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-bool OSKext::isKextWithIdentifierLoaded(const char * kextIdentifier)
+bool OSKext::isKextWithIdentifierLoaded(const char *kextIdentifier)
 {
     bool result = false;
-    OSKext * foundKext = NULL;                 // returned
+    OSKext *foundKext = NULL; // returned
 
     IORecursiveLockLock(sKextLock);
 
@@ -3517,7 +3153,7 @@ bool OSKext::isKextWithIdentifierLoaded(const char * kextIdentifier)
     }
 
     IORecursiveLockUnlock(sKextLock);
-    
+
     return result;
 }
 
@@ -3526,17 +3162,14 @@ bool OSKext::isKextWithIdentifierLoaded(const char * kextIdentifier)
 * xxx - itself unloaded.
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::removeKext(
-    OSKext * aKext,
-    bool     terminateServicesAndRemovePersonalitiesFlag)
- {
-    OSReturn result    = kOSKextReturnInUse;
-    OSKext * checkKext = NULL;   // do not release
+OSReturn OSKext::removeKext(OSKext *aKext, bool terminateServicesAndRemovePersonalitiesFlag)
+{
+    OSReturn result = kOSKextReturnInUse;
+    OSKext *checkKext = NULL; // do not release
 
     IORecursiveLockLock(sKextLock);
 
-   /* If the kext has no identifier, it failed to init
+    /* If the kext has no identifier, it failed to init
     * so isn't in sKextsByID and it isn't loaded.
     */
     if (!aKext->getIdentifier()) {
@@ -3544,8 +3177,7 @@ OSKext::removeKext(
         goto finish;
     }
 
-    checkKext = OSDynamicCast(OSKext,
-        sKextsByID->getObject(aKext->getIdentifier()));
+    checkKext = OSDynamicCast(OSKext, sKextsByID->getObject(aKext->getIdentifier()));
     if (checkKext != aKext) {
         result = kOSKextReturnNotFound;
         goto finish;
@@ -3553,20 +3185,18 @@ OSKext::removeKext(
 
     if (aKext->isLoaded()) {
 
-       /* If we are terminating, send the request to the IOCatalogue
+        /* If we are terminating, send the request to the IOCatalogue
         * (which will actually call us right back but that's ok we have
         * a recursive lock don't you know) but do not ask the IOCatalogue
         * to call back with an unload, we'll do that right here.
         */
         if (terminateServicesAndRemovePersonalitiesFlag) {
-            result = gIOCatalogue->terminateDriversForModule(
-                aKext->getIdentifierCString(), /* unload */ false);
+            result = gIOCatalogue->terminateDriversForModule(aKext->getIdentifierCString(),
+                                                             /* unload */ false);
             if (result != kOSReturnSuccess) {
-                OSKextLog(aKext,
-                    kOSKextLogErrorLevel |
-                    kOSKextLogKextBookkeepingFlag,
-                    "Can't remove kext %s; services failed to terminate - 0x%x.",
-                    aKext->getIdentifierCString(), result);
+                OSKextLog(aKext, kOSKextLogErrorLevel | kOSKextLogKextBookkeepingFlag,
+                          "Can't remove kext %s; services failed to terminate - 0x%x.",
+                          aKext->getIdentifierCString(), result);
                 goto finish;
             }
         }
@@ -3576,8 +3206,8 @@ OSKext::removeKext(
             goto finish;
         }
     }
-    
-   /* Remove personalities as requested. This is a bit redundant for a loaded
+
+    /* Remove personalities as requested. This is a bit redundant for a loaded
     * kext as IOCatalogue::terminateDriversForModule() removes driver
     * personalities, but it doesn't restart matching, which we always want
     * coming from here, and OSKext::removePersonalitiesFromCatalog() ensures
@@ -3587,11 +3217,8 @@ OSKext::removeKext(
         aKext->removePersonalitiesFromCatalog();
     }
 
-    OSKextLog(aKext,
-        kOSKextLogProgressLevel |
-        kOSKextLogKextBookkeepingFlag,
-        "Removing kext %s.",
-        aKext->getIdentifierCString());
+    OSKextLog(aKext, kOSKextLogProgressLevel | kOSKextLogKextBookkeepingFlag, "Removing kext %s.",
+              aKext->getIdentifierCString());
 
     sKextsByID->removeObject(aKext->getIdentifier());
     result = kOSReturnSuccess;
@@ -3599,89 +3226,76 @@ OSKext::removeKext(
 finish:
     IORecursiveLockUnlock(sKextLock);
     return result;
- }
+}
 
 /*********************************************************************
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::removeKextWithIdentifier(
-    const char * kextIdentifier,
-    bool         terminateServicesAndRemovePersonalitiesFlag)
+OSReturn OSKext::removeKextWithIdentifier(const char *kextIdentifier,
+                                          bool terminateServicesAndRemovePersonalitiesFlag)
 {
     OSReturn result = kOSReturnError;
 
     IORecursiveLockLock(sKextLock);
-    
-    OSKext * aKext = OSDynamicCast(OSKext,
-        sKextsByID->getObject(kextIdentifier));
+
+    OSKext *aKext = OSDynamicCast(OSKext, sKextsByID->getObject(kextIdentifier));
     if (!aKext) {
         result = kOSKextReturnNotFound;
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogKextBookkeepingFlag,
-            "Can't remove kext %s - not found.",
-            kextIdentifier);
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogKextBookkeepingFlag,
+                  "Can't remove kext %s - not found.", kextIdentifier);
         goto finish;
     }
 
-    result = OSKext::removeKext(aKext,
-        terminateServicesAndRemovePersonalitiesFlag);
+    result = OSKext::removeKext(aKext, terminateServicesAndRemovePersonalitiesFlag);
 
 finish:
     IORecursiveLockUnlock(sKextLock);
-    
+
     return result;
 }
 
 /*********************************************************************
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::removeKextWithLoadTag(
-    OSKextLoadTag loadTag,
-    bool          terminateServicesAndRemovePersonalitiesFlag)
+OSReturn OSKext::removeKextWithLoadTag(OSKextLoadTag loadTag,
+                                       bool terminateServicesAndRemovePersonalitiesFlag)
 {
-    OSReturn result    = kOSReturnError;
-    OSKext * foundKext = NULL;
+    OSReturn result = kOSReturnError;
+    OSKext *foundKext = NULL;
     uint32_t count, i;
 
     IORecursiveLockLock(sKextLock);
 
     count = sLoadedKexts->getCount();
     for (i = 0; i < count; i++) {
-        OSKext * thisKext = OSDynamicCast(OSKext, sLoadedKexts->getObject(i));
+        OSKext *thisKext = OSDynamicCast(OSKext, sLoadedKexts->getObject(i));
         if (thisKext->loadTag == loadTag) {
             foundKext = thisKext;
             break;
         }
     }
-    
+
     if (!foundKext) {
         result = kOSKextReturnNotFound;
         OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
-            "Can't remove kext with load tag %d - not found.",
-            loadTag);
+                  kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
+                  "Can't remove kext with load tag %d - not found.", loadTag);
         goto finish;
     }
 
-    result = OSKext::removeKext(foundKext,
-        terminateServicesAndRemovePersonalitiesFlag);
+    result = OSKext::removeKext(foundKext, terminateServicesAndRemovePersonalitiesFlag);
 
 finish:
     IORecursiveLockUnlock(sKextLock);
-    
+
     return result;
- }
+}
 
 /*********************************************************************
 *********************************************************************/
-OSDictionary *
-OSKext::copyKexts(void)
+OSDictionary *OSKext::copyKexts(void)
 {
-    OSDictionary * result;
+    OSDictionary *result;
 
     IORecursiveLockLock(sKextLock);
     result = OSDynamicCast(OSDictionary, sKextsByID->copyCollection());
@@ -3689,14 +3303,13 @@ OSKext::copyKexts(void)
 
     return result;
 }
- 
+
 #if PRAGMA_MARK
-#pragma mark Accessors
+    #pragma mark Accessors
 #endif
 /*********************************************************************
 *********************************************************************/
-const OSSymbol *
-OSKext::getIdentifier(void)
+const OSSymbol *OSKext::getIdentifier(void)
 {
     return bundleID;
 }
@@ -3705,40 +3318,35 @@ OSKext::getIdentifier(void)
 * A kext must have a bundle identifier to even survive initialization;
 * this is guaranteed to exist past then.
 *********************************************************************/
-const char *
-OSKext::getIdentifierCString(void)
+const char *OSKext::getIdentifierCString(void)
 {
     return bundleID->getCStringNoCopy();
 }
 
 /*********************************************************************
 *********************************************************************/
-OSKextVersion
-OSKext::getVersion(void)
+OSKextVersion OSKext::getVersion(void)
 {
     return version;
 }
 
 /*********************************************************************
 *********************************************************************/
-OSKextVersion
-OSKext::getCompatibleVersion(void)
+OSKextVersion OSKext::getCompatibleVersion(void)
 {
     return compatibleVersion;
 }
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::isLibrary(void)
+bool OSKext::isLibrary(void)
 {
     return (getCompatibleVersion() > 0);
 }
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::isCompatibleWithVersion(OSKextVersion aVersion)
+bool OSKext::isCompatibleWithVersion(OSKextVersion aVersion)
 {
     if ((compatibleVersion > -1 && version > -1) &&
         (compatibleVersion <= version && aVersion <= version)) {
@@ -3749,56 +3357,49 @@ OSKext::isCompatibleWithVersion(OSKextVersion aVersion)
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::declaresExecutable(void)
+bool OSKext::declaresExecutable(void)
 {
     return (getPropertyForHostArch(kCFBundleExecutableKey) != NULL);
 }
 
 /*********************************************************************
 *********************************************************************/
-OSData *
-OSKext::getExecutable(void)
+OSData *OSKext::getExecutable(void)
 {
-    OSData * result              = NULL;
-    OSData * extractedExecutable = NULL;  // must release
-    OSData * mkextExecutableRef  = NULL;  // do not release
+    OSData *result = NULL;
+    OSData *extractedExecutable = NULL; // must release
+    OSData *mkextExecutableRef = NULL;  // do not release
 
     result = OSDynamicCast(OSData, infoDict->getObject(_kOSKextExecutableKey));
     if (result) {
         goto finish;
     }
 
-    mkextExecutableRef = OSDynamicCast(OSData,
-        getPropertyForHostArch(_kOSKextMkextExecutableReferenceKey));
+    mkextExecutableRef =
+        OSDynamicCast(OSData, getPropertyForHostArch(_kOSKextMkextExecutableReferenceKey));
 
     if (mkextExecutableRef) {
 
-        MkextEntryRef * mkextEntryRef = (MkextEntryRef *)
-            mkextExecutableRef->getBytesNoCopy();
+        MkextEntryRef *mkextEntryRef = (MkextEntryRef *)mkextExecutableRef->getBytesNoCopy();
         uint32_t mkextVersion = MKEXT_GET_VERSION(mkextEntryRef->mkext);
         if (mkextVersion == MKEXT_VERS_2) {
-            mkext2_file_entry * fileinfo =
-                (mkext2_file_entry *)mkextEntryRef->fileinfo;
+            mkext2_file_entry *fileinfo = (mkext2_file_entry *)mkextEntryRef->fileinfo;
             uint32_t compressedSize = MKEXT2_GET_ENTRY_COMPSIZE(fileinfo);
             uint32_t fullSize = MKEXT2_GET_ENTRY_FULLSIZE(fileinfo);
-            extractedExecutable = extractMkext2FileData(
-                MKEXT2_GET_ENTRY_DATA(fileinfo), "executable",
-                compressedSize, fullSize);
+            extractedExecutable = extractMkext2FileData(MKEXT2_GET_ENTRY_DATA(fileinfo),
+                                                        "executable", compressedSize, fullSize);
         } else if (mkextVersion == MKEXT_VERS_1) {
-            extractedExecutable = extractMkext1Entry(
-                mkextEntryRef->mkext, mkextEntryRef->fileinfo);
+            extractedExecutable = extractMkext1Entry(mkextEntryRef->mkext, mkextEntryRef->fileinfo);
         } else {
-            OSKextLog(this, kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-                "Kext %s - unknown mkext version 0x%x for executable.",
-                getIdentifierCString(), mkextVersion);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                      "Kext %s - unknown mkext version 0x%x for executable.",
+                      getIdentifierCString(), mkextVersion);
         }
 
-       /* Regardless of success, remove the mkext executable,
+        /* Regardless of success, remove the mkext executable,
         * and drop one reference on the mkext.  (setExecutable() does not
         * replace, it removes, or panics if asked to replace.)
-        */        
+        */
         infoDict->removeObject(_kOSKextMkextExecutableReferenceKey);
         infoDict->removeObject(_kOSKextExecutableExternalDataKey);
 
@@ -3821,32 +3422,28 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::isInterface(void)
+bool OSKext::isInterface(void)
 {
     return flags.interface;
 }
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::isKernel(void)
+bool OSKext::isKernel(void)
 {
     return (this == sKernelKext);
 }
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::isKernelComponent(void)
+bool OSKext::isKernelComponent(void)
 {
     return flags.kernelComponent ? true : false;
 }
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::isExecutable(void)
+bool OSKext::isExecutable(void)
 {
     return (!isKernel() && !isInterface() && declaresExecutable());
 }
@@ -3863,39 +3460,36 @@ OSKext::isExecutable(void)
 * cause panics on startup, that have those properties). Heh; could
 * use a "kx" boot-arg!
 *********************************************************************/
-bool
-OSKext::isLoadableInSafeBoot(void)
+bool OSKext::isLoadableInSafeBoot(void)
 {
-    bool       result   = false;
-    OSString * required = NULL;  // do not release
-    
+    bool result = false;
+    OSString *required = NULL; // do not release
+
     if (isKernel()) {
         result = true;
         goto finish;
     }
-    
-    required = OSDynamicCast(OSString,
-        getPropertyForHostArch(kOSBundleRequiredKey));
+
+    required = OSDynamicCast(OSString, getPropertyForHostArch(kOSBundleRequiredKey));
     if (!required) {
         goto finish;
     }
-    if (required->isEqualTo(kOSBundleRequiredRoot)        ||
-        required->isEqualTo(kOSBundleRequiredLocalRoot)   ||
+    if (required->isEqualTo(kOSBundleRequiredRoot) ||
+        required->isEqualTo(kOSBundleRequiredLocalRoot) ||
         required->isEqualTo(kOSBundleRequiredNetworkRoot) ||
-        required->isEqualTo(kOSBundleRequiredSafeBoot)    ||
+        required->isEqualTo(kOSBundleRequiredSafeBoot) ||
         required->isEqualTo(kOSBundleRequiredConsole)) {
-        
+
         result = true;
     }
-    
+
 finish:
     return result;
 }
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::isPrelinked(void)
+bool OSKext::isPrelinked(void)
 {
     return flags.prelinked ? true : false;
 }
@@ -3909,32 +3503,28 @@ bool OSKext::isLoaded(void)
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::isStarted(void)
+bool OSKext::isStarted(void)
 {
     return flags.started ? true : false;
 }
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::isCPPInitialized(void)
+bool OSKext::isCPPInitialized(void)
 {
     return flags.CPPInitialized;
 }
 
 /*********************************************************************
 *********************************************************************/
-void
-OSKext::setCPPInitialized(bool initialized)
+void OSKext::setCPPInitialized(bool initialized)
 {
     flags.CPPInitialized = initialized;
 }
 
 /*********************************************************************
 *********************************************************************/
-uint32_t
-OSKext::getLoadTag(void)
+uint32_t OSKext::getLoadTag(void)
 {
     return loadTag;
 }
@@ -3945,7 +3535,7 @@ void OSKext::getSizeInfo(uint32_t *loadSize, uint32_t *wiredSize)
 {
     if (linkedExecutable) {
         *loadSize = linkedExecutable->getLength();
-           
+
         /* If we have a kmod_info struct, calculated the wired size
          * from that. Otherwise it's the full load size.
          */
@@ -3954,8 +3544,7 @@ void OSKext::getSizeInfo(uint32_t *loadSize, uint32_t *wiredSize)
         } else {
             *wiredSize = *loadSize;
         }
-    }
-    else {
+    } else {
         *wiredSize = 0;
         *loadSize = 0;
     }
@@ -3963,17 +3552,16 @@ void OSKext::getSizeInfo(uint32_t *loadSize, uint32_t *wiredSize)
 
 /*********************************************************************
 *********************************************************************/
-OSData *
-OSKext::copyUUID(void)
+OSData *OSKext::copyUUID(void)
 {
-    OSData                     * result        = NULL;
-    OSData                     * theExecutable = NULL;  // do not release
-    const kernel_mach_header_t * header        = NULL;
-    const struct load_command  * load_cmd      = NULL;
-    const struct uuid_command  * uuid_cmd      = NULL;
-    uint32_t                     i;
+    OSData *result = NULL;
+    OSData *theExecutable = NULL; // do not release
+    const kernel_mach_header_t *header = NULL;
+    const struct load_command *load_cmd = NULL;
+    const struct uuid_command *uuid_cmd = NULL;
+    uint32_t i;
 
-   /* An interface kext doesn't have a linked executable with an LC_UUID,
+    /* An interface kext doesn't have a linked executable with an LC_UUID,
     * we create one when it's linked.
     */
     if (interfaceUUID) {
@@ -3982,7 +3570,7 @@ OSKext::copyUUID(void)
         goto finish;
     }
 
-   /* For real kexts, try to get the UUID from the linked executable,
+    /* For real kexts, try to get the UUID from the linked executable,
     * or if is hasn't been linked yet, the unrelocated executable.
     */
     theExecutable = linkedExecutable;
@@ -4012,23 +3600,23 @@ finish:
 /*********************************************************************
 *********************************************************************/
 
-#if defined (__i386__)
-#define ARCHNAME "i386"
-#elif defined (__x86_64__)
-#define ARCHNAME "x86_64"
+#if defined(__i386__)
+    #define ARCHNAME "i386"
+#elif defined(__x86_64__)
+    #define ARCHNAME "x86_64"
 #else
-#error architecture not supported
+    #error architecture not supported
 #endif
 
-#define ARCH_SEPARATOR_CHAR  '_'
+#define ARCH_SEPARATOR_CHAR '_'
 
-static char * makeHostArchKey(const char * key, uint32_t * keySizeOut)
+static char *makeHostArchKey(const char *key, uint32_t *keySizeOut)
 {
-    char     * result = NULL;
-    uint32_t   keyLength = strlen(key);
-    uint32_t   keySize;
+    char *result = NULL;
+    uint32_t keyLength = strlen(key);
+    uint32_t keySize;
 
-   /* Add 1 for the ARCH_SEPARATOR_CHAR, and 1 for the '\0'.
+    /* Add 1 for the ARCH_SEPARATOR_CHAR, and 1 for the '\0'.
     */
     keySize = 1 + 1 + strlen(key) + strlen(ARCHNAME);
     result = (char *)kalloc(keySize);
@@ -4047,71 +3635,64 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-OSObject *
-OSKext::getPropertyForHostArch(const char * key)
+OSObject *OSKext::getPropertyForHostArch(const char *key)
 {
-    OSObject * result           = NULL;  // do not release
-    uint32_t   hostArchKeySize  = 0;
-    char     * hostArchKey      = NULL;  // must kfree
-    
+    OSObject *result = NULL; // do not release
+    uint32_t hostArchKeySize = 0;
+    char *hostArchKey = NULL; // must kfree
+
     if (!key || !infoDict) {
         goto finish;
     }
-    
-   /* Some properties are not allowed to be arch-variant:
+
+    /* Some properties are not allowed to be arch-variant:
     * - Any CFBundle... property.
     * - OSBundleIsInterface.
     * - OSKernelResource.
     */
-    if (STRING_HAS_PREFIX(key, "OS") ||
-        STRING_HAS_PREFIX(key, "IO")) {
+    if (STRING_HAS_PREFIX(key, "OS") || STRING_HAS_PREFIX(key, "IO")) {
 
         hostArchKey = makeHostArchKey(key, &hostArchKeySize);
         if (!hostArchKey) {
             OSKextLog(/* kext (this isn't about a kext) */ NULL,
-                kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
-                "Allocation failure.");
+                      kOSKextLogErrorLevel | kOSKextLogGeneralFlag, "Allocation failure.");
             goto finish;
         }
         result = infoDict->getObject(hostArchKey);
     }
-    
+
     if (!result) {
         result = infoDict->getObject(key);
     }
 
 finish:
-    if (hostArchKey) kfree(hostArchKey, hostArchKeySize);
+    if (hostArchKey)
+        kfree(hostArchKey, hostArchKeySize);
     return result;
 }
 
 #if PRAGMA_MARK
-#pragma mark Load/Start/Stop/Unload
+    #pragma mark Load/Start/Stop/Unload
 #endif
 /*********************************************************************
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::loadKextWithIdentifier(
-    const char       * kextIdentifierCString,
-    Boolean            allowDeferFlag,
-    Boolean            delayAutounloadFlag,
-    OSKextExcludeLevel startOpt,
-    OSKextExcludeLevel startMatchingOpt,
-    OSArray          * personalityNames)
+OSReturn OSKext::loadKextWithIdentifier(const char *kextIdentifierCString, Boolean allowDeferFlag,
+                                        Boolean delayAutounloadFlag, OSKextExcludeLevel startOpt,
+                                        OSKextExcludeLevel startMatchingOpt,
+                                        OSArray *personalityNames)
 {
-    OSReturn   result         = kOSReturnError;
-    OSString * kextIdentifier = NULL;  // must release
+    OSReturn result = kOSReturnError;
+    OSString *kextIdentifier = NULL; // must release
 
     kextIdentifier = OSString::withCString(kextIdentifierCString);
     if (!kextIdentifier) {
         result = kOSKextReturnNoMemory;
         goto finish;
     }
-    result = OSKext::loadKextWithIdentifier(kextIdentifier,
-        allowDeferFlag, delayAutounloadFlag,
-        startOpt, startMatchingOpt, personalityNames);
-        
+    result = OSKext::loadKextWithIdentifier(kextIdentifier, allowDeferFlag, delayAutounloadFlag,
+                                            startOpt, startMatchingOpt, personalityNames);
+
 finish:
     OSSafeRelease(kextIdentifier);
     return result;
@@ -4119,20 +3700,16 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-OSReturn
-OSKext::loadKextWithIdentifier(
-    OSString          * kextIdentifier,
-    Boolean             allowDeferFlag,
-    Boolean             delayAutounloadFlag,
-    OSKextExcludeLevel  startOpt,
-    OSKextExcludeLevel  startMatchingOpt,
-    OSArray           * personalityNames)
+OSReturn OSKext::loadKextWithIdentifier(OSString *kextIdentifier, Boolean allowDeferFlag,
+                                        Boolean delayAutounloadFlag, OSKextExcludeLevel startOpt,
+                                        OSKextExcludeLevel startMatchingOpt,
+                                        OSArray *personalityNames)
 {
-    OSReturn          result               = kOSReturnError;
-    OSReturn          pingResult           = kOSReturnError;
-    OSKext          * theKext              = NULL;  // do not release
-    OSDictionary    * loadRequest          = NULL;  // must release
-    const OSSymbol  * kextIdentifierSymbol = NULL;  // must release
+    OSReturn result = kOSReturnError;
+    OSReturn pingResult = kOSReturnError;
+    OSKext *theKext = NULL;                      // do not release
+    OSDictionary *loadRequest = NULL;            // must release
+    const OSSymbol *kextIdentifierSymbol = NULL; // must release
 
     IORecursiveLockLock(sKextLock);
 
@@ -4146,37 +3723,31 @@ OSKext::loadKextWithIdentifier(
     theKext = OSDynamicCast(OSKext, sKextsByID->getObject(kextIdentifier));
     if (!theKext) {
         if (!allowDeferFlag) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag,
-                "Can't load kext %s - not found.",
-                kextIdentifier->getCStringNoCopy());
-             goto finish;
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                      "Can't load kext %s - not found.", kextIdentifier->getCStringNoCopy());
+            goto finish;
         }
-        
+
         if (!sKernelRequestsEnabled) {
-            OSKextLog(theKext,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag,
-                "Can't load kext %s - requests to user space are disabled.",
-                kextIdentifier->getCStringNoCopy());
+            OSKextLog(theKext, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                      "Can't load kext %s - requests to user space are disabled.",
+                      kextIdentifier->getCStringNoCopy());
             result = kOSKextReturnDisabled;
             goto finish;
         }
 
-       /* Create a new request unless one is already sitting
+        /* Create a new request unless one is already sitting
         * in sKernelRequests for this bundle identifier
         */
         kextIdentifierSymbol = OSSymbol::withString(kextIdentifier);
         if (!sPostedKextLoadIdentifiers->containsObject(kextIdentifierSymbol)) {
-            result = _OSKextCreateRequest(kKextRequestPredicateRequestLoad,
-                &loadRequest);
+            result = _OSKextCreateRequest(kKextRequestPredicateRequestLoad, &loadRequest);
             if (result != kOSReturnSuccess) {
                 goto finish;
             }
-            if (!_OSKextSetRequestArgument(loadRequest,
-                kKextRequestArgumentBundleIdentifierKey, kextIdentifier)) {
-                
+            if (!_OSKextSetRequestArgument(loadRequest, kKextRequestArgumentBundleIdentifierKey,
+                                           kextIdentifier)) {
+
                 result = kOSKextReturnNoMemory;
                 goto finish;
             }
@@ -4184,26 +3755,24 @@ OSKext::loadKextWithIdentifier(
                 result = kOSKextReturnNoMemory;
                 goto finish;
             }
-            
+
             if (!sPostedKextLoadIdentifiers->setObject(kextIdentifierSymbol)) {
                 result = kOSKextReturnNoMemory;
                 goto finish;
             }
 
-            OSKextLog(theKext,
-                kOSKextLogDebugLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s not found; queued load request to user space.",
-                kextIdentifier->getCStringNoCopy());
+            OSKextLog(theKext, kOSKextLogDebugLevel | kOSKextLogLoadFlag,
+                      "Kext %s not found; queued load request to user space.",
+                      kextIdentifier->getCStringNoCopy());
         }
 
         pingResult = OSKext::pingKextd();
         if (pingResult == kOSKextReturnDisabled) {
             OSKextLog(/* kext */ NULL,
-                ((sPrelinkBoot) ? kOSKextLogDebugLevel : kOSKextLogErrorLevel) |
-                kOSKextLogLoadFlag,
-                "Kext %s might not load - kextd is currently unavailable.",
-                kextIdentifier->getCStringNoCopy());
+                      ((sPrelinkBoot) ? kOSKextLogDebugLevel : kOSKextLogErrorLevel) |
+                          kOSKextLogLoadFlag,
+                      "Kext %s might not load - kextd is currently unavailable.",
+                      kextIdentifier->getCStringNoCopy());
         }
 
         result = kOSKextReturnDeferred;
@@ -4213,30 +3782,26 @@ OSKext::loadKextWithIdentifier(
     result = theKext->load(startOpt, startMatchingOpt, personalityNames);
 
     if (result != kOSReturnSuccess) {
-        OSKextLog(theKext,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Failed to load kext %s (error 0x%x).",
-            kextIdentifier->getCStringNoCopy(), (int)result);
+        OSKextLog(theKext, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Failed to load kext %s (error 0x%x).", kextIdentifier->getCStringNoCopy(),
+                  (int)result);
 
         OSKext::removeKext(theKext,
-            /* terminateService/removePersonalities */ true);
+                           /* terminateService/removePersonalities */ true);
         goto finish;
     }
 
     if (delayAutounloadFlag) {
         OSKextLog(theKext,
-            kOSKextLogProgressLevel |
-            kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
-            "Setting delayed autounload for %s.",
-            kextIdentifier->getCStringNoCopy());
+                  kOSKextLogProgressLevel | kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
+                  "Setting delayed autounload for %s.", kextIdentifier->getCStringNoCopy());
         theKext->flags.delayAutounload = 1;
     }
 
 finish:
     OSSafeRelease(loadRequest);
     OSSafeRelease(kextIdentifierSymbol);
-    
+
     IORecursiveLockUnlock(sKextLock);
 
     return result;
@@ -4245,12 +3810,10 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-void
-OSKext::recordIdentifierRequest(
-    OSString * kextIdentifier)
+void OSKext::recordIdentifierRequest(OSString *kextIdentifier)
 {
-    const OSSymbol * kextIdentifierSymbol = NULL;  // must release
-    bool             fail                 = false;
+    const OSSymbol *kextIdentifierSymbol = NULL; // must release
+    bool fail = false;
 
     if (!sAllKextLoadIdentifiers || !kextIdentifier) {
         goto finish;
@@ -4269,21 +3832,18 @@ OSKext::recordIdentifierRequest(
         } else {
             // xxx - need to find a way to associate this whole func w/the kext
             OSKextLog(/* kext */ NULL,
-                // xxx - check level
-                kOSKextLogStepLevel |
-                kOSKextLogArchiveFlag,
-                "Recorded kext %s as a candidate for inclusion in prelinked kernel.",
-                kextIdentifier->getCStringNoCopy());
+                      // xxx - check level
+                      kOSKextLogStepLevel | kOSKextLogArchiveFlag,
+                      "Recorded kext %s as a candidate for inclusion in prelinked kernel.",
+                      kextIdentifier->getCStringNoCopy());
         }
     }
 finish:
 
     if (fail) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogArchiveFlag,
-            "Failed to record kext %s as a candidate for inclusion in prelinked kernel.",
-            kextIdentifier->getCStringNoCopy());
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogArchiveFlag,
+                  "Failed to record kext %s as a candidate for inclusion in prelinked kernel.",
+                  kextIdentifier->getCStringNoCopy());
     }
     OSSafeRelease(kextIdentifierSymbol);
     return;
@@ -4291,56 +3851,44 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-OSReturn
-OSKext::load(
-    OSKextExcludeLevel   startOpt,
-    OSKextExcludeLevel   startMatchingOpt,
-    OSArray            * personalityNames)
+OSReturn OSKext::load(OSKextExcludeLevel startOpt, OSKextExcludeLevel startMatchingOpt,
+                      OSArray *personalityNames)
 {
-    OSReturn             result                       = kOSReturnError;
-    kern_return_t        kxldResult;
-    OSKextExcludeLevel   dependenciesStartOpt         = startOpt;
-    OSKextExcludeLevel   dependenciesStartMatchingOpt = startMatchingOpt;
-    unsigned int         i, count;
-    Boolean              alreadyLoaded                = false;
-    OSKext             * lastLoadedKext               = NULL;
+    OSReturn result = kOSReturnError;
+    kern_return_t kxldResult;
+    OSKextExcludeLevel dependenciesStartOpt = startOpt;
+    OSKextExcludeLevel dependenciesStartMatchingOpt = startMatchingOpt;
+    unsigned int i, count;
+    Boolean alreadyLoaded = false;
+    OSKext *lastLoadedKext = NULL;
 
     if (isLoaded()) {
         alreadyLoaded = true;
         result = kOSReturnSuccess;
 
-        OSKextLog(this,
-            kOSKextLogDebugLevel |
-            kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
-            "Kext %s is already loaded.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogDebugLevel | kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
+                  "Kext %s is already loaded.", getIdentifierCString());
         goto loaded;
     }
 
     if (!sLoadEnabled) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext loading is disabled (attempt to load kext %s).",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext loading is disabled (attempt to load kext %s).", getIdentifierCString());
         result = kOSKextReturnDisabled;
         goto finish;
     }
 
-   /* If we've pushed the next available load tag to the invalid value,
+    /* If we've pushed the next available load tag to the invalid value,
     * we can't load any more kexts.
     */
     if (sNextLoadTag == kOSKextInvalidLoadTag) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Can't load kext %s - no more load tags to assign.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Can't load kext %s - no more load tags to assign.", getIdentifierCString());
         result = kOSKextReturnNoResources;
         goto finish;
     }
 
-   /* This is a bit of a hack, because we shouldn't be handling 
+    /* This is a bit of a hack, because we shouldn't be handling 
     * personalities within the load function.
     */
     if (!declaresExecutable()) {
@@ -4348,55 +3896,45 @@ OSKext::load(
         goto loaded;
     }
 
-   /* Are we in safe boot?
+    /* Are we in safe boot?
     */
     if (sSafeBoot && !isLoadableInSafeBoot()) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Can't load kext %s - not loadable during safe boot.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Can't load kext %s - not loadable during safe boot.", getIdentifierCString());
         result = kOSKextReturnBootLevel;
         goto finish;
     }
 
-    OSKextLog(this,
-        kOSKextLogProgressLevel | kOSKextLogLoadFlag,
-        "Loading kext %s.",
-        getIdentifierCString());
-
+    OSKextLog(this, kOSKextLogProgressLevel | kOSKextLogLoadFlag, "Loading kext %s.",
+              getIdentifierCString());
 
     if (!sKxldContext) {
-        kxldResult = kxld_create_context(&sKxldContext, &kern_allocate, 
-            &kxld_log_callback, /* Flags */ (KXLDFlags) 0, 
-            /* cputype */ 0, /* cpusubtype */ 0);
+        kxldResult = kxld_create_context(&sKxldContext, &kern_allocate, &kxld_log_callback,
+                                         /* Flags */ (KXLDFlags)0,
+                                         /* cputype */ 0, /* cpusubtype */ 0);
         if (kxldResult) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag | kOSKextLogLinkFlag,
-                "Can't load kext %s - failed to create link context.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogLinkFlag,
+                      "Can't load kext %s - failed to create link context.",
+                      getIdentifierCString());
             result = kOSKextReturnNoMemory;
             goto finish;
         }
     }
-    
+
     /* We only need to resolve dependencies once for the whole graph, but
      * resolveDependencies will just return if there's no work to do, so it's
      * safe to call it more than once.
      */
     if (!resolveDependencies()) {
         // xxx - check resolveDependencies() for log msg
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag | kOSKextLogDependenciesFlag,
-            "Can't load kext %s - failed to resolve library dependencies.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogDependenciesFlag,
+                  "Can't load kext %s - failed to resolve library dependencies.",
+                  getIdentifierCString());
         result = kOSKextReturnDependencies;
         goto finish;
     }
 
-   /* If we are excluding just the kext being loaded now (and not its
+    /* If we are excluding just the kext being loaded now (and not its
     * dependencies), drop the exclusion level to none so dependencies
     * start and/or add their personalities.
     */
@@ -4408,38 +3946,31 @@ OSKext::load(
         dependenciesStartMatchingOpt = kOSKextExcludeNone;
     }
 
-   /* Load the dependencies, recursively.
+    /* Load the dependencies, recursively.
     */
     count = getNumDependencies();
     for (i = 0; i < count; i++) {
-        OSKext * dependency = OSDynamicCast(OSKext,
-            dependencies->getObject(i));
+        OSKext *dependency = OSDynamicCast(OSKext, dependencies->getObject(i));
         if (dependency == NULL) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag | kOSKextLogDependenciesFlag,
-                "Internal error loading kext %s; dependency disappeared.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogDependenciesFlag,
+                      "Internal error loading kext %s; dependency disappeared.",
+                      getIdentifierCString());
             result = kOSKextReturnInternalError;
             goto finish;
         }
-        
-       /* Dependencies must be started accorting to the opt,
+
+        /* Dependencies must be started accorting to the opt,
         * but not given the personality names of the main kext.
         */
-        result = dependency->load(dependenciesStartOpt,
-            dependenciesStartMatchingOpt,
-            /* personalityNames */ NULL);
+        result = dependency->load(dependenciesStartOpt, dependenciesStartMatchingOpt,
+                                  /* personalityNames */ NULL);
         if (result != KERN_SUCCESS) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag | kOSKextLogDependenciesFlag,
-                "Dependency %s of kext %s failed to load.",
-                dependency->getIdentifierCString(),
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogDependenciesFlag,
+                      "Dependency %s of kext %s failed to load.",
+                      dependency->getIdentifierCString(), getIdentifierCString());
 
             OSKext::removeKext(dependency,
-                /* terminateService/removePersonalities */ true);
+                               /* terminateService/removePersonalities */ true);
             result = kOSKextReturnDependencyLoadError;
 
             goto finish;
@@ -4453,14 +3984,14 @@ OSKext::load(
 
     flags.loaded = true;
 
-   /* Add the kext to the list of loaded kexts and update the kmod_info
+    /* Add the kext to the list of loaded kexts and update the kmod_info
     * struct to point to that of the last loaded kext (which is the way
     * it's always been done, though I'd rather do them in order now).
     */
     lastLoadedKext = OSDynamicCast(OSKext, sLoadedKexts->getLastObject());
     sLoadedKexts->setObject(this);
 
-   /* Keep the kernel itself out of the kmod list.
+    /* Keep the kernel itself out of the kmod list.
     */
     if (lastLoadedKext->isKernel()) {
         lastLoadedKext = NULL;
@@ -4472,7 +4003,7 @@ OSKext::load(
 
     notifyKextLoadObservers(this, kmod_info);
 
-   /* Make the global kmod list point at the just-loaded kext. Note that the
+    /* Make the global kmod list point at the just-loaded kext. Note that the
     * __kernel__ kext isn't in this list, as it wasn't before SnowLeopard,
     * although we do report it in kextstat these days by using the newer
     * OSArray of loaded kexts, which does contain it.
@@ -4483,7 +4014,7 @@ OSKext::load(
     */
     kmod = kmod_info;
 
-   /* Save the list of loaded kexts in case we panic.
+    /* Save the list of loaded kexts in case we panic.
     */
     OSKext::saveLoadedKextPanicList();
 
@@ -4503,16 +4034,14 @@ loaded:
         if (startOpt == kOSKextExcludeNone) {
             result = start();
             if (result != kOSReturnSuccess) {
-                OSKextLog(this,
-                    kOSKextLogErrorLevel | kOSKextLogLoadFlag,
-                    "Kext %s start failed (result 0x%x).",
-                    getIdentifierCString(), result);
+                OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                          "Kext %s start failed (result 0x%x).", getIdentifierCString(), result);
                 result = kOSKextReturnStartStopError;
             }
         }
     }
-    
-   /* If not excluding matching, send the personalities to the kernel.
+
+    /* If not excluding matching, send the personalities to the kernel.
     * This never affects the result of the load operation.
     * This is a bit of a hack, because we shouldn't be handling 
     * personalities within the load function.
@@ -4523,7 +4052,7 @@ loaded:
 
 finish:
 
-   /* More hack! If the kext doesn't declare an executable, even if we
+    /* More hack! If the kext doesn't declare an executable, even if we
     * "loaded" it, we have to remove any personalities naming it, or we'll
     * never see the registry go quiet. Errors here do not count for the
     * load operation itself.
@@ -4534,28 +4063,21 @@ finish:
     * so that those other personalities get added & matched.
     */
     if (!declaresExecutable()) {
-        OSKextLog(this,
-            kOSKextLogStepLevel | kOSKextLogLoadFlag,
-            "Kext %s has no executable; removing any personalities naming it.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogStepLevel | kOSKextLogLoadFlag,
+                  "Kext %s has no executable; removing any personalities naming it.",
+                  getIdentifierCString());
         removePersonalitiesFromCatalog();
     }
 
     if (result != kOSReturnSuccess) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s failed to load (0x%x).",
-            getIdentifierCString(), (int)result);
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag, "Kext %s failed to load (0x%x).",
+                  getIdentifierCString(), (int)result);
     } else if (!alreadyLoaded) {
-        OSKextLog(this,
-            kOSKextLogProgressLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s loaded.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogProgressLevel | kOSKextLogLoadFlag, "Kext %s loaded.",
+                  getIdentifierCString());
 
         queueKextNotification(kKextRequestPredicateLoadNotification,
-            OSDynamicCast(OSString, bundleID));
+                              OSDynamicCast(OSString, bundleID));
     }
     return result;
 }
@@ -4563,21 +4085,21 @@ finish:
 /*********************************************************************
 * 
 *********************************************************************/
-static char * strdup(const char * string)
+static char *strdup(const char *string)
 {
-    char * result = NULL;
+    char *result = NULL;
     size_t size;
-    
+
     if (!string) {
         goto finish;
     }
-    
+
     size = 1 + strlen(string);
     result = (char *)kalloc(size);
     if (!result) {
         goto finish;
     }
-    
+
     memcpy(result, string, size);
 
 finish:
@@ -4587,25 +4109,24 @@ finish:
 /*********************************************************************
 * 
 *********************************************************************/
-OSReturn
-OSKext::slidePrelinkedExecutable()
+OSReturn OSKext::slidePrelinkedExecutable()
 {
-    OSReturn                   result           = kOSKextReturnBadData;
-    kernel_mach_header_t     * mh               = NULL;
-    kernel_segment_command_t * seg              = NULL;
-    kernel_segment_command_t * linkeditSeg      = NULL;
-    kernel_section_t         * sec              = NULL;
-    char                     * linkeditBase     = NULL;
-    bool                       haveLinkeditBase = false;
-    char                     * relocBase        = NULL;
-    bool                       haveRelocBase    = false;
-    struct dysymtab_command  * dysymtab         = NULL;
-    struct symtab_command    * symtab           = NULL;
-    kernel_nlist_t           * sym              = NULL;
-    struct relocation_info   * reloc            = NULL;
-    uint32_t                   i                = 0; 
-    int                        reloc_size;
-    vm_offset_t                new_kextsize;
+    OSReturn result = kOSKextReturnBadData;
+    kernel_mach_header_t *mh = NULL;
+    kernel_segment_command_t *seg = NULL;
+    kernel_segment_command_t *linkeditSeg = NULL;
+    kernel_section_t *sec = NULL;
+    char *linkeditBase = NULL;
+    bool haveLinkeditBase = false;
+    char *relocBase = NULL;
+    bool haveRelocBase = false;
+    struct dysymtab_command *dysymtab = NULL;
+    struct symtab_command *symtab = NULL;
+    kernel_nlist_t *sym = NULL;
+    struct relocation_info *reloc = NULL;
+    uint32_t i = 0;
+    int reloc_size;
+    vm_offset_t new_kextsize;
 
     if (linkedExecutable == NULL || vm_kernel_slide == 0) {
         result = kOSReturnSuccess;
@@ -4616,20 +4137,18 @@ OSKext::slidePrelinkedExecutable()
 
     for (seg = firstsegfromheader(mh); seg != NULL; seg = nextsegfromheader(mh, seg)) {
         seg->vmaddr += vm_kernel_slide;
-                
+
 #if KASLR_KEXT_DEBUG
-        IOLog("kaslr: segname %s unslid 0x%lx slid 0x%lx \n", 
-              seg->segname,
-              (unsigned long)VM_KERNEL_UNSLIDE(seg->vmaddr), 
-              (unsigned long)seg->vmaddr);
+        IOLog("kaslr: segname %s unslid 0x%lx slid 0x%lx \n", seg->segname,
+              (unsigned long)VM_KERNEL_UNSLIDE(seg->vmaddr), (unsigned long)seg->vmaddr);
 #endif
-       
+
         if (!haveRelocBase) {
-            relocBase = (char *) seg->vmaddr;
+            relocBase = (char *)seg->vmaddr;
             haveRelocBase = true;
         }
         if (!strcmp(seg->segname, "__LINKEDIT")) {
-            linkeditBase = (char *) seg->vmaddr - seg->fileoff;
+            linkeditBase = (char *)seg->vmaddr - seg->fileoff;
             haveLinkeditBase = true;
             linkeditSeg = seg;
         }
@@ -4637,34 +4156,32 @@ OSKext::slidePrelinkedExecutable()
             sec->addr += vm_kernel_slide;
 
 #if KASLR_KEXT_DEBUG
-            IOLog("kaslr: sectname %s unslid 0x%lx slid 0x%lx \n", 
-                  sec->sectname,
-                  (unsigned long)VM_KERNEL_UNSLIDE(sec->addr), 
-                  (unsigned long)sec->addr);
+            IOLog("kaslr: sectname %s unslid 0x%lx slid 0x%lx \n", sec->sectname,
+                  (unsigned long)VM_KERNEL_UNSLIDE(sec->addr), (unsigned long)sec->addr);
 #endif
         }
     }
 
-    dysymtab = (struct dysymtab_command *) getcommandfromheader(mh, LC_DYSYMTAB);
+    dysymtab = (struct dysymtab_command *)getcommandfromheader(mh, LC_DYSYMTAB);
 
-    symtab = (struct symtab_command *) getcommandfromheader(mh, LC_SYMTAB);
+    symtab = (struct symtab_command *)getcommandfromheader(mh, LC_SYMTAB);
 
     if (symtab != NULL) {
-      /* Some pseudo-kexts have symbol tables without segments.
+        /* Some pseudo-kexts have symbol tables without segments.
        * Ignore them. */
         if (symtab->nsyms > 0 && haveLinkeditBase) {
-            sym = (kernel_nlist_t *) (linkeditBase + symtab->symoff);
+            sym = (kernel_nlist_t *)(linkeditBase + symtab->symoff);
             for (i = 0; i < symtab->nsyms; i++) {
                 if (sym[i].n_type & N_STAB) {
                     continue;
                 }
                 sym[i].n_value += vm_kernel_slide;
-                
+
 #if KASLR_KEXT_DEBUG
-#define MAX_SYMS_TO_LOG 5
-                if ( i < MAX_SYMS_TO_LOG ) {
-                    IOLog("kaslr: LC_SYMTAB unslid 0x%lx slid 0x%lx \n", 
-                          (unsigned long)VM_KERNEL_UNSLIDE(sym[i].n_value), 
+    #define MAX_SYMS_TO_LOG 5
+                if (i < MAX_SYMS_TO_LOG) {
+                    IOLog("kaslr: LC_SYMTAB unslid 0x%lx slid 0x%lx \n",
+                          (unsigned long)VM_KERNEL_UNSLIDE(sym[i].n_value),
                           (unsigned long)sym[i].n_value);
                 }
 #endif
@@ -4674,53 +4191,42 @@ OSKext::slidePrelinkedExecutable()
 
     if (dysymtab != NULL) {
         if (dysymtab->nextrel > 0) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel | kOSKextLogLoadFlag |
-                kOSKextLogLinkFlag,
-                "Sliding kext %s: External relocations found.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogLinkFlag,
+                      "Sliding kext %s: External relocations found.", getIdentifierCString());
             goto finish;
         }
 
         if (dysymtab->nlocrel > 0) {
             if (!haveLinkeditBase) {
-                OSKextLog(this,
-                    kOSKextLogErrorLevel | kOSKextLogLoadFlag |
-                    kOSKextLogLinkFlag,
-                    "Sliding kext %s: No linkedit segment.",
-                    getIdentifierCString());
+                OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogLinkFlag,
+                          "Sliding kext %s: No linkedit segment.", getIdentifierCString());
                 goto finish;
             }
 
             if (!haveRelocBase) {
-                OSKextLog(this,
-                    kOSKextLogErrorLevel | kOSKextLogLoadFlag |
-                    kOSKextLogLinkFlag,
+                OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogLinkFlag,
 #if __x86_64__
-                    "Sliding kext %s: No writable segments.",
+                          "Sliding kext %s: No writable segments.",
 #else
-                    "Sliding kext %s: No segments.",
+                          "Sliding kext %s: No segments.",
 #endif
-                    getIdentifierCString());
+                          getIdentifierCString());
                 goto finish;
             }
 
-            reloc = (struct relocation_info *) (linkeditBase + dysymtab->locreloff);
+            reloc = (struct relocation_info *)(linkeditBase + dysymtab->locreloff);
             reloc_size = dysymtab->nlocrel * sizeof(struct relocation_info);
-            
+
             for (i = 0; i < dysymtab->nlocrel; i++) {
-                if (   reloc[i].r_extern != 0
-                    || reloc[i].r_type != 0
-                    || reloc[i].r_length != (sizeof(void *) == 8 ? 3 : 2)
+                if (reloc[i].r_extern != 0 || reloc[i].r_type != 0 ||
+                    reloc[i].r_length != (sizeof(void *) == 8 ? 3 : 2)
 #if __i386__
                     || (reloc[i].r_address & R_SCATTERED)
 #endif
-                    ) {
-                    OSKextLog(this,
-                        kOSKextLogErrorLevel | kOSKextLogLoadFlag |
-                        kOSKextLogLinkFlag,
-                        "Sliding kext %s: Unexpected relocation found.",
-                        getIdentifierCString());
+                ) {
+                    OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogLinkFlag,
+                              "Sliding kext %s: Unexpected relocation found.",
+                              getIdentifierCString());
                     goto finish;
                 }
                 if (reloc[i].r_pcrel != 0) {
@@ -4729,10 +4235,11 @@ OSKext::slidePrelinkedExecutable()
                 *((uintptr_t *)(relocBase + reloc[i].r_address)) += vm_kernel_slide;
 
 #if KASLR_KEXT_DEBUG
-#define MAX_DYSYMS_TO_LOG 5
-                if ( i < MAX_DYSYMS_TO_LOG ) {
-                    IOLog("kaslr: LC_DYSYMTAB unslid 0x%lx slid 0x%lx \n", 
-                          (unsigned long)VM_KERNEL_UNSLIDE(*((uintptr_t *)(relocBase + reloc[i].r_address))), 
+    #define MAX_DYSYMS_TO_LOG 5
+                if (i < MAX_DYSYMS_TO_LOG) {
+                    IOLog("kaslr: LC_DYSYMTAB unslid 0x%lx slid 0x%lx \n",
+                          (unsigned long)VM_KERNEL_UNSLIDE(
+                              *((uintptr_t *)(relocBase + reloc[i].r_address))),
                           (unsigned long)*((uintptr_t *)(relocBase + reloc[i].r_address)));
                 }
 #endif
@@ -4742,17 +4249,17 @@ OSKext::slidePrelinkedExecutable()
              * <rdar://problem/10535549> Free relocations from PIE kexts.
              */
             new_kextsize = round_page(kmod_info->size - reloc_size);
-            
+
             if ((kmod_info->size - new_kextsize) > PAGE_SIZE) {
-                vm_offset_t     endofkext = kmod_info->address + kmod_info->size;
-                vm_offset_t     new_endofkext = kmod_info->address + new_kextsize;
-                vm_offset_t     endofrelocInfo = (vm_offset_t) (((uint8_t *)reloc) + reloc_size);
-                int             bytes_remaining = endofkext - endofrelocInfo;
-                OSData *        new_osdata = NULL;
+                vm_offset_t endofkext = kmod_info->address + kmod_info->size;
+                vm_offset_t new_endofkext = kmod_info->address + new_kextsize;
+                vm_offset_t endofrelocInfo = (vm_offset_t)(((uint8_t *)reloc) + reloc_size);
+                int bytes_remaining = endofkext - endofrelocInfo;
+                OSData *new_osdata = NULL;
 
                 /* fix up symbol offsets if they are after the dsymtab local relocs */
                 if (symtab) {
-                    if (dysymtab->locreloff < symtab->symoff){
+                    if (dysymtab->locreloff < symtab->symoff) {
                         symtab->symoff -= reloc_size;
                     }
                     if (dysymtab->locreloff < symtab->stroff) {
@@ -4762,18 +4269,18 @@ OSKext::slidePrelinkedExecutable()
                 if (dysymtab->locreloff < dysymtab->extreloff) {
                     dysymtab->extreloff -= reloc_size;
                 }
-                
+
                 /* move data behind reloc info down to new offset */
                 if (endofrelocInfo < endofkext) {
-                   memcpy(reloc, (void *)endofrelocInfo, bytes_remaining);
+                    memcpy(reloc, (void *)endofrelocInfo, bytes_remaining);
                 }
-                               
+
                 /* Create a new OSData for the smaller kext object and reflect 
                  * new linkedit segment size.
                  */
                 linkeditSeg->vmsize = round_page(linkeditSeg->vmsize - reloc_size);
                 linkeditSeg->filesize = linkeditSeg->vmsize;
-                
+
                 new_osdata = OSData::withBytesNoCopy((void *)kmod_info->address, new_kextsize);
                 if (new_osdata) {
                     /* Fix up kmod info and linkedExecutable.
@@ -4782,7 +4289,7 @@ OSKext::slidePrelinkedExecutable()
                     linkedExecutable->setDeallocFunction(NULL);
                     linkedExecutable->release();
                     linkedExecutable = new_osdata;
-                    
+
 #if VM_MAPPED_KEXTS
                     kext_free(new_endofkext, (endofkext - new_endofkext));
 #else
@@ -4794,7 +4301,7 @@ OSKext::slidePrelinkedExecutable()
             dysymtab->locreloff = 0;
         }
     }
-                
+
     result = kOSReturnSuccess;
 finish:
     return result;
@@ -4803,58 +4310,50 @@ finish:
 /*********************************************************************
 * called only by load()
 *********************************************************************/
-OSReturn
-OSKext::loadExecutable()
+OSReturn OSKext::loadExecutable()
 {
-    OSReturn              result             = kOSReturnError;
-    kern_return_t         kxldResult;
-    KXLDDependency     *  kxlddeps           = NULL;  // must kfree
-    uint32_t              num_kxlddeps       = 0;
-    OSArray            *  linkDependencies   = NULL;  // must release
-    uint32_t              numDirectDependencies   = 0;
-    uint32_t              num_kmod_refs      = 0;
-    struct mach_header ** kxldHeaderPtr      = NULL;  // do not free
-    struct mach_header  * kxld_header        = NULL;  // xxx - need to free here?
-    OSData              * theExecutable      = NULL;  // do not release
-    OSString            * versString         = NULL;  // do not release
-    const char          * versCString        = NULL;  // do not free
-    const char          * string             = NULL;  // do not free
-    unsigned int          i;
+    OSReturn result = kOSReturnError;
+    kern_return_t kxldResult;
+    KXLDDependency *kxlddeps = NULL; // must kfree
+    uint32_t num_kxlddeps = 0;
+    OSArray *linkDependencies = NULL; // must release
+    uint32_t numDirectDependencies = 0;
+    uint32_t num_kmod_refs = 0;
+    struct mach_header **kxldHeaderPtr = NULL; // do not free
+    struct mach_header *kxld_header = NULL;    // xxx - need to free here?
+    OSData *theExecutable = NULL;              // do not release
+    OSString *versString = NULL;               // do not release
+    const char *versCString = NULL;            // do not free
+    const char *string = NULL;                 // do not free
+    unsigned int i;
 
-   /* We need the version string for a variety of bits below.
+    /* We need the version string for a variety of bits below.
     */
-    versString = OSDynamicCast(OSString,
-        getPropertyForHostArch(kCFBundleVersionKey));
+    versString = OSDynamicCast(OSString, getPropertyForHostArch(kCFBundleVersionKey));
     if (!versString) {
         goto finish;
     }
     versCString = versString->getCStringNoCopy();
 
     if (isKernelComponent()) {
-       if (STRING_HAS_PREFIX(versCString, KERNEL_LIB_PREFIX)) {
+        if (STRING_HAS_PREFIX(versCString, KERNEL_LIB_PREFIX)) {
 
-           if (strncmp(versCString, KERNEL6_VERSION, strlen(KERNEL6_VERSION))) {
-                OSKextLog(this,
-                    kOSKextLogErrorLevel |
-                    kOSKextLogLoadFlag,
-                    "Kernel component %s has incorrect version %s; "
-                    "expected %s.",
-                    getIdentifierCString(),
-                    versCString, KERNEL6_VERSION);
-               result = kOSKextReturnInternalError;
-               goto finish;
-           } else if (strcmp(versCString, osrelease)) {
-                OSKextLog(this,
-                    kOSKextLogErrorLevel |
-                    kOSKextLogLoadFlag,
-                    "Kernel component %s has incorrect version %s; "
-                    "expected %s.",
-                    getIdentifierCString(),
-                    versCString, osrelease);
-               result = kOSKextReturnInternalError;
-               goto finish;
-           }
-       }
+            if (strncmp(versCString, KERNEL6_VERSION, strlen(KERNEL6_VERSION))) {
+                OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                          "Kernel component %s has incorrect version %s; "
+                          "expected %s.",
+                          getIdentifierCString(), versCString, KERNEL6_VERSION);
+                result = kOSKextReturnInternalError;
+                goto finish;
+            } else if (strcmp(versCString, osrelease)) {
+                OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                          "Kernel component %s has incorrect version %s; "
+                          "expected %s.",
+                          getIdentifierCString(), versCString, osrelease);
+                result = kOSKextReturnInternalError;
+                goto finish;
+            }
+        }
     }
 
     if (isPrelinked()) {
@@ -4868,11 +4367,8 @@ OSKext::loadExecutable()
     theExecutable = getExecutable();
     if (!theExecutable) {
         if (declaresExecutable()) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag,
-                "Can't load kext %s - executable is missing.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                      "Can't load kext %s - executable is missing.", getIdentifierCString());
             result = kOSKextReturnValidation;
             goto finish;
         }
@@ -4894,55 +4390,44 @@ OSKext::loadExecutable()
     } else {
         linkDependencies = OSArray::withArray(dependencies);
         if (!linkDependencies) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag | kOSKextLogLinkFlag,
-                "Can't allocate link dependencies to load kext %s.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogLinkFlag,
+                      "Can't allocate link dependencies to load kext %s.", getIdentifierCString());
             goto finish;
         }
 
         for (i = 0; i < numDirectDependencies; ++i) {
-            OSKext * dependencyKext = OSDynamicCast(OSKext,
-                dependencies->getObject(i));
+            OSKext *dependencyKext = OSDynamicCast(OSKext, dependencies->getObject(i));
             dependencyKext->addBleedthroughDependencies(linkDependencies);
         }
-    } 
+    }
 
     num_kxlddeps = linkDependencies->getCount();
     if (!num_kxlddeps) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag | kOSKextLogDependenciesFlag,
-            "Can't load kext %s - it has no library dependencies.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogDependenciesFlag,
+                  "Can't load kext %s - it has no library dependencies.", getIdentifierCString());
         goto finish;
     }
 
     kxlddeps = (KXLDDependency *)kalloc(num_kxlddeps * sizeof(*kxlddeps));
     if (!kxlddeps) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag | kOSKextLogLinkFlag,
-            "Can't allocate link context to load kext %s.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogLinkFlag,
+                  "Can't allocate link context to load kext %s.", getIdentifierCString());
         goto finish;
     }
     bzero(kxlddeps, num_kxlddeps * sizeof(*kxlddeps));
 
-    for (i = 0; i < num_kxlddeps; ++i ) {
-        OSKext * dependency = OSDynamicCast(OSKext, linkDependencies->getObject(i));
+    for (i = 0; i < num_kxlddeps; ++i) {
+        OSKext *dependency = OSDynamicCast(OSKext, linkDependencies->getObject(i));
 
         if (dependency->isInterface()) {
             OSKext *interfaceTargetKext = NULL;
-            OSData * interfaceTarget = NULL;
+            OSData *interfaceTarget = NULL;
 
             if (dependency->isKernelComponent()) {
                 interfaceTargetKext = sKernelKext;
                 interfaceTarget = sKernelKext->linkedExecutable;
             } else {
-                interfaceTargetKext = OSDynamicCast(OSKext, 
-                    dependency->dependencies->getObject(0));
+                interfaceTargetKext = OSDynamicCast(OSKext, dependency->dependencies->getObject(0));
 
                 interfaceTarget = interfaceTargetKext->linkedExecutable;
             }
@@ -4952,19 +4437,19 @@ OSKext::loadExecutable()
                 goto finish;
             }
 
-           /* The names set here aren't actually logged yet <rdar://problem/7941514>,
+            /* The names set here aren't actually logged yet <rdar://problem/7941514>,
             * it will be useful to have them in the debugger.
             * strdup() failing isn't critical right here so we don't check that.
             */
-            kxlddeps[i].kext = (u_char *) interfaceTarget->getBytesNoCopy();
+            kxlddeps[i].kext = (u_char *)interfaceTarget->getBytesNoCopy();
             kxlddeps[i].kext_size = interfaceTarget->getLength();
             kxlddeps[i].kext_name = strdup(interfaceTargetKext->getIdentifierCString());
 
-            kxlddeps[i].interface = (u_char *) dependency->linkedExecutable->getBytesNoCopy();
+            kxlddeps[i].interface = (u_char *)dependency->linkedExecutable->getBytesNoCopy();
             kxlddeps[i].interface_size = dependency->linkedExecutable->getLength();
             kxlddeps[i].interface_name = strdup(dependency->getIdentifierCString());
         } else {
-            kxlddeps[i].kext = (u_char *) dependency->linkedExecutable->getBytesNoCopy();
+            kxlddeps[i].kext = (u_char *)dependency->linkedExecutable->getBytesNoCopy();
             kxlddeps[i].kext_size = dependency->linkedExecutable->getLength();
             kxlddeps[i].kext_name = strdup(dependency->getIdentifierCString());
         }
@@ -4975,42 +4460,33 @@ OSKext::loadExecutable()
     kxldHeaderPtr = &kxld_header;
 
 #if DEBUG
-    OSKextLog(this,
-        kOSKextLogExplicitLevel |
-        kOSKextLogLoadFlag | kOSKextLogLinkFlag,
-        "Kext %s - calling kxld_link_file:\n"
-        "    kxld_context: %p\n"
-        "    executable: %p    executable_length: %d\n"
-        "    user_data: %p\n"
-        "    kxld_dependencies: %p    num_dependencies: %d\n"
-        "    kxld_header_ptr: %p    kmod_info_ptr: %p\n",
-        getIdentifierCString(), sKxldContext,
-        theExecutable->getBytesNoCopy(), theExecutable->getLength(),
-        this, kxlddeps, num_kxlddeps,
-        kxldHeaderPtr, &kmod_info);
+    OSKextLog(this, kOSKextLogExplicitLevel | kOSKextLogLoadFlag | kOSKextLogLinkFlag,
+              "Kext %s - calling kxld_link_file:\n"
+              "    kxld_context: %p\n"
+              "    executable: %p    executable_length: %d\n"
+              "    user_data: %p\n"
+              "    kxld_dependencies: %p    num_dependencies: %d\n"
+              "    kxld_header_ptr: %p    kmod_info_ptr: %p\n",
+              getIdentifierCString(), sKxldContext, theExecutable->getBytesNoCopy(),
+              theExecutable->getLength(), this, kxlddeps, num_kxlddeps, kxldHeaderPtr, &kmod_info);
 #endif
 
-   /* After this call, the linkedExecutable instance variable
+    /* After this call, the linkedExecutable instance variable
     * should exist.
     */
-    kxldResult = kxld_link_file(sKxldContext,
-        (u_char *)theExecutable->getBytesNoCopy(),
-        theExecutable->getLength(),
-        getIdentifierCString(), this, kxlddeps, num_kxlddeps,
-        (u_char **)kxldHeaderPtr, (kxld_addr_t *)&kmod_info);
+    kxldResult = kxld_link_file(sKxldContext, (u_char *)theExecutable->getBytesNoCopy(),
+                                theExecutable->getLength(), getIdentifierCString(), this, kxlddeps,
+                                num_kxlddeps, (u_char **)kxldHeaderPtr, (kxld_addr_t *)&kmod_info);
 
     if (kxldResult != KERN_SUCCESS) {
         // xxx - add kxldResult here?
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Can't load kext %s - link failed.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Can't load kext %s - link failed.", getIdentifierCString());
         result = kOSKextReturnLinkError;
         goto finish;
     }
-    
-   /* We've written data & instructions into kernel memory, so flush the data
+
+    /* We've written data & instructions into kernel memory, so flush the data
     * cache and invalidate the instruction cache.
     * I/D caches are coherent on x86
     */
@@ -5022,7 +4498,7 @@ register_kmod:
 
     if (isInterface()) {
 
-       /* Whip up a fake kmod_info entry for the interface kext.
+        /* Whip up a fake kmod_info entry for the interface kext.
         */
         kmod_info = (kmod_info_t *)kalloc(sizeof(kmod_info_t));
         if (!kmod_info) {
@@ -5030,13 +4506,13 @@ register_kmod:
             goto finish;
         }
 
-       /* A pseudokext has almost nothing in its kmod_info struct.
+        /* A pseudokext has almost nothing in its kmod_info struct.
         */
         bzero(kmod_info, sizeof(kmod_info_t));
 
         kmod_info->info_version = KMOD_INFO_VERSION;
 
-       /* An interface kext doesn't have a linkedExecutable, so save a
+        /* An interface kext doesn't have a linkedExecutable, so save a
         * copy of the UUID out of the original executable via copyUUID()
         * while we still have the original executable.
         */
@@ -5044,9 +4520,9 @@ register_kmod:
     }
 
     kmod_info->id = loadTag = sNextLoadTag++;
-    kmod_info->reference_count = 0;  // KMOD_DECL... sets it to -1 (invalid).
+    kmod_info->reference_count = 0; // KMOD_DECL... sets it to -1 (invalid).
 
-   /* Stamp the bundle ID and version from the OSKext over anything
+    /* Stamp the bundle ID and version from the OSKext over anything
     * resident inside the kmod_info.
     */
     string = getIdentifierCString();
@@ -5055,21 +4531,20 @@ register_kmod:
     string = versCString;
     strlcpy(kmod_info->version, string, sizeof(kmod_info->version));
 
-   /* Add the dependencies' kmod_info structs as kmod_references.
+    /* Add the dependencies' kmod_info structs as kmod_references.
     */
     num_kmod_refs = getNumDependencies();
     if (num_kmod_refs) {
-        kmod_info->reference_list = (kmod_reference_t *)kalloc(
-            num_kmod_refs * sizeof(kmod_reference_t));
+        kmod_info->reference_list =
+            (kmod_reference_t *)kalloc(num_kmod_refs * sizeof(kmod_reference_t));
         if (!kmod_info->reference_list) {
             result = KERN_MEMORY_ERROR;
             goto finish;
         }
-        bzero(kmod_info->reference_list,
-            num_kmod_refs * sizeof(kmod_reference_t));
+        bzero(kmod_info->reference_list, num_kmod_refs * sizeof(kmod_reference_t));
         for (uint32_t refIndex = 0; refIndex < num_kmod_refs; refIndex++) {
-            kmod_reference_t * ref = &(kmod_info->reference_list[refIndex]);
-            OSKext * refKext = OSDynamicCast(OSKext, dependencies->getObject(refIndex));
+            kmod_reference_t *ref = &(kmod_info->reference_list[refIndex]);
+            OSKext *refKext = OSDynamicCast(OSKext, dependencies->getObject(refIndex));
             ref->info = refKext->kmod_info;
             ref->info->reference_count++;
 
@@ -5080,14 +4555,10 @@ register_kmod:
     }
 
     if (!isInterface() && linkedExecutable) {
-        OSKextLog(this,
-            kOSKextLogProgressLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s executable loaded; %u pages at 0x%lx (load tag %u).", 
-            kmod_info->name,
-            (unsigned)kmod_info->size / PAGE_SIZE,
-            (unsigned long)VM_KERNEL_UNSLIDE(kmod_info->address),
-            (unsigned)kmod_info->id);
+        OSKextLog(this, kOSKextLogProgressLevel | kOSKextLogLoadFlag,
+                  "Kext %s executable loaded; %u pages at 0x%lx (load tag %u).", kmod_info->name,
+                  (unsigned)kmod_info->size / PAGE_SIZE,
+                  (unsigned long)VM_KERNEL_UNSLIDE(kmod_info->address), (unsigned)kmod_info->id);
     }
 
     result = setVMProtections();
@@ -5100,9 +4571,9 @@ register_kmod:
 finish:
     OSSafeRelease(linkDependencies);
 
-   /* Clear up locally allocated dependency info.
+    /* Clear up locally allocated dependency info.
     */
-    for (i = 0; i < num_kxlddeps; ++i ) {
+    for (i = 0; i < num_kxlddeps; ++i) {
         size_t size;
 
         if (kxlddeps[i].kext_name) {
@@ -5114,23 +4585,20 @@ finish:
             kfree(kxlddeps[i].interface_name, size);
         }
     }
-    if (kxlddeps) kfree(kxlddeps, (num_kxlddeps * sizeof(*kxlddeps)));
+    if (kxlddeps)
+        kfree(kxlddeps, (num_kxlddeps * sizeof(*kxlddeps)));
 
-   /* We no longer need the unrelocated executable (which the linker
+    /* We no longer need the unrelocated executable (which the linker
     * has altered anyhow).
     */
     setExecutable(NULL);
 
     if (result != kOSReturnSuccess) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Failed to load executable for kext %s.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Failed to load executable for kext %s.", getIdentifierCString());
 
         if (kmod_info && kmod_info->reference_list) {
-            kfree(kmod_info->reference_list,
-                num_kmod_refs * sizeof(kmod_reference_t));
+            kfree(kmod_info->reference_list, num_kmod_refs * sizeof(kmod_reference_t));
         }
         if (isInterface()) {
             kfree(kmod_info, sizeof(kmod_info_t));
@@ -5151,27 +4619,27 @@ finish:
 * for non-library kexts, since no kexts depend on non-library kexts
 * by definition, once dtrace has been initialized.
 *********************************************************************/
-void
-OSKext::jettisonLinkeditSegment(void)
+void OSKext::jettisonLinkeditSegment(void)
 {
-    kernel_mach_header_t     * machhdr = (kernel_mach_header_t *)kmod_info->address;
-    kernel_segment_command_t * linkedit = NULL;
-    vm_offset_t                start;
-    vm_size_t                  linkeditsize, kextsize;
-    OSData                   * data = NULL;
+    kernel_mach_header_t *machhdr = (kernel_mach_header_t *)kmod_info->address;
+    kernel_segment_command_t *linkedit = NULL;
+    vm_offset_t start;
+    vm_size_t linkeditsize, kextsize;
+    OSData *data = NULL;
 
 #if NO_KEXTD
-	/* We can free symbol tables for all embedded kexts because we don't
+    /* We can free symbol tables for all embedded kexts because we don't
 	 * support runtime kext linking.
 	 */
     if (sKeepSymbols || !isExecutable() || !linkedExecutable || flags.jettisonLinkeditSeg) {
 #else
-    if (sKeepSymbols || isLibrary() || !isExecutable() || !linkedExecutable || flags.jettisonLinkeditSeg) {
+    if (sKeepSymbols || isLibrary() || !isExecutable() || !linkedExecutable ||
+        flags.jettisonLinkeditSeg) {
 #endif
         goto finish;
     }
 
-   /* Find the linkedit segment.  If it's not the last segment, then freeing
+    /* Find the linkedit segment.  If it's not the last segment, then freeing
     * it will fragment the kext into multiple VM regions, which OSKext is not
     * designed to handle, so we'll have to skip it.
     */
@@ -5181,12 +4649,11 @@ OSKext::jettisonLinkeditSegment(void)
     }
 
     if (round_page(kmod_info->address + kmod_info->size) !=
-        round_page(linkedit->vmaddr + linkedit->vmsize))
-    {
+        round_page(linkedit->vmaddr + linkedit->vmsize)) {
         goto finish;
     }
 
-   /* Create a new OSData for the smaller kext object.
+    /* Create a new OSData for the smaller kext object.
     */
     linkeditsize = round_page(linkedit->vmsize);
     kextsize = kmod_info->size - linkeditsize;
@@ -5197,15 +4664,15 @@ OSKext::jettisonLinkeditSegment(void)
         goto finish;
     }
 
-   /* Fix the kmod info and linkedExecutable.
+    /* Fix the kmod info and linkedExecutable.
     */
     kmod_info->size = kextsize;
     linkedExecutable->setDeallocFunction(NULL);
     linkedExecutable->release();
     linkedExecutable = data;
     flags.jettisonLinkeditSeg = 1;
-        
-   /* Free the linkedit segment.
+
+    /* Free the linkedit segment.
     */
 #if VM_MAPPED_KEXTS
     kext_free(start, linkeditsize);
@@ -5219,13 +4686,12 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-void
-OSKext::setLinkedExecutable(OSData * anExecutable)
+void OSKext::setLinkedExecutable(OSData *anExecutable)
 {
     if (linkedExecutable) {
         panic("Attempt to set linked executable on kext "
-            "that already has one (%s).\n",
-            getIdentifierCString());
+              "that already has one (%s).\n",
+              getIdentifierCString());
     }
     linkedExecutable = anExecutable;
     linkedExecutable->retain();
@@ -5238,8 +4704,7 @@ OSKext::setLinkedExecutable(OSData * anExecutable)
 * The instance method only registers if necessary.
 *********************************************************************/
 /* static */
-void
-OSKext::registerKextsWithDTrace(void)
+void OSKext::registerKextsWithDTrace(void)
 {
     uint32_t count = sLoadedKexts->getCount();
     uint32_t i;
@@ -5247,7 +4712,7 @@ OSKext::registerKextsWithDTrace(void)
     IORecursiveLockLock(sKextLock);
 
     for (i = 0; i < count; i++) {
-        OSKext   * thisKext     = NULL;  // do not release
+        OSKext *thisKext = NULL; // do not release
 
         thisKext = OSDynamicCast(OSKext, sLoadedKexts->getObject(i));
         if (!thisKext || !thisKext->isExecutable()) {
@@ -5263,21 +4728,20 @@ OSKext::registerKextsWithDTrace(void)
 }
 
 extern "C" {
-    extern int (*dtrace_modload)(struct kmod_info *, uint32_t);
-    extern int (*dtrace_modunload)(struct kmod_info *);
+extern int (*dtrace_modload)(struct kmod_info *, uint32_t);
+extern int (*dtrace_modunload)(struct kmod_info *);
 };
 
 /*********************************************************************
 *********************************************************************/
-void
-OSKext::registerWithDTrace(void)
+void OSKext::registerWithDTrace(void)
 {
-   /* Register kext with dtrace. A dtrace_modload failure should not
+    /* Register kext with dtrace. A dtrace_modload failure should not
     * prevent a kext from loading, so we ignore the return code.
     */
     if (!flags.dtraceInitialized && (dtrace_modload != NULL)) {
         uint32_t modflag = 0;
-        OSObject * forceInit = getPropertyForHostArch("OSBundleForceDTraceInit");
+        OSObject *forceInit = getPropertyForHostArch("OSBundleForceDTraceInit");
         if (forceInit == kOSBooleanTrue) {
             modflag |= KMOD_DTRACE_FORCE_INIT;
         }
@@ -5290,10 +4754,9 @@ OSKext::registerWithDTrace(void)
 }
 /*********************************************************************
 *********************************************************************/
-void
-OSKext::unregisterWithDTrace(void)
+void OSKext::unregisterWithDTrace(void)
 {
-   /* Unregister kext with dtrace. A dtrace_modunload failure should not
+    /* Unregister kext with dtrace. A dtrace_modunload failure should not
     * prevent a kext from loading, so we ignore the return code.
     */
     if (flags.dtraceInitialized && (dtrace_modunload != NULL)) {
@@ -5304,47 +4767,35 @@ OSKext::unregisterWithDTrace(void)
 }
 #endif /* CONFIG_DTRACE */
 
-
 /*********************************************************************
 * called only by loadExecutable()
 *********************************************************************/
 #if !VM_MAPPED_KEXTS
-#error Unrecognized architecture 
+    #error Unrecognized architecture
 #else
-static inline kern_return_t
-OSKext_protect(
-    vm_map_t   map,
-    vm_map_offset_t    start,
-    vm_map_offset_t    end,
-    vm_prot_t  new_prot,
-    boolean_t  set_max)
+static inline kern_return_t OSKext_protect(vm_map_t map, vm_map_offset_t start, vm_map_offset_t end,
+                                           vm_prot_t new_prot, boolean_t set_max)
 {
     if (start == end) { // 10538581
-        return(KERN_SUCCESS);
+        return (KERN_SUCCESS);
     }
     return vm_map_protect(map, start, end, new_prot, set_max);
 }
 
-static inline kern_return_t
-OSKext_wire(
-    vm_map_t   map,
-    vm_map_offset_t    start,
-    vm_map_offset_t    end,
-    vm_prot_t  access_type,
-    boolean_t       user_wire)
+static inline kern_return_t OSKext_wire(vm_map_t map, vm_map_offset_t start, vm_map_offset_t end,
+                                        vm_prot_t access_type, boolean_t user_wire)
 {
-	return vm_map_wire(map, start, end, access_type, user_wire);
+    return vm_map_wire(map, start, end, access_type, user_wire);
 }
 #endif
 
-OSReturn
-OSKext::setVMProtections(void)
+OSReturn OSKext::setVMProtections(void)
 {
-    vm_map_t                    kext_map        = NULL;
-    kernel_segment_command_t  * seg             = NULL;
-    vm_map_offset_t             start           = 0;
-    vm_map_offset_t             end             = 0;
-    OSReturn                    result          = kOSReturnError;
+    vm_map_t kext_map = NULL;
+    kernel_segment_command_t *seg = NULL;
+    vm_map_offset_t start = 0;
+    vm_map_offset_t end = 0;
+    OSReturn result = kOSReturnError;
 
     if (!kmod_info->address && !kmod_info->size) {
         result = kOSReturnSuccess;
@@ -5359,8 +4810,8 @@ OSKext::setVMProtections(void)
     }
 
     /* Protect the headers as read-only; they do not need to be wired */
-    result = OSKext_protect(kext_map, kmod_info->address, 
-        kmod_info->address + kmod_info->hdr_size, VM_PROT_READ, TRUE);
+    result = OSKext_protect(kext_map, kmod_info->address, kmod_info->address + kmod_info->hdr_size,
+                            VM_PROT_READ, TRUE);
     if (result != KERN_SUCCESS) {
         goto finish;
     }
@@ -5373,23 +4824,19 @@ OSKext::setVMProtections(void)
 
         result = OSKext_protect(kext_map, start, end, seg->maxprot, TRUE);
         if (result != KERN_SUCCESS) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s failed to set maximum VM protections "
-                "for segment %s - 0x%x.", 
-                getIdentifierCString(), seg->segname, (int)result);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                      "Kext %s failed to set maximum VM protections "
+                      "for segment %s - 0x%x.",
+                      getIdentifierCString(), seg->segname, (int)result);
             goto finish;
         }
 
         result = OSKext_protect(kext_map, start, end, seg->initprot, FALSE);
         if (result != KERN_SUCCESS) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s failed to set initial VM protections "
-                "for segment %s - 0x%x.", 
-                getIdentifierCString(), seg->segname, (int)result);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                      "Kext %s failed to set initial VM protections "
+                      "for segment %s - 0x%x.",
+                      getIdentifierCString(), seg->segname, (int)result);
             goto finish;
         }
 
@@ -5400,7 +4847,7 @@ OSKext::setVMProtections(void)
             }
         }
 
-        seg = nextsegfromheader((kernel_mach_header_t *) kmod_info->address, seg);
+        seg = nextsegfromheader((kernel_mach_header_t *)kmod_info->address, seg);
     }
 
 finish:
@@ -5409,42 +4856,37 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-boolean_t 
-OSKext::segmentShouldBeWired(kernel_segment_command_t *seg)
+boolean_t OSKext::segmentShouldBeWired(kernel_segment_command_t *seg)
 {
     return (sKeepSymbols || strncmp(seg->segname, SEG_LINKEDIT, sizeof(seg->segname)));
 }
 
 /*********************************************************************
 *********************************************************************/
-OSReturn
-OSKext::validateKextMapping(bool startFlag)
+OSReturn OSKext::validateKextMapping(bool startFlag)
 {
-    OSReturn                              result      = kOSReturnError;
-    const char                          * whichOp = startFlag ? "start" : "stop";
-    kern_return_t                         kern_result = 0;
-    vm_map_t                              kext_map    = NULL;
-    kernel_segment_command_t            * seg         = NULL;
-    mach_vm_address_t                     address     = 0;
-    mach_vm_size_t                        size        = 0;
-    uint32_t                              depth       = 0;
-    mach_msg_type_number_t                count;
+    OSReturn result = kOSReturnError;
+    const char *whichOp = startFlag ? "start" : "stop";
+    kern_return_t kern_result = 0;
+    vm_map_t kext_map = NULL;
+    kernel_segment_command_t *seg = NULL;
+    mach_vm_address_t address = 0;
+    mach_vm_size_t size = 0;
+    uint32_t depth = 0;
+    mach_msg_type_number_t count;
     vm_region_submap_short_info_data_64_t info;
 
     count = VM_REGION_SUBMAP_SHORT_INFO_COUNT_64;
     bzero(&info, sizeof(info));
 
-   // xxx - do we need a distinct OSReturn value for these or is "bad data"
-   // xxx - sufficient?
+    // xxx - do we need a distinct OSReturn value for these or is "bad data"
+    // xxx - sufficient?
 
-   /* Verify that the kmod_info and start/stop pointers are non-NULL.
+    /* Verify that the kmod_info and start/stop pointers are non-NULL.
     */
     if (!kmod_info) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s - NULL kmod_info pointer.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext %s - NULL kmod_info pointer.", getIdentifierCString());
         result = kOSKextReturnBadData;
         goto finish;
     }
@@ -5456,11 +4898,8 @@ OSKext::validateKextMapping(bool startFlag)
     }
 
     if (!address) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s - NULL module %s pointer.",
-            getIdentifierCString(), whichOp);
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext %s - NULL module %s pointer.", getIdentifierCString(), whichOp);
         result = kOSKextReturnBadData;
         goto finish;
     }
@@ -5468,61 +4907,50 @@ OSKext::validateKextMapping(bool startFlag)
     kext_map = kext_get_vm_map(kmod_info);
     depth = (kernel_map == kext_map) ? 1 : 2;
 
-   /* Verify that the start/stop function lies within the kext's address range.
+    /* Verify that the start/stop function lies within the kext's address range.
     */
     if (address < kmod_info->address + kmod_info->hdr_size ||
-        kmod_info->address + kmod_info->size <= address)
-    {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s module %s pointer is outside of kext range "
-            "(%s %p - kext at %p-%p)..",
-            getIdentifierCString(),
-            whichOp,
-            whichOp,
-            (void *)VM_KERNEL_UNSLIDE(address),
-            (void *)VM_KERNEL_UNSLIDE(kmod_info->address),
-            (void *)(VM_KERNEL_UNSLIDE(kmod_info->address) + kmod_info->size));
+        kmod_info->address + kmod_info->size <= address) {
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext %s module %s pointer is outside of kext range "
+                  "(%s %p - kext at %p-%p)..",
+                  getIdentifierCString(), whichOp, whichOp, (void *)VM_KERNEL_UNSLIDE(address),
+                  (void *)VM_KERNEL_UNSLIDE(kmod_info->address),
+                  (void *)(VM_KERNEL_UNSLIDE(kmod_info->address) + kmod_info->size));
         result = kOSKextReturnBadData;
         goto finish;
     }
 
-   /* Only do these checks before calling the start function;
+    /* Only do these checks before calling the start function;
     * If anything goes wrong with the mapping while the kext is running,
     * we'll likely have panicked well before any attempt to stop the kext.
     */
     if (startFlag) {
 
-       /* Verify that the start/stop function is executable.
+        /* Verify that the start/stop function is executable.
         */
         kern_result = mach_vm_region_recurse(kernel_map, &address, &size, &depth,
-            (vm_region_recurse_info_t)&info, &count);
+                                             (vm_region_recurse_info_t)&info, &count);
         if (kern_result != KERN_SUCCESS) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s - bad %s pointer %p.",
-                getIdentifierCString(),
-                whichOp, (void *)VM_KERNEL_UNSLIDE(address)); 
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                      "Kext %s - bad %s pointer %p.", getIdentifierCString(), whichOp,
+                      (void *)VM_KERNEL_UNSLIDE(address));
             result = kOSKextReturnBadData;
             goto finish;
         }
 
 #if VM_MAPPED_KEXTS
         if (!(info.protection & VM_PROT_EXECUTE)) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s - memory region containing module %s function "
-                "is not executable.",
-                getIdentifierCString(), whichOp);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                      "Kext %s - memory region containing module %s function "
+                      "is not executable.",
+                      getIdentifierCString(), whichOp);
             result = kOSKextReturnBadData;
             goto finish;
         }
 #endif
 
-       /* Verify that the kext's segments are backed by physical memory.
+        /* Verify that the kext's segments are backed by physical memory.
         */
         seg = firstsegfromheader((kernel_mach_header_t *)kmod_info->address);
         while (seg) {
@@ -5531,9 +4959,8 @@ OSKext::validateKextMapping(bool startFlag)
                 goto finish;
             }
 
-            seg = nextsegfromheader((kernel_mach_header_t *) kmod_info->address, seg);
+            seg = nextsegfromheader((kernel_mach_header_t *)kmod_info->address, seg);
         }
-
     }
 
     result = kOSReturnSuccess;
@@ -5543,24 +4970,19 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-boolean_t
-OSKext::verifySegmentMapping(kernel_segment_command_t *seg)
+boolean_t OSKext::verifySegmentMapping(kernel_segment_command_t *seg)
 {
     mach_vm_address_t address = 0;
 
-    if (!segmentShouldBeWired(seg)) return true;
+    if (!segmentShouldBeWired(seg))
+        return true;
 
-    for (address = seg->vmaddr;
-         address < round_page(seg->vmaddr + seg->vmsize);
-         address += PAGE_SIZE)
-    {
+    for (address = seg->vmaddr; address < round_page(seg->vmaddr + seg->vmsize);
+         address += PAGE_SIZE) {
         if (!pmap_find_phys(kernel_pmap, (vm_offset_t)address)) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s - page %p is not backed by physical memory.",
-                getIdentifierCString(), 
-                (void *)address);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                      "Kext %s - page %p is not backed by physical memory.", getIdentifierCString(),
+                      (void *)address);
             return false;
         }
     }
@@ -5570,13 +4992,12 @@ OSKext::verifySegmentMapping(kernel_segment_command_t *seg)
 
 /*********************************************************************
 *********************************************************************/
-OSReturn
-OSKext::start(bool startDependenciesFlag)
+OSReturn OSKext::start(bool startDependenciesFlag)
 {
-    OSReturn                            result = kOSReturnError;
-    kern_return_t                       (* startfunc)(kmod_info_t *, void *);
-    unsigned int                        i, count;
-    void                              * kmodStartData = NULL; 
+    OSReturn result = kOSReturnError;
+    kern_return_t (*startfunc)(kmod_info_t *, void *);
+    unsigned int i, count;
+    void *kmodStartData = NULL;
 
     if (isStarted() || isInterface() || isKernelComponent()) {
         result = kOSReturnSuccess;
@@ -5584,21 +5005,15 @@ OSKext::start(bool startDependenciesFlag)
     }
 
     if (!isLoaded()) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Attempt to start nonloaded kext %s.",
-            getIdentifierCString()); 
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Attempt to start nonloaded kext %s.", getIdentifierCString());
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
 
     if (!sLoadEnabled) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext loading is disabled (attempt to start kext %s).",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext loading is disabled (attempt to start kext %s).", getIdentifierCString());
         result = kOSKextReturnDisabled;
         goto finish;
     }
@@ -5612,47 +5027,35 @@ OSKext::start(bool startDependenciesFlag)
 
     count = getNumDependencies();
     for (i = 0; i < count; i++) {
-        OSKext * dependency = OSDynamicCast(OSKext, dependencies->getObject(i));
+        OSKext *dependency = OSDynamicCast(OSKext, dependencies->getObject(i));
         if (dependency == NULL) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s start - internal error, dependency disappeared.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                      "Kext %s start - internal error, dependency disappeared.",
+                      getIdentifierCString());
             goto finish;
         }
         if (!dependency->isStarted()) {
             if (startDependenciesFlag) {
-                OSReturn dependencyResult =
-                    dependency->start(startDependenciesFlag);
+                OSReturn dependencyResult = dependency->start(startDependenciesFlag);
                 if (dependencyResult != KERN_SUCCESS) {
-                    OSKextLog(this,
-                        kOSKextLogErrorLevel |
-                        kOSKextLogLoadFlag,
-                        "Kext %s start - dependency %s failed to start (error 0x%x).",
-                        getIdentifierCString(),
-                        dependency->getIdentifierCString(),
-                        dependencyResult);
+                    OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                              "Kext %s start - dependency %s failed to start (error 0x%x).",
+                              getIdentifierCString(), dependency->getIdentifierCString(),
+                              dependencyResult);
                     goto finish;
                 }
             } else {
-                OSKextLog(this,
-                    kOSKextLogErrorLevel |
-                    kOSKextLogLoadFlag,
-                    "Not starting %s - dependency %s not started yet.",
-                    getIdentifierCString(),
-                    dependency->getIdentifierCString());
-                result = kOSKextReturnStartStopError;  // xxx - make new return?
+                OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                          "Not starting %s - dependency %s not started yet.",
+                          getIdentifierCString(), dependency->getIdentifierCString());
+                result = kOSKextReturnStartStopError; // xxx - make new return?
                 goto finish;
             }
         }
     }
 
-    OSKextLog(this,
-        kOSKextLogDetailLevel |
-        kOSKextLogLoadFlag,
-        "Kext %s calling module start function.",
-        getIdentifierCString()); 
+    OSKextLog(this, kOSKextLogDetailLevel | kOSKextLogLoadFlag,
+              "Kext %s calling module start function.", getIdentifierCString());
 
     flags.starting = 1;
 
@@ -5663,8 +5066,8 @@ OSKext::start(bool startDependenciesFlag)
 
 #if CONFIG_KEC_FIPS
         kmodStartData = GetAppleTEXTHashForKext(this, this->infoDict);
-        
-#if 0
+
+    #if 0
         if (kmodStartData) {
             OSKextLog(this,
                       kOSKextLogErrorLevel |
@@ -5672,41 +5075,35 @@ OSKext::start(bool startDependenciesFlag)
                       "Kext %s calling module start function. kmodStartData %p. arch %s",
                       getIdentifierCString(), kmodStartData, ARCHNAME); 
         }
-#endif
-#endif // CONFIG_KEC_FIPS 
+    #endif
+#endif // CONFIG_KEC_FIPS
 
         result = startfunc(kmod_info, kmodStartData);
 
 #if !CONFIG_STATIC_CPPINIT
         if (result != KERN_SUCCESS) {
-            (void) OSRuntimeFinalizeCPP(kmod_info, NULL);
+            (void)OSRuntimeFinalizeCPP(kmod_info, NULL);
         }
     }
 #endif
 
     flags.starting = 0;
 
-   /* On success overlap the setting of started/starting. On failure just
+    /* On success overlap the setting of started/starting. On failure just
     * clear starting.
     */
     if (result == KERN_SUCCESS) {
         flags.started = 1;
 
         // xxx - log start error from kernel?
-        OSKextLog(this,
-            kOSKextLogProgressLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s is now started.",
-            getIdentifierCString()); 
+        OSKextLog(this, kOSKextLogProgressLevel | kOSKextLogLoadFlag, "Kext %s is now started.",
+                  getIdentifierCString());
     } else {
         invokeOrCancelRequestCallbacks(
             /* result not actually used */ kOSKextReturnStartStopError,
             /* invokeFlag */ false);
-        OSKextLog(this,
-            kOSKextLogProgressLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s did not start (return code 0x%x).",
-            getIdentifierCString(), result); 
+        OSKextLog(this, kOSKextLogProgressLevel | kOSKextLogLoadFlag,
+                  "Kext %s did not start (return code 0x%x).", getIdentifierCString(), result);
     }
 
 finish:
@@ -5716,19 +5113,17 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-bool OSKext::canUnloadKextWithIdentifier(
-    OSString * kextIdentifier,
-    bool       checkClassesFlag)
+bool OSKext::canUnloadKextWithIdentifier(OSString *kextIdentifier, bool checkClassesFlag)
 {
-    bool     result = false;
-    OSKext * aKext  = NULL;  // do not release
+    bool result = false;
+    OSKext *aKext = NULL; // do not release
 
     IORecursiveLockLock(sKextLock);
 
     aKext = OSDynamicCast(OSKext, sKextsByID->getObject(kextIdentifier));
 
     if (!aKext) {
-        goto finish;  // can't unload what's not loaded
+        goto finish; // can't unload what's not loaded
     }
 
     if (aKext->isLoaded()) {
@@ -5749,53 +5144,44 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-OSReturn
-OSKext::stop(void)
+OSReturn OSKext::stop(void)
 {
     OSReturn result = kOSReturnError;
     kern_return_t (*stopfunc)(kmod_info_t *, void *);
-    
+
     if (!isStarted() || isInterface()) {
         result = kOSReturnSuccess;
         goto finish;
     }
 
     if (!isLoaded()) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Attempt to stop nonloaded kext %s.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Attempt to stop nonloaded kext %s.", getIdentifierCString());
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
 
-   /* Refuse to stop if we have clients or instances. It is up to
+    /* Refuse to stop if we have clients or instances. It is up to
     * the caller to make sure those aren't true.
     */
     if (getRetainCount() > kOSKextMinLoadedRetainCount) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s - C++ instances; can't stop.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext %s - C++ instances; can't stop.", getIdentifierCString());
         result = kOSKextReturnInUse;
         goto finish;
     }
 
     if (getRetainCount() > kOSKextMinLoadedRetainCount) {
 
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s - has references (linkage or tracking object); "
-            "can't stop.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext %s - has references (linkage or tracking object); "
+                  "can't stop.",
+                  getIdentifierCString());
         result = kOSKextReturnInUse;
         goto finish;
     }
 
-   /* Note: If validateKextMapping fails on the stop & unload path,
+    /* Note: If validateKextMapping fails on the stop & unload path,
     * we are in serious trouble and a kernel panic is likely whether
     * we stop & unload the kext or not.
     */
@@ -5806,11 +5192,8 @@ OSKext::stop(void)
 
     stopfunc = kmod_info->stop;
     if (stopfunc) {
-        OSKextLog(this,
-            kOSKextLogDetailLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s calling module stop function.",
-            getIdentifierCString()); 
+        OSKextLog(this, kOSKextLogDetailLevel | kOSKextLogLoadFlag,
+                  "Kext %s calling module stop function.", getIdentifierCString());
 
         flags.stopping = 1;
 
@@ -5826,17 +5209,11 @@ OSKext::stop(void)
         if (result == KERN_SUCCESS) {
             flags.started = 0;
 
-            OSKextLog(this,
-                kOSKextLogDetailLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s is now stopped and ready to unload.",
-                getIdentifierCString()); 
+            OSKextLog(this, kOSKextLogDetailLevel | kOSKextLogLoadFlag,
+                      "Kext %s is now stopped and ready to unload.", getIdentifierCString());
         } else {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s did not stop (return code 0x%x).",
-                getIdentifierCString(), result); 
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                      "Kext %s did not stop (return code 0x%x).", getIdentifierCString(), result);
             result = kOSKextReturnStartStopError;
         }
     }
@@ -5847,46 +5224,37 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-OSReturn
-OSKext::unload(void)
+OSReturn OSKext::unload(void)
 {
-    OSReturn     result = kOSReturnError;
+    OSReturn result = kOSReturnError;
     unsigned int index;
-    uint32_t     num_kmod_refs = 0;
+    uint32_t num_kmod_refs = 0;
 
     if (!sUnloadEnabled) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext unloading is disabled (%s).",
-            this->getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext unloading is disabled (%s).", this->getIdentifierCString());
 
         result = kOSKextReturnDisabled;
         goto finish;
     }
 
-   /* Refuse to unload if we have clients or instances. It is up to
+    /* Refuse to unload if we have clients or instances. It is up to
     * the caller to make sure those aren't true.
     */
     if (getRetainCount() > kOSKextMinLoadedRetainCount) {
         // xxx - Don't log under errors? this is more of an info thing
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogKextBookkeepingFlag,
-            "Can't unload kext %s; outstanding references (linkage or tracking object).",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogKextBookkeepingFlag,
+                  "Can't unload kext %s; outstanding references (linkage or tracking object).",
+                  getIdentifierCString());
         result = kOSKextReturnInUse;
         goto finish;
     }
 
     if (hasOSMetaClassInstances()) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
-            "Can't unload kext %s; classes have instances:",
-            getIdentifierCString());
-        reportOSMetaClassInstances(kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag);
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
+                  "Can't unload kext %s; classes have instances:", getIdentifierCString());
+        reportOSMetaClassInstances(kOSKextLogErrorLevel | kOSKextLogLoadFlag |
+                                   kOSKextLogKextBookkeepingFlag);
         result = kOSKextReturnInUse;
         goto finish;
     }
@@ -5900,38 +5268,33 @@ OSKext::unload(void)
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
-    
-   /* Note that the kext is unloading before running any code that
+
+    /* Note that the kext is unloading before running any code that
     * might be in the kext (request callbacks, module stop function).
     * We will deny certain requests made against a kext in the process
     * of unloading.
     */
     flags.unloading = 1;
 
-   /* Update the string describing the last kext to unload in case we panic.
+    /* Update the string describing the last kext to unload in case we panic.
     */
     savePanicString(/* isLoading */ false);
-    
+
     if (isStarted()) {
         result = stop();
         if (result != KERN_SUCCESS) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s can't unload - module stop returned 0x%x.",
-                getIdentifierCString(), (unsigned)result);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                      "Kext %s can't unload - module stop returned 0x%x.", getIdentifierCString(),
+                      (unsigned)result);
             result = kOSKextReturnStartStopError;
             goto finish;
         }
     }
 
-    OSKextLog(this,
-        kOSKextLogProgressLevel |
-        kOSKextLogLoadFlag,
-        "Kext %s unloading.",
-        getIdentifierCString());
+    OSKextLog(this, kOSKextLogProgressLevel | kOSKextLogLoadFlag, "Kext %s unloading.",
+              getIdentifierCString());
 
-   /* Even if we don't call the stop function, we want to be sure we
+    /* Even if we don't call the stop function, we want to be sure we
     * have no OSMetaClass references before unloading the kext executable
     * from memory. OSMetaClasses may have pointers into the kext executable
     * and that would cause a panic on OSKext::free() when metaClasses is freed.
@@ -5940,7 +5303,7 @@ OSKext::unload(void)
         metaClasses->flushCollection();
     }
 
-   /* Remove the kext from the list of loaded kexts, patch the gap
+    /* Remove the kext from the list of loaded kexts, patch the gap
     * in the kmod_info_t linked list, and reset "kmod" to point to the
     * last loaded kext that isn't the fake kernel kext (sKernelKext).
     */
@@ -5949,14 +5312,12 @@ OSKext::unload(void)
 
         sLoadedKexts->removeObject(index);
 
-        OSKext * nextKext = OSDynamicCast(OSKext,
-            sLoadedKexts->getObject(index));
+        OSKext *nextKext = OSDynamicCast(OSKext, sLoadedKexts->getObject(index));
 
         if (nextKext) {
             if (index > 0) {
-                OSKext * gapKext = OSDynamicCast(OSKext,
-                    sLoadedKexts->getObject(index - 1));
-                
+                OSKext *gapKext = OSDynamicCast(OSKext, sLoadedKexts->getObject(index - 1));
+
                 nextKext->kmod_info->next = gapKext->kmod_info;
 
             } else /* index == 0 */ {
@@ -5964,26 +5325,25 @@ OSKext::unload(void)
             }
         }
 
-        OSKext * lastKext = OSDynamicCast(OSKext, sLoadedKexts->getLastObject());
+        OSKext *lastKext = OSDynamicCast(OSKext, sLoadedKexts->getLastObject());
         if (lastKext && !lastKext->isKernel()) {
             kmod = lastKext->kmod_info;
         } else {
-            kmod = NULL;  // clear the global kmod variable
+            kmod = NULL; // clear the global kmod variable
         }
     }
 
-   /* Clear out the kmod references that we're keeping for compatibility
+    /* Clear out the kmod references that we're keeping for compatibility
     * with current panic backtrace code & kgmacros.
     * xxx - will want to update those bits sometime and remove this.
     */
     num_kmod_refs = getNumDependencies();
     if (num_kmod_refs && kmod_info && kmod_info->reference_list) {
         for (uint32_t refIndex = 0; refIndex < num_kmod_refs; refIndex++) {
-            kmod_reference_t * ref = &(kmod_info->reference_list[refIndex]);
+            kmod_reference_t *ref = &(kmod_info->reference_list[refIndex]);
             ref->info->reference_count--;
         }
-        kfree(kmod_info->reference_list,
-            num_kmod_refs * sizeof(kmod_reference_t));
+        kfree(kmod_info->reference_list, num_kmod_refs * sizeof(kmod_reference_t));
     }
 
 #if CONFIG_DTRACE
@@ -6001,45 +5361,36 @@ OSKext::unload(void)
             vm_map_t kext_map = kext_get_vm_map(kmod_info);
 
             if (!kext_map) {
-                OSKextLog(this,
-                    kOSKextLogErrorLevel |
-                    kOSKextLogLoadFlag,
-                    "Failed to free kext %s; couldn't find the kext map.",
-                    getIdentifierCString());
+                OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                          "Failed to free kext %s; couldn't find the kext map.",
+                          getIdentifierCString());
                 result = kOSKextReturnInternalError;
                 goto finish;
             }
 
-            OSKextLog(this,
-                kOSKextLogProgressLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s unwiring and unmapping linked executable.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogProgressLevel | kOSKextLogLoadFlag,
+                      "Kext %s unwiring and unmapping linked executable.", getIdentifierCString());
 
             seg = firstsegfromheader((kernel_mach_header_t *)kmod_info->address);
             while (seg) {
                 if (segmentShouldBeWired(seg)) {
-                    result = vm_map_unwire(kext_map, seg->vmaddr, 
-                        seg->vmaddr + seg->vmsize, FALSE);
+                    result = vm_map_unwire(kext_map, seg->vmaddr, seg->vmaddr + seg->vmsize, FALSE);
                     if (result != KERN_SUCCESS) {
-                        OSKextLog(this,
-                            kOSKextLogErrorLevel |
-                            kOSKextLogLoadFlag,
-                            "Failed to unwire kext %s.",
-                            getIdentifierCString());
+                        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                                  "Failed to unwire kext %s.", getIdentifierCString());
                         result = kOSKextReturnInternalError;
                         goto finish;
                     }
                 }
 
-                seg = nextsegfromheader((kernel_mach_header_t *) kmod_info->address, seg);
+                seg = nextsegfromheader((kernel_mach_header_t *)kmod_info->address, seg);
             }
         }
 #endif
         OSSafeReleaseNULL(linkedExecutable);
     }
 
-   /* An interface kext has a fake kmod_info that was allocated,
+    /* An interface kext has a fake kmod_info that was allocated,
     * so we have to free it.
     */
     if (isInterface()) {
@@ -6066,12 +5417,11 @@ OSKext::unload(void)
         }
     }
 
-    OSKextLog(this,
-        kOSKextLogProgressLevel | kOSKextLogLoadFlag,
-        "Kext %s unloaded.", getIdentifierCString());
+    OSKextLog(this, kOSKextLogProgressLevel | kOSKextLogLoadFlag, "Kext %s unloaded.",
+              getIdentifierCString());
 
     queueKextNotification(kKextRequestPredicateUnloadNotification,
-        OSDynamicCast(OSString, bundleID));
+                          OSDynamicCast(OSString, bundleID));
 
 finish:
     OSKext::saveLoadedKextPanicList();
@@ -6085,29 +5435,26 @@ finish:
 * Assumes sKextLock is held.
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::queueKextNotification(
-    const char * notificationName,
-    OSString   * kextIdentifier)
+OSReturn OSKext::queueKextNotification(const char *notificationName, OSString *kextIdentifier)
 {
-    OSReturn          result               = kOSReturnError;
-    OSDictionary    * loadRequest          = NULL;  // must release
+    OSReturn result = kOSReturnError;
+    OSDictionary *loadRequest = NULL; // must release
 
     if (!kextIdentifier) {
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
 
-   /* Create a new request unless one is already sitting
+    /* Create a new request unless one is already sitting
     * in sKernelRequests for this bundle identifier
     */
     result = _OSKextCreateRequest(notificationName, &loadRequest);
     if (result != kOSReturnSuccess) {
         goto finish;
     }
-    if (!_OSKextSetRequestArgument(loadRequest,
-        kKextRequestArgumentBundleIdentifierKey, kextIdentifier)) {
-        
+    if (!_OSKextSetRequestArgument(loadRequest, kKextRequestArgumentBundleIdentifierKey,
+                                   kextIdentifier)) {
+
         result = kOSKextReturnNoMemory;
         goto finish;
     }
@@ -6116,7 +5463,7 @@ OSKext::queueKextNotification(
         goto finish;
     }
 
-   /* We might want to only queue the notification if kextd is active,
+    /* We might want to only queue the notification if kextd is active,
     * but that wouldn't work for embedded. Note that we don't care if
     * the ping immediately succeeds here so don't do anything with the
     * result of this call.
@@ -6133,17 +5480,15 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-static void
-_OSKextConsiderDestroyingLinkContext(
-    __unused thread_call_param_t p0,
-    __unused thread_call_param_t p1)
+static void _OSKextConsiderDestroyingLinkContext(__unused thread_call_param_t p0,
+                                                 __unused thread_call_param_t p1)
 {
-   /* Take multiple locks in the correct order.
+    /* Take multiple locks in the correct order.
     */
     IORecursiveLockLock(sKextLock);
     IORecursiveLockLock(sKextInnerLock);
 
-   /* The first time we destroy the kxldContext is in the first 
+    /* The first time we destroy the kxldContext is in the first 
     * OSKext::considerUnloads() call, which sets sConsiderUnloadsCalled
     * before calling this function. Thereafter any call to this function
     * will actually destroy the context.
@@ -6153,14 +5498,12 @@ _OSKextConsiderDestroyingLinkContext(
         sKxldContext = NULL;
     }
 
-   /* Free the thread_call that was allocated to execute this function.
+    /* Free the thread_call that was allocated to execute this function.
     */
     if (sDestroyLinkContextThread) {
         if (!thread_call_free(sDestroyLinkContextThread)) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogGeneralFlag,
-                "thread_call_free() failed for kext link context.");
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                      "thread_call_free() failed for kext link context.");
         }
         sDestroyLinkContextThread = 0;
     }
@@ -6181,27 +5524,25 @@ _OSKextConsiderDestroyingLinkContext(
 * Do not call any function that takes sKextLock here!
 *********************************************************************/
 /* static */
-void
-OSKext::considerDestroyingLinkContext(void)
+void OSKext::considerDestroyingLinkContext(void)
 {
     IORecursiveLockLock(sKextInnerLock);
 
-   /* If we have already queued a thread to destroy the link context,
+    /* If we have already queued a thread to destroy the link context,
     * don't bother resetting; that thread will take care of it.
     */
     if (sDestroyLinkContextThread) {
         goto finish;
     }
 
-   /* The function to be invoked in the thread will deallocate
+    /* The function to be invoked in the thread will deallocate
     * this thread_call, so don't share it around.
     */
-    sDestroyLinkContextThread = thread_call_allocate(
-        &_OSKextConsiderDestroyingLinkContext, 0);
+    sDestroyLinkContextThread = thread_call_allocate(&_OSKextConsiderDestroyingLinkContext, 0);
     if (!sDestroyLinkContextThread) {
         OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel | kOSKextLogGeneralFlag | kOSKextLogLinkFlag,
-            "Can't create thread to destroy kext link context.");
+                  kOSKextLogErrorLevel | kOSKextLogGeneralFlag | kOSKextLogLinkFlag,
+                  "Can't create thread to destroy kext link context.");
         goto finish;
     }
 
@@ -6213,43 +5554,39 @@ finish:
 }
 
 #if PRAGMA_MARK
-#pragma mark Autounload
+    #pragma mark Autounload
 #endif
 /*********************************************************************
 * This is a static method because the kext will be deallocated if it
 * does unload!
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::autounloadKext(OSKext * aKext)
+OSReturn OSKext::autounloadKext(OSKext *aKext)
 {
     OSReturn result = kOSKextReturnInUse;
 
-   /* Check for external references to this kext (usu. dependents),
+    /* Check for external references to this kext (usu. dependents),
     * instances of defined classes (or classes derived from them),
     * outstanding requests.
     */
     if ((aKext->getRetainCount() > kOSKextMinLoadedRetainCount) ||
-        !aKext->flags.autounloadEnabled ||
-        aKext->isKernelComponent()) {
+        !aKext->flags.autounloadEnabled || aKext->isKernelComponent()) {
 
         goto finish;
     }
 
-   /* Skip a delay-autounload kext, once.
+    /* Skip a delay-autounload kext, once.
     */
     if (aKext->flags.delayAutounload) {
         OSKextLog(aKext,
-            kOSKextLogProgressLevel |
-            kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
-            "Kext %s has delayed autounload set; skipping and clearing flag.",
-            aKext->getIdentifierCString());
+                  kOSKextLogProgressLevel | kOSKextLogLoadFlag | kOSKextLogKextBookkeepingFlag,
+                  "Kext %s has delayed autounload set; skipping and clearing flag.",
+                  aKext->getIdentifierCString());
         aKext->flags.delayAutounload = 0;
         goto finish;
     }
 
-    if (aKext->hasOSMetaClassInstances() ||
-        aKext->countRequestCallbacks()) {
+    if (aKext->hasOSMetaClassInstances() || aKext->countRequestCallbacks()) {
         goto finish;
     }
 
@@ -6262,15 +5599,12 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-void
-_OSKextConsiderUnloads(
-    __unused thread_call_param_t p0,
-    __unused thread_call_param_t p1)
+void _OSKextConsiderUnloads(__unused thread_call_param_t p0, __unused thread_call_param_t p1)
 {
-    bool         didUnload = false;
+    bool didUnload = false;
     unsigned int count, i;
 
-   /* Take multiple locks in the correct order
+    /* Take multiple locks in the correct order
     * (note also sKextSummaries lock further down).
     */
     IORecursiveLockLock(sKextLock);
@@ -6280,29 +5614,27 @@ _OSKextConsiderUnloads(
 
     IOLockLock(sKextSummariesLock);
 
-   /* If there is an old kext summary, free that now.
+    /* If there is an old kext summary, free that now.
     */
     if (sPrevLoadedKextSummaries) {
         kmem_free(kernel_map, (vm_offset_t)sPrevLoadedKextSummaries,
-            sPrevLoadedKextSummariesAllocSize);
+                  sPrevLoadedKextSummariesAllocSize);
         sPrevLoadedKextSummaries = NULL;
         sPrevLoadedKextSummariesAllocSize = 0;
     }
 
     IOLockUnlock(sKextSummariesLock);
 
-   /* If the system is powering down, don't try to unload anything.
+    /* If the system is powering down, don't try to unload anything.
     */
     if (sSystemSleep) {
         goto finish;
     }
 
-    OSKextLog(/* kext */ NULL,
-        kOSKextLogProgressLevel |
-        kOSKextLogLoadFlag,
-        "Checking for unused kexts to autounload.");
+    OSKextLog(/* kext */ NULL, kOSKextLogProgressLevel | kOSKextLogLoadFlag,
+              "Checking for unused kexts to autounload.");
 
-   /*****
+    /*****
     * Remove any request callbacks marked as stale,
     * and mark as stale any currently in flight.
     */
@@ -6310,22 +5642,20 @@ _OSKextConsiderUnloads(
     if (count) {
         i = count - 1;
         do {
-            OSDictionary * callbackRecord = OSDynamicCast(OSDictionary,
-                sRequestCallbackRecords->getObject(i));
-            OSBoolean * stale = OSDynamicCast(OSBoolean,
-                callbackRecord->getObject(kKextRequestStaleKey));
-            
+            OSDictionary *callbackRecord =
+                OSDynamicCast(OSDictionary, sRequestCallbackRecords->getObject(i));
+            OSBoolean *stale =
+                OSDynamicCast(OSBoolean, callbackRecord->getObject(kKextRequestStaleKey));
+
             if (stale == kOSBooleanTrue) {
-                OSKext::invokeRequestCallback(callbackRecord,
-                    kOSKextReturnTimeout);
+                OSKext::invokeRequestCallback(callbackRecord, kOSKextReturnTimeout);
             } else {
-                callbackRecord->setObject(kKextRequestStaleKey,
-                    kOSBooleanTrue);
+                callbackRecord->setObject(kKextRequestStaleKey, kOSBooleanTrue);
             }
         } while (i--);
     }
 
-   /*****
+    /*****
     * Make multiple passes through the array of loaded kexts until
     * we don't unload any. This handles unwinding of dependency
     * chains. We have to go *backwards* through the array because
@@ -6336,13 +5666,12 @@ _OSKextConsiderUnloads(
     */
     do {
         didUnload = false;
-        
+
         count = sLoadedKexts->getCount();
         if (count) {
             i = count - 1;
             do {
-                OSKext * thisKext = OSDynamicCast(OSKext,
-                    sLoadedKexts->getObject(i));
+                OSKext *thisKext = OSDynamicCast(OSKext, sLoadedKexts->getObject(i));
                 didUnload = (kOSReturnSuccess == OSKext::autounloadKext(thisKext));
             } while (i--);
         }
@@ -6352,8 +5681,8 @@ finish:
     sConsiderUnloadsPending = false;
     sConsiderUnloadsExecuted = true;
 
-    (void) OSKext::considerRebuildOfPrelinkedKernel();
-    
+    (void)OSKext::considerRebuildOfPrelinkedKernel();
+
     IORecursiveLockUnlock(sKextInnerLock);
     IORecursiveLockUnlock(sKextLock);
 
@@ -6382,23 +5711,19 @@ void OSKext::considerUnloads(Boolean rescheduleOnlyFlag)
 
     thread_call_cancel(sUnloadCallout);
     if (OSKext::getAutounloadEnabled() && !sSystemSleep) {
-        clock_interval_to_deadline(sConsiderUnloadDelay,
-            1000 * 1000 * 1000, &when);
+        clock_interval_to_deadline(sConsiderUnloadDelay, 1000 * 1000 * 1000, &when);
 
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogProgressLevel |
-            kOSKextLogLoadFlag,
-            "%scheduling %sscan for unused kexts in %lu seconds.",
-            sConsiderUnloadsPending ? "Res" : "S",
-            sConsiderUnloadsCalled ? "" : "initial ",
-            (unsigned long)sConsiderUnloadDelay);
+        OSKextLog(/* kext */ NULL, kOSKextLogProgressLevel | kOSKextLogLoadFlag,
+                  "%scheduling %sscan for unused kexts in %lu seconds.",
+                  sConsiderUnloadsPending ? "Res" : "S", sConsiderUnloadsCalled ? "" : "initial ",
+                  (unsigned long)sConsiderUnloadDelay);
 
         sConsiderUnloadsPending = true;
         thread_call_enter_delayed(sUnloadCallout, when);
     }
 
 finish:
-   /* The kxld context should be reused throughout boot.  We mark the end of
+    /* The kxld context should be reused throughout boot.  We mark the end of
     * period as the first time considerUnloads() is called, and we destroy
     * the first kxld context in that function.  Afterwards, it will be
     * destroyed in flushNonloadedKexts.
@@ -6421,7 +5746,7 @@ IOReturn OSKextSystemSleepOrWake(UInt32 messageType)
 {
     IORecursiveLockLock(sKextInnerLock);
 
-   /* If the system is going to sleep, cancel the reaper thread timer,
+    /* If the system is going to sleep, cancel the reaper thread timer,
     * and note that we're in a sleep state in case it just fired but hasn't
     * taken the lock yet. If we are coming back from sleep, just
     * clear the sleep flag; IOService's normal operation will cause
@@ -6436,17 +5761,15 @@ IOReturn OSKextSystemSleepOrWake(UInt32 messageType)
     } else if (messageType == kIOMessageSystemHasPoweredOn) {
         sSystemSleep = false;
         clock_get_uptime(&sLastWakeTime);
-   }
+    }
     IORecursiveLockUnlock(sKextInnerLock);
 
     return kIOReturnSuccess;
 }
-
 };
 
-
 #if PRAGMA_MARK
-#pragma mark Prelinked Kernel
+    #pragma mark Prelinked Kernel
 #endif
 /*********************************************************************
 * Do not access sConsiderUnloads... variables other than
@@ -6454,52 +5777,48 @@ IOReturn OSKextSystemSleepOrWake(UInt32 messageType)
 * different lock.
 *********************************************************************/
 /* static */
-void
-OSKext::considerRebuildOfPrelinkedKernel(void)
+void OSKext::considerRebuildOfPrelinkedKernel(void)
 {
-    static bool     requestedPrelink        = false;
-    OSReturn        checkResult             = kOSReturnError;
-    OSDictionary *  prelinkRequest          = NULL;  // must release
-    OSCollectionIterator * kextIterator     = NULL;  // must release
-    const OSSymbol * thisID                 = NULL;  // do not release
-    bool            doRebuild               = false;
-    AbsoluteTime    my_abstime;
-    UInt64          my_ns;
-    SInt32          delta_secs;
-    
+    static bool requestedPrelink = false;
+    OSReturn checkResult = kOSReturnError;
+    OSDictionary *prelinkRequest = NULL;       // must release
+    OSCollectionIterator *kextIterator = NULL; // must release
+    const OSSymbol *thisID = NULL;             // do not release
+    bool doRebuild = false;
+    AbsoluteTime my_abstime;
+    UInt64 my_ns;
+    SInt32 delta_secs;
+
     /* Only one auto rebuild per boot and only on boot from prelinked kernel */
     if (requestedPrelink || !sPrelinkBoot) {
         return;
     }
-    
+
     /* no direct return from this point */
     IORecursiveLockLock(sKextLock);
-    
+
     /* We need to wait for kextd to get up and running with unloads already done
      * and any new startup kexts loaded.   
      */
-    if (!sConsiderUnloadsExecuted ||
-        !sDeferredLoadSucceeded) {
+    if (!sConsiderUnloadsExecuted || !sDeferredLoadSucceeded) {
         goto finish;
     }
-    
+
     /* we really only care about boot / system start up related kexts so bail 
      * if we're here after REBUILD_MAX_TIME.
      */
     if (!_OSKextInPrelinkRebuildWindow()) {
-        OSKextLog(/* kext */ NULL,
-                  kOSKextLogArchiveFlag,
-                  "%s prebuild rebuild has expired",
+        OSKextLog(/* kext */ NULL, kOSKextLogArchiveFlag, "%s prebuild rebuild has expired",
                   __FUNCTION__);
         requestedPrelink = true;
         goto finish;
     }
-    
+
     /* we do not want to trigger a rebuild if we get here too close to waking
      * up.  (see radar 10233768)
      */
     IORecursiveLockLock(sKextInnerLock);
-    
+
     clock_get_uptime(&my_abstime);
     delta_secs = MINIMUM_WAKEUP_SECONDS + 1;
     if (AbsoluteTime_to_scalar(&sLastWakeTime) != 0) {
@@ -6508,13 +5827,13 @@ OSKext::considerRebuildOfPrelinkedKernel(void)
         delta_secs = (SInt32)(my_ns / NSEC_PER_SEC);
     }
     IORecursiveLockUnlock(sKextInnerLock);
-    
+
     if (delta_secs < MINIMUM_WAKEUP_SECONDS) {
         /* too close to time of last wake from sleep */
         goto finish;
     }
     requestedPrelink = true;
-    
+
     /* Now it's time to see if we have a reason to rebuild.  We may have done 
      * some loads and unloads but the kernel cache didn't actually change.
      * We will rebuild if any kext is not marked prelinked AND is not in our
@@ -6524,78 +5843,74 @@ OSKext::considerRebuildOfPrelinkedKernel(void)
     if (!kextIterator) {
         goto finish;
     }
-    
+
     while ((thisID = OSDynamicCast(OSSymbol, kextIterator->getNextObject()))) {
-        OSKext *    thisKext;  // do not release
-        
+        OSKext *thisKext; // do not release
+
         thisKext = OSDynamicCast(OSKext, sKextsByID->getObject(thisID));
         if (!thisKext || thisKext->isPrelinked() || thisKext->isKernel()) {
             continue;
         }
-        
+
         if (_OSKextInUnloadedPrelinkedKexts(thisKext->bundleID)) {
             continue;
         }
         /* kext is loaded and was not in current kernel cache so let's rebuild
          */
         doRebuild = true;
-        OSKextLog(/* kext */ NULL,
-                  kOSKextLogArchiveFlag,
+        OSKextLog(/* kext */ NULL, kOSKextLogArchiveFlag,
                   "considerRebuildOfPrelinkedKernel %s triggered rebuild",
                   thisKext->bundleID->getCStringNoCopy());
         break;
     }
     sUnloadedPrelinkedKexts->flushCollection();
-    
+
     if (!doRebuild) {
         goto finish;
     }
-    
-    checkResult = _OSKextCreateRequest(kKextRequestPredicateRequestPrelink,
-                                       &prelinkRequest);
+
+    checkResult = _OSKextCreateRequest(kKextRequestPredicateRequestPrelink, &prelinkRequest);
     if (checkResult != kOSReturnSuccess) {
         goto finish;
     }
-    
+
     if (!sKernelRequests->setObject(prelinkRequest)) {
         goto finish;
     }
-    
+
     OSKext::pingKextd();
-    
+
 finish:
     IORecursiveLockUnlock(sKextLock);
     OSSafeRelease(prelinkRequest);
     OSSafeRelease(kextIterator);
-    
+
     return;
 }
 
 #if PRAGMA_MARK
-#pragma mark Dependencies
+    #pragma mark Dependencies
 #endif
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::resolveDependencies(
-    OSArray * loopStack)
+bool OSKext::resolveDependencies(OSArray *loopStack)
 {
-    bool                   result                   = false;
-    OSArray              * localLoopStack           = NULL;   // must release
-    bool                   addedToLoopStack         = false;
-    OSDictionary         * libraries                = NULL;   // do not release
-    OSCollectionIterator * libraryIterator          = NULL;   // must release
-    OSString             * libraryID                = NULL;   // do not release
-    OSString             * infoString               = NULL;   // do not release
-    OSString             * readableString           = NULL;   // do not release
-    OSKext               * libraryKext              = NULL;   // do not release
-    bool                   hasRawKernelDependency   = false;
-    bool                   hasKernelDependency      = false;
-    bool                   hasKPIDependency         = false;
-    bool                   hasPrivateKPIDependency  = false;
-    unsigned int           count;
+    bool result = false;
+    OSArray *localLoopStack = NULL; // must release
+    bool addedToLoopStack = false;
+    OSDictionary *libraries = NULL;               // do not release
+    OSCollectionIterator *libraryIterator = NULL; // must release
+    OSString *libraryID = NULL;                   // do not release
+    OSString *infoString = NULL;                  // do not release
+    OSString *readableString = NULL;              // do not release
+    OSKext *libraryKext = NULL;                   // do not release
+    bool hasRawKernelDependency = false;
+    bool hasKernelDependency = false;
+    bool hasKPIDependency = false;
+    bool hasPrivateKPIDependency = false;
+    unsigned int count;
 
-   /* A kernel component will automatically have this flag set,
+    /* A kernel component will automatically have this flag set,
     * and a loaded kext should also have it set (as should all its
     * loaded dependencies).
     */
@@ -6604,76 +5919,58 @@ OSKext::resolveDependencies(
         goto finish;
     }
 
-   /* Check for loops in the dependency graph.
+    /* Check for loops in the dependency graph.
     */
     if (loopStack) {
         if (loopStack->getNextIndexOfObject(this, 0) != (unsigned int)-1) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogDependenciesFlag,
-                "Kext %s has a dependency loop; can't resolve dependencies.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                      "Kext %s has a dependency loop; can't resolve dependencies.",
+                      getIdentifierCString());
             goto finish;
         }
     } else {
-        OSKextLog(this,
-            kOSKextLogStepLevel |
-            kOSKextLogDependenciesFlag,
-            "Kext %s resolving dependencies.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogStepLevel | kOSKextLogDependenciesFlag,
+                  "Kext %s resolving dependencies.", getIdentifierCString());
 
-        loopStack = OSArray::withCapacity(6);  // any small capacity will do
+        loopStack = OSArray::withCapacity(6); // any small capacity will do
         if (!loopStack) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogDependenciesFlag,
-                "Kext %s can't create bookkeeping stack to resolve dependencies.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                      "Kext %s can't create bookkeeping stack to resolve dependencies.",
+                      getIdentifierCString());
             goto finish;
         }
         localLoopStack = loopStack;
     }
     if (!loopStack->setObject(this)) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogDependenciesFlag,
-            "Kext %s - internal error resolving dependencies.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                  "Kext %s - internal error resolving dependencies.", getIdentifierCString());
         goto finish;
     }
     addedToLoopStack = true;
 
-   /* Purge any existing kexts in the dependency list and start over.
+    /* Purge any existing kexts in the dependency list and start over.
     */
     flushDependencies();
     if (dependencies) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogDependenciesFlag,
-            "Kext %s - internal error resolving dependencies.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                  "Kext %s - internal error resolving dependencies.", getIdentifierCString());
     }
 
-    libraries = OSDynamicCast(OSDictionary,
-        getPropertyForHostArch(kOSBundleLibrariesKey));
+    libraries = OSDynamicCast(OSDictionary, getPropertyForHostArch(kOSBundleLibrariesKey));
     if (libraries == NULL || libraries->getCount() == 0) {
         OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogValidationFlag | kOSKextLogDependenciesFlag,
-            "Kext %s - can't resolve dependencies; %s missing/invalid type.",
-            getIdentifierCString(), kOSBundleLibrariesKey);
+                  kOSKextLogErrorLevel | kOSKextLogValidationFlag | kOSKextLogDependenciesFlag,
+                  "Kext %s - can't resolve dependencies; %s missing/invalid type.",
+                  getIdentifierCString(), kOSBundleLibrariesKey);
         goto finish;
     }
 
-   /* Make a new array to hold the dependencies (flush freed the old one).
+    /* Make a new array to hold the dependencies (flush freed the old one).
     */
     dependencies = OSArray::withCapacity(libraries->getCount());
     if (!dependencies) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogDependenciesFlag,
-            "Kext %s - can't allocate dependencies array.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                  "Kext %s - can't allocate dependencies array.", getIdentifierCString());
         goto finish;
     }
 
@@ -6682,77 +5979,57 @@ OSKext::resolveDependencies(
 
     libraryIterator = OSCollectionIterator::withCollection(libraries);
     if (!libraryIterator) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogDependenciesFlag,
-            "Kext %s - can't allocate dependencies iterator.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                  "Kext %s - can't allocate dependencies iterator.", getIdentifierCString());
         goto finish;
     }
-    
-    while ((libraryID = OSDynamicCast(OSString,
-           libraryIterator->getNextObject()))) {
-           
-       const char * library_id = libraryID->getCStringNoCopy();
 
-        OSString * libraryVersion = OSDynamicCast(OSString,
-            libraries->getObject(libraryID));
+    while ((libraryID = OSDynamicCast(OSString, libraryIterator->getNextObject()))) {
+
+        const char *library_id = libraryID->getCStringNoCopy();
+
+        OSString *libraryVersion = OSDynamicCast(OSString, libraries->getObject(libraryID));
         if (libraryVersion == NULL) {
             OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogValidationFlag | kOSKextLogDependenciesFlag,
-                "Kext %s - illegal type in OSBundleLibraries.",
-                getIdentifierCString());
+                      kOSKextLogErrorLevel | kOSKextLogValidationFlag | kOSKextLogDependenciesFlag,
+                      "Kext %s - illegal type in OSBundleLibraries.", getIdentifierCString());
             goto finish;
         }
-        
-        OSKextVersion libraryVers =
-            OSKextParseVersionString(libraryVersion->getCStringNoCopy());
+
+        OSKextVersion libraryVers = OSKextParseVersionString(libraryVersion->getCStringNoCopy());
         if (libraryVers == -1) {
             OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogValidationFlag | kOSKextLogDependenciesFlag,
-                "Kext %s - invalid library version %s.",
-                getIdentifierCString(),
-                libraryVersion->getCStringNoCopy());
+                      kOSKextLogErrorLevel | kOSKextLogValidationFlag | kOSKextLogDependenciesFlag,
+                      "Kext %s - invalid library version %s.", getIdentifierCString(),
+                      libraryVersion->getCStringNoCopy());
             goto finish;
         }
 
         libraryKext = OSDynamicCast(OSKext, sKextsByID->getObject(libraryID));
         if (libraryKext == NULL) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogDependenciesFlag,
-                "Kext %s - library kext %s not found.",
-                getIdentifierCString(), library_id);
-            goto finish;
-        }
-        
-        if (!libraryKext->isCompatibleWithVersion(libraryVers)) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogDependenciesFlag,
-                "Kext %s - library kext %s not compatible "
-                "with requested version %s.",
-                getIdentifierCString(), library_id,
-                libraryVersion->getCStringNoCopy());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                      "Kext %s - library kext %s not found.", getIdentifierCString(), library_id);
             goto finish;
         }
 
-       /* If a nonprelinked library somehow got into the mix for a
+        if (!libraryKext->isCompatibleWithVersion(libraryVers)) {
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                      "Kext %s - library kext %s not compatible "
+                      "with requested version %s.",
+                      getIdentifierCString(), library_id, libraryVersion->getCStringNoCopy());
+            goto finish;
+        }
+
+        /* If a nonprelinked library somehow got into the mix for a
         * prelinked kext, at any point in the chain, we must fail
         * because the prelinked relocs for the library will be all wrong.
         */
-        if (this->isPrelinked() &&
-            libraryKext->declaresExecutable() &&
+        if (this->isPrelinked() && libraryKext->declaresExecutable() &&
             !libraryKext->isPrelinked()) {
 
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogDependenciesFlag,
-                "Kext %s (prelinked) - library kext %s (v%s) not prelinked.",
-                getIdentifierCString(), library_id,
-                libraryVersion->getCStringNoCopy());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                      "Kext %s (prelinked) - library kext %s (v%s) not prelinked.",
+                      getIdentifierCString(), library_id, libraryVersion->getCStringNoCopy());
             goto finish;
         }
 
@@ -6760,132 +6037,110 @@ OSKext::resolveDependencies(
             goto finish;
         }
 
-       /* Add the library directly only if it has an executable to link.
+        /* Add the library directly only if it has an executable to link.
         * Otherwise it's just used to collect other dependencies, so put
         * *its* dependencies on the list for this kext.
         */
         // xxx - We are losing info here; would like to make fake entries or
         // xxx - keep these in the dependency graph for loaded kexts.
         // xxx - I really want to make kernel components not a special case!
-        if (libraryKext->declaresExecutable() ||
-            libraryKext->isInterface()) {
+        if (libraryKext->declaresExecutable() || libraryKext->isInterface()) {
 
             if (dependencies->getNextIndexOfObject(libraryKext, 0) == (unsigned)-1) {
                 dependencies->setObject(libraryKext);
 
-                OSKextLog(this,
-                    kOSKextLogDetailLevel |
-                    kOSKextLogDependenciesFlag,
-                    "Kext %s added dependency %s.",
-                    getIdentifierCString(),
-                    libraryKext->getIdentifierCString());
+                OSKextLog(this, kOSKextLogDetailLevel | kOSKextLogDependenciesFlag,
+                          "Kext %s added dependency %s.", getIdentifierCString(),
+                          libraryKext->getIdentifierCString());
             }
         } else {
-            int       numLibDependencies  = libraryKext->getNumDependencies();
-            OSArray * libraryDependencies = libraryKext->getDependencies();
-            int       index;
+            int numLibDependencies = libraryKext->getNumDependencies();
+            OSArray *libraryDependencies = libraryKext->getDependencies();
+            int index;
 
             if (numLibDependencies) {
                 // xxx - this msg level should be 1 lower than the per-kext one
-                OSKextLog(this,
-                    kOSKextLogDetailLevel |
-                    kOSKextLogDependenciesFlag,
-                    "Kext %s pulling %d dependencies from codeless library %s.",
-                    getIdentifierCString(),
-                    numLibDependencies,
-                    libraryKext->getIdentifierCString());
+                OSKextLog(this, kOSKextLogDetailLevel | kOSKextLogDependenciesFlag,
+                          "Kext %s pulling %d dependencies from codeless library %s.",
+                          getIdentifierCString(), numLibDependencies,
+                          libraryKext->getIdentifierCString());
             }
             for (index = 0; index < numLibDependencies; index++) {
-                OSKext * thisLibDependency = OSDynamicCast(OSKext,
-                    libraryDependencies->getObject(index));
+                OSKext *thisLibDependency =
+                    OSDynamicCast(OSKext, libraryDependencies->getObject(index));
                 if (dependencies->getNextIndexOfObject(thisLibDependency, 0) == (unsigned)-1) {
                     dependencies->setObject(thisLibDependency);
-                    OSKextLog(this,
-                        kOSKextLogDetailLevel |
-                        kOSKextLogDependenciesFlag,
-                        "Kext %s added dependency %s from codeless library %s.",
-                        getIdentifierCString(),
-                        thisLibDependency->getIdentifierCString(),
-                        libraryKext->getIdentifierCString());
+                    OSKextLog(this, kOSKextLogDetailLevel | kOSKextLogDependenciesFlag,
+                              "Kext %s added dependency %s from codeless library %s.",
+                              getIdentifierCString(), thisLibDependency->getIdentifierCString(),
+                              libraryKext->getIdentifierCString());
                 }
             }
         }
 
         if ((strlen(library_id) == strlen(KERNEL_LIB)) &&
-            0 == strncmp(library_id, KERNEL_LIB, sizeof(KERNEL_LIB)-1)) {
+            0 == strncmp(library_id, KERNEL_LIB, sizeof(KERNEL_LIB) - 1)) {
 
             hasRawKernelDependency = true;
         } else if (STRING_HAS_PREFIX(library_id, KERNEL_LIB_PREFIX)) {
             hasKernelDependency = true;
         } else if (STRING_HAS_PREFIX(library_id, KPI_LIB_PREFIX)) {
             hasKPIDependency = true;
-            if (!strncmp(library_id, PRIVATE_KPI, sizeof(PRIVATE_KPI)-1)) {
+            if (!strncmp(library_id, PRIVATE_KPI, sizeof(PRIVATE_KPI) - 1)) {
                 hasPrivateKPIDependency = true;
             }
         }
     }
-    
+
     if (hasRawKernelDependency) {
         OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogValidationFlag | kOSKextLogDependenciesFlag,
-            "Error - kext %s declares a dependency on %s, which is not permitted.",
-            getIdentifierCString(), KERNEL_LIB);
+                  kOSKextLogErrorLevel | kOSKextLogValidationFlag | kOSKextLogDependenciesFlag,
+                  "Error - kext %s declares a dependency on %s, which is not permitted.",
+                  getIdentifierCString(), KERNEL_LIB);
         goto finish;
     }
 #if __LP64__
     if (hasKernelDependency) {
         OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogValidationFlag | kOSKextLogDependenciesFlag,
-            "Error - kext %s declares %s dependencies. "
-            "Only %s* dependencies are supported for 64-bit kexts.",
-            getIdentifierCString(), KERNEL_LIB, KPI_LIB_PREFIX);
+                  kOSKextLogErrorLevel | kOSKextLogValidationFlag | kOSKextLogDependenciesFlag,
+                  "Error - kext %s declares %s dependencies. "
+                  "Only %s* dependencies are supported for 64-bit kexts.",
+                  getIdentifierCString(), KERNEL_LIB, KPI_LIB_PREFIX);
         goto finish;
     }
     if (!hasKPIDependency) {
-        OSKextLog(this,
-            kOSKextLogWarningLevel |
-            kOSKextLogDependenciesFlag,
-            "Warning - kext %s declares no %s* dependencies. "
-            "If it uses any KPIs, the link may fail with undefined symbols.",
-            getIdentifierCString(), KPI_LIB_PREFIX);
+        OSKextLog(this, kOSKextLogWarningLevel | kOSKextLogDependenciesFlag,
+                  "Warning - kext %s declares no %s* dependencies. "
+                  "If it uses any KPIs, the link may fail with undefined symbols.",
+                  getIdentifierCString(), KPI_LIB_PREFIX);
     }
-#else /* __LP64__ */
+#else  /* __LP64__ */
     // xxx - will change to flatly disallow "kernel" dependencies at some point
     // xxx - is it invalid to do both "com.apple.kernel" and any
     // xxx - "com.apple.kernel.*"?
 
     if (hasKernelDependency && hasKPIDependency) {
-        OSKextLog(this,
-            kOSKextLogWarningLevel |
-            kOSKextLogDependenciesFlag,
-            "Warning - kext %s has immediate dependencies on both "
-            "%s* and %s* components; use only one style.",
-            getIdentifierCString(), KERNEL_LIB, KPI_LIB_PREFIX);
+        OSKextLog(this, kOSKextLogWarningLevel | kOSKextLogDependenciesFlag,
+                  "Warning - kext %s has immediate dependencies on both "
+                  "%s* and %s* components; use only one style.",
+                  getIdentifierCString(), KERNEL_LIB, KPI_LIB_PREFIX);
     }
 
     if (!hasKernelDependency && !hasKPIDependency) {
         // xxx - do we want to use validation flag for these too?
-        OSKextLog(this,
-            kOSKextLogWarningLevel |
-            kOSKextLogDependenciesFlag,
-            "Warning - %s declares no kernel dependencies; using %s.",
-            getIdentifierCString(), KERNEL6_LIB);
-        OSKext * kernelKext = OSDynamicCast(OSKext,
-            sKextsByID->getObject(KERNEL6_LIB));
+        OSKextLog(this, kOSKextLogWarningLevel | kOSKextLogDependenciesFlag,
+                  "Warning - %s declares no kernel dependencies; using %s.", getIdentifierCString(),
+                  KERNEL6_LIB);
+        OSKext *kernelKext = OSDynamicCast(OSKext, sKextsByID->getObject(KERNEL6_LIB));
         if (kernelKext) {
             dependencies->setObject(kernelKext);
         } else {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogDependenciesFlag,
-                "Error - Library %s not found for %s.",
-                KERNEL6_LIB, getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                      "Error - Library %s not found for %s.", KERNEL6_LIB, getIdentifierCString());
         }
     }
 
-   /* If the kext doesn't have a raw kernel or KPI dependency, then add all of
+    /* If the kext doesn't have a raw kernel or KPI dependency, then add all of
     * its indirect dependencies to simulate old-style linking.  XXX - Should
     * check for duplicates.
     */
@@ -6895,13 +6150,12 @@ OSKext::resolveDependencies(
         flags.hasBleedthrough = true;
 
         count = getNumDependencies();
-        
-       /* We add to the dependencies array in this loop, but do not iterate
+
+        /* We add to the dependencies array in this loop, but do not iterate
         * past its original count.
         */
         for (i = 0; i < count; i++) {
-            OSKext * dependencyKext = OSDynamicCast(OSKext,
-                dependencies->getObject(i));
+            OSKext *dependencyKext = OSDynamicCast(OSKext, dependencies->getObject(i));
             dependencyKext->addBleedthroughDependencies(dependencies);
         }
     }
@@ -6911,31 +6165,26 @@ OSKext::resolveDependencies(
         bool hasApplePrefix = false;
         bool infoCopyrightIsValid = false;
         bool readableCopyrightIsValid = false;
-        
-        hasApplePrefix = STRING_HAS_PREFIX(getIdentifierCString(), 
-            APPLE_KEXT_PREFIX);
 
-        infoString = OSDynamicCast(OSString,  
-            getPropertyForHostArch("CFBundleGetInfoString"));
+        hasApplePrefix = STRING_HAS_PREFIX(getIdentifierCString(), APPLE_KEXT_PREFIX);
+
+        infoString = OSDynamicCast(OSString, getPropertyForHostArch("CFBundleGetInfoString"));
         if (infoString) {
-            infoCopyrightIsValid = 
-                kxld_validate_copyright_string(infoString->getCStringNoCopy());
+            infoCopyrightIsValid = kxld_validate_copyright_string(infoString->getCStringNoCopy());
         }
 
-        readableString = OSDynamicCast(OSString,
-            getPropertyForHostArch("NSHumanReadableCopyright"));
+        readableString =
+            OSDynamicCast(OSString, getPropertyForHostArch("NSHumanReadableCopyright"));
         if (readableString) {
-            readableCopyrightIsValid = 
+            readableCopyrightIsValid =
                 kxld_validate_copyright_string(readableString->getCStringNoCopy());
         }
 
         if (!hasApplePrefix || (!infoCopyrightIsValid && !readableCopyrightIsValid)) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogDependenciesFlag,
-                "Error - kext %s declares a dependency on %s. "
-                  "Only Apple kexts may declare a dependency on %s.",
-                  getIdentifierCString(), PRIVATE_KPI, PRIVATE_KPI);
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                      "Error - kext %s declares a dependency on %s. "
+                      "Only Apple kexts may declare a dependency on %s.",
+                      getIdentifierCString(), PRIVATE_KPI, PRIVATE_KPI);
             goto finish;
         }
     }
@@ -6948,22 +6197,16 @@ finish:
     if (addedToLoopStack) {
         count = loopStack->getCount();
         if (count > 0 && (this == loopStack->getObject(count - 1))) {
-            loopStack->removeObject(count - 1);            
+            loopStack->removeObject(count - 1);
         } else {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogDependenciesFlag,
-                "Kext %s - internal error resolving dependencies.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                      "Kext %s - internal error resolving dependencies.", getIdentifierCString());
         }
     }
-    
+
     if (result && localLoopStack) {
-        OSKextLog(this,
-            kOSKextLogStepLevel |
-            kOSKextLogDependenciesFlag,
-            "Kext %s successfully resolved dependencies.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogStepLevel | kOSKextLogDependenciesFlag,
+                  "Kext %s successfully resolved dependencies.", getIdentifierCString());
     }
 
     OSSafeRelease(localLoopStack);
@@ -6974,26 +6217,20 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::addBleedthroughDependencies(OSArray * anArray)
+bool OSKext::addBleedthroughDependencies(OSArray *anArray)
 {
     bool result = false;
     unsigned int dependencyIndex, dependencyCount;
-    
+
     dependencyCount = getNumDependencies();
 
-    for (dependencyIndex = 0;
-         dependencyIndex < dependencyCount;
-         dependencyIndex++) {
+    for (dependencyIndex = 0; dependencyIndex < dependencyCount; dependencyIndex++) {
 
-        OSKext * dependency = OSDynamicCast(OSKext,
-            dependencies->getObject(dependencyIndex));
+        OSKext *dependency = OSDynamicCast(OSKext, dependencies->getObject(dependencyIndex));
         if (!dependency) {
-            OSKextLog(this,
-                kOSKextLogErrorLevel |
-                kOSKextLogDependenciesFlag,
-                "Kext %s - internal error propagating compatibility dependencies.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogDependenciesFlag,
+                      "Kext %s - internal error propagating compatibility dependencies.",
+                      getIdentifierCString());
             goto finish;
         }
         if (anArray->getNextIndexOfObject(dependency, 0) == (unsigned int)-1) {
@@ -7010,24 +6247,19 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::flushDependencies(bool forceFlag)
+bool OSKext::flushDependencies(bool forceFlag)
 {
     bool result = false;
 
-   /* Only clear the dependencies if the kext isn't loaded;
+    /* Only clear the dependencies if the kext isn't loaded;
     * we need the info for loaded kexts to track references.
     */
     if (!isLoaded() || forceFlag) {
         if (dependencies) {
             // xxx - check level
-            OSKextLog(this,
-                kOSKextLogProgressLevel |
-                kOSKextLogDependenciesFlag,
-                "Kext %s flushing dependencies.",
-                getIdentifierCString());
+            OSKextLog(this, kOSKextLogProgressLevel | kOSKextLogDependenciesFlag,
+                      "Kext %s flushing dependencies.", getIdentifierCString());
             OSSafeReleaseNULL(dependencies);
-
         }
         if (!isKernelComponent()) {
             flags.hasAllDependencies = 0;
@@ -7040,8 +6272,7 @@ OSKext::flushDependencies(bool forceFlag)
 
 /*********************************************************************
 *********************************************************************/
-uint32_t
-OSKext::getNumDependencies(void)
+uint32_t OSKext::getNumDependencies(void)
 {
     if (!dependencies) {
         return 0;
@@ -7051,21 +6282,17 @@ OSKext::getNumDependencies(void)
 
 /*********************************************************************
 *********************************************************************/
-OSArray *
-OSKext::getDependencies(void)
+OSArray *OSKext::getDependencies(void)
 {
     return dependencies;
 }
 
 #if PRAGMA_MARK
-#pragma mark OSMetaClass Support
+    #pragma mark OSMetaClass Support
 #endif
 /*********************************************************************
 *********************************************************************/
-OSReturn
-OSKext::addClass(
-    OSMetaClass * aClass,
-    uint32_t      numClasses)
+OSReturn OSKext::addClass(OSMetaClass *aClass, uint32_t numClasses)
 {
     OSReturn result = kOSMetaClassNoInsKModSet;
 
@@ -7077,12 +6304,9 @@ OSKext::addClass(
     }
 
     if (metaClasses->containsObject(aClass)) {
-        OSKextLog(this,
-            kOSKextLogWarningLevel |
-            kOSKextLogLoadFlag,
-            "Notice - kext %s has already registered class %s.",
-            getIdentifierCString(),
-            aClass->getClassName());
+        OSKextLog(this, kOSKextLogWarningLevel | kOSKextLogLoadFlag,
+                  "Notice - kext %s has already registered class %s.", getIdentifierCString(),
+                  aClass->getClassName());
         result = kOSReturnSuccess;
         goto finish;
     }
@@ -7090,26 +6314,19 @@ OSKext::addClass(
     if (!metaClasses->setObject(aClass)) {
         goto finish;
     } else {
-        OSKextLog(this,
-            kOSKextLogDetailLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s registered class %s.",
-            getIdentifierCString(),
-            aClass->getClassName());
+        OSKextLog(this, kOSKextLogDetailLevel | kOSKextLogLoadFlag, "Kext %s registered class %s.",
+                  getIdentifierCString(), aClass->getClassName());
     }
 
     if (!flags.autounloadEnabled) {
-        const OSMetaClass * metaScan  = NULL;  // do not release
+        const OSMetaClass *metaScan = NULL; // do not release
 
         for (metaScan = aClass; metaScan; metaScan = metaScan->getSuperClass()) {
             if (metaScan == OSTypeID(IOService)) {
 
-                OSKextLog(this,
-                    kOSKextLogProgressLevel |
-                    kOSKextLogLoadFlag,
-                    "Kext %s has IOService subclass %s; enabling autounload.",
-                    getIdentifierCString(),
-                    aClass->getClassName());
+                OSKextLog(this, kOSKextLogProgressLevel | kOSKextLogLoadFlag,
+                          "Kext %s has IOService subclass %s; enabling autounload.",
+                          getIdentifierCString(), aClass->getClassName());
 
                 flags.autounloadEnabled = 1;
                 break;
@@ -7123,12 +6340,9 @@ OSKext::addClass(
 
 finish:
     if (result != kOSReturnSuccess) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s failed to register class %s.",
-            getIdentifierCString(),
-            aClass->getClassName());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext %s failed to register class %s.", getIdentifierCString(),
+                  aClass->getClassName());
     }
 
     return result;
@@ -7136,9 +6350,7 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-OSReturn
-OSKext::removeClass(
-    OSMetaClass * aClass)
+OSReturn OSKext::removeClass(OSMetaClass *aClass)
 {
     OSReturn result = kOSMetaClassNoKModSet;
 
@@ -7147,57 +6359,45 @@ OSKext::removeClass(
     }
 
     if (!metaClasses->containsObject(aClass)) {
-        OSKextLog(this,
-            kOSKextLogWarningLevel |
-            kOSKextLogLoadFlag,
-            "Notice - kext %s asked to unregister unknown class %s.",
-            getIdentifierCString(),
-            aClass->getClassName());
+        OSKextLog(this, kOSKextLogWarningLevel | kOSKextLogLoadFlag,
+                  "Notice - kext %s asked to unregister unknown class %s.", getIdentifierCString(),
+                  aClass->getClassName());
         result = kOSReturnSuccess;
         goto finish;
     }
 
-    OSKextLog(this,
-        kOSKextLogDetailLevel |
-        kOSKextLogLoadFlag,
-        "Kext %s unregistering class %s.",
-        getIdentifierCString(),
-        aClass->getClassName());
+    OSKextLog(this, kOSKextLogDetailLevel | kOSKextLogLoadFlag, "Kext %s unregistering class %s.",
+              getIdentifierCString(), aClass->getClassName());
 
     metaClasses->removeObject(aClass);
-    
+
     notifyRemoveClassObservers(this, aClass, flags);
 
     result = kOSReturnSuccess;
 
 finish:
     if (result != kOSReturnSuccess) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Failed to unregister kext %s class %s.",
-            getIdentifierCString(),
-            aClass->getClassName());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Failed to unregister kext %s class %s.", getIdentifierCString(),
+                  aClass->getClassName());
     }
     return result;
 }
 
 /*********************************************************************
 *********************************************************************/
-OSSet *
-OSKext::getMetaClasses(void)
+OSSet *OSKext::getMetaClasses(void)
 {
     return metaClasses;
 }
 
 /*********************************************************************
 *********************************************************************/
-bool
-OSKext::hasOSMetaClassInstances(void)
+bool OSKext::hasOSMetaClassInstances(void)
 {
-    bool                   result        = false;
-    OSCollectionIterator * classIterator = NULL;  // must release
-    OSMetaClass          * checkClass    = NULL;  // do not release
+    bool result = false;
+    OSCollectionIterator *classIterator = NULL; // must release
+    OSMetaClass *checkClass = NULL;             // do not release
 
     if (!metaClasses) {
         goto finish;
@@ -7216,7 +6416,7 @@ OSKext::hasOSMetaClassInstances(void)
     }
 
 finish:
-    
+
     OSSafeRelease(classIterator);
     return result;
 }
@@ -7224,18 +6424,15 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-void
-OSKext::reportOSMetaClassInstances(
-    const char     * kextIdentifier,
-    OSKextLogSpec    msgLogSpec)
+void OSKext::reportOSMetaClassInstances(const char *kextIdentifier, OSKextLogSpec msgLogSpec)
 {
-    OSKext * theKext = NULL; // must release
-    
+    OSKext *theKext = NULL; // must release
+
     theKext = OSKext::lookupKextWithIdentifier(kextIdentifier);
     if (!theKext) {
         goto finish;
     }
-    
+
     theKext->reportOSMetaClassInstances(msgLogSpec);
 finish:
     OSSafeRelease(theKext);
@@ -7244,11 +6441,10 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-void
-OSKext::reportOSMetaClassInstances(OSKextLogSpec msgLogSpec)
+void OSKext::reportOSMetaClassInstances(OSKextLogSpec msgLogSpec)
 {
-    OSCollectionIterator * classIterator = NULL;  // must release
-    OSMetaClass          * checkClass    = NULL;  // do not release
+    OSCollectionIterator *classIterator = NULL; // must release
+    OSMetaClass *checkClass = NULL;             // do not release
 
     if (!metaClasses) {
         goto finish;
@@ -7260,13 +6456,10 @@ OSKext::reportOSMetaClassInstances(OSKextLogSpec msgLogSpec)
     }
     while ((checkClass = (OSMetaClass *)classIterator->getNextObject())) {
         if (checkClass->getInstanceCount()) {
-            OSKextLog(this,
-                msgLogSpec,
-                "    Kext %s class %s has %d instance%s.",
-                getIdentifierCString(),
-                checkClass->getClassName(),
-                checkClass->getInstanceCount(),
-                checkClass->getInstanceCount() == 1 ? "" : "s");
+            OSKextLog(this, msgLogSpec, "    Kext %s class %s has %d instance%s.",
+                      getIdentifierCString(), checkClass->getClassName(),
+                      checkClass->getInstanceCount(),
+                      checkClass->getInstanceCount() == 1 ? "" : "s");
         }
     }
 
@@ -7276,47 +6469,41 @@ finish:
 }
 
 #if PRAGMA_MARK
-#pragma mark User-Space Requests
+    #pragma mark User-Space Requests
 #endif
 /*********************************************************************
 * XXX - this function is a big ugly mess
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::handleRequest(
-    host_priv_t     hostPriv,
-    OSKextLogSpec   clientLogFilter,
-    char          * requestBuffer,
-    uint32_t        requestLength,
-    char         ** responseOut,
-    uint32_t      * responseLengthOut,
-    char         ** logInfoOut,
-    uint32_t      * logInfoLengthOut)
+OSReturn OSKext::handleRequest(host_priv_t hostPriv, OSKextLogSpec clientLogFilter,
+                               char *requestBuffer, uint32_t requestLength, char **responseOut,
+                               uint32_t *responseLengthOut, char **logInfoOut,
+                               uint32_t *logInfoLengthOut)
 {
-    OSReturn       result             = kOSReturnError;
-    kern_return_t  kmem_result        = KERN_FAILURE;
+    OSReturn result = kOSReturnError;
+    kern_return_t kmem_result = KERN_FAILURE;
 
-    char         * response           = NULL;  // returned by reference
-    uint32_t       responseLength     = 0;
+    char *response = NULL; // returned by reference
+    uint32_t responseLength = 0;
 
-    OSObject     * parsedXML          = NULL;  // must release
-    OSDictionary * requestDict        = NULL;  // do not release
-    OSString     * errorString        = NULL;  // must release
+    OSObject *parsedXML = NULL;       // must release
+    OSDictionary *requestDict = NULL; // do not release
+    OSString *errorString = NULL;     // must release
 
-    OSData       * responseData       = NULL;  // must release
-    OSObject     * responseObject     = NULL;  // must release
-    
-    OSSerialize  * serializer         = NULL;  // must release
+    OSData *responseData = NULL;     // must release
+    OSObject *responseObject = NULL; // must release
 
-    OSArray      * logInfoArray       = NULL;  // must release
+    OSSerialize *serializer = NULL; // must release
 
-    OSString     * predicate          = NULL;  // do not release
-    OSString     * kextIdentifier     = NULL;  // do not release
-    OSArray      * kextIdentifiers    = NULL;  // do not release
-    OSKext       * theKext            = NULL;  // do not release
-    OSBoolean    * boolArg            = NULL;  // do not release
+    OSArray *logInfoArray = NULL; // must release
 
-    bool           hideTheSlide       = false; 
+    OSString *predicate = NULL;      // do not release
+    OSString *kextIdentifier = NULL; // do not release
+    OSArray *kextIdentifiers = NULL; // do not release
+    OSKext *theKext = NULL;          // do not release
+    OSBoolean *boolArg = NULL;       // do not release
+
+    bool hideTheSlide = false;
 
     IORecursiveLockLock(sKextLock);
 
@@ -7331,13 +6518,11 @@ OSKext::handleRequest(
 
     OSKext::setUserSpaceLogFilter(clientLogFilter, logInfoOut ? true : false);
 
-   /* XML must be nul-terminated.
+    /* XML must be nul-terminated.
     */
     if (requestBuffer[requestLength - 1] != '\0') {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogIPCFlag,
-            "Invalid request from user space (not nul-terminated).");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Invalid request from user space (not nul-terminated).");
         result = kOSKextReturnBadData;
         goto finish;
     }
@@ -7346,80 +6531,65 @@ OSKext::handleRequest(
         requestDict = OSDynamicCast(OSDictionary, parsedXML);
     }
     if (!requestDict) {
-        const char * errorCString = "(unknown error)";
-        
+        const char *errorCString = "(unknown error)";
+
         if (errorString && errorString->getCStringNoCopy()) {
             errorCString = errorString->getCStringNoCopy();
         } else if (parsedXML) {
             errorCString = "not a dictionary";
         }
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogIPCFlag,
-            "Error unserializing request from user space: %s.",
-            errorCString);
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Error unserializing request from user space: %s.", errorCString);
         result = kOSKextReturnSerialization;
         goto finish;
     }
 
     predicate = _OSKextGetRequestPredicate(requestDict);
     if (!predicate) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogIPCFlag,
-            "Recieved kext request from user space with no predicate.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Recieved kext request from user space with no predicate.");
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
 
-    OSKextLog(/* kext */ NULL,
-        kOSKextLogDebugLevel |
-        kOSKextLogIPCFlag,
-        "Received '%s' request from user space.",
-        predicate->getCStringNoCopy());
-    
+    OSKextLog(/* kext */ NULL, kOSKextLogDebugLevel | kOSKextLogIPCFlag,
+              "Received '%s' request from user space.", predicate->getCStringNoCopy());
+
     result = kOSKextReturnNotPrivileged;
     if (hostPriv == HOST_PRIV_NULL) {
         if (sPrelinkBoot) {
             hideTheSlide = true;
-            
+
             /* must be root to use these kext requests */
-            if (predicate->isEqualTo(kKextRequestPredicateGetKernelLoadAddress) ) {
-                OSKextLog(/* kext */ NULL,
-                          kOSKextLogErrorLevel |
-                          kOSKextLogIPCFlag,
+            if (predicate->isEqualTo(kKextRequestPredicateGetKernelLoadAddress)) {
+                OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
                           "Access Failure - must be root user.");
                 goto finish;
             }
-       }
+        }
     }
 
-   /* Get common args in anticipation of use.
+    /* Get common args in anticipation of use.
     */
-    kextIdentifier = OSDynamicCast(OSString, _OSKextGetRequestArgument(
-        requestDict, kKextRequestArgumentBundleIdentifierKey));
-    kextIdentifiers = OSDynamicCast(OSArray, _OSKextGetRequestArgument(
-        requestDict, kKextRequestArgumentBundleIdentifierKey));
+    kextIdentifier = OSDynamicCast(
+        OSString, _OSKextGetRequestArgument(requestDict, kKextRequestArgumentBundleIdentifierKey));
+    kextIdentifiers = OSDynamicCast(
+        OSArray, _OSKextGetRequestArgument(requestDict, kKextRequestArgumentBundleIdentifierKey));
     if (kextIdentifier) {
         theKext = OSDynamicCast(OSKext, sKextsByID->getObject(kextIdentifier));
     }
-    boolArg = OSDynamicCast(OSBoolean, _OSKextGetRequestArgument(
-        requestDict, kKextRequestArgumentValueKey));
+    boolArg = OSDynamicCast(OSBoolean,
+                            _OSKextGetRequestArgument(requestDict, kKextRequestArgumentValueKey));
 
     result = kOSKextReturnInvalidArgument;
 
     if (predicate->isEqualTo(kKextRequestPredicateStart)) {
         if (!kextIdentifier) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Invalid arguments to kext start request.");
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Invalid arguments to kext start request.");
         } else if (!theKext) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Kext %s not found for start request.",
-                kextIdentifier->getCStringNoCopy());
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Kext %s not found for start request.", kextIdentifier->getCStringNoCopy());
             result = kOSKextReturnNotFound;
         } else {
             result = theKext->start();
@@ -7427,16 +6597,11 @@ OSKext::handleRequest(
 
     } else if (predicate->isEqualTo(kKextRequestPredicateStop)) {
         if (!kextIdentifier) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Invalid arguments to kext stop request.");
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Invalid arguments to kext stop request.");
         } else if (!theKext) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Kext %s not found for stop request.",
-                kextIdentifier->getCStringNoCopy());
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Kext %s not found for stop request.", kextIdentifier->getCStringNoCopy());
             result = kOSKextReturnNotFound;
         } else {
             result = theKext->stop();
@@ -7444,21 +6609,16 @@ OSKext::handleRequest(
 
     } else if (predicate->isEqualTo(kKextRequestPredicateUnload)) {
         if (!kextIdentifier) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Invalid arguments to kext unload request.");
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Invalid arguments to kext unload request.");
         } else if (!theKext) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Kext %s not found for unload request.",
-                kextIdentifier->getCStringNoCopy());
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Kext %s not found for unload request.", kextIdentifier->getCStringNoCopy());
             result = kOSKextReturnNotFound;
         } else {
-            OSBoolean * terminateFlag = OSDynamicCast(OSBoolean,
-                _OSKextGetRequestArgument(requestDict,
-                    kKextRequestArgumentTerminateIOServicesKey));
+            OSBoolean *terminateFlag = OSDynamicCast(
+                OSBoolean,
+                _OSKextGetRequestArgument(requestDict, kKextRequestArgumentTerminateIOServicesKey));
             result = OSKext::removeKext(theKext, terminateFlag == kOSBooleanTrue);
         }
 
@@ -7466,41 +6626,36 @@ OSKext::handleRequest(
         result = OSKext::dispatchResource(requestDict);
 
     } else if (predicate->isEqualTo(kKextRequestPredicateGetLoaded)) {
-        OSBoolean    * delayAutounloadBool = NULL;
-        OSObject     * infoKeysRaw         = NULL;
-        OSArray      * infoKeys            = NULL;
-        uint32_t       infoKeysCount       = 0;
-        
-        delayAutounloadBool = OSDynamicCast(OSBoolean,
-            _OSKextGetRequestArgument(requestDict,
-                kKextRequestArgumentDelayAutounloadKey));
+        OSBoolean *delayAutounloadBool = NULL;
+        OSObject *infoKeysRaw = NULL;
+        OSArray *infoKeys = NULL;
+        uint32_t infoKeysCount = 0;
 
-       /* If asked to delay autounload, reset the timer if it's currently set.
+        delayAutounloadBool = OSDynamicCast(
+            OSBoolean,
+            _OSKextGetRequestArgument(requestDict, kKextRequestArgumentDelayAutounloadKey));
+
+        /* If asked to delay autounload, reset the timer if it's currently set.
         * (That is, don't schedule an unload if one isn't already pending.
         */
         if (delayAutounloadBool == kOSBooleanTrue) {
             OSKext::considerUnloads(/* rescheduleOnly? */ true);
         }
 
-        infoKeysRaw = _OSKextGetRequestArgument(requestDict,
-                kKextRequestArgumentInfoKeysKey);
+        infoKeysRaw = _OSKextGetRequestArgument(requestDict, kKextRequestArgumentInfoKeysKey);
         infoKeys = OSDynamicCast(OSArray, infoKeysRaw);
         if (infoKeysRaw && !infoKeys) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Invalid arguments to kext info request.");
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Invalid arguments to kext info request.");
             goto finish;
         }
-        
+
         if (infoKeys) {
             infoKeysCount = infoKeys->getCount();
             for (uint32_t i = 0; i < infoKeysCount; i++) {
                 if (!OSDynamicCast(OSString, infoKeys->getObject(i))) {
-                    OSKextLog(/* kext */ NULL,
-                        kOSKextLogErrorLevel |
-                        kOSKextLogIPCFlag,
-                        "Invalid arguments to kext info request.");
+                    OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                              "Invalid arguments to kext info request.");
                     goto finish;
                 }
             }
@@ -7510,86 +6665,72 @@ OSKext::handleRequest(
         if (!responseObject) {
             result = kOSKextReturnInternalError;
         } else {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogDebugLevel |
-                kOSKextLogIPCFlag,
-                "Returning loaded kext info.");
+            OSKextLog(/* kext */ NULL, kOSKextLogDebugLevel | kOSKextLogIPCFlag,
+                      "Returning loaded kext info.");
             result = kOSReturnSuccess;
         }
 
     } else if (predicate->isEqualTo(kKextRequestPredicateGetKernelLoadAddress)) {
-        OSNumber * addressNum = NULL;  // released as responseObject
-        kernel_segment_command_t * textseg = getsegbyname("__TEXT");
+        OSNumber *addressNum = NULL; // released as responseObject
+        kernel_segment_command_t *textseg = getsegbyname("__TEXT");
 
         if (!textseg) {
             OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogGeneralFlag | kOSKextLogIPCFlag,
-                "Can't find text segment for kernel load address.");
+                      kOSKextLogErrorLevel | kOSKextLogGeneralFlag | kOSKextLogIPCFlag,
+                      "Can't find text segment for kernel load address.");
             result = kOSReturnError;
             goto finish;
         }
 
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogDebugLevel |
-            kOSKextLogIPCFlag,
-            "Returning kernel load address 0x%llx.",
-            (unsigned long long) textseg->vmaddr );
-        
+        OSKextLog(/* kext */ NULL, kOSKextLogDebugLevel | kOSKextLogIPCFlag,
+                  "Returning kernel load address 0x%llx.", (unsigned long long)textseg->vmaddr);
+
         addressNum = OSNumber::withNumber((long long unsigned int)textseg->vmaddr,
-            8 * sizeof(long long unsigned int));
+                                          8 * sizeof(long long unsigned int));
         responseObject = addressNum;
         result = kOSReturnSuccess;
 
     } else if (predicate->isEqualTo(kKextRequestPredicateGetKernelRequests)) {
 
-       /* Hand the current sKernelRequests array to the caller
+        /* Hand the current sKernelRequests array to the caller
         * (who must release it), and make a new one.
         */
         responseObject = sKernelRequests;
         sKernelRequests = OSArray::withCapacity(0);
         sPostedKextLoadIdentifiers->flushCollection();
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogDebugLevel |
-            kOSKextLogIPCFlag,
-            "Returning kernel requests.");
+        OSKextLog(/* kext */ NULL, kOSKextLogDebugLevel | kOSKextLogIPCFlag,
+                  "Returning kernel requests.");
         result = kOSReturnSuccess;
 
     } else if (predicate->isEqualTo(kKextRequestPredicateGetAllLoadRequests)) {
-        
+
         /* Return the set of all requested bundle identifiers */
         responseObject = sAllKextLoadIdentifiers;
         responseObject->retain();
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogDebugLevel |
-            kOSKextLogIPCFlag,
-            "Returning load requests.");
+        OSKextLog(/* kext */ NULL, kOSKextLogDebugLevel | kOSKextLogIPCFlag,
+                  "Returning load requests.");
         result = kOSReturnSuccess;
     }
 
-   /**********
+    /**********
     * Now we have handle the request, or not. Gather up the response & logging
     * info to ship to user space.
     *********/
-    
-   /* Note: Nothing in OSKext is supposed to retain requestDict,
+
+    /* Note: Nothing in OSKext is supposed to retain requestDict,
     * but you never know....
     */
     if (requestDict->getRetainCount() > 1) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogWarningLevel |
-            kOSKextLogIPCFlag,
-            "Request from user space still retained by a kext; "
-            "probable memory leak.");
+        OSKextLog(/* kext */ NULL, kOSKextLogWarningLevel | kOSKextLogIPCFlag,
+                  "Request from user space still retained by a kext; "
+                  "probable memory leak.");
     }
 
     if (responseData && responseObject) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogIPCFlag,
-            "Mistakenly generated both data & plist responses to user request "
-            "(returning only data).");
-    } 
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Mistakenly generated both data & plist responses to user request "
+                  "(returning only data).");
+    }
 
     if (responseData && responseData->getLength() && responseOut) {
 
@@ -7603,10 +6744,8 @@ OSKext::handleRequest(
         }
 
         if (!responseObject->serialize(serializer)) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Failed to serialize response to request from user space.");
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Failed to serialize response to request from user space.");
             result = kOSKextReturnSerialization;
             goto finish;
         }
@@ -7614,19 +6753,16 @@ OSKext::handleRequest(
         response = (char *)serializer->text();
         responseLength = serializer->getLength();
     }
-    
-    if (responseOut && response) {
-        char * buffer;
 
-       /* This kmem_alloc sets the return value of the function.
+    if (responseOut && response) {
+        char *buffer;
+
+        /* This kmem_alloc sets the return value of the function.
         */
-        kmem_result = kmem_alloc(kernel_map, (vm_offset_t *)&buffer,
-            responseLength);
+        kmem_result = kmem_alloc(kernel_map, (vm_offset_t *)&buffer, responseLength);
         if (kmem_result != KERN_SUCCESS) {
-            OSKextLog(/* kext */ NULL,
-                kOSKextLogErrorLevel |
-                kOSKextLogIPCFlag,
-                "Failed to copy response to request from user space.");
+            OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                      "Failed to copy response to request from user space.");
             result = kmem_result;
             goto finish;
         } else {
@@ -7638,7 +6774,7 @@ OSKext::handleRequest(
 
 finish:
 
-   /* Gather up the collected log messages for user space. Any messages
+    /* Gather up the collected log messages for user space. Any messages
     * messages past this call will not make it up as log messages but
     * will be in the system log. Note that we ignore the return of the
     * serialize; it has no bearing on the operation at hand even if we
@@ -7647,8 +6783,7 @@ finish:
     logInfoArray = OSKext::clearUserSpaceLogFilter();
 
     if (logInfoArray && logInfoOut && logInfoLengthOut) {
-        (void)OSKext::serializeLogInfo(logInfoArray,
-            logInfoOut, logInfoLengthOut);
+        (void)OSKext::serializeLogInfo(logInfoArray, logInfoOut, logInfoLengthOut);
     }
 
     IORecursiveLockUnlock(sKextLock);
@@ -7666,20 +6801,17 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-OSDictionary *
-OSKext::copyLoadedKextInfo(
-    OSArray * kextIdentifiers,
-    OSArray * infoKeys) 
+OSDictionary *OSKext::copyLoadedKextInfo(OSArray *kextIdentifiers, OSArray *infoKeys)
 {
-    OSDictionary * result = NULL;
-    OSDictionary * kextInfo = NULL;  // must release
-    uint32_t       count, i;
-    uint32_t       idCount = 0;
-    uint32_t       idIndex = 0;
+    OSDictionary *result = NULL;
+    OSDictionary *kextInfo = NULL; // must release
+    uint32_t count, i;
+    uint32_t idCount = 0;
+    uint32_t idIndex = 0;
 
     IORecursiveLockLock(sKextLock);
 
-   /* Empty list of bundle ids is equivalent to no list (get all).
+    /* Empty list of bundle ids is equivalent to no list (get all).
     */
     if (kextIdentifiers && !kextIdentifiers->getCount()) {
         kextIdentifiers = NULL;
@@ -7687,7 +6819,7 @@ OSKext::copyLoadedKextInfo(
         idCount = kextIdentifiers->getCount();
     }
 
-   /* Same for keys.
+    /* Same for keys.
     */
     if (infoKeys && !infoKeys->getCount()) {
         infoKeys = NULL;
@@ -7699,8 +6831,8 @@ OSKext::copyLoadedKextInfo(
         goto finish;
     }
     for (i = 0; i < count; i++) {
-        OSKext   * thisKext     = NULL;  // do not release
-        Boolean    includeThis  = true;
+        OSKext *thisKext = NULL; // do not release
+        Boolean includeThis = true;
 
         if (kextInfo) {
             kextInfo->release();
@@ -7711,24 +6843,24 @@ OSKext::copyLoadedKextInfo(
             continue;
         }
 
-       /* Skip current kext if we have a list of bundle IDs and
+        /* Skip current kext if we have a list of bundle IDs and
         * it isn't in the list.
         */
         if (kextIdentifiers) {
-            const OSString * thisKextID = thisKext->getIdentifier();
+            const OSString *thisKextID = thisKext->getIdentifier();
 
             includeThis = false;
 
             for (idIndex = 0; idIndex < idCount; idIndex++) {
-                const OSString * thisRequestID = OSDynamicCast(OSString,
-                    kextIdentifiers->getObject(idIndex));
+                const OSString *thisRequestID =
+                    OSDynamicCast(OSString, kextIdentifiers->getObject(idIndex));
                 if (thisKextID->isEqualTo(thisRequestID)) {
                     includeThis = true;
                     break;
                 }
             }
         }
-        
+
         if (!includeThis) {
             continue;
         }
@@ -7738,11 +6870,12 @@ OSKext::copyLoadedKextInfo(
             result->setObject(thisKext->getIdentifier(), kextInfo);
         }
     }
-    
+
 finish:
     IORecursiveLockUnlock(sKextLock);
 
-    if (kextInfo) kextInfo->release();
+    if (kextInfo)
+        kextInfo->release();
 
     return result;
 }
@@ -7752,80 +6885,75 @@ finish:
 * failure. Info that is just a lookup should just not set the object
 * if the info does not exist.
 *********************************************************************/
-#define _OSKextLoadInfoDictCapacity   (12)
+#define _OSKextLoadInfoDictCapacity (12)
 
-OSDictionary *
-OSKext::copyInfo(OSArray * infoKeys)
+OSDictionary *OSKext::copyInfo(OSArray *infoKeys)
 {
-    OSDictionary         * result                      = NULL;
-    bool                   success                     = false;
-    OSData               * headerData                  = NULL;  // must release
-    OSNumber             * cpuTypeNumber               = NULL;  // must release
-    OSNumber             * cpuSubtypeNumber            = NULL;  // must release
-    OSString             * versionString               = NULL;  // do not release
-    uint32_t               executablePathCStringSize = 0;
-    char                 * executablePathCString       = NULL;  // must release
-    OSString             * executablePathString        = NULL;  // must release
-    OSData               * uuid                        = NULL;  // must release
-    OSNumber             * scratchNumber               = NULL;  // must release
-    OSArray              * dependencyLoadTags          = NULL;  // must release
-    OSCollectionIterator * metaClassIterator           = NULL;  // must release
-    OSArray              * metaClassInfo               = NULL;  // must release
-    OSDictionary         * metaClassDict               = NULL;  // must release
-    OSMetaClass          * thisMetaClass               = NULL;  // do not release
-    OSString             * metaClassName               = NULL;  // must release
-    OSString             * superclassName              = NULL;  // must release
-    uint32_t               count, i;
+    OSDictionary *result = NULL;
+    bool success = false;
+    OSData *headerData = NULL;         // must release
+    OSNumber *cpuTypeNumber = NULL;    // must release
+    OSNumber *cpuSubtypeNumber = NULL; // must release
+    OSString *versionString = NULL;    // do not release
+    uint32_t executablePathCStringSize = 0;
+    char *executablePathCString = NULL;             // must release
+    OSString *executablePathString = NULL;          // must release
+    OSData *uuid = NULL;                            // must release
+    OSNumber *scratchNumber = NULL;                 // must release
+    OSArray *dependencyLoadTags = NULL;             // must release
+    OSCollectionIterator *metaClassIterator = NULL; // must release
+    OSArray *metaClassInfo = NULL;                  // must release
+    OSDictionary *metaClassDict = NULL;             // must release
+    OSMetaClass *thisMetaClass = NULL;              // do not release
+    OSString *metaClassName = NULL;                 // must release
+    OSString *superclassName = NULL;                // must release
+    uint32_t count, i;
 
     result = OSDictionary::withCapacity(_OSKextLoadInfoDictCapacity);
     if (!result) {
         goto finish;
     }
 
-    
-   /* Empty keys means no keys, but NULL is quicker to check.
+    /* Empty keys means no keys, but NULL is quicker to check.
     */
     if (infoKeys && !infoKeys->getCount()) {
         infoKeys = NULL;
     }
 
-   /* Headers, CPU type, and CPU subtype.
+    /* Headers, CPU type, and CPU subtype.
     */
-    if (!infoKeys ||
-        _OSArrayContainsCString(infoKeys, kOSBundleMachOHeadersKey) ||
+    if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleMachOHeadersKey) ||
         _OSArrayContainsCString(infoKeys, kOSBundleCPUTypeKey) ||
-        _OSArrayContainsCString(infoKeys, kOSBundleCPUSubtypeKey))
-    {
+        _OSArrayContainsCString(infoKeys, kOSBundleCPUSubtypeKey)) {
 
         if (linkedExecutable && !isInterface()) {
 
-            kernel_mach_header_t *kext_mach_hdr = (kernel_mach_header_t *)
-                linkedExecutable->getBytesNoCopy();
+            kernel_mach_header_t *kext_mach_hdr =
+                (kernel_mach_header_t *)linkedExecutable->getBytesNoCopy();
 
             if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleMachOHeadersKey)) {
-                kernel_mach_header_t *  temp_kext_mach_hdr;
-                struct load_command *   lcp;
+                kernel_mach_header_t *temp_kext_mach_hdr;
+                struct load_command *lcp;
 
-                headerData = OSData::withBytes(kext_mach_hdr,
-                    (u_int) (sizeof(*kext_mach_hdr) + kext_mach_hdr->sizeofcmds));
+                headerData = OSData::withBytes(
+                    kext_mach_hdr, (u_int)(sizeof(*kext_mach_hdr) + kext_mach_hdr->sizeofcmds));
                 if (!headerData) {
                     goto finish;
                 }
 
                 // unslide any vmaddrs we return to userspace - 10726716
-               temp_kext_mach_hdr = (kernel_mach_header_t *)
-                    headerData->getBytesNoCopy();
+                temp_kext_mach_hdr = (kernel_mach_header_t *)headerData->getBytesNoCopy();
                 if (temp_kext_mach_hdr == NULL) {
                     goto finish;
                 }
 
-                lcp = (struct load_command *) (temp_kext_mach_hdr + 1);
+                lcp = (struct load_command *)(temp_kext_mach_hdr + 1);
                 for (i = 0; i < temp_kext_mach_hdr->ncmds; i++) {
                     if (lcp->cmd == LC_SEGMENT_KERNEL) {
-                        kernel_segment_command_t *  segp;
-                        kernel_section_t *          secp;
-                        
-                        segp = (kernel_segment_command_t *) lcp;
+                        kernel_segment_command_t *segp;
+                        kernel_section_t *secp;
+
+                        segp = (kernel_segment_command_t *)lcp;
                         // 10543468 - if we jettisoned __LINKEDIT clear size info
                         if (flags.jettisonLinkeditSeg) {
                             if (strncmp(segp->segname, SEG_LINKEDIT, sizeof(segp->segname)) == 0) {
@@ -7855,9 +6983,8 @@ OSKext::copyInfo(OSArray * infoKeys)
             }
 
             if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleCPUTypeKey)) {
-                cpuTypeNumber = OSNumber::withNumber(
-                    (uint64_t) kext_mach_hdr->cputype,
-                    8 * sizeof(kext_mach_hdr->cputype));
+                cpuTypeNumber = OSNumber::withNumber((uint64_t)kext_mach_hdr->cputype,
+                                                     8 * sizeof(kext_mach_hdr->cputype));
                 if (!cpuTypeNumber) {
                     goto finish;
                 }
@@ -7865,9 +6992,8 @@ OSKext::copyInfo(OSArray * infoKeys)
             }
 
             if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleCPUSubtypeKey)) {
-                cpuSubtypeNumber = OSNumber::withNumber(
-                    (uint64_t) kext_mach_hdr->cpusubtype,
-                    8 * sizeof(kext_mach_hdr->cpusubtype));
+                cpuSubtypeNumber = OSNumber::withNumber((uint64_t)kext_mach_hdr->cpusubtype,
+                                                        8 * sizeof(kext_mach_hdr->cpusubtype));
                 if (!cpuSubtypeNumber) {
                     goto finish;
                 }
@@ -7875,32 +7001,31 @@ OSKext::copyInfo(OSArray * infoKeys)
             }
         }
     }
-    
-   /* CFBundleIdentifier. We set this regardless because it's just stupid not to.
+
+    /* CFBundleIdentifier. We set this regardless because it's just stupid not to.
     */
     result->setObject(kCFBundleIdentifierKey, bundleID);
 
-   /* CFBundleVersion.
+    /* CFBundleVersion.
     */
     if (!infoKeys || _OSArrayContainsCString(infoKeys, kCFBundleVersionKey)) {
-        versionString = OSDynamicCast(OSString,
-            getPropertyForHostArch(kCFBundleVersionKey));
+        versionString = OSDynamicCast(OSString, getPropertyForHostArch(kCFBundleVersionKey));
         if (versionString) {
             result->setObject(kCFBundleVersionKey, versionString);
         }
     }
 
-   /* OSBundleCompatibleVersion.
+    /* OSBundleCompatibleVersion.
     */
     if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleCompatibleVersionKey)) {
-        versionString = OSDynamicCast(OSString,
-            getPropertyForHostArch(kOSBundleCompatibleVersionKey));
+        versionString =
+            OSDynamicCast(OSString, getPropertyForHostArch(kOSBundleCompatibleVersionKey));
         if (versionString) {
             result->setObject(kOSBundleCompatibleVersionKey, versionString);
         }
     }
 
-   /* Path.
+    /* Path.
     */
     if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundlePathKey)) {
         if (path) {
@@ -7908,28 +7033,26 @@ OSKext::copyInfo(OSArray * infoKeys)
         }
     }
 
-
-   /* OSBundleExecutablePath.
+    /* OSBundleExecutablePath.
     */
     if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleExecutablePathKey)) {
-         if (path && executableRelPath) {
+        if (path && executableRelPath) {
 
-            uint32_t pathLength = path->getLength();  // gets incremented below
+            uint32_t pathLength = path->getLength(); // gets incremented below
 
             // +1 for slash, +1 for \0
             executablePathCStringSize = pathLength + executableRelPath->getLength() + 2;
 
-            executablePathCString = (char *)kalloc((executablePathCStringSize) *
-                sizeof(char)); // +1 for \0
+            executablePathCString =
+                (char *)kalloc((executablePathCStringSize) * sizeof(char)); // +1 for \0
             if (!executablePathCString) {
                 goto finish;
             }
-            strlcpy(executablePathCString, path->getCStringNoCopy(),
-                executablePathCStringSize);
+            strlcpy(executablePathCString, path->getCStringNoCopy(), executablePathCStringSize);
             executablePathCString[pathLength++] = '/';
             executablePathCString[pathLength++] = '\0';
             strlcat(executablePathCString, executableRelPath->getCStringNoCopy(),
-                executablePathCStringSize);
+                    executablePathCStringSize);
 
             executablePathString = OSString::withCString(executablePathCString);
 
@@ -7941,7 +7064,7 @@ OSKext::copyInfo(OSArray * infoKeys)
         }
     }
 
-   /* UUID, if the kext has one.
+    /* UUID, if the kext has one.
     */
     if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleUUIDKey)) {
         uuid = copyUUID();
@@ -7949,58 +7072,54 @@ OSKext::copyInfo(OSArray * infoKeys)
             result->setObject(kOSBundleUUIDKey, uuid);
         }
     }
-    
-   /*****
+
+    /*****
     * OSKernelResource, OSBundleIsInterface, OSBundlePrelinked, OSBundleStarted.
     */
     if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleUUIDKey)) {
         result->setObject(kOSKernelResourceKey,
-            isKernelComponent() ? kOSBooleanTrue : kOSBooleanFalse);
-    }
-    
-    if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleIsInterfaceKey)) {
-        result->setObject(kOSBundleIsInterfaceKey,
-            isInterface() ? kOSBooleanTrue : kOSBooleanFalse);
-    }
-    
-    if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundlePrelinkedKey)) {
-        result->setObject(kOSBundlePrelinkedKey,
-            isPrelinked() ? kOSBooleanTrue : kOSBooleanFalse);
-    }
-    
-    if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleStartedKey)) {
-        result->setObject(kOSBundleStartedKey,
-            isStarted() ? kOSBooleanTrue : kOSBooleanFalse);
+                          isKernelComponent() ? kOSBooleanTrue : kOSBooleanFalse);
     }
 
-   /* LoadTag (Index).
+    if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleIsInterfaceKey)) {
+        result->setObject(kOSBundleIsInterfaceKey,
+                          isInterface() ? kOSBooleanTrue : kOSBooleanFalse);
+    }
+
+    if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundlePrelinkedKey)) {
+        result->setObject(kOSBundlePrelinkedKey, isPrelinked() ? kOSBooleanTrue : kOSBooleanFalse);
+    }
+
+    if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleStartedKey)) {
+        result->setObject(kOSBundleStartedKey, isStarted() ? kOSBooleanTrue : kOSBooleanFalse);
+    }
+
+    /* LoadTag (Index).
     */
     if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleLoadTagKey)) {
         scratchNumber = OSNumber::withNumber((unsigned long long)loadTag,
-            /* numBits */ 8 * sizeof(loadTag));
+                                             /* numBits */ 8 * sizeof(loadTag));
         if (!scratchNumber) {
             goto finish;
         }
         result->setObject(kOSBundleLoadTagKey, scratchNumber);
         OSSafeReleaseNULL(scratchNumber);
     }
-    
-   /* LoadAddress, LoadSize.
+
+    /* LoadAddress, LoadSize.
     */
-    if (!infoKeys ||
-        _OSArrayContainsCString(infoKeys, kOSBundleLoadAddressKey) ||
+    if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleLoadAddressKey) ||
         _OSArrayContainsCString(infoKeys, kOSBundleLoadSizeKey) ||
-        _OSArrayContainsCString(infoKeys, kOSBundleWiredSizeKey))
-    {
+        _OSArrayContainsCString(infoKeys, kOSBundleWiredSizeKey)) {
         if (isInterface() || linkedExecutable) {
-           /* These go to userspace via serialization, so we don't want any doubts
+            /* These go to userspace via serialization, so we don't want any doubts
             * about their size.
             */
-            uint64_t    loadAddress = 0;
-            uint32_t    loadSize    = 0;
-            uint32_t    wiredSize   = 0;
+            uint64_t loadAddress = 0;
+            uint32_t loadSize = 0;
+            uint32_t wiredSize = 0;
 
-           /* Interfaces always report 0 load address & size.
+            /* Interfaces always report 0 load address & size.
             * Just the way they roll.
             *
             * xxx - leaving in # when we have a linkedExecutable...a kernelcomp
@@ -8010,8 +7129,8 @@ OSKext::copyInfo(OSArray * infoKeys)
                 loadAddress = (uint64_t)linkedExecutable->getBytesNoCopy();
                 loadAddress = VM_KERNEL_UNSLIDE(loadAddress);
                 loadSize = linkedExecutable->getLength();
-                
-               /* If we have a kmod_info struct, calculated the wired size
+
+                /* If we have a kmod_info struct, calculated the wired size
                 * from that. Otherwise it's the full load size.
                 */
                 if (kmod_info) {
@@ -8022,9 +7141,8 @@ OSKext::copyInfo(OSArray * infoKeys)
             }
 
             if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleLoadAddressKey)) {
-                scratchNumber = OSNumber::withNumber(
-                    (unsigned long long)(loadAddress),
-                    /* numBits */ 8 * sizeof(loadAddress));
+                scratchNumber = OSNumber::withNumber((unsigned long long)(loadAddress),
+                                                     /* numBits */ 8 * sizeof(loadAddress));
                 if (!scratchNumber) {
                     goto finish;
                 }
@@ -8032,9 +7150,8 @@ OSKext::copyInfo(OSArray * infoKeys)
                 OSSafeReleaseNULL(scratchNumber);
             }
             if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleLoadSizeKey)) {
-                scratchNumber = OSNumber::withNumber(
-                    (unsigned long long)(loadSize),
-                    /* numBits */ 8 * sizeof(loadSize));
+                scratchNumber = OSNumber::withNumber((unsigned long long)(loadSize),
+                                                     /* numBits */ 8 * sizeof(loadSize));
                 if (!scratchNumber) {
                     goto finish;
                 }
@@ -8042,9 +7159,8 @@ OSKext::copyInfo(OSArray * infoKeys)
                 OSSafeReleaseNULL(scratchNumber);
             }
             if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleWiredSizeKey)) {
-                scratchNumber = OSNumber::withNumber(
-                    (unsigned long long)(wiredSize),
-                    /* numBits */ 8 * sizeof(wiredSize));
+                scratchNumber = OSNumber::withNumber((unsigned long long)(wiredSize),
+                                                     /* numBits */ 8 * sizeof(wiredSize));
                 if (!scratchNumber) {
                     goto finish;
                 }
@@ -8054,7 +7170,7 @@ OSKext::copyInfo(OSArray * infoKeys)
         }
     }
 
-   /* OSBundleDependencies. In descending order for
+    /* OSBundleDependencies. In descending order for
     * easy compatibility with kextstat(8).
     */
     if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleDependenciesKey)) {
@@ -8064,17 +7180,15 @@ OSKext::copyInfo(OSArray * infoKeys)
 
             i = count - 1;
             do {
-                OSKext * dependency = OSDynamicCast(OSKext,
-                    dependencies->getObject(i));
+                OSKext *dependency = OSDynamicCast(OSKext, dependencies->getObject(i));
 
                 OSSafeReleaseNULL(scratchNumber);
-                
+
                 if (!dependency) {
                     continue;
                 }
-                scratchNumber = OSNumber::withNumber(
-                    (unsigned long long)dependency->getLoadTag(),
-                    /* numBits*/ 8 * sizeof(loadTag));
+                scratchNumber = OSNumber::withNumber((unsigned long long)dependency->getLoadTag(),
+                                                     /* numBits*/ 8 * sizeof(loadTag));
                 if (!scratchNumber) {
                     goto finish;
                 }
@@ -8085,7 +7199,7 @@ OSKext::copyInfo(OSArray * infoKeys)
 
     OSSafeReleaseNULL(scratchNumber);
 
-   /* OSBundleMetaClasses.
+    /* OSBundleMetaClasses.
     */
     if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleClassesKey)) {
         if (metaClasses && metaClasses->getCount()) {
@@ -8096,8 +7210,8 @@ OSKext::copyInfo(OSArray * infoKeys)
             }
             result->setObject(kOSBundleClassesKey, metaClassInfo);
 
-            while ( (thisMetaClass = OSDynamicCast(OSMetaClass,
-                metaClassIterator->getNextObject())) ) {
+            while (
+                (thisMetaClass = OSDynamicCast(OSMetaClass, metaClassIterator->getNextObject()))) {
 
                 OSSafeReleaseNULL(metaClassDict);
                 OSSafeReleaseNULL(scratchNumber);
@@ -8111,13 +7225,13 @@ OSKext::copyInfo(OSArray * infoKeys)
 
                 metaClassName = OSString::withCString(thisMetaClass->getClassName());
                 if (thisMetaClass->getSuperClass()) {
-                    superclassName = OSString::withCString(
-                        thisMetaClass->getSuperClass()->getClassName());
+                    superclassName =
+                        OSString::withCString(thisMetaClass->getSuperClass()->getClassName());
                 }
                 scratchNumber = OSNumber::withNumber(thisMetaClass->getInstanceCount(),
-                    8 * sizeof(unsigned int));
-                    
-               /* Bail if any of the essentials is missing. The root class lacks a superclass,
+                                                     8 * sizeof(unsigned int));
+
+                /* Bail if any of the essentials is missing. The root class lacks a superclass,
                 * of course.
                 */
                 if (!metaClassDict || !metaClassName || !scratchNumber) {
@@ -8133,8 +7247,8 @@ OSKext::copyInfo(OSArray * infoKeys)
             }
         }
     }
-    
-   /* OSBundleRetainCount.
+
+    /* OSBundleRetainCount.
     */
     if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleRetainCountKey)) {
         OSSafeReleaseNULL(scratchNumber);
@@ -8143,9 +7257,8 @@ OSKext::copyInfo(OSArray * infoKeys)
             if (isLoaded()) {
                 kextRetainCount--;
             }
-            scratchNumber = OSNumber::withNumber(
-                (int)kextRetainCount,
-                /* numBits*/ 8 * sizeof(int));
+            scratchNumber = OSNumber::withNumber((int)kextRetainCount,
+                                                 /* numBits*/ 8 * sizeof(int));
             if (scratchNumber) {
                 result->setObject(kOSBundleRetainCountKey, scratchNumber);
             }
@@ -8159,7 +7272,8 @@ finish:
     OSSafeRelease(cpuTypeNumber);
     OSSafeRelease(cpuSubtypeNumber);
     OSSafeRelease(executablePathString);
-    if (executablePathString) kfree(executablePathCString, executablePathCStringSize);
+    if (executablePathString)
+        kfree(executablePathCString, executablePathCStringSize);
     OSSafeRelease(uuid);
     OSSafeRelease(scratchNumber);
     OSSafeRelease(dependencyLoadTags);
@@ -8177,29 +7291,25 @@ finish:
 /*********************************************************************
  *********************************************************************/
 /* static */
-OSReturn
-OSKext::requestResource(
-    const char                    * kextIdentifierCString,
-    const char                    * resourceNameCString,
-    OSKextRequestResourceCallback   callback,
-    void                          * context,
-    OSKextRequestTag              * requestTagOut)
+OSReturn OSKext::requestResource(const char *kextIdentifierCString, const char *resourceNameCString,
+                                 OSKextRequestResourceCallback callback, void *context,
+                                 OSKextRequestTag *requestTagOut)
 {
-    OSReturn           result          = kOSReturnError;
-    OSKext           * callbackKext    = NULL;  // must release (looked up)
+    OSReturn result = kOSReturnError;
+    OSKext *callbackKext = NULL; // must release (looked up)
 
-    OSKextRequestTag   requestTag      = -1;
-    OSNumber         * requestTagNum   = NULL;  // must release
+    OSKextRequestTag requestTag = -1;
+    OSNumber *requestTagNum = NULL; // must release
 
-    OSDictionary     * requestDict     = NULL;  // must release
-    OSString         * kextIdentifier  = NULL;  // must release
-    OSString         * resourceName    = NULL;  // must release
+    OSDictionary *requestDict = NULL; // must release
+    OSString *kextIdentifier = NULL;  // must release
+    OSString *resourceName = NULL;    // must release
 
-    OSDictionary     * callbackRecord  = NULL;  // must release
-    OSData           * callbackWrapper = NULL;  // must release
+    OSDictionary *callbackRecord = NULL; // must release
+    OSData *callbackWrapper = NULL;      // must release
 
-    OSData           * contextWrapper  = NULL;  // must release
-            
+    OSData *contextWrapper = NULL; // must release
+
     IORecursiveLockLock(sKextLock);
 
     if (requestTagOut) {
@@ -8208,11 +7318,9 @@ OSKext::requestResource(
 
     /* If requests to user space are disabled, don't go any further */
     if (!sKernelRequestsEnabled) {
-        OSKextLog(/* kext */ NULL, 
-            kOSKextLogErrorLevel | kOSKextLogIPCFlag,
-            "Can't request resource %s for %s - requests to user space are disabled.",
-            resourceNameCString,
-            kextIdentifierCString);
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Can't request resource %s for %s - requests to user space are disabled.",
+                  resourceNameCString, kextIdentifierCString);
         result = kOSKextReturnDisabled;
         goto finish;
     }
@@ -8224,58 +7332,50 @@ OSKext::requestResource(
 
     callbackKext = OSKext::lookupKextWithAddress((vm_address_t)callback);
     if (!callbackKext) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel | kOSKextLogIPCFlag,
-            "Resource request has bad callback address.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Resource request has bad callback address.");
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
     if (!callbackKext->flags.starting && !callbackKext->flags.started) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel | kOSKextLogIPCFlag,
-            "Resource request callback is in a kext that is not started.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Resource request callback is in a kext that is not started.");
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
 
-   /* Do not allow any new requests to be made on a kext that is unloading.
+    /* Do not allow any new requests to be made on a kext that is unloading.
     */
     if (callbackKext->flags.stopping) {
         result = kOSKextReturnStopping;
         goto finish;
     }
 
-   /* If we're wrapped the next available request tag around to the negative
+    /* If we're wrapped the next available request tag around to the negative
     * numbers, we can't service any more requests.
     */
     if (sNextRequestTag == kOSKextRequestTagInvalid) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel | kOSKextLogIPCFlag,
-            "No more request tags available; restart required.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "No more request tags available; restart required.");
         result = kOSKextReturnNoResources;
         goto finish;
     }
     requestTag = sNextRequestTag++;
 
-    result = _OSKextCreateRequest(kKextRequestPredicateRequestResource,
-        &requestDict);
+    result = _OSKextCreateRequest(kKextRequestPredicateRequestResource, &requestDict);
     if (result != kOSReturnSuccess) {
         goto finish;
     }
-    
+
     kextIdentifier = OSString::withCString(kextIdentifierCString);
-    resourceName   = OSString::withCString(resourceNameCString);
-    requestTagNum  = OSNumber::withNumber((long long unsigned int)requestTag,
-        8 * sizeof(requestTag));
-    if (!kextIdentifier ||
-        !resourceName   ||
-        !requestTagNum  ||
-        !_OSKextSetRequestArgument(requestDict,
-            kKextRequestArgumentBundleIdentifierKey, kextIdentifier) ||
-        !_OSKextSetRequestArgument(requestDict,
-            kKextRequestArgumentNameKey, resourceName) ||
-        !_OSKextSetRequestArgument(requestDict,
-            kKextRequestArgumentRequestTagKey, requestTagNum)) {
+    resourceName = OSString::withCString(resourceNameCString);
+    requestTagNum =
+        OSNumber::withNumber((long long unsigned int)requestTag, 8 * sizeof(requestTag));
+    if (!kextIdentifier || !resourceName || !requestTagNum ||
+        !_OSKextSetRequestArgument(requestDict, kKextRequestArgumentBundleIdentifierKey,
+                                   kextIdentifier) ||
+        !_OSKextSetRequestArgument(requestDict, kKextRequestArgumentNameKey, resourceName) ||
+        !_OSKextSetRequestArgument(requestDict, kKextRequestArgumentRequestTagKey, requestTagNum)) {
 
         result = kOSKextReturnNoMemory;
         goto finish;
@@ -8291,23 +7391,24 @@ OSKext::requestResource(
     if (context) {
         contextWrapper = OSData::withBytes((void *)&context, sizeof(void *));
     }
-    if (!callbackWrapper || !_OSKextSetRequestArgument(callbackRecord,
-            kKextRequestArgumentCallbackKey, callbackWrapper)) {
+    if (!callbackWrapper || !_OSKextSetRequestArgument(
+                                callbackRecord, kKextRequestArgumentCallbackKey, callbackWrapper)) {
 
         result = kOSKextReturnNoMemory;
         goto finish;
     }
 
     if (context) {
-        if (!contextWrapper || !_OSKextSetRequestArgument(callbackRecord,
-            kKextRequestArgumentContextKey, contextWrapper)) {
+        if (!contextWrapper ||
+            !_OSKextSetRequestArgument(callbackRecord, kKextRequestArgumentContextKey,
+                                       contextWrapper)) {
 
             result = kOSKextReturnNoMemory;
             goto finish;
         }
     }
 
-   /* Only post the requests after all the other potential failure points
+    /* Only post the requests after all the other potential failure points
     * have been passed.
     */
     if (!sKernelRequests->setObject(requestDict) ||
@@ -8326,12 +7427,12 @@ OSKext::requestResource(
 
 finish:
 
-   /* If we didn't succeed, yank the request & callback
+    /* If we didn't succeed, yank the request & callback
     * from their holding arrays.
     */
     if (result != kOSReturnSuccess) {
         unsigned int index;
-        
+
         index = sKernelRequests->getNextIndexOfObject(requestDict, 0);
         if (index != (unsigned int)-1) {
             sKernelRequests->removeObject(index);
@@ -8346,16 +7447,24 @@ finish:
 
     IORecursiveLockUnlock(sKextLock);
 
-    if (callbackKext)    callbackKext->release();
-    if (requestTagNum)   requestTagNum->release();
+    if (callbackKext)
+        callbackKext->release();
+    if (requestTagNum)
+        requestTagNum->release();
 
-    if (requestDict)     requestDict->release();
-    if (kextIdentifier)  kextIdentifier->release();
-    if (resourceName)    resourceName->release();
+    if (requestDict)
+        requestDict->release();
+    if (kextIdentifier)
+        kextIdentifier->release();
+    if (resourceName)
+        resourceName->release();
 
-    if (callbackRecord)  callbackRecord->release();
-    if (callbackWrapper) callbackWrapper->release();
-    if (contextWrapper)  contextWrapper->release();
+    if (callbackRecord)
+        callbackRecord->release();
+    if (callbackWrapper)
+        callbackWrapper->release();
+    if (contextWrapper)
+        contextWrapper->release();
 
     return result;
 }
@@ -8364,22 +7473,19 @@ finish:
 * Assumes sKextLock is held.
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::dequeueCallbackForRequestTag(
-    OSKextRequestTag    requestTag,
-    OSDictionary     ** callbackRecordOut)
+OSReturn OSKext::dequeueCallbackForRequestTag(OSKextRequestTag requestTag,
+                                              OSDictionary **callbackRecordOut)
 {
-    OSReturn   result = kOSReturnError;
-    OSNumber * requestTagNum  = NULL;  // must release
+    OSReturn result = kOSReturnError;
+    OSNumber *requestTagNum = NULL; // must release
 
-    requestTagNum  = OSNumber::withNumber((long long unsigned int)requestTag,
-        8 * sizeof(requestTag));
+    requestTagNum =
+        OSNumber::withNumber((long long unsigned int)requestTag, 8 * sizeof(requestTag));
     if (!requestTagNum) {
         goto finish;
     }
 
-    result = OSKext::dequeueCallbackForRequestTag(requestTagNum,
-        callbackRecordOut);
+    result = OSKext::dequeueCallbackForRequestTag(requestTagNum, callbackRecordOut);
 
 finish:
     OSSafeRelease(requestTagNum);
@@ -8391,35 +7497,32 @@ finish:
 * Assumes sKextLock is held.
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::dequeueCallbackForRequestTag(
-    OSNumber     *    requestTagNum,
-    OSDictionary ** callbackRecordOut)
+OSReturn OSKext::dequeueCallbackForRequestTag(OSNumber *requestTagNum,
+                                              OSDictionary **callbackRecordOut)
 {
-    OSReturn        result          = kOSKextReturnInvalidArgument;
-    OSDictionary  * callbackRecord  = NULL;  // retain if matched!
-    OSNumber      * callbackTagNum  = NULL;  // do not release
-    unsigned int    count, i;
+    OSReturn result = kOSKextReturnInvalidArgument;
+    OSDictionary *callbackRecord = NULL; // retain if matched!
+    OSNumber *callbackTagNum = NULL;     // do not release
+    unsigned int count, i;
 
     result = kOSReturnError;
     count = sRequestCallbackRecords->getCount();
     for (i = 0; i < count; i++) {
-        callbackRecord = OSDynamicCast(OSDictionary,
-            sRequestCallbackRecords->getObject(i));
+        callbackRecord = OSDynamicCast(OSDictionary, sRequestCallbackRecords->getObject(i));
         if (!callbackRecord) {
             goto finish;
         }
 
-       /* If we don't find a tag, we basically have a leak here. Maybe
+        /* If we don't find a tag, we basically have a leak here. Maybe
         * we should just remove it.
         */
-        callbackTagNum = OSDynamicCast(OSNumber, _OSKextGetRequestArgument(
-            callbackRecord, kKextRequestArgumentRequestTagKey));
+        callbackTagNum = OSDynamicCast(
+            OSNumber, _OSKextGetRequestArgument(callbackRecord, kKextRequestArgumentRequestTagKey));
         if (!callbackTagNum) {
             goto finish;
         }
 
-       /* We could be even more paranoid and check that all the incoming
+        /* We could be even more paranoid and check that all the incoming
         * args match what's in the callback record.
         */
         if (callbackTagNum->isEqualTo(requestTagNum)) {
@@ -8442,94 +7545,90 @@ finish:
 * Assumes sKextLock is held.
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::dispatchResource(OSDictionary * requestDict)
+OSReturn OSKext::dispatchResource(OSDictionary *requestDict)
 {
-    OSReturn                        result          = kOSReturnError;
-    OSDictionary                  * callbackRecord  = NULL;  // must release
-    OSNumber                      * requestTag      = NULL;  // do not release
-    OSNumber                      * requestResult   = NULL;  // do not release
-    OSData                        * dataObj         = NULL;  // do not release
-    uint32_t                        dataLength      = 0;
-    const void                    * dataPtr         = NULL;  // do not free
-    OSData                        * callbackWrapper = NULL;  // do not release
-    OSKextRequestResourceCallback   callback        = NULL;
-    OSData                        * contextWrapper  = NULL;  // do not release
-    void                          * context         = NULL;  // do not free
-    OSKext                        * callbackKext    = NULL;  // must release (looked up)
+    OSReturn result = kOSReturnError;
+    OSDictionary *callbackRecord = NULL; // must release
+    OSNumber *requestTag = NULL;         // do not release
+    OSNumber *requestResult = NULL;      // do not release
+    OSData *dataObj = NULL;              // do not release
+    uint32_t dataLength = 0;
+    const void *dataPtr = NULL;     // do not free
+    OSData *callbackWrapper = NULL; // do not release
+    OSKextRequestResourceCallback callback = NULL;
+    OSData *contextWrapper = NULL; // do not release
+    void *context = NULL;          // do not free
+    OSKext *callbackKext = NULL;   // must release (looked up)
 
-   /* Get the args from the request. Right now we need the tag
+    /* Get the args from the request. Right now we need the tag
     * to look up the callback record, and the result for invoking the callback.
     */
-    requestTag = OSDynamicCast(OSNumber, _OSKextGetRequestArgument(requestDict,
-        kKextRequestArgumentRequestTagKey));
-    requestResult = OSDynamicCast(OSNumber, _OSKextGetRequestArgument(requestDict,
-        kKextRequestArgumentResultKey));
+    requestTag = OSDynamicCast(
+        OSNumber, _OSKextGetRequestArgument(requestDict, kKextRequestArgumentRequestTagKey));
+    requestResult = OSDynamicCast(
+        OSNumber, _OSKextGetRequestArgument(requestDict, kKextRequestArgumentResultKey));
     if (!requestTag || !requestResult) {
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }
 
-   /* Look for a callback record matching this request's tag.
+    /* Look for a callback record matching this request's tag.
     */
     result = dequeueCallbackForRequestTag(requestTag, &callbackRecord);
     if (result != kOSReturnSuccess) {
         goto finish;
     }
 
-   /*****
+    /*****
     * Get the context pointer of the callback record (if there is one).
     */
-    contextWrapper = OSDynamicCast(OSData, _OSKextGetRequestArgument(callbackRecord,
-        kKextRequestArgumentContextKey));
+    contextWrapper = OSDynamicCast(
+        OSData, _OSKextGetRequestArgument(callbackRecord, kKextRequestArgumentContextKey));
     context = _OSKextExtractPointer(contextWrapper);
     if (contextWrapper && !context) {
         goto finish;
     }
 
-    callbackWrapper = OSDynamicCast(OSData,
-        _OSKextGetRequestArgument(callbackRecord,
-            kKextRequestArgumentCallbackKey));
-    callback = (OSKextRequestResourceCallback)
-        _OSKextExtractPointer(callbackWrapper);
+    callbackWrapper = OSDynamicCast(
+        OSData, _OSKextGetRequestArgument(callbackRecord, kKextRequestArgumentCallbackKey));
+    callback = (OSKextRequestResourceCallback)_OSKextExtractPointer(callbackWrapper);
     if (!callback) {
         goto finish;
     }
 
-   /* Check for a data obj. We might not have one and that's ok, that means
+    /* Check for a data obj. We might not have one and that's ok, that means
     * we didn't find the requested resource, and we still have to tell the
     * caller that via the callback.
     */
-    dataObj = OSDynamicCast(OSData, _OSKextGetRequestArgument(requestDict,
-        kKextRequestArgumentValueKey));
+    dataObj =
+        OSDynamicCast(OSData, _OSKextGetRequestArgument(requestDict, kKextRequestArgumentValueKey));
     if (dataObj) {
         dataPtr = dataObj->getBytesNoCopy();
         dataLength = dataObj->getLength();
     }
-    
+
     callbackKext = OSKext::lookupKextWithAddress((vm_address_t)callback);
     if (!callbackKext) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel | kOSKextLogIPCFlag,
-            "Can't invoke callback for resource request; ");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Can't invoke callback for resource request; ");
         goto finish;
     }
     if (!callbackKext->flags.starting && !callbackKext->flags.started) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel | kOSKextLogIPCFlag,
-            "Can't invoke kext resource callback; ");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogIPCFlag,
+                  "Can't invoke kext resource callback; ");
         goto finish;
     }
 
-    (void)callback(requestTag->unsigned32BitValue(),
-        (OSReturn)requestResult->unsigned32BitValue(),
-        dataPtr, dataLength, context);
-        
+    (void)callback(requestTag->unsigned32BitValue(), (OSReturn)requestResult->unsigned32BitValue(),
+                   dataPtr, dataLength, context);
+
     result = kOSReturnSuccess;
 
 finish:
-    if (callbackKext)   callbackKext->release();
-    if (callbackRecord) callbackRecord->release();
+    if (callbackKext)
+        callbackKext->release();
+    if (callbackRecord)
+        callbackRecord->release();
 
     return result;
 }
@@ -8537,38 +7636,35 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-void
-OSKext::invokeRequestCallback(
-    OSDictionary * callbackRecord,
-    OSReturn       callbackResult)
+void OSKext::invokeRequestCallback(OSDictionary *callbackRecord, OSReturn callbackResult)
 {
-    OSString * predicate  = _OSKextGetRequestPredicate(callbackRecord);
-    OSNumber * resultNum  = NULL;  // must release
+    OSString *predicate = _OSKextGetRequestPredicate(callbackRecord);
+    OSNumber *resultNum = NULL; // must release
 
     if (!predicate) {
         goto finish;
     }
 
-    resultNum  = OSNumber::withNumber((long long unsigned int)callbackResult,
-        8 * sizeof(callbackResult));
+    resultNum =
+        OSNumber::withNumber((long long unsigned int)callbackResult, 8 * sizeof(callbackResult));
     if (!resultNum) {
         goto finish;
     }
-    
-   /* Insert the result into the callback record and dispatch it as if it
+
+    /* Insert the result into the callback record and dispatch it as if it
     * were the reply coming down from user space.
     */
-    _OSKextSetRequestArgument(callbackRecord, kKextRequestArgumentResultKey,
-        resultNum);
+    _OSKextSetRequestArgument(callbackRecord, kKextRequestArgumentResultKey, resultNum);
 
     if (predicate->isEqualTo(kKextRequestPredicateRequestResource)) {
-       /* This removes the pending callback record.
+        /* This removes the pending callback record.
         */
         OSKext::dispatchResource(callbackRecord);
     }
 
 finish:
-    if (resultNum) resultNum->release();
+    if (resultNum)
+        resultNum->release();
     return;
 }
 
@@ -8576,28 +7672,24 @@ finish:
 * Assumes sKextLock is held.
 *********************************************************************/
 /* static */
-OSReturn
-OSKext::cancelRequest(
-    OSKextRequestTag    requestTag,
-    void             ** contextOut)
+OSReturn OSKext::cancelRequest(OSKextRequestTag requestTag, void **contextOut)
 {
-    OSReturn       result         = kOSKextReturnNoMemory;
-    OSDictionary * callbackRecord = NULL;  // must release
-    OSData       * contextWrapper = NULL;  // do not release
+    OSReturn result = kOSKextReturnNoMemory;
+    OSDictionary *callbackRecord = NULL; // must release
+    OSData *contextWrapper = NULL;       // do not release
 
     IORecursiveLockLock(sKextLock);
-    result = OSKext::dequeueCallbackForRequestTag(requestTag,
-        &callbackRecord);
+    result = OSKext::dequeueCallbackForRequestTag(requestTag, &callbackRecord);
     IORecursiveLockUnlock(sKextLock);
 
     if (result == kOSReturnSuccess && contextOut) {
-        contextWrapper = OSDynamicCast(OSData,
-            _OSKextGetRequestArgument(callbackRecord,
-                kKextRequestArgumentContextKey));
+        contextWrapper = OSDynamicCast(
+            OSData, _OSKextGetRequestArgument(callbackRecord, kKextRequestArgumentContextKey));
         *contextOut = _OSKextExtractPointer(contextWrapper);
     }
-        
-    if (callbackRecord) callbackRecord->release();
+
+    if (callbackRecord)
+        callbackRecord->release();
 
     return result;
 }
@@ -8605,13 +7697,10 @@ OSKext::cancelRequest(
 /*********************************************************************
 * Assumes sKextLock is held.
 *********************************************************************/
-void
-OSKext::invokeOrCancelRequestCallbacks(
-    OSReturn callbackResult,
-    bool     invokeFlag)
+void OSKext::invokeOrCancelRequestCallbacks(OSReturn callbackResult, bool invokeFlag)
 {
     unsigned int count, i;
-    
+
     count = sRequestCallbackRecords->getCount();
     if (!count) {
         goto finish;
@@ -8619,29 +7708,26 @@ OSKext::invokeOrCancelRequestCallbacks(
 
     i = count - 1;
     do {
-        OSDictionary * request = OSDynamicCast(OSDictionary,
-            sRequestCallbackRecords->getObject(i));
+        OSDictionary *request = OSDynamicCast(OSDictionary, sRequestCallbackRecords->getObject(i));
 
         if (!request) {
             continue;
         }
-        OSData * callbackWrapper = OSDynamicCast(OSData,
-            _OSKextGetRequestArgument(request,
-                kKextRequestArgumentCallbackKey));
-            
+        OSData *callbackWrapper = OSDynamicCast(
+            OSData, _OSKextGetRequestArgument(request, kKextRequestArgumentCallbackKey));
+
         if (!callbackWrapper) {
             sRequestCallbackRecords->removeObject(i);
             continue;
         }
 
-        vm_address_t callbackAddress = (vm_address_t)
-            _OSKextExtractPointer(callbackWrapper);
+        vm_address_t callbackAddress = (vm_address_t)_OSKextExtractPointer(callbackWrapper);
 
         if ((kmod_info->address <= callbackAddress) &&
             (callbackAddress < (kmod_info->address + kmod_info->size))) {
 
             if (invokeFlag) {
-               /* This removes the callback record.
+                /* This removes the callback record.
                 */
                 invokeRequestCallback(request, callbackResult);
             } else {
@@ -8657,12 +7743,11 @@ finish:
 /*********************************************************************
 * Assumes sKextLock is held.
 *********************************************************************/
-uint32_t
-OSKext::countRequestCallbacks(void)
+uint32_t OSKext::countRequestCallbacks(void)
 {
-    uint32_t     result = 0;
+    uint32_t result = 0;
     unsigned int count, i;
-    
+
     count = sRequestCallbackRecords->getCount();
     if (!count) {
         goto finish;
@@ -8670,22 +7755,19 @@ OSKext::countRequestCallbacks(void)
 
     i = count - 1;
     do {
-        OSDictionary * request = OSDynamicCast(OSDictionary,
-            sRequestCallbackRecords->getObject(i));
+        OSDictionary *request = OSDynamicCast(OSDictionary, sRequestCallbackRecords->getObject(i));
 
         if (!request) {
             continue;
         }
-        OSData * callbackWrapper = OSDynamicCast(OSData,
-            _OSKextGetRequestArgument(request,
-                kKextRequestArgumentCallbackKey));
-            
+        OSData *callbackWrapper = OSDynamicCast(
+            OSData, _OSKextGetRequestArgument(request, kKextRequestArgumentCallbackKey));
+
         if (!callbackWrapper) {
             continue;
         }
 
-        vm_address_t callbackAddress = (vm_address_t)
-            _OSKextExtractPointer(callbackWrapper);
+        vm_address_t callbackAddress = (vm_address_t)_OSKextExtractPointer(callbackWrapper);
 
         if ((kmod_info->address <= callbackAddress) &&
             (callbackAddress < (kmod_info->address + kmod_info->size))) {
@@ -8700,20 +7782,17 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-static OSReturn _OSKextCreateRequest(
-    const char    * predicate,
-    OSDictionary ** requestP)
+static OSReturn _OSKextCreateRequest(const char *predicate, OSDictionary **requestP)
 {
     OSReturn result = kOSKextReturnNoMemory;
-    OSDictionary * request = NULL;  // must release on error
-    OSDictionary * args = NULL;     // must release
-    
+    OSDictionary *request = NULL; // must release on error
+    OSDictionary *args = NULL;    // must release
+
     request = OSDictionary::withCapacity(2);
     if (!request) {
         goto finish;
     }
-    result = _OSDictionarySetCStringValue(request,
-        kKextRequestPredicateKey, predicate);
+    result = _OSDictionarySetCStringValue(request, kKextRequestPredicateKey, predicate);
     if (result != kOSReturnSuccess) {
         goto finish;
     }
@@ -8721,31 +7800,30 @@ static OSReturn _OSKextCreateRequest(
 
 finish:
     if (result != kOSReturnSuccess) {
-        if (request) request->release();
+        if (request)
+            request->release();
     } else {
         *requestP = request;
     }
-    if (args) args->release();
+    if (args)
+        args->release();
 
     return result;
 }
-    
+
 /*********************************************************************
 *********************************************************************/
-static OSString * _OSKextGetRequestPredicate(OSDictionary * requestDict)
+static OSString *_OSKextGetRequestPredicate(OSDictionary *requestDict)
 {
-    return OSDynamicCast(OSString,
-        requestDict->getObject(kKextRequestPredicateKey));
+    return OSDynamicCast(OSString, requestDict->getObject(kKextRequestPredicateKey));
 }
 
 /*********************************************************************
 *********************************************************************/
-static OSObject * _OSKextGetRequestArgument(
-    OSDictionary * requestDict,
-    const char   * argName)
+static OSObject *_OSKextGetRequestArgument(OSDictionary *requestDict, const char *argName)
 {
-    OSDictionary * args = OSDynamicCast(OSDictionary,
-        requestDict->getObject(kKextRequestArgumentsKey));
+    OSDictionary *args =
+        OSDynamicCast(OSDictionary, requestDict->getObject(kKextRequestArgumentsKey));
     if (args) {
         return args->getObject(argName);
     }
@@ -8754,13 +7832,11 @@ static OSObject * _OSKextGetRequestArgument(
 
 /*********************************************************************
 *********************************************************************/
-static bool _OSKextSetRequestArgument(
-    OSDictionary * requestDict,
-    const char   * argName,
-    OSObject     * value)
+static bool _OSKextSetRequestArgument(OSDictionary *requestDict, const char *argName,
+                                      OSObject *value)
 {
-    OSDictionary * args = OSDynamicCast(OSDictionary,
-        requestDict->getObject(kKextRequestArgumentsKey));
+    OSDictionary *args =
+        OSDynamicCast(OSDictionary, requestDict->getObject(kKextRequestArgumentsKey));
     if (!args) {
         args = OSDictionary::withCapacity(2);
         if (!args) {
@@ -8778,11 +7854,11 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-static void * _OSKextExtractPointer(OSData * wrapper)
+static void *_OSKextExtractPointer(OSData *wrapper)
 {
-    void       * result = NULL;
-    const void * resultPtr = NULL;
-    
+    void *result = NULL;
+    const void *resultPtr = NULL;
+
     if (!wrapper) {
         goto finish;
     }
@@ -8794,15 +7870,13 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-static OSReturn _OSDictionarySetCStringValue(
-    OSDictionary * dict,
-    const char   * cKey,
-    const char   * cValue)
+static OSReturn _OSDictionarySetCStringValue(OSDictionary *dict, const char *cKey,
+                                             const char *cValue)
 {
     OSReturn result = kOSKextReturnNoMemory;
-    const OSSymbol * key = NULL;  // must release
-    OSString * value = NULL;  // must release
-    
+    const OSSymbol *key = NULL; // must release
+    OSString *value = NULL;     // must release
+
     key = OSSymbol::withCString(cKey);
     value = OSString::withCString(cValue);
     if (!key || !value) {
@@ -8813,22 +7887,22 @@ static OSReturn _OSDictionarySetCStringValue(
     }
 
 finish:
-    if (key)   key->release();
-    if (value) value->release();
+    if (key)
+        key->release();
+    if (value)
+        value->release();
 
     return result;
 }
 
 /*********************************************************************
 *********************************************************************/
-static bool _OSArrayContainsCString(
-    OSArray    * array,
-    const char * cString)
+static bool _OSArrayContainsCString(OSArray *array, const char *cString)
 {
-    bool             result = false;
-    const OSSymbol * symbol = NULL;
-    uint32_t         count, i;
-    
+    bool result = false;
+    const OSSymbol *symbol = NULL;
+    uint32_t count, i;
+
     if (!array || !cString) {
         goto finish;
     }
@@ -8840,7 +7914,7 @@ static bool _OSArrayContainsCString(
 
     count = array->getCount();
     for (i = 0; i < count; i++) {
-        OSObject * thisObject = array->getObject(i);
+        OSObject *thisObject = array->getObject(i);
         if (symbol->isEqualTo(thisObject)) {
             result = true;
             goto finish;
@@ -8848,7 +7922,8 @@ static bool _OSArrayContainsCString(
     }
 
 finish:
-    if (symbol) symbol->release();
+    if (symbol)
+        symbol->release();
     return result;
 }
 
@@ -8859,33 +7934,33 @@ finish:
  *********************************************************************/
 bool _OSKextInPrelinkRebuildWindow(void)
 {
-    static bool     outside_the_window = false;
-    AbsoluteTime    my_abstime;
-    UInt64          my_ns;
-    SInt32          my_secs;
-    
+    static bool outside_the_window = false;
+    AbsoluteTime my_abstime;
+    UInt64 my_ns;
+    SInt32 my_secs;
+
     if (outside_the_window) {
-        return(false);
+        return (false);
     }
     clock_get_uptime(&my_abstime);
     absolutetime_to_nanoseconds(my_abstime, &my_ns);
     my_secs = (SInt32)(my_ns / NSEC_PER_SEC);
     if (my_secs > REBUILD_MAX_TIME) {
         outside_the_window = true;
-        return(false);
+        return (false);
     }
-    return(true);
+    return (true);
 }
 
 /*********************************************************************
  *********************************************************************/
-bool _OSKextInUnloadedPrelinkedKexts( const OSSymbol * theBundleID )
+bool _OSKextInUnloadedPrelinkedKexts(const OSSymbol *theBundleID)
 {
     int unLoadedCount, i;
     bool result = false;
-    
+
     IORecursiveLockLock(sKextLock);
-    
+
     if (sUnloadedPrelinkedKexts == NULL) {
         goto finish;
     }
@@ -8893,12 +7968,13 @@ bool _OSKextInUnloadedPrelinkedKexts( const OSSymbol * theBundleID )
     if (unLoadedCount == 0) {
         goto finish;
     }
-    
+
     for (i = 0; i < unLoadedCount; i++) {
-        const OSSymbol *    myBundleID;     // do not release
-        
+        const OSSymbol *myBundleID; // do not release
+
         myBundleID = OSDynamicCast(OSSymbol, sUnloadedPrelinkedKexts->getObject(i));
-        if (!myBundleID) continue;
+        if (!myBundleID)
+            continue;
         if (theBundleID->isEqualTo(myBundleID->getCStringNoCopy())) {
             result = true;
             break;
@@ -8906,41 +7982,40 @@ bool _OSKextInUnloadedPrelinkedKexts( const OSSymbol * theBundleID )
     }
 finish:
     IORecursiveLockUnlock(sKextLock);
-    return(result);
+    return (result);
 }
 
 #if PRAGMA_MARK
-#pragma mark Personalities (IOKit Drivers)
+    #pragma mark Personalities (IOKit Drivers)
 #endif
 /*********************************************************************
 *********************************************************************/
 /* static */
-OSArray *
-OSKext::copyAllKextPersonalities(bool filterSafeBootFlag)
+OSArray *OSKext::copyAllKextPersonalities(bool filterSafeBootFlag)
 {
-    OSArray              * result                = NULL;  // returned
-    OSCollectionIterator * kextIterator          = NULL;  // must release
-    OSArray              * personalities         = NULL;  // must release
-    OSCollectionIterator * personalitiesIterator = NULL;  // must release
+    OSArray *result = NULL;                             // returned
+    OSCollectionIterator *kextIterator = NULL;          // must release
+    OSArray *personalities = NULL;                      // must release
+    OSCollectionIterator *personalitiesIterator = NULL; // must release
 
-    OSString             * kextID                = NULL;  // do not release
-    OSKext               * theKext               = NULL;  // do not release
-    
+    OSString *kextID = NULL; // do not release
+    OSKext *theKext = NULL;  // do not release
+
     IORecursiveLockLock(sKextLock);
 
-   /* Let's conservatively guess that any given kext has around 3
+    /* Let's conservatively guess that any given kext has around 3
     * personalities for now.
     */
     result = OSArray::withCapacity(sKextsByID->getCount() * 3);
     if (!result) {
         goto finish;
     }
-    
+
     kextIterator = OSCollectionIterator::withCollection(sKextsByID);
     if (!kextIterator) {
         goto finish;
     }
-    
+
     while ((kextID = OSDynamicCast(OSString, kextIterator->getNextObject()))) {
         if (personalitiesIterator) {
             personalitiesIterator->release();
@@ -8950,7 +8025,7 @@ OSKext::copyAllKextPersonalities(bool filterSafeBootFlag)
             personalities->release();
             personalities = NULL;
         }
-        
+
         theKext = OSDynamicCast(OSKext, sKextsByID->getObject(kextID));
         if (!sSafeBoot || !filterSafeBootFlag || theKext->isLoadableInSafeBoot()) {
             personalities = theKext->copyPersonalitiesArray();
@@ -8960,22 +8035,22 @@ OSKext::copyAllKextPersonalities(bool filterSafeBootFlag)
             result->merge(personalities);
         } else {
             // xxx - check for better place to put this log msg
-            OSKextLog(theKext,
-                kOSKextLogWarningLevel |
-                kOSKextLogLoadFlag,
-                "Kext %s is not loadable during safe boot; "
-                "omitting its personalities.",
-                theKext->getIdentifierCString());
+            OSKextLog(theKext, kOSKextLogWarningLevel | kOSKextLogLoadFlag,
+                      "Kext %s is not loadable during safe boot; "
+                      "omitting its personalities.",
+                      theKext->getIdentifierCString());
         }
-
     }
 
 finish:
     IORecursiveLockUnlock(sKextLock);
 
-    if (kextIterator)          kextIterator->release();
-    if (personalitiesIterator) personalitiesIterator->release();
-    if (personalities)         personalities->release();
+    if (kextIterator)
+        kextIterator->release();
+    if (personalitiesIterator)
+        personalitiesIterator->release();
+    if (personalities)
+        personalities->release();
 
     return result;
 }
@@ -8983,19 +8058,16 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-void
-OSKext::sendAllKextPersonalitiesToCatalog(bool startMatching)
+void OSKext::sendAllKextPersonalitiesToCatalog(bool startMatching)
 {
     int numPersonalities = 0;
 
-    OSKextLog(/* kext */ NULL,
-        kOSKextLogStepLevel |
-        kOSKextLogLoadFlag,
-        "Sending all eligible registered kexts' personalities "
-        "to the IOCatalogue %s.",
-        startMatching ? "and starting matching" : "but not starting matching");
+    OSKextLog(/* kext */ NULL, kOSKextLogStepLevel | kOSKextLogLoadFlag,
+              "Sending all eligible registered kexts' personalities "
+              "to the IOCatalogue %s.",
+              startMatching ? "and starting matching" : "but not starting matching");
 
-    OSArray * personalities = OSKext::copyAllKextPersonalities(
+    OSArray *personalities = OSKext::copyAllKextPersonalities(
         /* filterSafeBootFlag */ true);
 
     if (personalities) {
@@ -9004,12 +8076,10 @@ OSKext::sendAllKextPersonalitiesToCatalog(bool startMatching)
         personalities->release();
     }
 
-    OSKextLog(/* kext */ NULL,
-        kOSKextLogStepLevel |
-        kOSKextLogLoadFlag,
-        "%d kext personalit%s sent to the IOCatalogue; %s.",
-        numPersonalities, numPersonalities > 0 ? "ies" : "y",
-        startMatching ? "matching started" : "matching not started");
+    OSKextLog(/* kext */ NULL, kOSKextLogStepLevel | kOSKextLogLoadFlag,
+              "%d kext personalit%s sent to the IOCatalogue; %s.", numPersonalities,
+              numPersonalities > 0 ? "ies" : "y",
+              startMatching ? "matching started" : "matching not started");
     return;
 }
 
@@ -9017,18 +8087,16 @@ OSKext::sendAllKextPersonalitiesToCatalog(bool startMatching)
 * Do not make a deep copy, just convert the IOKitPersonalities dict
 * to an array for sending to the IOCatalogue.
 *********************************************************************/
-OSArray *
-OSKext::copyPersonalitiesArray(void)
+OSArray *OSKext::copyPersonalitiesArray(void)
 {
-    OSArray              * result                      = NULL;
-    OSDictionary         * personalities               = NULL;  // do not release
-    OSCollectionIterator * personalitiesIterator       = NULL;  // must release
+    OSArray *result = NULL;
+    OSDictionary *personalities = NULL;                 // do not release
+    OSCollectionIterator *personalitiesIterator = NULL; // must release
 
-    OSString             * personalityName             = NULL;  // do not release    
-    OSString             * personalityBundleIdentifier = NULL;  // do not release
+    OSString *personalityName = NULL;             // do not release
+    OSString *personalityBundleIdentifier = NULL; // do not release
 
-    personalities = OSDynamicCast(OSDictionary,
-        getPropertyForHostArch(kIOKitPersonalitiesKey));
+    personalities = OSDynamicCast(OSDictionary, getPropertyForHostArch(kIOKitPersonalitiesKey));
     if (!personalities) {
         goto finish;
     }
@@ -9038,25 +8106,23 @@ OSKext::copyPersonalitiesArray(void)
         goto finish;
     }
 
-    personalitiesIterator =
-        OSCollectionIterator::withCollection(personalities);
+    personalitiesIterator = OSCollectionIterator::withCollection(personalities);
     if (!personalitiesIterator) {
         goto finish;
     }
-    while ((personalityName = OSDynamicCast(OSString,
-            personalitiesIterator->getNextObject()))) {
-                
-        OSDictionary * personality = OSDynamicCast(OSDictionary,
-            personalities->getObject(personalityName));
+    while ((personalityName = OSDynamicCast(OSString, personalitiesIterator->getNextObject()))) {
 
-       /******
+        OSDictionary *personality =
+            OSDynamicCast(OSDictionary, personalities->getObject(personalityName));
+
+        /******
         * If the personality doesn't have a CFBundleIdentifier, or if it
         * differs from the kext's, insert the kext's ID so we can find it.
         * The publisher ID is used to remove personalities from bundles
         * correctly.
         */
-        personalityBundleIdentifier = OSDynamicCast(OSString,
-            personality->getObject(kCFBundleIdentifierKey));
+        personalityBundleIdentifier =
+            OSDynamicCast(OSString, personality->getObject(kCFBundleIdentifierKey));
 
         if (!personalityBundleIdentifier) {
             personality->setObject(kCFBundleIdentifierKey, bundleID);
@@ -9068,7 +8134,8 @@ OSKext::copyPersonalitiesArray(void)
     }
 
 finish:
-    if (personalitiesIterator) personalitiesIterator->release();
+    if (personalitiesIterator)
+        personalitiesIterator->release();
 
     return result;
 }
@@ -9076,33 +8143,26 @@ finish:
 /*********************************************************************
 Might want to change this to a bool return?
 *********************************************************************/
-OSReturn
-OSKext::sendPersonalitiesToCatalog(
-    bool      startMatching,
-    OSArray * personalityNames)
+OSReturn OSKext::sendPersonalitiesToCatalog(bool startMatching, OSArray *personalityNames)
 {
-    OSReturn       result              = kOSReturnSuccess;
-    OSArray      * personalitiesToSend = NULL;  // must release
-    OSDictionary * kextPersonalities   = NULL;  // do not release
-    int            count, i;
+    OSReturn result = kOSReturnSuccess;
+    OSArray *personalitiesToSend = NULL;    // must release
+    OSDictionary *kextPersonalities = NULL; // do not release
+    int count, i;
 
     if (!sLoadEnabled) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext loading is disabled (attempt to start matching for kext %s).",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext loading is disabled (attempt to start matching for kext %s).",
+                  getIdentifierCString());
         result = kOSKextReturnDisabled;
         goto finish;
     }
 
     if (sSafeBoot && !isLoadableInSafeBoot()) {
-        OSKextLog(this,
-            kOSKextLogErrorLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s is not loadable during safe boot; "
-            "not sending personalities to the IOCatalogue.",
-            getIdentifierCString());
+        OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogLoadFlag,
+                  "Kext %s is not loadable during safe boot; "
+                  "not sending personalities to the IOCatalogue.",
+                  getIdentifierCString());
         result = kOSKextReturnNotLoadable;
         goto finish;
     }
@@ -9110,8 +8170,8 @@ OSKext::sendPersonalitiesToCatalog(
     if (!personalityNames || !personalityNames->getCount()) {
         personalitiesToSend = copyPersonalitiesArray();
     } else {
-        kextPersonalities = OSDynamicCast(OSDictionary,
-            getPropertyForHostArch(kIOKitPersonalitiesKey));
+        kextPersonalities =
+            OSDynamicCast(OSDictionary, getPropertyForHostArch(kIOKitPersonalitiesKey));
         if (!kextPersonalities || !kextPersonalities->getCount()) {
             // not an error
             goto finish;
@@ -9123,13 +8183,12 @@ OSKext::sendPersonalitiesToCatalog(
         }
         count = personalityNames->getCount();
         for (i = 0; i < count; i++) {
-            OSString * name = OSDynamicCast(OSString,
-                personalityNames->getObject(i));
+            OSString *name = OSDynamicCast(OSString, personalityNames->getObject(i));
             if (!name) {
                 continue;
             }
-            OSDictionary * personality = OSDynamicCast(OSDictionary,
-                kextPersonalities->getObject(name));
+            OSDictionary *personality =
+                OSDynamicCast(OSDictionary, kextPersonalities->getObject(name));
             if (personality) {
                 personalitiesToSend->setObject(personality);
             }
@@ -9137,14 +8196,10 @@ OSKext::sendPersonalitiesToCatalog(
     }
     if (personalitiesToSend) {
         unsigned numPersonalities = personalitiesToSend->getCount();
-        OSKextLog(this,
-            kOSKextLogStepLevel |
-            kOSKextLogLoadFlag,
-            "Kext %s sending %d personalit%s to the IOCatalogue%s.",
-            getIdentifierCString(),
-            numPersonalities,
-            numPersonalities > 1 ? "ies" : "y",
-            startMatching ? " and starting matching" : " but not starting matching");
+        OSKextLog(this, kOSKextLogStepLevel | kOSKextLogLoadFlag,
+                  "Kext %s sending %d personalit%s to the IOCatalogue%s.", getIdentifierCString(),
+                  numPersonalities, numPersonalities > 1 ? "ies" : "y",
+                  startMatching ? " and starting matching" : " but not starting matching");
         gIOCatalogue->addDrivers(personalitiesToSend, startMatching);
     }
 finish:
@@ -9158,10 +8213,9 @@ finish:
 * xxx - We should allow removing the kext's declared personalities,
 * xxx - even with other bundle identifiers.
 *********************************************************************/
-void
-OSKext::removePersonalitiesFromCatalog(void)
+void OSKext::removePersonalitiesFromCatalog(void)
 {
-    OSDictionary * personality = NULL;   // do not release
+    OSDictionary *personality = NULL; // do not release
 
     personality = OSDictionary::withCapacity(1);
     if (!personality) {
@@ -9169,40 +8223,35 @@ OSKext::removePersonalitiesFromCatalog(void)
     }
     personality->setObject(kCFBundleIdentifierKey, getIdentifier());
 
-    OSKextLog(this,
-        kOSKextLogStepLevel |
-        kOSKextLogLoadFlag,
-        "Kext %s removing all personalities naming it from the IOCatalogue.",
-        getIdentifierCString());
+    OSKextLog(this, kOSKextLogStepLevel | kOSKextLogLoadFlag,
+              "Kext %s removing all personalities naming it from the IOCatalogue.",
+              getIdentifierCString());
 
-   /* Have the IOCatalog remove all personalities matching this kext's
+    /* Have the IOCatalog remove all personalities matching this kext's
     * bundle ID and trigger matching anew.
     */
     gIOCatalogue->removeDrivers(personality, /* startMatching */ true);
 
- finish:
-    if (personality) personality->release();
+finish:
+    if (personality)
+        personality->release();
 
     return;
 }
 
-
 #if PRAGMA_MARK
-#pragma mark Logging
+    #pragma mark Logging
 #endif
 /*********************************************************************
 * Do not call any function that takes sKextLock here!
 *********************************************************************/
 /* static */
-OSKextLogSpec
-OSKext::setUserSpaceLogFilter(
-    OSKextLogSpec   newUserLogFilter,
-    bool            captureFlag)
+OSKextLogSpec OSKext::setUserSpaceLogFilter(OSKextLogSpec newUserLogFilter, bool captureFlag)
 {
     OSKextLogSpec result;
-    bool          allocError = false;
+    bool allocError = false;
 
-   /* Do not call any function that takes sKextLoggingLock during
+    /* Do not call any function that takes sKextLoggingLock during
     * this critical block. That means do logging after.
     */
     IOLockLock(sKextLoggingLock);
@@ -9210,13 +8259,12 @@ OSKext::setUserSpaceLogFilter(
     result = sUserSpaceKextLogFilter;
     sUserSpaceKextLogFilter = newUserLogFilter;
 
-    if (newUserLogFilter && captureFlag &&
-        !sUserSpaceLogSpecArray && !sUserSpaceLogMessageArray) {
+    if (newUserLogFilter && captureFlag && !sUserSpaceLogSpecArray && !sUserSpaceLogMessageArray) {
 
         // xxx - do some measurements for a good initial capacity?
         sUserSpaceLogSpecArray = OSArray::withCapacity(0);
         sUserSpaceLogMessageArray = OSArray::withCapacity(0);
-        
+
         if (!sUserSpaceLogSpecArray || !sUserSpaceLogMessageArray) {
             OSSafeReleaseNULL(sUserSpaceLogSpecArray);
             OSSafeReleaseNULL(sUserSpaceLogMessageArray);
@@ -9226,22 +8274,17 @@ OSKext::setUserSpaceLogFilter(
 
     IOLockUnlock(sKextLoggingLock);
 
-   /* If the config flag itself is changing, log the state change
+    /* If the config flag itself is changing, log the state change
     * going both ways, before setting up the user-space log arrays,
     * so that this is only logged in the kernel.
     */
     if (result != newUserLogFilter) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogDebugLevel |
-            kOSKextLogGeneralFlag,
-            "User-space log flags changed from 0x%x to 0x%x.",
-            result, newUserLogFilter);
+        OSKextLog(/* kext */ NULL, kOSKextLogDebugLevel | kOSKextLogGeneralFlag,
+                  "User-space log flags changed from 0x%x to 0x%x.", result, newUserLogFilter);
     }
     if (allocError) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel |
-            kOSKextLogGeneralFlag,
-            "Failed to allocate user-space log message arrays.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                  "Failed to allocate user-space log message arrays.");
     }
 
     return result;
@@ -9251,14 +8294,13 @@ OSKext::setUserSpaceLogFilter(
 * Do not call any function that takes sKextLock here!
 *********************************************************************/
 /* static */
-OSArray *
-OSKext::clearUserSpaceLogFilter(void)
+OSArray *OSKext::clearUserSpaceLogFilter(void)
 {
-    OSArray       * result       = NULL;
-    OSKextLogSpec   oldLogFilter;
-    OSKextLogSpec   newLogFilter = kOSKextLogSilentFilter;
+    OSArray *result = NULL;
+    OSKextLogSpec oldLogFilter;
+    OSKextLogSpec newLogFilter = kOSKextLogSilentFilter;
 
-   /* Do not call any function that takes sKextLoggingLock during
+    /* Do not call any function that takes sKextLoggingLock during
     * this critical block. That means do logging after.
     */
     IOLockLock(sKextLoggingLock);
@@ -9276,28 +8318,23 @@ OSKext::clearUserSpaceLogFilter(void)
 
     IOLockUnlock(sKextLoggingLock);
 
-   /* If the config flag itself is changing, log the state change
+    /* If the config flag itself is changing, log the state change
     * going both ways, after tearing down the user-space log
     * arrays, so this is only logged within the kernel.
     */
     if (oldLogFilter != newLogFilter) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogDebugLevel |
-            kOSKextLogGeneralFlag,
-            "User-space log flags changed from 0x%x to 0x%x.",
-            oldLogFilter, newLogFilter);
+        OSKextLog(/* kext */ NULL, kOSKextLogDebugLevel | kOSKextLogGeneralFlag,
+                  "User-space log flags changed from 0x%x to 0x%x.", oldLogFilter, newLogFilter);
     }
 
     return result;
 }
 
-
 /*********************************************************************
 * Do not call any function that takes sKextLock here!
 *********************************************************************/
 /* static */
-OSKextLogSpec
-OSKext::getUserSpaceLogFilter(void)
+OSKextLogSpec OSKext::getUserSpaceLogFilter(void)
 {
     OSKextLogSpec result;
 
@@ -9315,19 +8352,19 @@ OSKext::getUserSpaceLogFilter(void)
 *
 * Do not call any function that takes sKextLock here!
 *********************************************************************/
-#define VTRESET   "\033[0m"
+#define VTRESET "\033[0m"
 
-#define VTBOLD    "\033[1m"
-#define VTUNDER   "\033[4m"
+#define VTBOLD "\033[1m"
+#define VTUNDER "\033[4m"
 
-#define VTRED     "\033[31m"
-#define VTGREEN   "\033[32m"
-#define VTYELLOW  "\033[33m"
-#define VTBLUE    "\033[34m"
+#define VTRED "\033[31m"
+#define VTGREEN "\033[32m"
+#define VTYELLOW "\033[33m"
+#define VTBLUE "\033[34m"
 #define VTMAGENTA "\033[35m"
-#define VTCYAN    "\033[36m"
+#define VTCYAN "\033[36m"
 
-inline const char * colorForFlags(OSKextLogSpec flags)
+inline const char *colorForFlags(OSKextLogSpec flags)
 {
     OSKextLogSpec logLevel = flags & kOSKextLogLevelMask;
 
@@ -9354,44 +8391,42 @@ inline const char * colorForFlags(OSKextLogSpec flags)
         return VTMAGENTA;
         break;
     default:
-        return "";  // white
+        return ""; // white
         break;
     }
     return "";
 }
 
-inline bool logSpecMatch(
-    OSKextLogSpec msgLogSpec,
-    OSKextLogSpec logFilter)
+inline bool logSpecMatch(OSKextLogSpec msgLogSpec, OSKextLogSpec logFilter)
 {
-    OSKextLogSpec filterKextGlobal  = logFilter & kOSKextLogKextOrGlobalMask;
-    OSKextLogSpec filterLevel       = logFilter & kOSKextLogLevelMask;
-    OSKextLogSpec filterFlags       = logFilter & kOSKextLogFlagsMask;
+    OSKextLogSpec filterKextGlobal = logFilter & kOSKextLogKextOrGlobalMask;
+    OSKextLogSpec filterLevel = logFilter & kOSKextLogLevelMask;
+    OSKextLogSpec filterFlags = logFilter & kOSKextLogFlagsMask;
 
-    OSKextLogSpec msgKextGlobal    = msgLogSpec & kOSKextLogKextOrGlobalMask;
-    OSKextLogSpec msgLevel         = msgLogSpec & kOSKextLogLevelMask;
-    OSKextLogSpec msgFlags         = msgLogSpec & kOSKextLogFlagsMask;
+    OSKextLogSpec msgKextGlobal = msgLogSpec & kOSKextLogKextOrGlobalMask;
+    OSKextLogSpec msgLevel = msgLogSpec & kOSKextLogLevelMask;
+    OSKextLogSpec msgFlags = msgLogSpec & kOSKextLogFlagsMask;
 
-   /* Explicit messages always get logged.
+    /* Explicit messages always get logged.
     */
     if (msgLevel == kOSKextLogExplicitLevel) {
         return true;
     }
 
-   /* Warnings and errors are logged regardless of the flags.
+    /* Warnings and errors are logged regardless of the flags.
     */
     if (msgLevel <= kOSKextLogBasicLevel && (msgLevel <= filterLevel)) {
         return true;
     }
 
-   /* A verbose message that isn't for a logging-enabled kext and isn't global
+    /* A verbose message that isn't for a logging-enabled kext and isn't global
     * does *not* get logged.
     */
     if (!msgKextGlobal && !filterKextGlobal) {
         return false;
     }
 
-   /* Warnings and errors are logged regardless of the flags.
+    /* Warnings and errors are logged regardless of the flags.
     * All other messages must fit the flags and
     * have a level at or below the filter.
     *
@@ -9404,11 +8439,7 @@ inline bool logSpecMatch(
 
 extern "C" {
 
-void
-OSKextLog(
-    OSKext         * aKext,
-    OSKextLogSpec    msgLogSpec,
-    const char     * format, ...)
+void OSKextLog(OSKext *aKext, OSKextLogSpec msgLogSpec, const char *format, ...)
 {
     va_list argList;
 
@@ -9417,28 +8448,23 @@ OSKextLog(
     va_end(argList);
 }
 
-void
-OSKextVLog(
-    OSKext         * aKext,
-    OSKextLogSpec    msgLogSpec,
-    const char     * format,
-    va_list          srcArgList)
+void OSKextVLog(OSKext *aKext, OSKextLogSpec msgLogSpec, const char *format, va_list srcArgList)
 {
-    extern int       disableConsoleOutput;
+    extern int disableConsoleOutput;
 
-    bool             logForKernel       = false;
-    bool             logForUser         = false;
-    va_list          argList;
-    char             stackBuffer[120];
-    uint32_t         length            = 0;
-    char           * allocBuffer       = NULL;         // must kfree
-    OSNumber       * logSpecNum        = NULL;         // must release
-    OSString       * logString         = NULL;         // must release
-    char           * buffer            = stackBuffer;  // do not free
+    bool logForKernel = false;
+    bool logForUser = false;
+    va_list argList;
+    char stackBuffer[120];
+    uint32_t length = 0;
+    char *allocBuffer = NULL;    // must kfree
+    OSNumber *logSpecNum = NULL; // must release
+    OSString *logString = NULL;  // must release
+    char *buffer = stackBuffer;  // do not free
 
     IOLockLock(sKextLoggingLock);
 
-   /* Set the kext/global bit in the message spec if we have no
+    /* Set the kext/global bit in the message spec if we have no
     * kext or if the kext requests logging.
     */
     if (!aKext || aKext->flags.loggingEnabled) {
@@ -9450,12 +8476,12 @@ OSKextVLog(
         logForUser = logSpecMatch(msgLogSpec, sUserSpaceKextLogFilter);
     }
 
-    if (! (logForKernel || logForUser) ) {
+    if (!(logForKernel || logForUser)) {
         goto finish;
     }
-    
-   /* No goto from here until past va_end()!
-    */    
+
+    /* No goto from here until past va_end()!
+    */
     va_copy(argList, srcArgList);
     length = vsnprintf(stackBuffer, sizeof(stackBuffer), format, argList);
     va_end(argList);
@@ -9466,8 +8492,8 @@ OSKextVLog(
             goto finish;
         }
 
-       /* No goto from here until past va_end()!
-        */    
+        /* No goto from here until past va_end()!
+        */
         va_copy(argList, srcArgList);
         vsnprintf(allocBuffer, length + 1, format, argList);
         va_end(argList);
@@ -9475,7 +8501,7 @@ OSKextVLog(
         buffer = allocBuffer;
     }
 
-   /* If user space wants the log message, queue it up.
+    /* If user space wants the log message, queue it up.
     */
     if (logForUser && sUserSpaceLogSpecArray && sUserSpaceLogMessageArray) {
         logSpecNum = OSNumber::withNumber(msgLogSpec, 8 * sizeof(msgLogSpec));
@@ -9486,19 +8512,18 @@ OSKextVLog(
         }
     }
 
-   /* Always log messages from the kernel according to the kernel's
+    /* Always log messages from the kernel according to the kernel's
     * log flags.
     */
     if (logForKernel) {
 
-       /* If we are in console mode and have a custom log filter,
+        /* If we are in console mode and have a custom log filter,
         * colorize the log message.
         */
         if (!disableConsoleOutput && sBootArgLogFilterFound) {
-            const char * color = "";  // do not free
+            const char *color = ""; // do not free
             color = colorForFlags(msgLogSpec);
-            printf("%s%s%s\n", colorForFlags(msgLogSpec),
-                buffer, color[0] ? VTRESET : "");
+            printf("%s%s%s\n", colorForFlags(msgLogSpec), buffer, color[0] ? VTRESET : "");
         } else {
             printf("%s\n", buffer);
         }
@@ -9516,52 +8541,49 @@ finish:
 }
 
 #if KASLR_IOREG_DEBUG
-    
-#define IOLOG_INDENT( the_indention ) \
-{ \
-    int     i; \
-    for ( i = 0; i < (the_indention); i++ ) { \
-        IOLog(" "); \
-    } \
-}
-    
-extern vm_offset_t	 vm_kernel_stext;
-extern vm_offset_t	 vm_kernel_etext;
-extern mach_vm_offset_t kext_alloc_base; 
-extern mach_vm_offset_t kext_alloc_max;
-    
-bool ScanForAddrInObject(OSObject * theObject, 
-                         int indent );
 
-bool ScanForAddrInObject(OSObject * theObject, 
-                         int indent)
+    #define IOLOG_INDENT(the_indention)             \
+        {                                           \
+            int i;                                  \
+            for (i = 0; i < (the_indention); i++) { \
+                IOLog(" ");                         \
+            }                                       \
+        }
+
+extern vm_offset_t vm_kernel_stext;
+extern vm_offset_t vm_kernel_etext;
+extern mach_vm_offset_t kext_alloc_base;
+extern mach_vm_offset_t kext_alloc_max;
+
+bool ScanForAddrInObject(OSObject *theObject, int indent);
+
+bool ScanForAddrInObject(OSObject *theObject, int indent)
 {
-    const OSMetaClass *     myTypeID;
-    OSCollectionIterator *  myIter;
-    OSSymbol *              myKey;
-    OSObject *              myValue;
-    bool                    myResult = false;
-    
-    if ( theObject == NULL ) {
-        IOLog("%s: theObject is NULL \n", 
-              __FUNCTION__);
+    const OSMetaClass *myTypeID;
+    OSCollectionIterator *myIter;
+    OSSymbol *myKey;
+    OSObject *myValue;
+    bool myResult = false;
+
+    if (theObject == NULL) {
+        IOLog("%s: theObject is NULL \n", __FUNCTION__);
         return myResult;
     }
-    
+
     myTypeID = OSTypeIDInst(theObject);
-    
-    if ( myTypeID == OSTypeID(OSDictionary) ) {
-        OSDictionary *      myDictionary;
-        
+
+    if (myTypeID == OSTypeID(OSDictionary)) {
+        OSDictionary *myDictionary;
+
         myDictionary = OSDynamicCast(OSDictionary, theObject);
-        myIter = OSCollectionIterator::withCollection( myDictionary );
-        if ( myIter == NULL ) 
+        myIter = OSCollectionIterator::withCollection(myDictionary);
+        if (myIter == NULL)
             return myResult;
         myIter->reset();
-        
-        while ( (myKey = OSDynamicCast(OSSymbol, myIter->getNextObject())) ) {
-            bool    myTempResult;
-            
+
+        while ((myKey = OSDynamicCast(OSSymbol, myIter->getNextObject()))) {
+            bool myTempResult;
+
             myValue = myDictionary->getObject(myKey);
             myTempResult = ScanForAddrInObject(myValue, (indent + 4));
             if (myTempResult) {
@@ -9572,18 +8594,17 @@ bool ScanForAddrInObject(OSObject * theObject,
             }
         }
         myIter->release();
-    }
-    else if ( myTypeID == OSTypeID(OSArray) ) {
-        OSArray *   myArray;
-        
+    } else if (myTypeID == OSTypeID(OSArray)) {
+        OSArray *myArray;
+
         myArray = OSDynamicCast(OSArray, theObject);
         myIter = OSCollectionIterator::withCollection(myArray);
-        if ( myIter == NULL ) 
+        if (myIter == NULL)
             return myResult;
         myIter->reset();
-        
-        while ( (myValue = myIter->getNextObject()) ) {
-            bool        myTempResult;
+
+        while ((myValue = myIter->getNextObject())) {
+            bool myTempResult;
             myTempResult = ScanForAddrInObject(myValue, (indent + 4));
             if (myTempResult) {
                 // if we ever get a true result return true
@@ -9593,100 +8614,86 @@ bool ScanForAddrInObject(OSObject * theObject,
             }
         }
         myIter->release();
-    }
-    else if ( myTypeID == OSTypeID(OSString) || myTypeID == OSTypeID(OSSymbol) ) {
-        
+    } else if (myTypeID == OSTypeID(OSString) || myTypeID == OSTypeID(OSSymbol)) {
+
         // should we look for addresses in strings?
-    }
-    else if ( myTypeID == OSTypeID(OSData) ) {
-        
-        void * *        myPtrPtr;
-        unsigned int    myLen;
-        OSData *        myDataObj;
-        
-        myDataObj =    OSDynamicCast(OSData, theObject);
-        myPtrPtr = (void * *) myDataObj->getBytesNoCopy();
+    } else if (myTypeID == OSTypeID(OSData)) {
+
+        void **myPtrPtr;
+        unsigned int myLen;
+        OSData *myDataObj;
+
+        myDataObj = OSDynamicCast(OSData, theObject);
+        myPtrPtr = (void **)myDataObj->getBytesNoCopy();
         myLen = myDataObj->getLength();
-        
+
         if (myPtrPtr && myLen && myLen > 7) {
-            int     i;
-            int     myPtrCount = (myLen / sizeof(void *));
-            
+            int i;
+            int myPtrCount = (myLen / sizeof(void *));
+
             for (i = 0; i < myPtrCount; i++) {
-                UInt64 numberValue = (UInt64) *(myPtrPtr);
-                
-                if ( kext_alloc_max != 0 &&
-                    numberValue >= kext_alloc_base && 
-                    numberValue < kext_alloc_max ) {
-                    
-                    OSKext * myKext    = NULL;  // must release (looked up)
-                                                // IOLog("found OSData %p in kext map %p to %p  \n",
-                                                //       *(myPtrPtr),
-                                                //       (void *) kext_alloc_base,
-                                                //       (void *) kext_alloc_max);
-                    
-                    myKext = OSKext::lookupKextWithAddress( (vm_address_t) *(myPtrPtr) );
+                UInt64 numberValue = (UInt64) * (myPtrPtr);
+
+                if (kext_alloc_max != 0 && numberValue >= kext_alloc_base &&
+                    numberValue < kext_alloc_max) {
+
+                    OSKext *myKext = NULL; // must release (looked up)
+                                           // IOLog("found OSData %p in kext map %p to %p  \n",
+                                           //       *(myPtrPtr),
+                                           //       (void *) kext_alloc_base,
+                                           //       (void *) kext_alloc_max);
+
+                    myKext = OSKext::lookupKextWithAddress((vm_address_t) * (myPtrPtr));
                     if (myKext) {
                         IOLog("found addr %p from an OSData obj within kext \"%s\"  \n",
-                              *(myPtrPtr),
-                              myKext->getIdentifierCString());
+                              *(myPtrPtr), myKext->getIdentifierCString());
                         myKext->release();
                     }
                     myResult = true;
                 }
-                if ( vm_kernel_etext != 0 &&
-                    numberValue >= vm_kernel_stext && 
-                    numberValue < vm_kernel_etext ) {
-                    IOLog("found addr %p from an OSData obj within kernel text segment %p to %p  \n",
-                          *(myPtrPtr),
-                          (void *) vm_kernel_stext,
-                          (void *) vm_kernel_etext);
+                if (vm_kernel_etext != 0 && numberValue >= vm_kernel_stext &&
+                    numberValue < vm_kernel_etext) {
+                    IOLog(
+                        "found addr %p from an OSData obj within kernel text segment %p to %p  \n",
+                        *(myPtrPtr), (void *)vm_kernel_stext, (void *)vm_kernel_etext);
                     myResult = true;
                 }
                 myPtrPtr++;
             }
         }
-    }
-    else if ( myTypeID == OSTypeID(OSBoolean) ) {
-        
+    } else if (myTypeID == OSTypeID(OSBoolean)) {
+
         // do nothing here...
-    }
-    else if ( myTypeID == OSTypeID(OSNumber) ) {
-        
-        OSNumber * number = OSDynamicCast(OSNumber, theObject);
-        
+    } else if (myTypeID == OSTypeID(OSNumber)) {
+
+        OSNumber *number = OSDynamicCast(OSNumber, theObject);
+
         UInt64 numberValue = number->unsigned64BitValue();
-        
-        if ( kext_alloc_max != 0 &&
-            numberValue >= kext_alloc_base && 
-            numberValue < kext_alloc_max ) {
-            
-            OSKext * myKext    = NULL;  // must release (looked up)
-            IOLog("found OSNumber in kext map %p to %p  \n",
-                  (void *) kext_alloc_base,
-                  (void *) kext_alloc_max);
+
+        if (kext_alloc_max != 0 && numberValue >= kext_alloc_base && numberValue < kext_alloc_max) {
+
+            OSKext *myKext = NULL; // must release (looked up)
+            IOLog("found OSNumber in kext map %p to %p  \n", (void *)kext_alloc_base,
+                  (void *)kext_alloc_max);
             IOLog("OSNumber 0x%08llx (%llu) \n", numberValue, numberValue);
-            
-            myKext = OSKext::lookupKextWithAddress( (vm_address_t) numberValue );
+
+            myKext = OSKext::lookupKextWithAddress((vm_address_t)numberValue);
             if (myKext) {
-                IOLog("found in kext \"%s\"  \n",
-                      myKext->getIdentifierCString());
+                IOLog("found in kext \"%s\"  \n", myKext->getIdentifierCString());
                 myKext->release();
             }
-            
+
             myResult = true;
         }
-        if ( vm_kernel_etext != 0 &&
-            numberValue >= vm_kernel_stext && 
-            numberValue < vm_kernel_etext ) {
-            IOLog("found OSNumber in kernel text segment %p to %p  \n",
-                  (void *) vm_kernel_stext,
-                  (void *) vm_kernel_etext);
+        if (vm_kernel_etext != 0 && numberValue >= vm_kernel_stext &&
+            numberValue < vm_kernel_etext) {
+            IOLog("found OSNumber in kernel text segment %p to %p  \n", (void *)vm_kernel_stext,
+                  (void *)vm_kernel_etext);
             IOLog("OSNumber 0x%08llx (%llu) \n", numberValue, numberValue);
             myResult = true;
         }
     }
-#if 0
+    #if 0
     else {
         const OSMetaClass* myMetaClass = NULL;
         
@@ -9698,32 +8705,28 @@ bool ScanForAddrInObject(OSObject * theObject,
             IOLog("Unknown object \n" );
         }
     }
-#endif
-    
+    #endif
+
     return myResult;
 }
-#endif // KASLR_KEXT_DEBUG 
+#endif // KASLR_KEXT_DEBUG
 
 }; /* extern "C" */
 
 #if PRAGMA_MARK
-#pragma mark Backtrace Dump & kmod_get_info() support
+    #pragma mark Backtrace Dump & kmod_get_info() support
 #endif
 /*********************************************************************
 * This function must be safe to call in panic context.
 *********************************************************************/
 /* static */
-void
-OSKext::printKextsInBacktrace(
-    vm_offset_t  * addr,
-    unsigned int   cnt,
-    int         (* printf_func)(const char *fmt, ...),
-    bool           lockFlag)
+void OSKext::printKextsInBacktrace(vm_offset_t *addr, unsigned int cnt,
+                                   int (*printf_func)(const char *fmt, ...), bool lockFlag)
 {
-    addr64_t    summary_page = 0;
-    addr64_t    last_summary_page = 0;
-    bool        found_kmod = false;
-    u_int       i = 0;
+    addr64_t summary_page = 0;
+    addr64_t last_summary_page = 0;
+    bool found_kmod = false;
+    u_int i = 0;
 
     if (lockFlag) {
         IOLockLock(sKextSummariesLock);
@@ -9739,14 +8742,15 @@ OSKext::printKextsInBacktrace(
     for (; summary_page < last_summary_page; summary_page += PAGE_SIZE) {
         if (pmap_find_phys(kernel_pmap, summary_page) == 0) {
             (*printf_func)("         can't perform kext scan: "
-                "missing kext summary page %p", summary_page);
+                           "missing kext summary page %p",
+                           summary_page);
             goto finish;
         }
     }
 
     for (i = 0; i < gLoadedKextSummaries->numSummaries; ++i) {
-        OSKextLoadedKextSummary * summary;
-        
+        OSKextLoadedKextSummary *summary;
+
         summary = gLoadedKextSummaries->summaries + i;
         if (!summary->address) {
             continue;
@@ -9776,19 +8780,14 @@ finish:
 * This function must be safe to call in panic context.
 *********************************************************************/
 /* static */
-boolean_t
-OSKext::summaryIsInBacktrace(
-    OSKextLoadedKextSummary   * summary,
-    vm_offset_t               * addr,
-    unsigned int                cnt)
+boolean_t OSKext::summaryIsInBacktrace(OSKextLoadedKextSummary *summary, vm_offset_t *addr,
+                                       unsigned int cnt)
 {
     u_int i = 0;
 
     for (i = 0; i < cnt; i++) {
         vm_offset_t kscan_addr = addr[i];
-        if ((kscan_addr >= summary->address) &&
-            (kscan_addr < (summary->address + summary->size))) 
-        {
+        if ((kscan_addr >= summary->address) && (kscan_addr < (summary->address + summary->size))) {
             return TRUE;
         }
     }
@@ -9800,25 +8799,21 @@ OSKext::summaryIsInBacktrace(
  * scan list of loaded kext summaries looking for a load address match and if
  * found return the UUID C string.  If not found then set empty string.
  *********************************************************************/
-static void findSummaryUUID(
-                            uint32_t        tag_ID,
-                            uuid_string_t   uuid);
+static void findSummaryUUID(uint32_t tag_ID, uuid_string_t uuid);
 
-static void findSummaryUUID(
-                            uint32_t        tag_ID, 
-                            uuid_string_t   uuid)
+static void findSummaryUUID(uint32_t tag_ID, uuid_string_t uuid)
 {
-    u_int     i;
-    
+    u_int i;
+
     uuid[0] = 0x00; // default to no UUID
-    
+
     for (i = 0; i < gLoadedKextSummaries->numSummaries; ++i) {
-        OSKextLoadedKextSummary * summary;
-        
+        OSKextLoadedKextSummary *summary;
+
         summary = gLoadedKextSummaries->summaries + i;
-        
+
         if (summary->loadTag == tag_ID) {
-            (void) uuid_unparse(summary->uuid, uuid);
+            (void)uuid_unparse(summary->uuid, uuid);
             break;
         }
     }
@@ -9828,55 +8823,53 @@ static void findSummaryUUID(
 /*********************************************************************
 * This function must be safe to call in panic context.
 *********************************************************************/
-void OSKext::printSummary(
-    OSKextLoadedKextSummary * summary,
-    int                    (* printf_func)(const char *fmt, ...))
+void OSKext::printSummary(OSKextLoadedKextSummary *summary,
+                          int (*printf_func)(const char *fmt, ...))
 {
-    kmod_reference_t * kmod_ref = NULL;
+    kmod_reference_t *kmod_ref = NULL;
     uuid_string_t uuid;
     char version[kOSKextVersionMaxLength];
 
     if (!OSKextVersionGetString(summary->version, version, sizeof(version))) {
         strlcpy(version, "unknown version", sizeof(version));
     }
-    (void) uuid_unparse(summary->uuid, uuid);
+    (void)uuid_unparse(summary->uuid, uuid);
 
-    (*printf_func)("         %s(%s)[%s]@0x%llx->0x%llx\n",
-        summary->name, version, uuid,
-        summary->address, summary->address + summary->size - 1);
-    
+    (*printf_func)("         %s(%s)[%s]@0x%llx->0x%llx\n", summary->name, version, uuid,
+                   summary->address, summary->address + summary->size - 1);
+
     /* print dependency info */
-    for (kmod_ref = (kmod_reference_t *) summary->reference_list; 
-         kmod_ref; 
+    for (kmod_ref = (kmod_reference_t *)summary->reference_list; kmod_ref;
          kmod_ref = kmod_ref->next) {
-        kmod_info_t * rinfo;
-        
+        kmod_info_t *rinfo;
+
         if (pmap_find_phys(kernel_pmap, (addr64_t)((uintptr_t)kmod_ref)) == 0) {
             (*printf_func)("            kmod dependency scan stopped "
-                           "due to missing dependency page: %p\n", kmod_ref);
+                           "due to missing dependency page: %p\n",
+                           kmod_ref);
             break;
         }
         rinfo = kmod_ref->info;
-        
+
         if (pmap_find_phys(kernel_pmap, (addr64_t)((uintptr_t)rinfo)) == 0) {
             (*printf_func)("            kmod dependency scan stopped "
-                           "due to missing kmod page: %p\n", rinfo);
+                           "due to missing kmod page: %p\n",
+                           rinfo);
             break;
         }
-        
+
         if (!rinfo->address) {
             continue; // skip fake entries for built-ins
         }
-        
+
         /* locate UUID in gLoadedKextSummaries */
         findSummaryUUID(rinfo->id, uuid);
-        
-        (*printf_func)("            dependency: %s(%s)[%s]@%p\n",
-                       rinfo->name, rinfo->version, uuid, rinfo->address);
+
+        (*printf_func)("            dependency: %s(%s)[%s]@%p\n", rinfo->name, rinfo->version, uuid,
+                       rinfo->address);
     }
     return;
 }
-
 
 /*******************************************************************************
 * substitute() looks at an input string (a pointer within a larger buffer)
@@ -9884,30 +8877,17 @@ void OSKext::printSummary(
 * character to an output string, updating the scan (from) and
 * output (to) indexes as appropriate.
 *******************************************************************************/
-static int substitute(
-    const char * scan_string,
-    char       * string_out,
-    uint32_t   * to_index,
-    uint32_t   * from_index,
-    const char * substring,
-    char         marker,
-    char         substitution);
+static int substitute(const char *scan_string, char *string_out, uint32_t *to_index,
+                      uint32_t *from_index, const char *substring, char marker, char substitution);
 
 /* string_out must be at least KMOD_MAX_NAME bytes.
  */
-static int
-substitute(
-    const char * scan_string,
-    char       * string_out,
-    uint32_t   * to_index,
-    uint32_t   * from_index,
-    const char * substring,
-    char         marker,
-    char         substitution)
+static int substitute(const char *scan_string, char *string_out, uint32_t *to_index,
+                      uint32_t *from_index, const char *substring, char marker, char substitution)
 {
     uint32_t substring_length = strnlen(substring, KMOD_MAX_NAME - 1);
 
-   /* On a substring match, append the marker (if there is one) and then
+    /* On a substring match, append the marker (if there is one) and then
     * the substitution character, updating the output (to) index accordingly.
     * Then update the input (from) length by the length of the substring
     * that got replaced.
@@ -9928,73 +8908,63 @@ substitute(
 * KMOD_MAX_NAME characters and performs various substitutions of common
 * prefixes & substrings as defined by tables in kext_panic_report.h.
 *******************************************************************************/
-static void compactIdentifier(
-    const char * identifier,
-    char       * identifier_out,
-    char      ** identifier_out_end);
+static void compactIdentifier(const char *identifier, char *identifier_out,
+                              char **identifier_out_end);
 
-static void
-compactIdentifier(
-    const char * identifier,
-    char       * identifier_out,
-    char      ** identifier_out_end)
+static void compactIdentifier(const char *identifier, char *identifier_out,
+                              char **identifier_out_end)
 {
-    uint32_t       from_index, to_index;
-    uint32_t       scan_from_index = 0;
-    uint32_t       scan_to_index   = 0;
-    subs_entry_t * subs_entry    = NULL;
-    int            did_sub       = 0;
+    uint32_t from_index, to_index;
+    uint32_t scan_from_index = 0;
+    uint32_t scan_to_index = 0;
+    subs_entry_t *subs_entry = NULL;
+    int did_sub = 0;
 
     from_index = to_index = 0;
     identifier_out[0] = '\0';
 
-   /* Replace certain identifier prefixes with shorter @+character sequences.
+    /* Replace certain identifier prefixes with shorter @+character sequences.
     * Check the return value of substitute() so we only replace the prefix.
     */
-    for (subs_entry = &kext_identifier_prefix_subs[0];
-         subs_entry->substring && !did_sub;
+    for (subs_entry = &kext_identifier_prefix_subs[0]; subs_entry->substring && !did_sub;
          subs_entry++) {
 
-        did_sub = substitute(identifier, identifier_out,
-            &scan_to_index, &scan_from_index,
-            subs_entry->substring, /* marker */ '\0', subs_entry->substitute);
+        did_sub = substitute(identifier, identifier_out, &scan_to_index, &scan_from_index,
+                             subs_entry->substring, /* marker */ '\0', subs_entry->substitute);
     }
     did_sub = 0;
 
-   /* Now scan through the identifier looking for the common substrings
+    /* Now scan through the identifier looking for the common substrings
     * and replacing them with shorter !+character sequences via substitute().
     */
-    for (/* see above */;
-         scan_from_index < KMOD_MAX_NAME - 1 && identifier[scan_from_index];
+    for (/* see above */; scan_from_index < KMOD_MAX_NAME - 1 && identifier[scan_from_index];
          /* see loop */) {
-         
-        const char   * scan_string = &identifier[scan_from_index];
+
+        const char *scan_string = &identifier[scan_from_index];
 
         did_sub = 0;
 
         if (scan_from_index) {
-            for (subs_entry = &kext_identifier_substring_subs[0];
-                 subs_entry->substring && !did_sub;
+            for (subs_entry = &kext_identifier_substring_subs[0]; subs_entry->substring && !did_sub;
                  subs_entry++) {
 
-                did_sub = substitute(scan_string, identifier_out,
-                    &scan_to_index, &scan_from_index,
-                    subs_entry->substring, '!', subs_entry->substitute);
+                did_sub = substitute(scan_string, identifier_out, &scan_to_index, &scan_from_index,
+                                     subs_entry->substring, '!', subs_entry->substitute);
             }
         }
 
-       /* If we didn't substitute, copy the input character to the output.
+        /* If we didn't substitute, copy the input character to the output.
         */
         if (!did_sub) {
             identifier_out[scan_to_index++] = identifier[scan_from_index++];
         }
     }
-    
+
     identifier_out[scan_to_index] = '\0';
     if (identifier_out_end) {
         *identifier_out_end = &identifier_out[scan_to_index];
     }
-    
+
     return;
 }
 
@@ -10005,20 +8975,15 @@ compactIdentifier(
 
 /* identPlusVers must be at least 2*KMOD_MAX_NAME in length.
  */
-static int assemble_identifier_and_version(
-    kmod_info_t * kmod_info, 
-    char        * identPlusVers);
-static int
-assemble_identifier_and_version(
-    kmod_info_t * kmod_info, 
-    char        * identPlusVers)
+static int assemble_identifier_and_version(kmod_info_t *kmod_info, char *identPlusVers);
+static int assemble_identifier_and_version(kmod_info_t *kmod_info, char *identPlusVers)
 {
     int result = 0;
 
     compactIdentifier(kmod_info->name, identPlusVers, NULL);
     result = strnlen(identPlusVers, KMOD_MAX_NAME - 1);
-    identPlusVers[result++] = '\t';  // increment for real char
-    identPlusVers[result] = '\0';    // don't increment for nul char
+    identPlusVers[result++] = '\t'; // increment for real char
+    identPlusVers[result] = '\0';   // don't increment for nul char
     result = strlcat(identPlusVers, kmod_info->version, KMOD_MAX_NAME);
 
     return result;
@@ -10028,18 +8993,13 @@ assemble_identifier_and_version(
 * Assumes sKextLock is held.
 *******************************************************************************/
 /* static */
-uint32_t
-OSKext::saveLoadedKextPanicListTyped(
-    const char * prefix,
-    int          invertFlag,
-    int          libsFlag,
-    char       * paniclist,
-    uint32_t     list_size,
-    uint32_t   * list_length_ptr)
+uint32_t OSKext::saveLoadedKextPanicListTyped(const char *prefix, int invertFlag, int libsFlag,
+                                              char *paniclist, uint32_t list_size,
+                                              uint32_t *list_length_ptr)
 {
-    uint32_t      result = 0;
-    int           error  = 0;
-    unsigned int  count, i;
+    uint32_t result = 0;
+    int error = 0;
+    unsigned int count, i;
 
     count = sLoadedKexts->getCount();
     if (!count) {
@@ -10048,40 +9008,40 @@ OSKext::saveLoadedKextPanicListTyped(
 
     i = count - 1;
     do {
-        OSObject    * rawKext = sLoadedKexts->getObject(i);
-        OSKext      * theKext = OSDynamicCast(OSKext, rawKext);
-        int           match;
-        char          identPlusVers[2*KMOD_MAX_NAME];
-        uint32_t      identPlusVersLength;
+        OSObject *rawKext = sLoadedKexts->getObject(i);
+        OSKext *theKext = OSDynamicCast(OSKext, rawKext);
+        int match;
+        char identPlusVers[2 * KMOD_MAX_NAME];
+        uint32_t identPlusVersLength;
 
         if (!rawKext) {
             printf("OSKext::saveLoadedKextPanicListTyped - "
-                "NULL kext in loaded kext list; continuing\n");
+                   "NULL kext in loaded kext list; continuing\n");
             continue;
         }
 
         if (!theKext) {
             printf("OSKext::saveLoadedKextPanicListTyped - "
-                "Kext type cast failed in loaded kext list; continuing\n");
+                   "Kext type cast failed in loaded kext list; continuing\n");
             continue;
         }
 
-       /* Skip all built-in kexts.
+        /* Skip all built-in kexts.
         */
         if (theKext->isKernelComponent()) {
             continue;
         }
 
-        kmod_info_t * kmod_info = theKext->kmod_info;
+        kmod_info_t *kmod_info = theKext->kmod_info;
 
-       /* Filter for kmod name (bundle identifier).
+        /* Filter for kmod name (bundle identifier).
         */
         match = !strncmp(kmod_info->name, prefix, strnlen(prefix, KMOD_MAX_NAME));
         if ((match && invertFlag) || (!match && !invertFlag)) {
             continue;
         }
 
-       /* Filter for libraries (kexts that have a compatible version).
+        /* Filter for libraries (kexts that have a compatible version).
         */
         if ((libsFlag == 0 && theKext->getCompatibleVersion() > 1) ||
             (libsFlag == 1 && theKext->getCompatibleVersion() < 1)) {
@@ -10089,33 +9049,30 @@ OSKext::saveLoadedKextPanicListTyped(
             continue;
         }
 
-        if (!kmod_info ||
-            !pmap_find_phys(kernel_pmap, (addr64_t)((uintptr_t)kmod_info))) {
+        if (!kmod_info || !pmap_find_phys(kernel_pmap, (addr64_t)((uintptr_t)kmod_info))) {
 
-            printf("kext scan stopped due to missing kmod_info page: %p\n",
-                kmod_info);
+            printf("kext scan stopped due to missing kmod_info page: %p\n", kmod_info);
             error = 1;
             goto finish;
         }
 
-        identPlusVersLength = assemble_identifier_and_version(kmod_info,
-            identPlusVers);
+        identPlusVersLength = assemble_identifier_and_version(kmod_info, identPlusVers);
         if (!identPlusVersLength) {
             printf("error saving loaded kext info\n");
             goto finish;
         }
 
-       /* Adding 1 for the newline.
+        /* Adding 1 for the newline.
         */
         if (*list_length_ptr + identPlusVersLength + 1 >= list_size) {
             goto finish;
         }
-        
+
         *list_length_ptr = strlcat(paniclist, identPlusVers, list_size);
         *list_length_ptr = strlcat(paniclist, "\n", list_size);
-        
+
     } while (i--);
-    
+
 finish:
     if (!error) {
         if (*list_length_ptr + 1 <= list_size) {
@@ -10129,42 +9086,43 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-void
-OSKext::saveLoadedKextPanicList(void)
+void OSKext::saveLoadedKextPanicList(void)
 {
-    char     * newlist        = NULL;
-    uint32_t   newlist_size   = 0;
-    uint32_t   newlist_length = 0;
+    char *newlist = NULL;
+    uint32_t newlist_size = 0;
+    uint32_t newlist_length = 0;
 
     newlist_length = 0;
     newlist_size = KEXT_PANICLIST_SIZE;
     newlist = (char *)kalloc(newlist_size);
-    
+
     if (!newlist) {
-        OSKextLog(/* kext */ NULL,
-            kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
-            "Couldn't allocate kext panic log buffer.");
+        OSKextLog(/* kext */ NULL, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
+                  "Couldn't allocate kext panic log buffer.");
         goto finish;
     }
-    
+
     newlist[0] = '\0';
 
     // non-"com.apple." kexts
     if (!OSKext::saveLoadedKextPanicListTyped("com.apple.", /* invert? */ 1,
-        /* libs? */ -1, newlist, newlist_size, &newlist_length)) {
-        
+                                              /* libs? */ -1, newlist, newlist_size,
+                                              &newlist_length)) {
+
         goto finish;
     }
     // "com.apple." nonlibrary kexts
     if (!OSKext::saveLoadedKextPanicListTyped("com.apple.", /* invert? */ 0,
-        /* libs? */ 0, newlist, newlist_size, &newlist_length)) {
-        
+                                              /* libs? */ 0, newlist, newlist_size,
+                                              &newlist_length)) {
+
         goto finish;
     }
     // "com.apple." library kexts
     if (!OSKext::saveLoadedKextPanicListTyped("com.apple.", /* invert? */ 0,
-        /* libs? */ 1, newlist, newlist_size, &newlist_length)) {
-        
+                                              /* libs? */ 1, newlist, newlist_size,
+                                              &newlist_length)) {
+
         goto finish;
     }
 
@@ -10182,17 +9140,16 @@ finish:
 /*********************************************************************
 * Assumes sKextLock is held.
 *********************************************************************/
-void
-OSKext::savePanicString(bool isLoading)
+void OSKext::savePanicString(bool isLoading)
 {
     u_long len;
 
     if (!kmod_info) {
-        return;  // do not goto finish here b/c of lock
+        return; // do not goto finish here b/c of lock
     }
 
     len = assemble_identifier_and_version(kmod_info,
-        (isLoading) ? last_loaded_str : last_unloaded_str);
+                                          (isLoading) ? last_loaded_str : last_unloaded_str);
     if (!len) {
         printf("error saving unloaded kext info\n");
         goto finish;
@@ -10217,26 +9174,23 @@ finish:
 /*********************************************************************
 *********************************************************************/
 /* static */
-void
-OSKext::printKextPanicLists(int (*printf_func)(const char *fmt, ...))
+void OSKext::printKextPanicLists(int (*printf_func)(const char *fmt, ...))
 {
     if (last_loaded_strlen) {
         printf_func("last loaded kext at %llu: %.*s (addr %p, size %lu)\n",
-            AbsoluteTime_to_scalar(&last_loaded_timestamp),
-            last_loaded_strlen, last_loaded_str,
-            last_loaded_address, last_loaded_size);
+                    AbsoluteTime_to_scalar(&last_loaded_timestamp), last_loaded_strlen,
+                    last_loaded_str, last_loaded_address, last_loaded_size);
     }
 
     if (last_unloaded_strlen) {
         printf_func("last unloaded kext at %llu: %.*s (addr %p, size %lu)\n",
-            AbsoluteTime_to_scalar(&last_unloaded_timestamp),
-            last_unloaded_strlen, last_unloaded_str,
-            last_unloaded_address, last_unloaded_size);
+                    AbsoluteTime_to_scalar(&last_unloaded_timestamp), last_unloaded_strlen,
+                    last_unloaded_str, last_unloaded_address, last_unloaded_size);
     }
 
     printf_func("loaded kexts:\n");
     if (loaded_kext_paniclist &&
-        pmap_find_phys(kernel_pmap, (addr64_t) (uintptr_t) loaded_kext_paniclist) &&
+        pmap_find_phys(kernel_pmap, (addr64_t)(uintptr_t)loaded_kext_paniclist) &&
         loaded_kext_paniclist[0]) {
 
         printf_func("%.*s", loaded_kext_paniclist_length, loaded_kext_paniclist);
@@ -10250,8 +9204,7 @@ OSKext::printKextPanicLists(int (*printf_func)(const char *fmt, ...))
 * Assumes sKextLock is held.
 *********************************************************************/
 /* static */
-void
-OSKext::updateLoadedKextSummaries(void)
+void OSKext::updateLoadedKextSummaries(void)
 {
     kern_return_t result = KERN_FAILURE;
     OSKextLoadedKextSummaryHeader *summaryHeader = NULL;
@@ -10272,30 +9225,31 @@ OSKext::updateLoadedKextSummaries(void)
         numKexts += (aKext && aKext->isExecutable());
     }
 
-    if (!numKexts) goto finish;
+    if (!numKexts)
+        goto finish;
 
-   /* Calculate the size needed for the new summary headers.
+    /* Calculate the size needed for the new summary headers.
     */
-    
+
     size = sizeof(*gLoadedKextSummaries);
     size += numKexts * sizeof(*gLoadedKextSummaries->summaries);
     size = round_page(size);
 
-   /* If the previous summary is large enough, use it (and be sure to make
+    /* If the previous summary is large enough, use it (and be sure to make
     * it writable). If it's too small, free it and allocate a new buffer.
     */
 
     if (sPrevLoadedKextSummariesAllocSize < size) {
         if (sPrevLoadedKextSummaries) {
             kmem_free(kernel_map, (vm_offset_t)sPrevLoadedKextSummaries,
-                sPrevLoadedKextSummariesAllocSize);
+                      sPrevLoadedKextSummariesAllocSize);
             sPrevLoadedKextSummaries = NULL;
             sPrevLoadedKextSummariesAllocSize = 0;
         }
 
-        result = kmem_alloc(kernel_map, 
-            (vm_offset_t*)&summaryHeaderAlloc, size);
-        if (result != KERN_SUCCESS) goto finish;
+        result = kmem_alloc(kernel_map, (vm_offset_t *)&summaryHeaderAlloc, size);
+        if (result != KERN_SUCCESS)
+            goto finish;
 
         summaryHeader = summaryHeaderAlloc;
         summarySize = size;
@@ -10303,11 +9257,11 @@ OSKext::updateLoadedKextSummaries(void)
         summaryHeader = sPrevLoadedKextSummaries;
         summarySize = sPrevLoadedKextSummariesAllocSize;
 
-        start = (vm_map_offset_t) summaryHeader;
+        start = (vm_map_offset_t)summaryHeader;
         end = start + summarySize;
     }
 
-   /* Populate the summary header.
+    /* Populate the summary header.
     */
 
     bzero(summaryHeader, summarySize);
@@ -10315,21 +9269,22 @@ OSKext::updateLoadedKextSummaries(void)
     summaryHeader->entry_size = sizeof(OSKextLoadedKextSummary);
     summaryHeader->numSummaries = numKexts;
 
-   /* Populate each kext summary.
+    /* Populate each kext summary.
     */
 
     count = sLoadedKexts->getCount();
     for (i = 0, j = 0; i < count; ++i) {
         aKext = OSDynamicCast(OSKext, sLoadedKexts->getObject(i));
-        if (!aKext || !aKext->isExecutable()) continue;
+        if (!aKext || !aKext->isExecutable())
+            continue;
 
         aKext->updateLoadedKextSummary(&summaryHeader->summaries[j++]);
     }
 
-   /* Write protect the buffer and move it into place.
+    /* Write protect the buffer and move it into place.
     */
 
-    start = (vm_map_offset_t) summaryHeader;
+    start = (vm_map_offset_t)summaryHeader;
     end = start + summarySize;
 
     sPrevLoadedKextSummaries = gLoadedKextSummaries;
@@ -10340,15 +9295,16 @@ OSKext::updateLoadedKextSummaries(void)
 
     summaryHeaderAlloc = NULL;
 
-   /* Call the magic breakpoint function through a static function pointer so
+    /* Call the magic breakpoint function through a static function pointer so
     * the compiler can't optimize the function away.
     */
-    if (sLoadedKextSummariesUpdated) (*sLoadedKextSummariesUpdated)();
+    if (sLoadedKextSummariesUpdated)
+        (*sLoadedKextSummariesUpdated)();
 
 finish:
     IOLockUnlock(sKextSummariesLock);
 
-   /* If we had to allocate a new buffer but failed to generate the summaries,
+    /* If we had to allocate a new buffer but failed to generate the summaries,
     * free that now.
     */
     if (summaryHeaderAlloc) {
@@ -10360,13 +9316,11 @@ finish:
 
 /*********************************************************************
 *********************************************************************/
-void
-OSKext::updateLoadedKextSummary(OSKextLoadedKextSummary *summary)
+void OSKext::updateLoadedKextSummary(OSKextLoadedKextSummary *summary)
 {
     OSData *uuid;
 
-    strlcpy(summary->name, getIdentifierCString(), 
-        sizeof(summary->name));
+    strlcpy(summary->name, getIdentifierCString(), sizeof(summary->name));
 
     uuid = copyUUID();
     if (uuid) {
@@ -10379,7 +9333,7 @@ OSKext::updateLoadedKextSummary(OSKextLoadedKextSummary *summary)
     summary->version = getVersion();
     summary->loadTag = kmod_info->id;
     summary->flags = 0;
-    summary->reference_list = (uint64_t) kmod_info->reference_list;
+    summary->reference_list = (uint64_t)kmod_info->reference_list;
 
     return;
 }
@@ -10388,17 +9342,14 @@ OSKext::updateLoadedKextSummary(OSKextLoadedKextSummary *summary)
 *********************************************************************/
 #if __i386__
 /* static */
-kern_return_t
-OSKext::getKmodInfo(
-    kmod_info_array_t      * kmodList,
-    mach_msg_type_number_t * kmodCount)
+kern_return_t OSKext::getKmodInfo(kmod_info_array_t *kmodList, mach_msg_type_number_t *kmodCount)
 {
-    kern_return_t      result = KERN_FAILURE;
-    vm_offset_t        data   = 0;
-    kmod_info_t      * k, * kmod_info_scan_ptr;
-    kmod_reference_t * r, * ref_scan_ptr;
-    int                ref_count;
-    unsigned           size   = 0;
+    kern_return_t result = KERN_FAILURE;
+    vm_offset_t data = 0;
+    kmod_info_t *k, *kmod_info_scan_ptr;
+    kmod_reference_t *r, *ref_scan_ptr;
+    int ref_count;
+    unsigned size = 0;
 
     *kmodList = (kmod_info_t *)0;
     *kmodCount = 0;
@@ -10410,7 +9361,7 @@ OSKext::getKmodInfo(
         size += sizeof(kmod_info_t);
         r = k->reference_list;
         while (r) {
-            size +=sizeof(kmod_reference_t);
+            size += sizeof(kmod_reference_t);
             r = r->next;
         }
         k = k->next;
@@ -10425,7 +9376,7 @@ OSKext::getKmodInfo(
         goto finish;
     }
 
-   /* Copy each kmod_info struct sequentially into the data buffer.
+    /* Copy each kmod_info struct sequentially into the data buffer.
     * Set each struct's nonzero 'next' pointer back to itself as a sentinel;
     * the kernel space address is used to match refs, and a zero 'next' flags
     * the end of kmod_infos in the data buffer and the beginning of references.
@@ -10441,7 +9392,7 @@ OSKext::getKmodInfo(
         k = k->next;
     }
 
-   /* Now add references after the kmod_info structs in the same buffer.
+    /* Now add references after the kmod_info structs in the same buffer.
     * Update each kmod_info with the ref_count so we can associate
     * references with kmod_info structs.
     */
@@ -10452,7 +9403,7 @@ OSKext::getKmodInfo(
         r = k->reference_list;
         ref_count = 0;
         while (r) {
-           /* Note the last kmod_info in the data buffer has its next == 0.
+            /* Note the last kmod_info in the data buffer has its next == 0.
             * Since there can only be one like that, 
             * this case is handled by the caller.
             */
@@ -10461,14 +9412,14 @@ OSKext::getKmodInfo(
             r = r->next;
             ref_count++;
         }
-       /* Stuff the # of refs into the 'reference_list' field of the kmod_info
+        /* Stuff the # of refs into the 'reference_list' field of the kmod_info
         * struct for the client to interpret.
         */
         kmod_info_scan_ptr->reference_list = (kmod_reference_t *)(long)ref_count;
         kmod_info_scan_ptr++;
         k = k->next;
     }
-    
+
     result = vm_map_copyin(kernel_map, data, size, TRUE, (vm_map_copy_t *)kmodList);
     if (result != KERN_SUCCESS) {
         goto finish;
@@ -10488,53 +9439,50 @@ finish:
     return result;
 }
 #endif /* __i386__ */
-    
+
 #if CONFIG_KEC_FIPS
-    
-#if PRAGMA_MARK
-#pragma mark Kernel External Components for FIPS compliance
-#endif
-    
+
+    #if PRAGMA_MARK
+        #pragma mark Kernel External Components for FIPS compliance
+    #endif
+
 /*********************************************************************
  * Kernel External Components for FIPS compliance (KEC_FIPS)
  *********************************************************************/
-static void * 
-GetAppleTEXTHashForKext(OSKext * theKext, OSDictionary *theInfoDict)
+static void *GetAppleTEXTHashForKext(OSKext *theKext, OSDictionary *theInfoDict)
 {
-    AppleTEXTHash_t         my_ath = {1, 0, NULL};
-    AppleTEXTHash_t *       my_athp = NULL;         // do not release
-    OSDictionary *          textHashDict = NULL;    // do not release
-    OSData *                segmentHash = NULL;     // do not release
-    
+    AppleTEXTHash_t my_ath = {1, 0, NULL};
+    AppleTEXTHash_t *my_athp = NULL;   // do not release
+    OSDictionary *textHashDict = NULL; // do not release
+    OSData *segmentHash = NULL;        // do not release
+
     if (theKext == NULL || theInfoDict == NULL) {
-        return(NULL);
+        return (NULL);
     }
-    
+
     textHashDict = OSDynamicCast(OSDictionary, theInfoDict->getObject(kAppleTextHashesKey));
     if (textHashDict == NULL) {
-        return(NULL);
+        return (NULL);
     }
-    
-    segmentHash = OSDynamicCast(OSData,
-                                textHashDict->getObject(ARCHNAME));
+
+    segmentHash = OSDynamicCast(OSData, textHashDict->getObject(ARCHNAME));
     if (segmentHash == NULL) {
-        return(NULL);
+        return (NULL);
     }
-    
-    // KEC_FIPS type kexts never unload so we don't have to clean up our 
+
+    // KEC_FIPS type kexts never unload so we don't have to clean up our
     // AppleTEXTHash_t
-    if (kmem_alloc(kernel_map, (vm_offset_t *) &my_athp, 
-                   sizeof(AppleTEXTHash_t)) != KERN_SUCCESS) {
-        return(NULL);
+    if (kmem_alloc(kernel_map, (vm_offset_t *)&my_athp, sizeof(AppleTEXTHash_t)) != KERN_SUCCESS) {
+        return (NULL);
     }
-    
+
     memcpy(my_athp, &my_ath, sizeof(my_ath));
     my_athp->ath_length = segmentHash->getLength();
     if (my_athp->ath_length > 0) {
         my_athp->ath_hash = (void *)segmentHash->getBytesNoCopy();
     }
-        
-#if 0
+
+    #if 0
     OSKextLog(theKext,
               kOSKextLogErrorLevel |
               kOSKextLogGeneralFlag,
@@ -10542,11 +9490,10 @@ GetAppleTEXTHashForKext(OSKext * theKext, OSDictionary *theInfoDict)
               theKext->getIdentifierCString(), 
               my_athp->ath_version,
               my_athp->ath_length,
-              my_athp->ath_hash); 
-#endif
-        
-    return( (void *) my_athp );
-}
-    
-#endif // CONFIG_KEC_FIPS
+              my_athp->ath_hash);
+    #endif
 
+    return ((void *)my_athp);
+}
+
+#endif // CONFIG_KEC_FIPS

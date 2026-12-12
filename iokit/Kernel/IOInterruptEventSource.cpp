@@ -36,26 +36,27 @@
 
 #if IOKITSTATS
 
-#define IOStatisticsInitializeCounter() \
-do { \
-	IOStatistics::setCounterType(IOEventSource::reserved->counter, kIOStatisticsInterruptEventSourceCounter); \
-} while (0)
+    #define IOStatisticsInitializeCounter()                                         \
+        do {                                                                        \
+            IOStatistics::setCounterType(IOEventSource::reserved->counter,          \
+                                         kIOStatisticsInterruptEventSourceCounter); \
+        } while (0)
 
-#define IOStatisticsCheckForWork() \
-do { \
-	IOStatistics::countInterruptCheckForWork(IOEventSource::reserved->counter); \
-} while (0)
+    #define IOStatisticsCheckForWork()                                                  \
+        do {                                                                            \
+            IOStatistics::countInterruptCheckForWork(IOEventSource::reserved->counter); \
+        } while (0)
 
-#define IOStatisticsInterrupt() \
-do { \
-	IOStatistics::countInterrupt(IOEventSource::reserved->counter); \
-} while (0)
+    #define IOStatisticsInterrupt()                                         \
+        do {                                                                \
+            IOStatistics::countInterrupt(IOEventSource::reserved->counter); \
+        } while (0)
 
 #else
 
-#define IOStatisticsInitializeCounter()
-#define IOStatisticsCheckForWork()
-#define IOStatisticsInterrupt()
+    #define IOStatisticsInitializeCounter()
+    #define IOStatisticsCheckForWork()
+    #define IOStatisticsInterrupt()
 
 #endif // IOKITSTATS
 
@@ -71,14 +72,12 @@ OSMetaClassDefineReservedUnused(IOInterruptEventSource, 5);
 OSMetaClassDefineReservedUnused(IOInterruptEventSource, 6);
 OSMetaClassDefineReservedUnused(IOInterruptEventSource, 7);
 
-bool IOInterruptEventSource::init(OSObject *inOwner,
-				  Action inAction,
-				  IOService *inProvider,
-				  int inIntIndex)
+bool IOInterruptEventSource::init(OSObject *inOwner, Action inAction, IOService *inProvider,
+                                  int inIntIndex)
 {
     bool res = true;
 
-    if ( !super::init(inOwner, (IOEventSourceAction) inAction) )
+    if (!super::init(inOwner, (IOEventSourceAction)inAction))
         return false;
 
     provider = inProvider;
@@ -89,8 +88,8 @@ bool IOInterruptEventSource::init(OSObject *inOwner,
     // Assumes inOwner holds a reference(retain) on the provider
     if (inProvider) {
         res = (kIOReturnSuccess == registerInterruptHandler(inProvider, inIntIndex));
-	if (res)
-	    intIndex = inIntIndex;
+        if (res)
+            intIndex = inIntIndex;
     }
 
     IOStatisticsInitializeCounter();
@@ -98,8 +97,7 @@ bool IOInterruptEventSource::init(OSObject *inOwner,
     return res;
 }
 
-IOReturn IOInterruptEventSource::registerInterruptHandler(IOService *inProvider,
-				  int inIntIndex)
+IOReturn IOInterruptEventSource::registerInterruptHandler(IOService *inProvider, int inIntIndex)
 {
     IOReturn ret;
     int intType;
@@ -107,27 +105,25 @@ IOReturn IOInterruptEventSource::registerInterruptHandler(IOService *inProvider,
 
     ret = inProvider->getInterruptType(inIntIndex, &intType);
     if (kIOReturnSuccess != ret)
-	return (ret);
+        return (ret);
 
     autoDisable = (intType == kIOInterruptTypeLevel);
     if (autoDisable) {
-	intHandler = OSMemberFunctionCast(IOInterruptAction,
-	    this, &IOInterruptEventSource::disableInterruptOccurred);
-    }
-    else
-	intHandler = OSMemberFunctionCast(IOInterruptAction,
-	    this, &IOInterruptEventSource::normalInterruptOccurred);
+        intHandler = OSMemberFunctionCast(IOInterruptAction, this,
+                                          &IOInterruptEventSource::disableInterruptOccurred);
+    } else
+        intHandler = OSMemberFunctionCast(IOInterruptAction, this,
+                                          &IOInterruptEventSource::normalInterruptOccurred);
 
     ret = provider->registerInterrupt(inIntIndex, this, intHandler);
 
     return (ret);
 }
 
-IOInterruptEventSource *
-IOInterruptEventSource::interruptEventSource(OSObject *inOwner,
-					     Action inAction,
-					     IOService *inProvider,
-					     int inIntIndex)
+IOInterruptEventSource *IOInterruptEventSource::interruptEventSource(OSObject *inOwner,
+                                                                     Action inAction,
+                                                                     IOService *inProvider,
+                                                                     int inIntIndex)
 {
     IOInterruptEventSource *me = new IOInterruptEventSource;
 
@@ -167,20 +163,23 @@ void IOInterruptEventSource::disable()
 
 void IOInterruptEventSource::setWorkLoop(IOWorkLoop *inWorkLoop)
 {
-    if (inWorkLoop) super::setWorkLoop(inWorkLoop);
+    if (inWorkLoop)
+        super::setWorkLoop(inWorkLoop);
 
     if (provider) {
-	if (!inWorkLoop) {
-	    if (intIndex >= 0) {
-		provider->unregisterInterrupt(intIndex);
-		intIndex = ~intIndex;
-	    }
-	} else if ((intIndex < 0) && (kIOReturnSuccess == registerInterruptHandler(provider, ~intIndex))) {
-	    intIndex = ~intIndex;
-	}
+        if (!inWorkLoop) {
+            if (intIndex >= 0) {
+                provider->unregisterInterrupt(intIndex);
+                intIndex = ~intIndex;
+            }
+        } else if ((intIndex < 0) &&
+                   (kIOReturnSuccess == registerInterruptHandler(provider, ~intIndex))) {
+            intIndex = ~intIndex;
+        }
     }
 
-    if (!inWorkLoop) super::setWorkLoop(inWorkLoop);
+    if (!inWorkLoop)
+        super::setWorkLoop(inWorkLoop);
 }
 
 const IOService *IOInterruptEventSource::getProvider() const
@@ -202,88 +201,85 @@ bool IOInterruptEventSource::checkForWork()
 {
     unsigned int cacheProdCount = producerCount;
     int numInts = cacheProdCount - consumerCount;
-    IOInterruptEventAction intAction = (IOInterruptEventAction) action;
-	bool trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
-	
+    IOInterruptEventAction intAction = (IOInterruptEventAction)action;
+    bool trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
+
     IOStatisticsCheckForWork();
-	
-	if ( numInts > 0 )
-	{
-		if (trace)
-			IOTimeStampStartConstant(IODBG_INTES(IOINTES_ACTION),
-						 VM_KERNEL_UNSLIDE(intAction), (uintptr_t) owner, (uintptr_t) this, (uintptr_t) workLoop);
-		
-		// Call the handler
-		(*intAction)(owner, this, numInts);
-		
-		if (trace)
-			IOTimeStampEndConstant(IODBG_INTES(IOINTES_ACTION),
-					       VM_KERNEL_UNSLIDE(intAction), (uintptr_t) owner, (uintptr_t) this, (uintptr_t) workLoop);
-		
-		consumerCount = cacheProdCount;
-		if (autoDisable && !explicitDisable)
-			enable();
-	}
-	
-	else if ( numInts < 0 )
-	{
-		if (trace)
-			IOTimeStampStartConstant(IODBG_INTES(IOINTES_ACTION),
-						 VM_KERNEL_UNSLIDE(intAction), (uintptr_t) owner, (uintptr_t) this, (uintptr_t) workLoop);
-		
-		// Call the handler
-		(*intAction)(owner, this, -numInts);
-		
-		if (trace)
-			IOTimeStampEndConstant(IODBG_INTES(IOINTES_ACTION),
-					       VM_KERNEL_UNSLIDE(intAction), (uintptr_t) owner, (uintptr_t) this, (uintptr_t) workLoop);
-		
-		consumerCount = cacheProdCount;
-		if (autoDisable && !explicitDisable)
-			enable();
-	}
-	
+
+    if (numInts > 0) {
+        if (trace)
+            IOTimeStampStartConstant(IODBG_INTES(IOINTES_ACTION), VM_KERNEL_UNSLIDE(intAction),
+                                     (uintptr_t)owner, (uintptr_t)this, (uintptr_t)workLoop);
+
+        // Call the handler
+        (*intAction)(owner, this, numInts);
+
+        if (trace)
+            IOTimeStampEndConstant(IODBG_INTES(IOINTES_ACTION), VM_KERNEL_UNSLIDE(intAction),
+                                   (uintptr_t)owner, (uintptr_t)this, (uintptr_t)workLoop);
+
+        consumerCount = cacheProdCount;
+        if (autoDisable && !explicitDisable)
+            enable();
+    }
+
+    else if (numInts < 0) {
+        if (trace)
+            IOTimeStampStartConstant(IODBG_INTES(IOINTES_ACTION), VM_KERNEL_UNSLIDE(intAction),
+                                     (uintptr_t)owner, (uintptr_t)this, (uintptr_t)workLoop);
+
+        // Call the handler
+        (*intAction)(owner, this, -numInts);
+
+        if (trace)
+            IOTimeStampEndConstant(IODBG_INTES(IOINTES_ACTION), VM_KERNEL_UNSLIDE(intAction),
+                                   (uintptr_t)owner, (uintptr_t)this, (uintptr_t)workLoop);
+
+        consumerCount = cacheProdCount;
+        if (autoDisable && !explicitDisable)
+            enable();
+    }
+
     return false;
 }
 
-void IOInterruptEventSource::normalInterruptOccurred
-    (void */*refcon*/, IOService */*prov*/, int /*source*/)
+void IOInterruptEventSource::normalInterruptOccurred(void * /*refcon*/, IOService * /*prov*/,
+                                                     int /*source*/)
 {
-	bool trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
-	
+    bool trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
+
     IOStatisticsInterrupt();
     producerCount++;
-	
-	if (trace)
-	    IOTimeStampStartConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t) this, (uintptr_t) owner);
-	
+
+    if (trace)
+        IOTimeStampStartConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t)this, (uintptr_t)owner);
+
     signalWorkAvailable();
-	
-	if (trace)
-	    IOTimeStampEndConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t) this, (uintptr_t) owner);
+
+    if (trace)
+        IOTimeStampEndConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t)this, (uintptr_t)owner);
 }
 
-void IOInterruptEventSource::disableInterruptOccurred
-    (void */*refcon*/, IOService *prov, int source)
+void IOInterruptEventSource::disableInterruptOccurred(void * /*refcon*/, IOService *prov,
+                                                      int source)
 {
-	bool trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
-	
-    prov->disableInterrupt(source);	/* disable the interrupt */
-	
+    bool trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
+
+    prov->disableInterrupt(source); /* disable the interrupt */
+
     IOStatisticsInterrupt();
     producerCount++;
-	
-	if (trace)
-	    IOTimeStampStartConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t) this, (uintptr_t) owner);
-    
+
+    if (trace)
+        IOTimeStampStartConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t)this, (uintptr_t)owner);
+
     signalWorkAvailable();
-	
-	if (trace)
-	    IOTimeStampEndConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t) this, (uintptr_t) owner);
+
+    if (trace)
+        IOTimeStampEndConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t)this, (uintptr_t)owner);
 }
 
-void IOInterruptEventSource::interruptOccurred
-    (void *refcon, IOService *prov, int source)
+void IOInterruptEventSource::interruptOccurred(void *refcon, IOService *prov, int source)
 {
     if (autoDisable && prov)
         disableInterruptOccurred(refcon, prov, source);
@@ -291,9 +287,8 @@ void IOInterruptEventSource::interruptOccurred
         normalInterruptOccurred(refcon, prov, source);
 }
 
-IOReturn IOInterruptEventSource::warmCPU
-    (uint64_t abstime)
+IOReturn IOInterruptEventSource::warmCPU(uint64_t abstime)
 {
 
-	return ml_interrupt_prewarm(abstime);
+    return ml_interrupt_prewarm(abstime);
 }

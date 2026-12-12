@@ -39,8 +39,7 @@
 #include "libmicro.h"
 
 /*ARGSUSED*/
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	return (0);
+    return (0);
 }

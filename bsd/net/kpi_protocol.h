@@ -39,7 +39,6 @@
 #include <sys/kernel_types.h>
 #include <net/kpi_interface.h>
 
-
 __BEGIN_DECLS
 
 /******************************************************************************/
@@ -77,9 +76,8 @@ typedef void (*proto_input_detached_handler)(protocol_family_t protocol);
 	@param chains Input function supports packet chains.
 	@result A errno error on failure.
  */
-extern errno_t proto_register_input(protocol_family_t protocol,
-    proto_input_handler input, proto_input_detached_handler detached,
-    int chains);
+extern errno_t proto_register_input(protocol_family_t protocol, proto_input_handler input,
+                                    proto_input_detached_handler detached, int chains);
 
 /*!
 	@function proto_unregister_input
@@ -121,7 +119,6 @@ extern errno_t proto_input(protocol_family_t protocol, mbuf_t packet);
 		the caller is responsible for freeing the mbuf.
  */
 extern errno_t proto_inject(protocol_family_t protocol, mbuf_t packet);
-
 
 /******************************************************************************/
 /* Protocol plumbing                                                          */
@@ -167,9 +164,8 @@ typedef void (*proto_unplumb_handler)(ifnet_t ifp, protocol_family_t protocol);
 		be used to detach the protocol.
 	@result A non-zero value of the attach failed.
  */
-extern errno_t proto_register_plumber(protocol_family_t proto_fam,
-    ifnet_family_t if_fam, proto_plumb_handler plumb,
-    proto_unplumb_handler unplumb);
+extern errno_t proto_register_plumber(protocol_family_t proto_fam, ifnet_family_t if_fam,
+                                      proto_plumb_handler plumb, proto_unplumb_handler unplumb);
 
 /*!
 	@function proto_unregister_plumber
@@ -178,8 +174,7 @@ extern errno_t proto_register_plumber(protocol_family_t proto_fam,
 		handle.
 	@param if_fam The interface family these plumbing functions handle.
  */
-extern void proto_unregister_plumber(protocol_family_t proto_fam,
-    ifnet_family_t if_fam);
+extern void proto_unregister_plumber(protocol_family_t proto_fam, ifnet_family_t if_fam);
 
 #ifdef KERNEL_PRIVATE
 /*
@@ -211,8 +206,7 @@ extern errno_t proto_plumb(protocol_family_t protocol_family, ifnet_t ifp);
 */
 extern errno_t proto_unplumb(protocol_family_t protocol_family, ifnet_t ifp);
 
-__private_extern__ void
-proto_kpi_init(void) __attribute__((section("__TEXT, initcode")));
+__private_extern__ void proto_kpi_init(void) __attribute__((section("__TEXT, initcode")));
 
 #endif /* KERNEL_PRIVATE */
 __END_DECLS

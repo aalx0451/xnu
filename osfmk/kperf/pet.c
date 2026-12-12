@@ -60,272 +60,245 @@ static IOLock *pet_lock = NULL;
 static struct kperf_sample pet_sample_buf;
 
 /* sample an actual, honest to god thread! */
-static void
-pet_sample_thread( thread_t thread )
+static void pet_sample_thread(thread_t thread)
 {
-	struct kperf_context ctx;
-	task_t task;
+    struct kperf_context ctx;
+    task_t task;
 
-	/* work out the context */
-	ctx.cur_thread = thread;
-	ctx.cur_pid = -1;
+    /* work out the context */
+    ctx.cur_thread = thread;
+    ctx.cur_pid = -1;
 
-	task = chudxnu_task_for_thread(thread);
-	if(task)
-		ctx.cur_pid = chudxnu_pid_for_task(task);
+    task = chudxnu_task_for_thread(thread);
+    if (task)
+        ctx.cur_pid = chudxnu_pid_for_task(task);
 
-	/* do the actual sample */
-	kperf_sample( &pet_sample_buf, &ctx, pet_actionid, false );
+    /* do the actual sample */
+    kperf_sample(&pet_sample_buf, &ctx, pet_actionid, false);
 }
 
 /* given a list of threads, preferably stopped, sample 'em! */
-static void
-pet_sample_thread_list( mach_msg_type_number_t threadc, thread_array_t threadv )
+static void pet_sample_thread_list(mach_msg_type_number_t threadc, thread_array_t threadv)
 {
-	unsigned int i;
+    unsigned int i;
 
-	for( i = 0; i < threadc; i++ )
-	{
-		thread_t thread = threadv[i];
+    for (i = 0; i < threadc; i++) {
+        thread_t thread = threadv[i];
 
-		if( !thread )
-			/* XXX? */
-			continue;
+        if (!thread)
+            /* XXX? */
+            continue;
 
-		pet_sample_thread( thread );
-	}
+        pet_sample_thread(thread);
+    }
 }
 
 /* given a task (preferably stopped), sample all the threads in it */
-static void
-pet_sample_task( task_t task )
+static void pet_sample_task(task_t task)
 {
-	mach_msg_type_number_t threadc;
-	thread_array_t threadv;
-	kern_return_t kr;
+    mach_msg_type_number_t threadc;
+    thread_array_t threadv;
+    kern_return_t kr;
 
-	kr = chudxnu_task_threads(task, &threadv, &threadc);
-	if( kr != KERN_SUCCESS )
-	{
-		BUF_INFO2(PERF_PET_ERROR, ERR_THREAD, kr);
-		return;
-	}
+    kr = chudxnu_task_threads(task, &threadv, &threadc);
+    if (kr != KERN_SUCCESS) {
+        BUF_INFO2(PERF_PET_ERROR, ERR_THREAD, kr);
+        return;
+    }
 
-	pet_sample_thread_list( threadc, threadv );
+    pet_sample_thread_list(threadc, threadv);
 
-	chudxnu_free_thread_list(&threadv, &threadc);
+    chudxnu_free_thread_list(&threadv, &threadc);
 }
 
 /* given a list of tasks, sample all the threads in 'em */
-static void
-pet_sample_task_list( int taskc, task_array_t taskv  )
+static void pet_sample_task_list(int taskc, task_array_t taskv)
 {
-	int i;
-	
-	for( i = 0; i < taskc; i++ )
-	{
-		kern_return_t kr;
-		task_t task = taskv[i];
+    int i;
 
-		/* FIXME: necessary? old code did this, our hacky
+    for (i = 0; i < taskc; i++) {
+        kern_return_t kr;
+        task_t task = taskv[i];
+
+        /* FIXME: necessary? old code did this, our hacky
 		 * filtering code does, too
 		 */
-		if(!task) {
-			continue;
-		}
-		
-		/* try and stop any task other than the kernel task */
-		if( task != kernel_task )
-		{
-			kr = task_suspend( task );
+        if (!task) {
+            continue;
+        }
 
-			/* try the next task */
-			if( kr != KERN_SUCCESS )
-				continue;
-		}
-		
-		/* sample it */
-		pet_sample_task( task );
+        /* try and stop any task other than the kernel task */
+        if (task != kernel_task) {
+            kr = task_suspend(task);
 
-		/* if it wasn't the kernel, resume it */
-		if( task != kernel_task )
-			task_resume(task);
-	}
+            /* try the next task */
+            if (kr != KERN_SUCCESS)
+                continue;
+        }
+
+        /* sample it */
+        pet_sample_task(task);
+
+        /* if it wasn't the kernel, resume it */
+        if (task != kernel_task)
+            task_resume(task);
+    }
 }
 
-static void
-pet_sample_all_tasks(void)
+static void pet_sample_all_tasks(void)
 {
-	task_array_t taskv = NULL;
-	mach_msg_type_number_t taskc = 0;
-	kern_return_t kr;
+    task_array_t taskv = NULL;
+    mach_msg_type_number_t taskc = 0;
+    kern_return_t kr;
 
-	kr = chudxnu_all_tasks(&taskv, &taskc);
+    kr = chudxnu_all_tasks(&taskv, &taskc);
 
-	if( kr != KERN_SUCCESS )
-	{
-		BUF_INFO2(PERF_PET_ERROR, ERR_TASK, kr);
-		return;
-	}
+    if (kr != KERN_SUCCESS) {
+        BUF_INFO2(PERF_PET_ERROR, ERR_TASK, kr);
+        return;
+    }
 
-	pet_sample_task_list( taskc, taskv );
-	chudxnu_free_task_list(&taskv, &taskc);
+    pet_sample_task_list(taskc, taskv);
+    chudxnu_free_task_list(&taskv, &taskc);
 }
 
-static void
-pet_sample_pid_filter(void)
+static void pet_sample_pid_filter(void)
 {
-	task_t *taskv = NULL;
-	int *pidv, pidc, i;
-	vm_size_t asize;
+    task_t *taskv = NULL;
+    int *pidv, pidc, i;
+    vm_size_t asize;
 
-	kperf_filter_pid_list( &pidc, &pidv );
-	if( pidc == 0  )
-	{
-		BUF_INFO2(PERF_PET_ERROR, ERR_PID, 0);
-		return;
-	}
+    kperf_filter_pid_list(&pidc, &pidv);
+    if (pidc == 0) {
+        BUF_INFO2(PERF_PET_ERROR, ERR_PID, 0);
+        return;
+    }
 
-	asize = pidc * sizeof(task_t);
-	taskv = kalloc( asize );
+    asize = pidc * sizeof(task_t);
+    taskv = kalloc(asize);
 
-	if( taskv == NULL )
-		goto out;
+    if (taskv == NULL)
+        goto out;
 
-	/* convert the pid list into a task list */
-	for( i = 0; i < pidc; i++ )
-	{
-		int pid = pidv[i];
-		if( pid == -1 )
-			taskv[i] = NULL;
-		else
-			taskv[i] = chudxnu_task_for_pid(pid);
-	}
+    /* convert the pid list into a task list */
+    for (i = 0; i < pidc; i++) {
+        int pid = pidv[i];
+        if (pid == -1)
+            taskv[i] = NULL;
+        else
+            taskv[i] = chudxnu_task_for_pid(pid);
+    }
 
-	/* now sample the task list */
-	pet_sample_task_list( pidc, taskv );
+    /* now sample the task list */
+    pet_sample_task_list(pidc, taskv);
 
-	kfree(taskv, asize);
+    kfree(taskv, asize);
 
 out:
-	kperf_filter_free_pid_list( &pidc, &pidv );
+    kperf_filter_free_pid_list(&pidc, &pidv);
 }
 
 /* do the pet sample */
-static void
-pet_work_unit(void)
+static void pet_work_unit(void)
 {
-	int pid_filter;
+    int pid_filter;
 
-	/* check if we're filtering on pid  */
-	pid_filter = kperf_filter_on_pid();
+    /* check if we're filtering on pid  */
+    pid_filter = kperf_filter_on_pid();
 
-	if( pid_filter )
-	{
-		BUF_INFO1(PERF_PET_SAMPLE | DBG_FUNC_START, 1);
-		pet_sample_pid_filter();
-	}
-	else
-	{
-		/* otherwise filter everything */
-		BUF_INFO1(PERF_PET_SAMPLE | DBG_FUNC_START, 0);
-		pet_sample_all_tasks();
-	}
+    if (pid_filter) {
+        BUF_INFO1(PERF_PET_SAMPLE | DBG_FUNC_START, 1);
+        pet_sample_pid_filter();
+    } else {
+        /* otherwise filter everything */
+        BUF_INFO1(PERF_PET_SAMPLE | DBG_FUNC_START, 0);
+        pet_sample_all_tasks();
+    }
 
-	BUF_INFO1(PERF_PET_SAMPLE | DBG_FUNC_END, 0);
-
+    BUF_INFO1(PERF_PET_SAMPLE | DBG_FUNC_END, 0);
 }
 
 /* sleep indefinitely */
-static void 
-pet_idle(void)
+static void pet_idle(void)
 {
-	IOLockLock(pet_lock);
-	IOLockSleep(pet_lock, &pet_actionid, THREAD_UNINT);
-	IOLockUnlock(pet_lock);
+    IOLockLock(pet_lock);
+    IOLockSleep(pet_lock, &pet_actionid, THREAD_UNINT);
+    IOLockUnlock(pet_lock);
 }
 
 /* loop between sampling and waiting */
-static void
-pet_thread_loop( __unused void *param, __unused wait_result_t wr )
+static void pet_thread_loop(__unused void *param, __unused wait_result_t wr)
 {
-	BUF_INFO1(PERF_PET_THREAD, 1);
+    BUF_INFO1(PERF_PET_THREAD, 1);
 
-	while(1)
-	{
-		BUF_INFO1(PERF_PET_IDLE, 0);
-		pet_idle();
+    while (1) {
+        BUF_INFO1(PERF_PET_IDLE, 0);
+        pet_idle();
 
-		BUF_INFO1(PERF_PET_RUN, 0);
-		pet_work_unit();
+        BUF_INFO1(PERF_PET_RUN, 0);
+        pet_work_unit();
 
-		/* re-program the timer */
-		kperf_timer_pet_set( pet_timerid );
+        /* re-program the timer */
+        kperf_timer_pet_set(pet_timerid);
 
-		/* FIXME: break here on a condition? */
-	}
+        /* FIXME: break here on a condition? */
+    }
 }
 
 /* make sure the thread takes a new period value */
-void
-kperf_pet_timer_config( unsigned timerid, unsigned actionid )
+void kperf_pet_timer_config(unsigned timerid, unsigned actionid)
 {
-	/* hold the lock so pet thread doesn't run while we do this */
-	IOLockLock(pet_lock);
+    /* hold the lock so pet thread doesn't run while we do this */
+    IOLockLock(pet_lock);
 
-	BUF_INFO1(PERF_PET_THREAD, 3);
+    BUF_INFO1(PERF_PET_THREAD, 3);
 
-	/* set values */
-	pet_timerid = timerid;
-	pet_actionid = actionid;
+    /* set values */
+    pet_timerid = timerid;
+    pet_actionid = actionid;
 
-	/* done */
-	IOLockUnlock(pet_lock);
+    /* done */
+    IOLockUnlock(pet_lock);
 }
 
 /* make the thread run! */
-void
-kperf_pet_thread_go(void)
+void kperf_pet_thread_go(void)
 {
-	/* Make the thread go */
-	IOLockWakeup(pet_lock, &pet_actionid, FALSE);
+    /* Make the thread go */
+    IOLockWakeup(pet_lock, &pet_actionid, FALSE);
 }
 
-
 /* wait for the pet thread to finish a run */
-void
-kperf_pet_thread_wait(void)
+void kperf_pet_thread_wait(void)
 {
-	/* acquire the lock to ensure the thread is parked. */
-	IOLockLock(pet_lock);
-	IOLockUnlock(pet_lock);
+    /* acquire the lock to ensure the thread is parked. */
+    IOLockLock(pet_lock);
+    IOLockUnlock(pet_lock);
 }
 
 /* keep the pet thread around while we run */
-int
-kperf_pet_init(void)
+int kperf_pet_init(void)
 {
-	kern_return_t rc;
-	thread_t t;
+    kern_return_t rc;
+    thread_t t;
 
-	if( pet_thread != NULL )
-		return 0;
+    if (pet_thread != NULL)
+        return 0;
 
-	/* make the sync poing */
-	pet_lock = IOLockAlloc();
-	if( pet_lock == NULL )
-		return ENOMEM;
+    /* make the sync poing */
+    pet_lock = IOLockAlloc();
+    if (pet_lock == NULL)
+        return ENOMEM;
 
-	/* create the thread */
-	BUF_INFO1(PERF_PET_THREAD, 0);
-	rc = kernel_thread_start( pet_thread_loop, NULL, &t );
-	if( rc != KERN_SUCCESS )
-	{
-		IOLockFree( pet_lock );
-		pet_lock = NULL;
-		return ENOMEM;
-	}
+    /* create the thread */
+    BUF_INFO1(PERF_PET_THREAD, 0);
+    rc = kernel_thread_start(pet_thread_loop, NULL, &t);
+    if (rc != KERN_SUCCESS) {
+        IOLockFree(pet_lock);
+        pet_lock = NULL;
+        return ENOMEM;
+    }
 
-	/* OK! */
-	return 0;
+    /* OK! */
+    return 0;
 }

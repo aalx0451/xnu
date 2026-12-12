@@ -70,17 +70,16 @@
  * the system.
  */
 
-extern	struct clock_ops	sysclk_ops, calend_ops;
+extern struct clock_ops sysclk_ops, calend_ops;
 
 /*
  * List of clock devices.
  */
-struct	clock	clock_list[] = {
+struct clock clock_list[] = {
 
-	/* SYSTEM_CLOCK */
-	{ &sysclk_ops, 0, 0 },
+    /* SYSTEM_CLOCK */
+    {&sysclk_ops, 0, 0},
 
-	/* CALENDAR_CLOCK */
-	{ &calend_ops, 0, 0 }
-};
-int	clock_count = sizeof(clock_list) / sizeof(clock_list[0]);
+    /* CALENDAR_CLOCK */
+    {&calend_ops, 0, 0}};
+int clock_count = sizeof(clock_list) / sizeof(clock_list[0]);

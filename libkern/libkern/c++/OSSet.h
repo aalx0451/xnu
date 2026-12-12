@@ -41,8 +41,7 @@ class OSArray;
  * @abstract
  * This header declares the OSSet collection class.
  */
- 
- 
+
 /*!
  * @class OSSet
  *
@@ -86,26 +85,25 @@ class OSSet : public OSCollection
 {
     OSDeclareDefaultStructors(OSSet)
 
-private:
-    OSArray * members;
+  private:
+    OSArray *members;
 
-protected:
+  protected:
     /*
      * OSCollectionIterator interfaces.
      */
     virtual unsigned int iteratorSize() const;
-    virtual bool initIterator(void * iterator) const;
-    virtual bool getNextObjectForIterator(void * iterator, OSObject ** ret) const;
+    virtual bool initIterator(void *iterator) const;
+    virtual bool getNextObjectForIterator(void *iterator, OSObject **ret) const;
 
-    struct ExpansionData { };
-    
+    struct ExpansionData {
+    };
+
     /* Reserved for future use.  (Internal use only)  */
-    ExpansionData * reserved;
+    ExpansionData *reserved;
 
-public:
-
-
-   /*!
+  public:
+    /*!
     * @function withCapacity
     *
     * @abstract
@@ -124,10 +122,9 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001503 CFMutableSet@/link,
     * for which the initial capacity is a hard limit).
     */
-    static OSSet * withCapacity(unsigned int capacity);
+    static OSSet *withCapacity(unsigned int capacity);
 
-
-   /*!
+    /*!
     * @function withObjects
     *
     * @abstract
@@ -158,13 +155,10 @@ public:
     * The objects in <code>objects</code> are retained for storage in the new set,
     * not copied.
     */
-    static OSSet * withObjects(
-        const OSObject * objects[],
-        unsigned int     count,
-        unsigned int     capacity = 0);
+    static OSSet *withObjects(const OSObject *objects[], unsigned int count,
+                              unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function withArray
     *
     * @abstract
@@ -196,12 +190,9 @@ public:
     * The objects in <code>array</code> are retained for storage in the new set,
     * not copied.
     */
-    static OSSet * withArray(
-        const OSArray * array,
-        unsigned int    capacity = 0);
+    static OSSet *withArray(const OSArray *array, unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function withSet
     *
     * @abstract
@@ -232,11 +223,9 @@ public:
     * The objects in <code>set</code> are retained for storage in the new set,
     * not copied.
     */
-    static OSSet * withSet(const OSSet * set,
-                          unsigned int capacity = 0);
+    static OSSet *withSet(const OSSet *set, unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function initWithCapacity
     *
     * @abstract
@@ -261,8 +250,7 @@ public:
     */
     virtual bool initWithCapacity(unsigned int capacity);
 
-
-   /*!
+    /*!
     * @function initWithObjects
     *
     * @abstract
@@ -294,13 +282,10 @@ public:
     * The objects in <code>objects</code> are retained for storage in the new set,
     * not copied.
     */
-    virtual bool initWithObjects(
-        const OSObject * objects[],
-        unsigned int     count,
-        unsigned int     capacity = 0);
+    virtual bool initWithObjects(const OSObject *objects[], unsigned int count,
+                                 unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function initWithArray
     *
     * @abstract Initializes a new OSSet
@@ -334,12 +319,9 @@ public:
     * The objects in <code>array</code> are retained for storage in the new set,
     * not copied.
     */
-    virtual bool initWithArray(
-        const OSArray * array,
-        unsigned int capacity = 0);
+    virtual bool initWithArray(const OSArray *array, unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function initWithSet
     *
     * @abstract
@@ -370,11 +352,9 @@ public:
     * The objects in <code>set</code> are retained for storage in the new set,
     * not copied.
     */
-    virtual bool initWithSet(const OSSet *set,
-                             unsigned int capacity = 0);
+    virtual bool initWithSet(const OSSet *set, unsigned int capacity = 0);
 
-
-   /*!
+    /*!
     * @function free
     *
     * @abstract
@@ -391,8 +371,7 @@ public:
     */
     virtual void free();
 
-
-   /*!
+    /*!
     * @function getCount
     *
     * @abstract
@@ -403,8 +382,7 @@ public:
     */
     virtual unsigned int getCount() const;
 
-
-   /*!
+    /*!
     * @function getCapacity
     *
     * @abstract
@@ -428,8 +406,7 @@ public:
     */
     virtual unsigned int getCapacity() const;
 
-
-   /*!
+    /*!
     * @function getCapacityIncrement
     *
     * @abstract
@@ -444,8 +421,7 @@ public:
     */
     virtual unsigned int getCapacityIncrement() const;
 
-
-   /*!
+    /*!
     * @function setCapacityIncrement
     *
     * @abstract
@@ -462,8 +438,7 @@ public:
     */
     virtual unsigned int setCapacityIncrement(unsigned increment);
 
-
-   /*!
+    /*!
     * @function ensureCapacity
     *
     * @abstract
@@ -487,8 +462,7 @@ public:
     */
     virtual unsigned int ensureCapacity(unsigned int newCapacity);
 
-
-   /*!
+    /*!
     * @function flushCollection
     *
     * @abstract
@@ -500,8 +474,7 @@ public:
     */
     virtual void flushCollection();
 
-
-   /*!
+    /*!
     * @function setObject
     *
     * @abstract
@@ -525,10 +498,9 @@ public:
     * is already present, use
     * <code>@link containsObject containsObject@/link</code>.
     */
-    virtual bool setObject(const OSMetaClassBase * anObject);
+    virtual bool setObject(const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function merge
     *
     * @abstract
@@ -553,10 +525,9 @@ public:
     * This is no longer the case, so this function correctly returns <code>true</code>
     * when the semantic of merging is met.
     */
-    virtual bool merge(const OSArray * array);
+    virtual bool merge(const OSArray *array);
 
-
-   /*!
+    /*!
     * @function merge
     *
     * @abstract
@@ -581,10 +552,9 @@ public:
     * This is no longer the case, so this function correctly returns <code>true</code>
     * when the semantic of merging is met.
     */
-    virtual bool merge(const OSSet * set);
+    virtual bool merge(const OSSet *set);
 
-
-   /*!
+    /*!
     * @function removeObject
     *
     * @abstract
@@ -596,10 +566,9 @@ public:
     * @discussion
     * The object removed from the set is released.
     */
-    virtual void removeObject(const OSMetaClassBase * anObject);
+    virtual void removeObject(const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function containsObject
     *
     * @abstract
@@ -616,10 +585,9 @@ public:
     * Pointer equality is used.
     * This function returns <code>false</code> if passed <code>NULL</code>.
     */
-    virtual bool containsObject(const OSMetaClassBase * anObject) const;
+    virtual bool containsObject(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function member
     *
     * @abstract
@@ -640,10 +608,9 @@ public:
     * checks for <code>NULL</code> first,
     * and is therefore more efficient than this function.
     */
-    virtual bool member(const OSMetaClassBase * anObject) const;
+    virtual bool member(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function getAnyObject
     *
     * @abstract
@@ -661,10 +628,9 @@ public:
     * retain@/link</code>
     * on that object.
     */
-    virtual OSObject * getAnyObject() const;
+    virtual OSObject *getAnyObject() const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -679,10 +645,9 @@ public:
     * Two OSSet objects are considered equal if they have same count
     * and the same object pointer values.
     */
-    virtual bool isEqualTo(const OSSet * aSet) const;
+    virtual bool isEqualTo(const OSSet *aSet) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -697,10 +662,9 @@ public:
     * An OSSet object is considered equal to another object if the other object
     * is derived from OSSet and compares equal as a set.
     */
-    virtual bool isEqualTo(const OSMetaClassBase * anObject) const;
+    virtual bool isEqualTo(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function serialize
     *
     * @abstract
@@ -712,10 +676,9 @@ public:
     * @result
     * <code>true</code> if serialization succeeds, <code>false</code> if not.
     */
-    virtual bool serialize(OSSerialize * serializer) const;
+    virtual bool serialize(OSSerialize *serializer) const;
 
-
-   /*!
+    /*!
     * @function setOptions
     *
     * @abstract
@@ -738,10 +701,9 @@ public:
     * Child collections' options are changed only if the receiving set's
     * options actually change.
     */
-    virtual unsigned setOptions(unsigned options, unsigned mask, void * context = 0);
+    virtual unsigned setOptions(unsigned options, unsigned mask, void *context = 0);
 
-
-   /*!
+    /*!
     * @function copyCollection
     *
     * @abstract

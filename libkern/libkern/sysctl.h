@@ -26,7 +26,7 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-#ifndef	LIBKERN_SYSCTL_H
+#ifndef LIBKERN_SYSCTL_H
 #define LIBKERN_SYSCTL_H
 
 #include <sys/cdefs.h>
@@ -107,8 +107,8 @@ __BEGIN_DECLS
 /*
  * Sysctl handling
  */
-int     sysctlbyname(const char *, void *, size_t *, void *, size_t);
+int sysctlbyname(const char *, void *, size_t *, void *, size_t);
 
 __END_DECLS
 
-#endif	/* LIBKERN_SYSCTL_H */
+#endif /* LIBKERN_SYSCTL_H */

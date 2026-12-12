@@ -26,11 +26,9 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
- 
-#ifdef	__sun
-#pragma ident	"@(#)lmbench_openclose.c	1.4	06/21/06 Apple Inc."
+#ifdef __sun
+    #pragma ident "@(#)lmbench_openclose.c	1.4	06/21/06 Apple Inc."
 #endif
-
 
 #include <unistd.h>
 #include <stdlib.h>
@@ -41,48 +39,45 @@
 
 #include "../libmicro.h"
 
-#define	DEFF			"/dev/null"
-static char			*optf = DEFF;
+#define DEFF "/dev/null"
+static char *optf = DEFF;
 
-int
-benchmark_init()
+int benchmark_init()
 {
 
-	(void) sprintf(lm_optstr, "f:");
+    (void)sprintf(lm_optstr, "f:");
 
-	lm_tsdsize = 0;
+    lm_tsdsize = 0;
 
-	(void) sprintf(lm_usage,
-	    "       [-f file-to-stat (default %s)]\n"
-	    "notes: measures stat()\n",
-	    DEFF);
+    (void)sprintf(lm_usage,
+                  "       [-f file-to-stat (default %s)]\n"
+                  "notes: measures stat()\n",
+                  DEFF);
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	switch (opt) {
-	case 'f':
-		optf = optarg;
-		break;
-	default:
-		return (-1);
-	}
-	return (0);
+    switch (opt) {
+    case 'f':
+        optf = optarg;
+        break;
+    default:
+        return (-1);
+    }
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int			i;
-	int			fd;
+    int i;
+    int fd;
 
-	res->re_errors = 0;
-	
-/*
+    res->re_errors = 0;
+
+    /*
  * The libmicro test uses a for loop as below:
  *   for (i = 0; i < lm_optB; i++) {
  *
@@ -90,17 +85,17 @@ benchmark(void *tsd, result_t *res)
  * in the while loop below
  *
  */
- 	i = 0;
+    i = 0;
 
-	while (i++ < lm_optB) {
-		fd = open(optf, 0);
-		if (fd == -1) {
-			res->re_errors++;
-		}
-		close(fd);
-	}
+    while (i++ < lm_optB) {
+        fd = open(optf, 0);
+        if (fd == -1) {
+            res->re_errors++;
+        }
+        close(fd);
+    }
 
-	res->re_count += lm_optB;
+    res->re_count += lm_optB;
 
-	return (0);
+    return (0);
 }

@@ -41,91 +41,74 @@
 class IODeviceMemory;
 class IOService;
 
-extern const IORegistryPlane *	gIODTPlane;
+extern const IORegistryPlane *gIODTPlane;
 
-extern const OSSymbol *		gIODTPHandleKey;
+extern const OSSymbol *gIODTPHandleKey;
 
-extern const OSSymbol *		gIODTCompatibleKey;
-extern const OSSymbol * 	gIODTTypeKey;
-extern const OSSymbol * 	gIODTModelKey;
+extern const OSSymbol *gIODTCompatibleKey;
+extern const OSSymbol *gIODTTypeKey;
+extern const OSSymbol *gIODTModelKey;
 
-extern const OSSymbol *		gIODTAAPLInterruptsKey;
-extern const OSSymbol *		gIODTDefaultInterruptController;
-extern const OSSymbol *		gIODTNWInterruptMappingKey;
+extern const OSSymbol *gIODTAAPLInterruptsKey;
+extern const OSSymbol *gIODTDefaultInterruptController;
+extern const OSSymbol *gIODTNWInterruptMappingKey;
 
-IORegistryEntry * IODeviceTreeAlloc( void * dtTop );
+IORegistryEntry *IODeviceTreeAlloc(void *dtTop);
 
+bool IODTMatchNubWithKeys(IORegistryEntry *nub, const char *keys);
 
-bool IODTMatchNubWithKeys( IORegistryEntry * nub,
-                                    const char * keys );
+bool IODTCompareNubName(const IORegistryEntry *regEntry, OSString *name, OSString **matchingName);
 
-bool IODTCompareNubName( const IORegistryEntry * regEntry,
-			 OSString * name, OSString ** matchingName );
+enum { kIODTRecursive = 0x00000001, kIODTExclusive = 0x00000002 };
 
-enum {
-    kIODTRecursive	= 0x00000001,
-    kIODTExclusive	= 0x00000002
-};
+OSCollectionIterator *IODTFindMatchingEntries(IORegistryEntry *from, IOOptionBits options,
+                                              const char *keys);
 
-OSCollectionIterator * IODTFindMatchingEntries( IORegistryEntry * from,
-			IOOptionBits options, const char * keys );
+typedef SInt32 (*IODTCompareAddressCellFunc)(UInt32 cellCount, UInt32 left[], UInt32 right[]);
 
-typedef SInt32 (*IODTCompareAddressCellFunc)
-	(UInt32 cellCount, UInt32 left[], UInt32 right[]);
+typedef SInt64 (*IODTCompareAddressCell64Func)(UInt32 cellCount, UInt32 left[], UInt32 right[]);
 
-typedef SInt64 (*IODTCompareAddressCell64Func)
-	(UInt32 cellCount, UInt32 left[], UInt32 right[]);
+typedef void (*IODTNVLocationFunc)(IORegistryEntry *entry, UInt8 *busNum, UInt8 *deviceNum,
+                                   UInt8 *functionNum);
 
-typedef void (*IODTNVLocationFunc)
-	(IORegistryEntry * entry,
-	UInt8 * busNum, UInt8 * deviceNum, UInt8 * functionNum );
+void IODTSetResolving(IORegistryEntry *regEntry, IODTCompareAddressCellFunc compareFunc,
+                      IODTNVLocationFunc locationFunc);
 
-void IODTSetResolving( IORegistryEntry * 	regEntry,
-		IODTCompareAddressCellFunc	compareFunc,
-		IODTNVLocationFunc		locationFunc );
+bool IODTResolveAddressCell(IORegistryEntry *regEntry, UInt32 cellsIn[], IOPhysicalAddress *phys,
+                            IOPhysicalLength *len);
 
-bool IODTResolveAddressCell( IORegistryEntry * regEntry,
-                             UInt32 cellsIn[],
-                             IOPhysicalAddress * phys, IOPhysicalLength * len );
-
-OSArray * IODTResolveAddressing( IORegistryEntry * regEntry,
-			const char * addressPropertyName,
-			IODeviceMemory * parent );
+OSArray *IODTResolveAddressing(IORegistryEntry *regEntry, const char *addressPropertyName,
+                               IODeviceMemory *parent);
 
 struct IONVRAMDescriptor {
-    unsigned int format:4;
-    unsigned int marker:1;
-    unsigned int bridgeCount:3;
-    unsigned int busNum:2;
-    unsigned int bridgeDevices:6 * 5;
-    unsigned int functionNum:3;
-    unsigned int deviceNum:5;
+    unsigned int format : 4;
+    unsigned int marker : 1;
+    unsigned int bridgeCount : 3;
+    unsigned int busNum : 2;
+    unsigned int bridgeDevices : 6 * 5;
+    unsigned int functionNum : 3;
+    unsigned int deviceNum : 5;
 } __attribute__((aligned(2), packed));
 
-IOReturn IODTMakeNVDescriptor( IORegistryEntry * regEntry,
-				IONVRAMDescriptor * hdr );
+IOReturn IODTMakeNVDescriptor(IORegistryEntry *regEntry, IONVRAMDescriptor *hdr);
 
-OSData * IODTFindSlotName( IORegistryEntry * regEntry, UInt32 deviceNumber );
+OSData *IODTFindSlotName(IORegistryEntry *regEntry, UInt32 deviceNumber);
 
-const OSSymbol * IODTInterruptControllerName(
-			IORegistryEntry * regEntry );
+const OSSymbol *IODTInterruptControllerName(IORegistryEntry *regEntry);
 
-bool IODTMapInterrupts( IORegistryEntry * regEntry );
+bool IODTMapInterrupts(IORegistryEntry *regEntry);
 
-enum {
-    kIODTInterruptShared = 0x00000001
-};
-IOReturn IODTGetInterruptOptions( IORegistryEntry * regEntry, int source, IOOptionBits * options );
+enum { kIODTInterruptShared = 0x00000001 };
+IOReturn IODTGetInterruptOptions(IORegistryEntry *regEntry, int source, IOOptionBits *options);
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-IOReturn IONDRVLibrariesInitialize( IOService * provider );
+IOReturn IONDRVLibrariesInitialize(IOService *provider);
 
 #ifdef __cplusplus
 }
 #endif
 
 #endif /* _IOKIT_IODEVICETREE_H */
-

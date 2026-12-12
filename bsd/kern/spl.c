@@ -29,108 +29,82 @@
 #include <machine/spl.h>
 #include <kern/thread.h>
 
-unsigned
-sploff(
-	void)
+unsigned sploff(void)
 {
-        return(0);
+    return (0);
 }
 
-unsigned
-splhigh(
-	void)
+unsigned splhigh(void)
 {
-        return(0);
+    return (0);
 }
 
-unsigned
-splsched(
-	void)
+unsigned splsched(void)
 {
-        return(0);
+    return (0);
 }
 
-unsigned
-splclock (
-	void)
+unsigned splclock(void)
 {
-        return(0);
+    return (0);
 }
 
-unsigned
-splpower (
-	void)
+unsigned splpower(void)
 {
-        return(0);
+    return (0);
 }
 
-unsigned
-splvm(
-	void)
+unsigned splvm(void)
 {
-        return(0);
+    return (0);
 }
 
-unsigned
-splbio (
-	void)
+unsigned splbio(void)
 {
-        return(0);
+    return (0);
 }
 
-unsigned
-splimp(
-	void)
+unsigned splimp(void)
 {
-        return(0);
+    return (0);
 }
 
-unsigned
-spltty(void)
+unsigned spltty(void)
 {
-        return(0);
+    return (0);
 }
 
-unsigned
-splnet(
-	void)
+unsigned splnet(void)
 {
-       return(0);
+    return (0);
 }
 
-unsigned
-splsoftclock(void)
+unsigned splsoftclock(void)
 {
-        return(0);
+    return (0);
 }
 
-void
-spllo(void)
+void spllo(void)
 {
-        return;
+    return;
 }
 
-void
-spl0(void)
+void spl0(void)
 {
-        return;
+    return;
 }
 
-void
-spln(__unused unsigned t)
+void spln(__unused unsigned t)
 {
-        return;
+    return;
 }
 
-void
-splx(__unused unsigned l)
+void splx(__unused unsigned l)
 {
-       return;
+    return;
 }
 
-void
-splon(__unused unsigned l)
+void splon(__unused unsigned l)
 {
-       return;
+    return;
 }
-

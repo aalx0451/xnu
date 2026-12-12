@@ -37,7 +37,7 @@
  * and identity information.
  */
 
-#include <sys/param.h>	/* XXX trim includes */
+#include <sys/param.h> /* XXX trim includes */
 #include <sys/acct.h>
 #include <sys/systm.h>
 #include <sys/ucred.h>
@@ -53,7 +53,7 @@
 #include <security/audit/audit.h>
 
 #include <sys/mount.h>
-#include <sys/stat.h>	/* For manifest constants in posix_cred_access */
+#include <sys/stat.h> /* For manifest constants in posix_cred_access */
 #include <sys/sysproto.h>
 #include <mach/message.h>
 #include <mach/host_security.h>
@@ -63,22 +63,26 @@
 #include <kern/task.h>
 #include <kern/lock.h>
 #ifdef MACH_ASSERT
-# undef MACH_ASSERT
+    #undef MACH_ASSERT
 #endif
-#define MACH_ASSERT 1	/* XXX so bogus */
+#define MACH_ASSERT 1 /* XXX so bogus */
 #include <kern/assert.h>
 
 #if CONFIG_MACF
-#include <security/mac.h>
-#include <security/mac_framework.h>
-#include <security/_label.h>
+    #include <security/mac.h>
+    #include <security/mac_framework.h>
+    #include <security/_label.h>
 #endif
 
-void mach_kauth_cred_uthread_update( void );
+void mach_kauth_cred_uthread_update(void);
 
 #define CRED_DIAGNOSTIC 0
 
-# define NULLCRED_CHECK(_c)	do {if (!IS_VALID_CRED(_c)) panic("%s: bad credential %p", __FUNCTION__,_c);} while(0)
+#define NULLCRED_CHECK(_c)                                    \
+    do {                                                      \
+        if (!IS_VALID_CRED(_c))                               \
+            panic("%s: bad credential %p", __FUNCTION__, _c); \
+    } while (0)
 
 /*
  * Credential debugging; we can track entry into a function that might
@@ -89,42 +93,45 @@ void mach_kauth_cred_uthread_update( void );
  */
 
 #if DEBUG_CRED
-#define	DEBUG_CRED_ENTER		printf
-#define	DEBUG_CRED_CHANGE		printf
+    #define DEBUG_CRED_ENTER printf
+    #define DEBUG_CRED_CHANGE printf
 extern void kauth_cred_print(kauth_cred_t cred);
 
-#include <libkern/OSDebug.h>	/* needed for get_backtrace( ) */
+    #include <libkern/OSDebug.h> /* needed for get_backtrace( ) */
 
-int is_target_cred( kauth_cred_t the_cred );
-void get_backtrace( void );
+int is_target_cred(kauth_cred_t the_cred);
+void get_backtrace(void);
 
-static int sysctl_dump_creds( __unused struct sysctl_oid *oidp, __unused void *arg1, 
-							  __unused int arg2, struct sysctl_req *req );
-static int
-sysctl_dump_cred_backtraces( __unused struct sysctl_oid *oidp, __unused void *arg1, 
-							 __unused int arg2, struct sysctl_req *req );
+static int sysctl_dump_creds(__unused struct sysctl_oid *oidp, __unused void *arg1,
+                             __unused int arg2, struct sysctl_req *req);
+static int sysctl_dump_cred_backtraces(__unused struct sysctl_oid *oidp, __unused void *arg1,
+                                       __unused int arg2, struct sysctl_req *req);
 
-#define MAX_STACK_DEPTH 8
+    #define MAX_STACK_DEPTH 8
 struct cred_backtrace {
-	int				depth;
-	void *			stack[ MAX_STACK_DEPTH ];
+    int depth;
+    void *stack[MAX_STACK_DEPTH];
 };
 typedef struct cred_backtrace cred_backtrace;
 
-#define MAX_CRED_BUFFER_SLOTS 200
+    #define MAX_CRED_BUFFER_SLOTS 200
 struct cred_debug_buffer {
-	int				next_slot;
-	cred_backtrace	stack_buffer[ MAX_CRED_BUFFER_SLOTS ];	
+    int next_slot;
+    cred_backtrace stack_buffer[MAX_CRED_BUFFER_SLOTS];
 };
 typedef struct cred_debug_buffer cred_debug_buffer;
-cred_debug_buffer * cred_debug_buf_p = NULL;
+cred_debug_buffer *cred_debug_buf_p = NULL;
 
-#else	/* !DEBUG_CRED */
+#else /* !DEBUG_CRED */
 
-#define	DEBUG_CRED_ENTER(fmt, ...)	do {} while (0)
-#define	DEBUG_CRED_CHANGE(fmt, ...)	do {} while (0)
+    #define DEBUG_CRED_ENTER(fmt, ...) \
+        do {                           \
+        } while (0)
+    #define DEBUG_CRED_CHANGE(fmt, ...) \
+        do {                            \
+        } while (0)
 
-#endif	/* !DEBUG_CRED */
+#endif /* !DEBUG_CRED */
 
 #if CONFIG_EXT_RESOLVER
 /*
@@ -137,125 +144,129 @@ cred_debug_buffer * cred_debug_buf_p = NULL;
  */
 
 static lck_mtx_t *kauth_resolver_mtx;
-#define KAUTH_RESOLVER_LOCK()	lck_mtx_lock(kauth_resolver_mtx);
-#define KAUTH_RESOLVER_UNLOCK()	lck_mtx_unlock(kauth_resolver_mtx);
+    #define KAUTH_RESOLVER_LOCK() lck_mtx_lock(kauth_resolver_mtx);
+    #define KAUTH_RESOLVER_UNLOCK() lck_mtx_unlock(kauth_resolver_mtx);
 
-static volatile pid_t	kauth_resolver_identity;
-static int	kauth_resolver_registered;
-static uint32_t	kauth_resolver_sequence;
-static int	kauth_resolver_timeout = 30;	/* default: 30 seconds */
+static volatile pid_t kauth_resolver_identity;
+static int kauth_resolver_registered;
+static uint32_t kauth_resolver_sequence;
+static int kauth_resolver_timeout = 30; /* default: 30 seconds */
 
 struct kauth_resolver_work {
-	TAILQ_ENTRY(kauth_resolver_work) kr_link;
-	struct kauth_identity_extlookup kr_work;
-	uint64_t	kr_extend;
-	uint32_t	kr_seqno;
-	int		kr_refs;
-	int		kr_flags;
-#define KAUTH_REQUEST_UNSUBMITTED	(1<<0)
-#define KAUTH_REQUEST_SUBMITTED		(1<<1)
-#define KAUTH_REQUEST_DONE		(1<<2)
-	int		kr_result;
+    TAILQ_ENTRY(kauth_resolver_work) kr_link;
+    struct kauth_identity_extlookup kr_work;
+    uint64_t kr_extend;
+    uint32_t kr_seqno;
+    int kr_refs;
+    int kr_flags;
+    #define KAUTH_REQUEST_UNSUBMITTED (1 << 0)
+    #define KAUTH_REQUEST_SUBMITTED (1 << 1)
+    #define KAUTH_REQUEST_DONE (1 << 2)
+    int kr_result;
 };
 
 TAILQ_HEAD(kauth_resolver_unsubmitted_head, kauth_resolver_work) kauth_resolver_unsubmitted;
-TAILQ_HEAD(kauth_resolver_submitted_head, kauth_resolver_work)	kauth_resolver_submitted;
-TAILQ_HEAD(kauth_resolver_done_head, kauth_resolver_work)	kauth_resolver_done;
+TAILQ_HEAD(kauth_resolver_submitted_head, kauth_resolver_work) kauth_resolver_submitted;
+TAILQ_HEAD(kauth_resolver_done_head, kauth_resolver_work) kauth_resolver_done;
 
-/* Number of resolver timeouts between logged complaints */
-#define KAUTH_COMPLAINT_INTERVAL 1000
+    /* Number of resolver timeouts between logged complaints */
+    #define KAUTH_COMPLAINT_INTERVAL 1000
 int kauth_resolver_timeout_cnt = 0;
 
-static int	kauth_resolver_submit(struct kauth_identity_extlookup *lkp, uint64_t extend_data);
-static int	kauth_resolver_complete(user_addr_t message);
-static int	kauth_resolver_getwork(user_addr_t message);
-static int	kauth_resolver_getwork2(user_addr_t message);
+static int kauth_resolver_submit(struct kauth_identity_extlookup *lkp, uint64_t extend_data);
+static int kauth_resolver_complete(user_addr_t message);
+static int kauth_resolver_getwork(user_addr_t message);
+static int kauth_resolver_getwork2(user_addr_t message);
 
-#define	KAUTH_CACHES_MAX_SIZE 10000 /* Max # entries for both groups and id caches */
+    #define KAUTH_CACHES_MAX_SIZE 10000 /* Max # entries for both groups and id caches */
 
 struct kauth_identity {
-	TAILQ_ENTRY(kauth_identity) ki_link;
-	int	ki_valid;
-	uid_t	ki_uid;
-	gid_t	ki_gid;
-	guid_t	ki_guid;
-	ntsid_t ki_ntsid;
-	const char	*ki_name;	/* string name from string cache */
-	/*
+    TAILQ_ENTRY(kauth_identity) ki_link;
+    int ki_valid;
+    uid_t ki_uid;
+    gid_t ki_gid;
+    guid_t ki_guid;
+    ntsid_t ki_ntsid;
+    const char *ki_name; /* string name from string cache */
+    /*
 	 * Expiry times are the earliest time at which we will disregard the
 	 * cached state and go to userland.  Before then if the valid bit is
 	 * set, we will return the cached value.  If it's not set, we will
 	 * not go to userland to resolve, just assume that there is no answer
 	 * available.
 	 */
-	time_t	ki_guid_expiry;
-	time_t	ki_ntsid_expiry;
+    time_t ki_guid_expiry;
+    time_t ki_ntsid_expiry;
 };
 
 static TAILQ_HEAD(kauth_identity_head, kauth_identity) kauth_identities;
 static lck_mtx_t *kauth_identity_mtx;
-#define KAUTH_IDENTITY_LOCK()	lck_mtx_lock(kauth_identity_mtx);
-#define KAUTH_IDENTITY_UNLOCK()	lck_mtx_unlock(kauth_identity_mtx);
-#define KAUTH_IDENTITY_CACHEMAX_DEFAULT 100	/* XXX default sizing? */
+    #define KAUTH_IDENTITY_LOCK() lck_mtx_lock(kauth_identity_mtx);
+    #define KAUTH_IDENTITY_UNLOCK() lck_mtx_unlock(kauth_identity_mtx);
+    #define KAUTH_IDENTITY_CACHEMAX_DEFAULT 100 /* XXX default sizing? */
 static int kauth_identity_cachemax = KAUTH_IDENTITY_CACHEMAX_DEFAULT;
 static int kauth_identity_count;
 
-static struct kauth_identity *kauth_identity_alloc(uid_t uid, gid_t gid, guid_t *guidp, time_t guid_expiry,
-    ntsid_t *ntsidp, time_t ntsid_expiry, const char *name, int nametype);
-static void	kauth_identity_register_and_free(struct kauth_identity *kip);
-static void	kauth_identity_updatecache(struct kauth_identity_extlookup *elp, struct kauth_identity *kip, uint64_t extend_data);
-static void	kauth_identity_trimcache(int newsize);
-static void	kauth_identity_lru(struct kauth_identity *kip);
-static int	kauth_identity_guid_expired(struct kauth_identity *kip);
-static int	kauth_identity_ntsid_expired(struct kauth_identity *kip);
-static int	kauth_identity_find_uid(uid_t uid, struct kauth_identity *kir, char *getname);
-static int	kauth_identity_find_gid(gid_t gid, struct kauth_identity *kir, char *getname);
-static int	kauth_identity_find_guid(guid_t *guidp, struct kauth_identity *kir, char *getname);
-static int	kauth_identity_find_ntsid(ntsid_t *ntsid, struct kauth_identity *kir, char *getname);
-static int	kauth_identity_find_nam(char *name, int valid, struct kauth_identity *kir);
+static struct kauth_identity *kauth_identity_alloc(uid_t uid, gid_t gid, guid_t *guidp,
+                                                   time_t guid_expiry, ntsid_t *ntsidp,
+                                                   time_t ntsid_expiry, const char *name,
+                                                   int nametype);
+static void kauth_identity_register_and_free(struct kauth_identity *kip);
+static void kauth_identity_updatecache(struct kauth_identity_extlookup *elp,
+                                       struct kauth_identity *kip, uint64_t extend_data);
+static void kauth_identity_trimcache(int newsize);
+static void kauth_identity_lru(struct kauth_identity *kip);
+static int kauth_identity_guid_expired(struct kauth_identity *kip);
+static int kauth_identity_ntsid_expired(struct kauth_identity *kip);
+static int kauth_identity_find_uid(uid_t uid, struct kauth_identity *kir, char *getname);
+static int kauth_identity_find_gid(gid_t gid, struct kauth_identity *kir, char *getname);
+static int kauth_identity_find_guid(guid_t *guidp, struct kauth_identity *kir, char *getname);
+static int kauth_identity_find_ntsid(ntsid_t *ntsid, struct kauth_identity *kir, char *getname);
+static int kauth_identity_find_nam(char *name, int valid, struct kauth_identity *kir);
 
 struct kauth_group_membership {
-	TAILQ_ENTRY(kauth_group_membership) gm_link;
-	uid_t	gm_uid;		/* the identity whose membership we're recording */
-	gid_t	gm_gid;		/* group of which they are a member */
-	time_t	gm_expiry;	/* TTL for the membership, or 0 for persistent entries */
-	int	gm_flags;
-#define KAUTH_GROUP_ISMEMBER	(1<<0)
+    TAILQ_ENTRY(kauth_group_membership) gm_link;
+    uid_t gm_uid;     /* the identity whose membership we're recording */
+    gid_t gm_gid;     /* group of which they are a member */
+    time_t gm_expiry; /* TTL for the membership, or 0 for persistent entries */
+    int gm_flags;
+    #define KAUTH_GROUP_ISMEMBER (1 << 0)
 };
 
 TAILQ_HEAD(kauth_groups_head, kauth_group_membership) kauth_groups;
 static lck_mtx_t *kauth_groups_mtx;
-#define KAUTH_GROUPS_LOCK()	lck_mtx_lock(kauth_groups_mtx);
-#define KAUTH_GROUPS_UNLOCK()	lck_mtx_unlock(kauth_groups_mtx);
-#define KAUTH_GROUPS_CACHEMAX_DEFAULT 100	/* XXX default sizing? */
+    #define KAUTH_GROUPS_LOCK() lck_mtx_lock(kauth_groups_mtx);
+    #define KAUTH_GROUPS_UNLOCK() lck_mtx_unlock(kauth_groups_mtx);
+    #define KAUTH_GROUPS_CACHEMAX_DEFAULT 100 /* XXX default sizing? */
 static int kauth_groups_cachemax = KAUTH_GROUPS_CACHEMAX_DEFAULT;
 static int kauth_groups_count;
 
-static int	kauth_groups_expired(struct kauth_group_membership *gm);
-static void	kauth_groups_lru(struct kauth_group_membership *gm);
-static void	kauth_groups_updatecache(struct kauth_identity_extlookup *el);
-static void	kauth_groups_trimcache(int newsize);
+static int kauth_groups_expired(struct kauth_group_membership *gm);
+static void kauth_groups_lru(struct kauth_group_membership *gm);
+static void kauth_groups_updatecache(struct kauth_identity_extlookup *el);
+static void kauth_groups_trimcache(int newsize);
 
-#endif	/* CONFIG_EXT_RESOLVER */
+#endif /* CONFIG_EXT_RESOLVER */
 
 static const int kauth_cred_primes[KAUTH_CRED_PRIMES_COUNT] = KAUTH_CRED_PRIMES;
-static int	kauth_cred_primes_index = 0;
-static int	kauth_cred_table_size = 0;
+static int kauth_cred_primes_index = 0;
+static int kauth_cred_table_size = 0;
 
 TAILQ_HEAD(kauth_cred_entry_head, ucred);
-static struct kauth_cred_entry_head * kauth_cred_table_anchor = NULL;
+static struct kauth_cred_entry_head *kauth_cred_table_anchor = NULL;
 
-#define KAUTH_CRED_HASH_DEBUG	0
+#define KAUTH_CRED_HASH_DEBUG 0
 
 static int kauth_cred_add(kauth_cred_t new_cred);
 static void kauth_cred_remove(kauth_cred_t cred);
 static inline u_long kauth_cred_hash(const uint8_t *datap, int data_len, u_long start_key);
 static u_long kauth_cred_get_hashkey(kauth_cred_t cred);
-static kauth_cred_t kauth_cred_update(kauth_cred_t old_cred, kauth_cred_t new_cred, boolean_t retain_auditinfo);
+static kauth_cred_t kauth_cred_update(kauth_cred_t old_cred, kauth_cred_t new_cred,
+                                      boolean_t retain_auditinfo);
 static void kauth_cred_unref_hashlocked(kauth_cred_t *credp);
 
 #if KAUTH_CRED_HASH_DEBUG
-static int	kauth_cred_count = 0;
+static int kauth_cred_count = 0;
 static void kauth_cred_hash_print(void);
 static void kauth_cred_print(kauth_cred_t cred);
 #endif
@@ -288,16 +299,14 @@ static void kauth_cred_print(kauth_cred_t cred);
  *		This function is called from kauth_init() in the file
  *		kern_authorization.c.
  */
-void
-kauth_resolver_init(void)
+void kauth_resolver_init(void)
 {
-	TAILQ_INIT(&kauth_resolver_unsubmitted);
-	TAILQ_INIT(&kauth_resolver_submitted);
-	TAILQ_INIT(&kauth_resolver_done);
-	kauth_resolver_sequence = 31337;
-	kauth_resolver_mtx = lck_mtx_alloc_init(kauth_lck_grp, 0/*LCK_ATTR_NULL*/);
+    TAILQ_INIT(&kauth_resolver_unsubmitted);
+    TAILQ_INIT(&kauth_resolver_submitted);
+    TAILQ_INIT(&kauth_resolver_done);
+    kauth_resolver_sequence = 31337;
+    kauth_resolver_mtx = lck_mtx_alloc_init(kauth_lck_grp, 0 /*LCK_ATTR_NULL*/);
 }
-
 
 /*
  * kauth_resolver_submit
@@ -336,16 +345,15 @@ kauth_resolver_init(void)
  *		for a group membership request, or it is called from
  *		kauth_cred_cache_lookup() when we get a cache miss.
  */
-static int
-kauth_resolver_submit(struct kauth_identity_extlookup *lkp, uint64_t extend_data)
+static int kauth_resolver_submit(struct kauth_identity_extlookup *lkp, uint64_t extend_data)
 {
-	struct kauth_resolver_work *workp, *killp;
-	struct timespec ts;
-	int	error, shouldfree;
-	
-	/* no point actually blocking if the resolver isn't up yet */
-	if (kauth_resolver_identity == 0) {
-		/*
+    struct kauth_resolver_work *workp, *killp;
+    struct timespec ts;
+    int error, shouldfree;
+
+    /* no point actually blocking if the resolver isn't up yet */
+    if (kauth_resolver_identity == 0) {
+        /*
 		 * We've already waited an initial <kauth_resolver_timeout>
 		 * seconds with no result.
 		 *
@@ -354,144 +362,144 @@ kauth_resolver_submit(struct kauth_identity_extlookup *lkp, uint64_t extend_data
 		 * process, so that memberd doesn't starve while we are in a
 		 * tight loop between user and kernel, eating all the CPU.
 		 */
-		error = tsleep(&ts, PZERO | PCATCH, "kr_submit", hz/2);
-		if (kauth_resolver_identity == 0) {
-			/*
+        error = tsleep(&ts, PZERO | PCATCH, "kr_submit", hz / 2);
+        if (kauth_resolver_identity == 0) {
+            /*
 			 * if things haven't changed while we were asleep,
 			 * tell the caller we couldn't get an authoritative
 			 * answer.
 			 */
-			return(EWOULDBLOCK);
-		}
-	}
-		
-	MALLOC(workp, struct kauth_resolver_work *, sizeof(*workp), M_KAUTH, M_WAITOK);
-	if (workp == NULL)
-		return(ENOMEM);
+            return (EWOULDBLOCK);
+        }
+    }
 
-	workp->kr_work = *lkp;
-	workp->kr_extend = extend_data;
-	workp->kr_refs = 1;
-	workp->kr_flags = KAUTH_REQUEST_UNSUBMITTED;
-	workp->kr_result = 0;
+    MALLOC(workp, struct kauth_resolver_work *, sizeof(*workp), M_KAUTH, M_WAITOK);
+    if (workp == NULL)
+        return (ENOMEM);
 
-	/*
+    workp->kr_work = *lkp;
+    workp->kr_extend = extend_data;
+    workp->kr_refs = 1;
+    workp->kr_flags = KAUTH_REQUEST_UNSUBMITTED;
+    workp->kr_result = 0;
+
+    /*
 	 * We insert the request onto the unsubmitted queue, the call in from
 	 * the resolver will it to the submitted thread when appropriate.
 	 */
-	KAUTH_RESOLVER_LOCK();
-	workp->kr_seqno = workp->kr_work.el_seqno = kauth_resolver_sequence++;
-	workp->kr_work.el_result = KAUTH_EXTLOOKUP_INPROG;
+    KAUTH_RESOLVER_LOCK();
+    workp->kr_seqno = workp->kr_work.el_seqno = kauth_resolver_sequence++;
+    workp->kr_work.el_result = KAUTH_EXTLOOKUP_INPROG;
 
-	/*
+    /*
 	 * XXX We *MUST NOT* attempt to coalesce identical work items due to
 	 * XXX the inability to ensure order of update of the request item
 	 * XXX extended data vs. the wakeup; instead, we let whoever is waiting
 	 * XXX for each item repeat the update when they wake up.
 	 */
-	TAILQ_INSERT_TAIL(&kauth_resolver_unsubmitted, workp, kr_link);
+    TAILQ_INSERT_TAIL(&kauth_resolver_unsubmitted, workp, kr_link);
 
-	/*
+    /*
 	 * Wake up an external resolver thread to deal with the new work; one
 	 * may not be available, and if not, then the request will be grabbed
 	 * when a resolver thread comes back into the kernel to request new
 	 * work.
 	 */
-	wakeup_one((caddr_t)&kauth_resolver_unsubmitted);
-	for (;;) {
-		/* we could compute a better timeout here */
-		ts.tv_sec = kauth_resolver_timeout;
-		ts.tv_nsec = 0;
-		error = msleep(workp, kauth_resolver_mtx, PCATCH, "kr_submit", &ts);
-		/* request has been completed? */
-		if ((error == 0) && (workp->kr_flags & KAUTH_REQUEST_DONE))
-			break;
-		/* woken because the resolver has died? */
-		if (kauth_resolver_identity == 0) {
-			error = EIO;
-			break;
-		}
-		/* an error? */
-		if (error != 0)
-			break;
-	}
+    wakeup_one((caddr_t)&kauth_resolver_unsubmitted);
+    for (;;) {
+        /* we could compute a better timeout here */
+        ts.tv_sec = kauth_resolver_timeout;
+        ts.tv_nsec = 0;
+        error = msleep(workp, kauth_resolver_mtx, PCATCH, "kr_submit", &ts);
+        /* request has been completed? */
+        if ((error == 0) && (workp->kr_flags & KAUTH_REQUEST_DONE))
+            break;
+        /* woken because the resolver has died? */
+        if (kauth_resolver_identity == 0) {
+            error = EIO;
+            break;
+        }
+        /* an error? */
+        if (error != 0)
+            break;
+    }
 
-	/* if the request was processed, copy the result */
-	if (error == 0)
-		*lkp = workp->kr_work;
-	
-	if (error == EWOULDBLOCK) {
-	        if ((kauth_resolver_timeout_cnt++ % KAUTH_COMPLAINT_INTERVAL) == 0) {
-                        printf("kauth external resolver timed out (%d timeout(s) of %d seconds).\n",
-                                kauth_resolver_timeout_cnt, kauth_resolver_timeout);
-                }
-                
-	        if (workp->kr_flags & KAUTH_REQUEST_UNSUBMITTED) {
-	                /*
+    /* if the request was processed, copy the result */
+    if (error == 0)
+        *lkp = workp->kr_work;
+
+    if (error == EWOULDBLOCK) {
+        if ((kauth_resolver_timeout_cnt++ % KAUTH_COMPLAINT_INTERVAL) == 0) {
+            printf("kauth external resolver timed out (%d timeout(s) of %d seconds).\n",
+                   kauth_resolver_timeout_cnt, kauth_resolver_timeout);
+        }
+
+        if (workp->kr_flags & KAUTH_REQUEST_UNSUBMITTED) {
+            /*
                 	 * If the request timed out and was never collected, the resolver
                 	 * is dead and probably not coming back anytime soon.  In this
                 	 * case we revert to no-resolver behaviour, and punt all the other
                 	 * sleeping requests to clear the backlog.
                 	 */
-                        KAUTH_DEBUG("RESOLVER - request timed out without being collected for processing, resolver dead");
+            KAUTH_DEBUG("RESOLVER - request timed out without being collected for processing, "
+                        "resolver dead");
 
-                        /*
+            /*
                         * Make the current resolver non-authoritative, and mark it as
                         * no longer registered to prevent kauth_cred_ismember_gid()
                         * enqueueing more work until a new one is registered.  This
                         * mitigates the damage a crashing resolver may inflict.
                         */
-                        kauth_resolver_identity = 0;
-                        kauth_resolver_registered = 0;
+            kauth_resolver_identity = 0;
+            kauth_resolver_registered = 0;
 
-                        /* kill all the other requestes that are waiting as well */
-                        TAILQ_FOREACH(killp, &kauth_resolver_submitted, kr_link)
-                                wakeup(killp);
-                        TAILQ_FOREACH(killp, &kauth_resolver_unsubmitted, kr_link)
-                                wakeup(killp);
-                        /* Cause all waiting-for-work threads to return EIO */
-                        wakeup((caddr_t)&kauth_resolver_unsubmitted);
-                }
+            /* kill all the other requestes that are waiting as well */
+            TAILQ_FOREACH (killp, &kauth_resolver_submitted, kr_link)
+                wakeup(killp);
+            TAILQ_FOREACH (killp, &kauth_resolver_unsubmitted, kr_link)
+                wakeup(killp);
+            /* Cause all waiting-for-work threads to return EIO */
+            wakeup((caddr_t)&kauth_resolver_unsubmitted);
         }
+    }
 
-	/*
+    /*
 	 * drop our reference on the work item, and note whether we should
 	 * free it or not
 	 */
-	if (--workp->kr_refs <= 0) {
-		/* work out which list we have to remove it from */
-		if (workp->kr_flags & KAUTH_REQUEST_DONE) {
-			TAILQ_REMOVE(&kauth_resolver_done, workp, kr_link);
-		} else if (workp->kr_flags & KAUTH_REQUEST_SUBMITTED) {
-			TAILQ_REMOVE(&kauth_resolver_submitted, workp, kr_link);
-		} else if (workp->kr_flags & KAUTH_REQUEST_UNSUBMITTED) {
-			TAILQ_REMOVE(&kauth_resolver_unsubmitted, workp, kr_link);
-		} else {
-			KAUTH_DEBUG("RESOLVER - completed request has no valid queue");
-		}
-		shouldfree = 1;
-	} else {
-		/* someone else still has a reference on this request */
-		shouldfree = 0;
-	}
+    if (--workp->kr_refs <= 0) {
+        /* work out which list we have to remove it from */
+        if (workp->kr_flags & KAUTH_REQUEST_DONE) {
+            TAILQ_REMOVE(&kauth_resolver_done, workp, kr_link);
+        } else if (workp->kr_flags & KAUTH_REQUEST_SUBMITTED) {
+            TAILQ_REMOVE(&kauth_resolver_submitted, workp, kr_link);
+        } else if (workp->kr_flags & KAUTH_REQUEST_UNSUBMITTED) {
+            TAILQ_REMOVE(&kauth_resolver_unsubmitted, workp, kr_link);
+        } else {
+            KAUTH_DEBUG("RESOLVER - completed request has no valid queue");
+        }
+        shouldfree = 1;
+    } else {
+        /* someone else still has a reference on this request */
+        shouldfree = 0;
+    }
 
-	/* collect request result */
-	if (error == 0) {
-		error = workp->kr_result;
-	}
-	KAUTH_RESOLVER_UNLOCK();
+    /* collect request result */
+    if (error == 0) {
+        error = workp->kr_result;
+    }
+    KAUTH_RESOLVER_UNLOCK();
 
-	/*
+    /*
 	 * If we dropped the last reference, free the request.
 	 */
-	if (shouldfree) {
-		FREE(workp, M_KAUTH);
-	}
+    if (shouldfree) {
+        FREE(workp, M_KAUTH);
+    }
 
-	KAUTH_DEBUG("RESOLVER - returning %d", error);
-	return(error);
+    KAUTH_DEBUG("RESOLVER - returning %d", error);
+    return (error);
 }
-
 
 /*
  * identitysvc
@@ -516,149 +524,150 @@ kauth_resolver_submit(struct kauth_identity_extlookup *lkp, uint64_t extend_data
  *		this system call to give the result to the kernel, and wait
  *		for the next request.
  */
-int
-identitysvc(__unused struct proc *p, struct identitysvc_args *uap, __unused int32_t *retval)
+int identitysvc(__unused struct proc *p, struct identitysvc_args *uap, __unused int32_t *retval)
 {
-	int opcode = uap->opcode;
-	user_addr_t message = uap->message;
-	struct kauth_resolver_work *workp;
-	struct kauth_cache_sizes sz_arg;
-	int error;
-	pid_t new_id;
+    int opcode = uap->opcode;
+    user_addr_t message = uap->message;
+    struct kauth_resolver_work *workp;
+    struct kauth_cache_sizes sz_arg;
+    int error;
+    pid_t new_id;
 
-	/*
+    /*
 	 * New server registering itself.
 	 */
-	if (opcode == KAUTH_EXTLOOKUP_REGISTER) {
-		new_id = current_proc()->p_pid;
-		if ((error = kauth_authorize_generic(kauth_cred_get(), KAUTH_GENERIC_ISSUSER)) != 0) {
-			KAUTH_DEBUG("RESOLVER - pid %d refused permission to become identity resolver", new_id);
-			return(error);
-		}
-		KAUTH_RESOLVER_LOCK();
-		if (kauth_resolver_identity != new_id) {
-			KAUTH_DEBUG("RESOLVER - new resolver %d taking over from old %d", new_id, kauth_resolver_identity);
-			/*
+    if (opcode == KAUTH_EXTLOOKUP_REGISTER) {
+        new_id = current_proc()->p_pid;
+        if ((error = kauth_authorize_generic(kauth_cred_get(), KAUTH_GENERIC_ISSUSER)) != 0) {
+            KAUTH_DEBUG("RESOLVER - pid %d refused permission to become identity resolver", new_id);
+            return (error);
+        }
+        KAUTH_RESOLVER_LOCK();
+        if (kauth_resolver_identity != new_id) {
+            KAUTH_DEBUG("RESOLVER - new resolver %d taking over from old %d", new_id,
+                        kauth_resolver_identity);
+            /*
 			 * We have a new server, so assume that all the old requests have been lost.
 			 */
-			while ((workp = TAILQ_LAST(&kauth_resolver_submitted, kauth_resolver_submitted_head)) != NULL) {
-				TAILQ_REMOVE(&kauth_resolver_submitted, workp, kr_link);
-				workp->kr_flags &= ~KAUTH_REQUEST_SUBMITTED;
-				workp->kr_flags |= KAUTH_REQUEST_UNSUBMITTED;
-				TAILQ_INSERT_HEAD(&kauth_resolver_unsubmitted, workp, kr_link);
-			}
-			/*
+            while ((workp = TAILQ_LAST(&kauth_resolver_submitted, kauth_resolver_submitted_head)) !=
+                   NULL) {
+                TAILQ_REMOVE(&kauth_resolver_submitted, workp, kr_link);
+                workp->kr_flags &= ~KAUTH_REQUEST_SUBMITTED;
+                workp->kr_flags |= KAUTH_REQUEST_UNSUBMITTED;
+                TAILQ_INSERT_HEAD(&kauth_resolver_unsubmitted, workp, kr_link);
+            }
+            /*
 			 * Allow user space resolver to override the
 			 * external resolution timeout
 			 */
-			if (message > 30 && message < 10000) {
-				kauth_resolver_timeout = message;
-				KAUTH_DEBUG("RESOLVER - new resolver changes timeout to %d seconds\n", (int)message);
-			}
-			kauth_resolver_identity = new_id;
-			kauth_resolver_registered = 1;
-			wakeup(&kauth_resolver_unsubmitted);
-		}
-		KAUTH_RESOLVER_UNLOCK();
-		return(0);
-	}
+            if (message > 30 && message < 10000) {
+                kauth_resolver_timeout = message;
+                KAUTH_DEBUG("RESOLVER - new resolver changes timeout to %d seconds\n",
+                            (int)message);
+            }
+            kauth_resolver_identity = new_id;
+            kauth_resolver_registered = 1;
+            wakeup(&kauth_resolver_unsubmitted);
+        }
+        KAUTH_RESOLVER_UNLOCK();
+        return (0);
+    }
 
-	/*
+    /*
 	 * Beyond this point, we must be the resolver process.
 	 */
-	if (current_proc()->p_pid != kauth_resolver_identity) {
-		KAUTH_DEBUG("RESOLVER - call from bogus resolver %d\n", current_proc()->p_pid);
-		return(EPERM);
-	}
-	
-	if (opcode == KAUTH_GET_CACHE_SIZES) {
-		KAUTH_IDENTITY_LOCK();
-		sz_arg.kcs_id_size = kauth_identity_cachemax;
-		KAUTH_IDENTITY_UNLOCK();
-		
-		KAUTH_GROUPS_LOCK();
-		sz_arg.kcs_group_size = kauth_groups_cachemax;
-		KAUTH_GROUPS_UNLOCK();
+    if (current_proc()->p_pid != kauth_resolver_identity) {
+        KAUTH_DEBUG("RESOLVER - call from bogus resolver %d\n", current_proc()->p_pid);
+        return (EPERM);
+    }
 
-		if ((error = copyout(&sz_arg, uap->message, sizeof (sz_arg))) != 0) {
-			return (error);
-		}
-		
-		return (0);
-	} else if (opcode == KAUTH_SET_CACHE_SIZES) {
-		if ((error = copyin(uap->message, &sz_arg, sizeof (sz_arg))) != 0) {
-			return (error);
-		}
-		
-		if ((sz_arg.kcs_group_size > KAUTH_CACHES_MAX_SIZE) ||
-		    (sz_arg.kcs_id_size > KAUTH_CACHES_MAX_SIZE)) {
-			return (EINVAL);
-		}
-		
-		KAUTH_IDENTITY_LOCK();
-		kauth_identity_cachemax = sz_arg.kcs_id_size;
-		kauth_identity_trimcache(kauth_identity_cachemax);
-		KAUTH_IDENTITY_UNLOCK();
-		
-		KAUTH_GROUPS_LOCK();
-		kauth_groups_cachemax = sz_arg.kcs_group_size;
-		kauth_groups_trimcache(kauth_groups_cachemax);
-		KAUTH_GROUPS_UNLOCK();
-		
-		return (0);
-	} else if (opcode == KAUTH_CLEAR_CACHES) {
-		KAUTH_IDENTITY_LOCK();
-		kauth_identity_trimcache(0);
-		KAUTH_IDENTITY_UNLOCK();
-		
-		KAUTH_GROUPS_LOCK();
-		kauth_groups_trimcache(0);
-		KAUTH_GROUPS_UNLOCK();
-	} else if (opcode == KAUTH_EXTLOOKUP_DEREGISTER) {
-		/*
+    if (opcode == KAUTH_GET_CACHE_SIZES) {
+        KAUTH_IDENTITY_LOCK();
+        sz_arg.kcs_id_size = kauth_identity_cachemax;
+        KAUTH_IDENTITY_UNLOCK();
+
+        KAUTH_GROUPS_LOCK();
+        sz_arg.kcs_group_size = kauth_groups_cachemax;
+        KAUTH_GROUPS_UNLOCK();
+
+        if ((error = copyout(&sz_arg, uap->message, sizeof(sz_arg))) != 0) {
+            return (error);
+        }
+
+        return (0);
+    } else if (opcode == KAUTH_SET_CACHE_SIZES) {
+        if ((error = copyin(uap->message, &sz_arg, sizeof(sz_arg))) != 0) {
+            return (error);
+        }
+
+        if ((sz_arg.kcs_group_size > KAUTH_CACHES_MAX_SIZE) ||
+            (sz_arg.kcs_id_size > KAUTH_CACHES_MAX_SIZE)) {
+            return (EINVAL);
+        }
+
+        KAUTH_IDENTITY_LOCK();
+        kauth_identity_cachemax = sz_arg.kcs_id_size;
+        kauth_identity_trimcache(kauth_identity_cachemax);
+        KAUTH_IDENTITY_UNLOCK();
+
+        KAUTH_GROUPS_LOCK();
+        kauth_groups_cachemax = sz_arg.kcs_group_size;
+        kauth_groups_trimcache(kauth_groups_cachemax);
+        KAUTH_GROUPS_UNLOCK();
+
+        return (0);
+    } else if (opcode == KAUTH_CLEAR_CACHES) {
+        KAUTH_IDENTITY_LOCK();
+        kauth_identity_trimcache(0);
+        KAUTH_IDENTITY_UNLOCK();
+
+        KAUTH_GROUPS_LOCK();
+        kauth_groups_trimcache(0);
+        KAUTH_GROUPS_UNLOCK();
+    } else if (opcode == KAUTH_EXTLOOKUP_DEREGISTER) {
+        /*
 		 * Terminate outstanding requests; without an authoritative
 		 * resolver, we are now back on our own authority.
 		 */
-		struct kauth_resolver_work *killp;
+        struct kauth_resolver_work *killp;
 
-		KAUTH_RESOLVER_LOCK();
+        KAUTH_RESOLVER_LOCK();
 
-		/*
+        /*
 		 * Clear the identity, but also mark it as unregistered so
 		 * there is no explicit future expectation of us getting a
 		 * new resolver any time soon.
 		 */
-		kauth_resolver_identity = 0;
-		kauth_resolver_registered = 0;
+        kauth_resolver_identity = 0;
+        kauth_resolver_registered = 0;
 
-		TAILQ_FOREACH(killp, &kauth_resolver_submitted, kr_link)
-		    wakeup(killp);
-		TAILQ_FOREACH(killp, &kauth_resolver_unsubmitted, kr_link)
-		    wakeup(killp);
-		/* Cause all waiting-for-work threads to return EIO */
-		wakeup((caddr_t)&kauth_resolver_unsubmitted);
-		KAUTH_RESOLVER_UNLOCK();
-	}
-	
-	/*
+        TAILQ_FOREACH (killp, &kauth_resolver_submitted, kr_link)
+            wakeup(killp);
+        TAILQ_FOREACH (killp, &kauth_resolver_unsubmitted, kr_link)
+            wakeup(killp);
+        /* Cause all waiting-for-work threads to return EIO */
+        wakeup((caddr_t)&kauth_resolver_unsubmitted);
+        KAUTH_RESOLVER_UNLOCK();
+    }
+
+    /*
 	 * Got a result returning?
 	 */
-	if (opcode & KAUTH_EXTLOOKUP_RESULT) {
-		if ((error = kauth_resolver_complete(message)) != 0)
-			return(error);
-	}
+    if (opcode & KAUTH_EXTLOOKUP_RESULT) {
+        if ((error = kauth_resolver_complete(message)) != 0)
+            return (error);
+    }
 
-	/*
+    /*
 	 * Caller wants to take more work?
 	 */
-	if (opcode & KAUTH_EXTLOOKUP_WORKER) {
-		if ((error = kauth_resolver_getwork(message)) != 0)
-			return(error);
-	}
+    if (opcode & KAUTH_EXTLOOKUP_WORKER) {
+        if ((error = kauth_resolver_getwork(message)) != 0)
+            return (error);
+    }
 
-	return(0);
+    return (0);
 }
-
 
 /*
  * kauth_resolver_getwork_continue
@@ -675,44 +684,43 @@ identitysvc(__unused struct proc *p, struct identitysvc_args *uap, __unused int3
  * Notes:	See kauth_resolver_getwork(0 and kauth_resolver_getwork2() for
  *		more information.
  */
-static int
-kauth_resolver_getwork_continue(int result)
+static int kauth_resolver_getwork_continue(int result)
 {
-	thread_t thread;
-	struct uthread *ut;
-	user_addr_t message;
+    thread_t thread;
+    struct uthread *ut;
+    user_addr_t message;
 
-	if (result) {
-		KAUTH_RESOLVER_UNLOCK();
-		return(result);
-	}
+    if (result) {
+        KAUTH_RESOLVER_UNLOCK();
+        return (result);
+    }
 
-	/*
+    /*
 	 * If we lost a race with another thread/memberd restarting, then we
 	 * need to go back to sleep to look for more work.  If it was memberd
 	 * restarting, then the msleep0() will error out here, as our thread
 	 * will already be "dead".
 	 */
-	if (TAILQ_FIRST(&kauth_resolver_unsubmitted) == NULL) {
-		int error;
+    if (TAILQ_FIRST(&kauth_resolver_unsubmitted) == NULL) {
+        int error;
 
-		error = msleep0(&kauth_resolver_unsubmitted, kauth_resolver_mtx, PCATCH, "GRGetWork", 0, kauth_resolver_getwork_continue);
-		/*
+        error = msleep0(&kauth_resolver_unsubmitted, kauth_resolver_mtx, PCATCH, "GRGetWork", 0,
+                        kauth_resolver_getwork_continue);
+        /*
 		 * If this is a wakeup from another thread in the resolver
 		 * deregistering it, error out the request-for-work thread
 		 */
-		if (!kauth_resolver_identity)
-			error = EIO;
-		KAUTH_RESOLVER_UNLOCK();
-		return(error);
-	}
+        if (!kauth_resolver_identity)
+            error = EIO;
+        KAUTH_RESOLVER_UNLOCK();
+        return (error);
+    }
 
-	thread = current_thread();
-	ut = get_bsdthread_info(thread);
-	message = ut->uu_kauth.message;
-	return(kauth_resolver_getwork2(message));
+    thread = current_thread();
+    ut = get_bsdthread_info(thread);
+    message = ut->uu_kauth.message;
+    return (kauth_resolver_getwork2(message));
 }
-
 
 /*
  * kauth_resolver_getwork2
@@ -733,39 +741,40 @@ kauth_resolver_getwork_continue(int result)
  *		cost can be small, and we will therefore be willing to run a
  *		larger number of threads in the user space identity resolver.
  */
-static int
-kauth_resolver_getwork2(user_addr_t message)
+static int kauth_resolver_getwork2(user_addr_t message)
 {
-	struct kauth_resolver_work *workp;
-	int		error;
+    struct kauth_resolver_work *workp;
+    int error;
 
-	/*
+    /*
 	 * Note: We depend on the caller protecting us from a NULL work item
 	 * queue, since we must have the kauth resolver lock on entry to this
 	 * function.
 	 */
-	workp = TAILQ_FIRST(&kauth_resolver_unsubmitted);
+    workp = TAILQ_FIRST(&kauth_resolver_unsubmitted);
 
-	/*
+    /*
 	 * Copy out the external lookup structure for the request, not
 	 * including the el_extend field, which contains the address of the
 	 * external buffer provided by the external resolver into which we
 	 * copy the extension request information.
 	 */
-	/* BEFORE FIELD */
-	if ((error = copyout(&workp->kr_work, message, offsetof(struct kauth_identity_extlookup, el_extend))) != 0) {
-		KAUTH_DEBUG("RESOLVER - error submitting work to resolve");
-		goto out;
-	}
-	/* AFTER FIELD */
-	if ((error = copyout(&workp->kr_work.el_info_reserved_1,
-			message + offsetof(struct kauth_identity_extlookup, el_info_reserved_1),
-		sizeof(struct kauth_identity_extlookup) - offsetof(struct kauth_identity_extlookup, el_info_reserved_1))) != 0) {
-		KAUTH_DEBUG("RESOLVER - error submitting work to resolve");
-		goto out;
-	}
+    /* BEFORE FIELD */
+    if ((error = copyout(&workp->kr_work, message,
+                         offsetof(struct kauth_identity_extlookup, el_extend))) != 0) {
+        KAUTH_DEBUG("RESOLVER - error submitting work to resolve");
+        goto out;
+    }
+    /* AFTER FIELD */
+    if ((error = copyout(&workp->kr_work.el_info_reserved_1,
+                         message + offsetof(struct kauth_identity_extlookup, el_info_reserved_1),
+                         sizeof(struct kauth_identity_extlookup) -
+                             offsetof(struct kauth_identity_extlookup, el_info_reserved_1))) != 0) {
+        KAUTH_DEBUG("RESOLVER - error submitting work to resolve");
+        goto out;
+    }
 
-	/*
+    /*
 	 * Handle extended requests here; if we have a request of a type where
 	 * the kernel wants a translation of extended information, then we need
 	 * to copy it out into the extended buffer, assuming the buffer is
@@ -773,37 +782,37 @@ kauth_resolver_getwork2(user_addr_t message)
 	 * data to copy into it.
 	 */
 
-	/*
+    /*
 	 * translate a user@domain string into a uid/gid/whatever
 	 */
-	if (workp->kr_work.el_flags & (KAUTH_EXTLOOKUP_VALID_PWNAM | KAUTH_EXTLOOKUP_VALID_GRNAM)) {
-		uint64_t uaddr;
+    if (workp->kr_work.el_flags & (KAUTH_EXTLOOKUP_VALID_PWNAM | KAUTH_EXTLOOKUP_VALID_GRNAM)) {
+        uint64_t uaddr;
 
-		error = copyin(message + offsetof(struct kauth_identity_extlookup, el_extend), &uaddr, sizeof(uaddr));
-		if (!error) {
-			size_t actual;	/* not used */
-			/*
+        error = copyin(message + offsetof(struct kauth_identity_extlookup, el_extend), &uaddr,
+                       sizeof(uaddr));
+        if (!error) {
+            size_t actual; /* not used */
+            /*
 			 * Use copyoutstr() to reduce the copy size; we let
 			 * this catch a NULL uaddr because we shouldn't be
 			 * asking in that case anyway.
 			 */
-			error = copyoutstr(CAST_DOWN(void *,workp->kr_extend), uaddr, MAXPATHLEN, &actual);
-		}
-		if (error) {
-			KAUTH_DEBUG("RESOLVER - error submitting work to resolve");
-			goto out;
-		}
-	}
-	TAILQ_REMOVE(&kauth_resolver_unsubmitted, workp, kr_link);
-	workp->kr_flags &= ~KAUTH_REQUEST_UNSUBMITTED;
-	workp->kr_flags |= KAUTH_REQUEST_SUBMITTED;
-	TAILQ_INSERT_TAIL(&kauth_resolver_submitted, workp, kr_link);
+            error = copyoutstr(CAST_DOWN(void *, workp->kr_extend), uaddr, MAXPATHLEN, &actual);
+        }
+        if (error) {
+            KAUTH_DEBUG("RESOLVER - error submitting work to resolve");
+            goto out;
+        }
+    }
+    TAILQ_REMOVE(&kauth_resolver_unsubmitted, workp, kr_link);
+    workp->kr_flags &= ~KAUTH_REQUEST_UNSUBMITTED;
+    workp->kr_flags |= KAUTH_REQUEST_SUBMITTED;
+    TAILQ_INSERT_TAIL(&kauth_resolver_submitted, workp, kr_link);
 
 out:
-	KAUTH_RESOLVER_UNLOCK();
-	return(error);
+    KAUTH_RESOLVER_UNLOCK();
+    return (error);
 }
-
 
 /*
  * kauth_resolver_getwork
@@ -824,32 +833,31 @@ out:
  *		without using a lot of wired kernel memory when there are no
  *		actual request outstanding.
  */
-static int
-kauth_resolver_getwork(user_addr_t message)
+static int kauth_resolver_getwork(user_addr_t message)
 {
-	struct kauth_resolver_work *workp;
-	int		error;
+    struct kauth_resolver_work *workp;
+    int error;
 
-	KAUTH_RESOLVER_LOCK();
-	error = 0;
-	while ((workp = TAILQ_FIRST(&kauth_resolver_unsubmitted)) == NULL) {
-		thread_t thread = current_thread();
-		struct uthread *ut = get_bsdthread_info(thread);
+    KAUTH_RESOLVER_LOCK();
+    error = 0;
+    while ((workp = TAILQ_FIRST(&kauth_resolver_unsubmitted)) == NULL) {
+        thread_t thread = current_thread();
+        struct uthread *ut = get_bsdthread_info(thread);
 
-		ut->uu_kauth.message = message;
-		error = msleep0(&kauth_resolver_unsubmitted, kauth_resolver_mtx, PCATCH, "GRGetWork", 0, kauth_resolver_getwork_continue);
-		KAUTH_RESOLVER_UNLOCK();
-		/*
+        ut->uu_kauth.message = message;
+        error = msleep0(&kauth_resolver_unsubmitted, kauth_resolver_mtx, PCATCH, "GRGetWork", 0,
+                        kauth_resolver_getwork_continue);
+        KAUTH_RESOLVER_UNLOCK();
+        /*
 		 * If this is a wakeup from another thread in the resolver
 		 * deregistering it, error out the request-for-work thread
 		 */
-		if (!kauth_resolver_identity)
-			error = EIO;
-		return(error);
-	}
-	return kauth_resolver_getwork2(message);
+        if (!kauth_resolver_identity)
+            error = EIO;
+        return (error);
+    }
+    return kauth_resolver_getwork2(message);
 }
-
 
 /*
  * kauth_resolver_complete
@@ -862,108 +870,107 @@ kauth_resolver_getwork(user_addr_t message)
  *		EIO				The resolver is dead
  *	copyin:EFAULT				Bad message from user space
  */
-static int
-kauth_resolver_complete(user_addr_t message)
+static int kauth_resolver_complete(user_addr_t message)
 {
-	struct kauth_identity_extlookup	extl;
-	struct kauth_resolver_work *workp;
-	struct kauth_resolver_work *killp;
-	int error, result;
+    struct kauth_identity_extlookup extl;
+    struct kauth_resolver_work *workp;
+    struct kauth_resolver_work *killp;
+    int error, result;
 
-	/*
+    /*
 	 * Copy in the mesage, including the extension field, since we are
 	 * copying into a local variable.
 	 */
-	if ((error = copyin(message, &extl, sizeof(extl))) != 0) {
-		KAUTH_DEBUG("RESOLVER - error getting completed work\n");
-		return(error);
-	}
+    if ((error = copyin(message, &extl, sizeof(extl))) != 0) {
+        KAUTH_DEBUG("RESOLVER - error getting completed work\n");
+        return (error);
+    }
 
-	KAUTH_RESOLVER_LOCK();
+    KAUTH_RESOLVER_LOCK();
 
-	error = 0;
-	result = 0;
-	switch (extl.el_result) {
-	case KAUTH_EXTLOOKUP_INPROG:
-	{
-		static int once = 0;
+    error = 0;
+    result = 0;
+    switch (extl.el_result) {
+    case KAUTH_EXTLOOKUP_INPROG: {
+        static int once = 0;
 
-		/* XXX this should go away once memberd is updated */
-		if (!once) {
-			printf("kauth_resolver: memberd is not setting valid result codes (assuming always successful)\n");
-			once = 1;
-		}
-	}
-	/* FALLTHROUGH */
+        /* XXX this should go away once memberd is updated */
+        if (!once) {
+            printf("kauth_resolver: memberd is not setting valid result codes (assuming always "
+                   "successful)\n");
+            once = 1;
+        }
+    }
+        /* FALLTHROUGH */
 
-	case KAUTH_EXTLOOKUP_SUCCESS:
-		break;
+    case KAUTH_EXTLOOKUP_SUCCESS:
+        break;
 
-	case KAUTH_EXTLOOKUP_FATAL:
-		/* fatal error means the resolver is dead */
-		KAUTH_DEBUG("RESOLVER - resolver %d died, waiting for a new one", kauth_resolver_identity);
-		/*
+    case KAUTH_EXTLOOKUP_FATAL:
+        /* fatal error means the resolver is dead */
+        KAUTH_DEBUG("RESOLVER - resolver %d died, waiting for a new one", kauth_resolver_identity);
+        /*
 		 * Terminate outstanding requests; without an authoritative
 		 * resolver, we are now back on our own authority.  Tag the
 		 * resolver unregistered to prevent kauth_cred_ismember_gid()
 		 * enqueueing more work until a new one is registered.  This
 		 * mitigates the damage a crashing resolver may inflict.
 		 */
-		kauth_resolver_identity = 0;
-		kauth_resolver_registered = 0;
+        kauth_resolver_identity = 0;
+        kauth_resolver_registered = 0;
 
-		TAILQ_FOREACH(killp, &kauth_resolver_submitted, kr_link)
-		    wakeup(killp);
-		TAILQ_FOREACH(killp, &kauth_resolver_unsubmitted, kr_link)
-		    wakeup(killp);
-		/* Cause all waiting-for-work threads to return EIO */
-		wakeup((caddr_t)&kauth_resolver_unsubmitted);
-		/* and return EIO to the caller */
-		error = EIO;
-		break;
+        TAILQ_FOREACH (killp, &kauth_resolver_submitted, kr_link)
+            wakeup(killp);
+        TAILQ_FOREACH (killp, &kauth_resolver_unsubmitted, kr_link)
+            wakeup(killp);
+        /* Cause all waiting-for-work threads to return EIO */
+        wakeup((caddr_t)&kauth_resolver_unsubmitted);
+        /* and return EIO to the caller */
+        error = EIO;
+        break;
 
-	case KAUTH_EXTLOOKUP_BADRQ:
-		KAUTH_DEBUG("RESOLVER - resolver reported invalid request %d", extl.el_seqno);
-		result = EINVAL;
-		break;
+    case KAUTH_EXTLOOKUP_BADRQ:
+        KAUTH_DEBUG("RESOLVER - resolver reported invalid request %d", extl.el_seqno);
+        result = EINVAL;
+        break;
 
-	case KAUTH_EXTLOOKUP_FAILURE:
-		KAUTH_DEBUG("RESOLVER - resolver reported transient failure for request %d", extl.el_seqno);
-		result = EIO;
-		break;
+    case KAUTH_EXTLOOKUP_FAILURE:
+        KAUTH_DEBUG("RESOLVER - resolver reported transient failure for request %d", extl.el_seqno);
+        result = EIO;
+        break;
 
-	default:
-		KAUTH_DEBUG("RESOLVER - resolver returned unexpected status %d", extl.el_result);
-		result = EIO;
-		break;
-	}
+    default:
+        KAUTH_DEBUG("RESOLVER - resolver returned unexpected status %d", extl.el_result);
+        result = EIO;
+        break;
+    }
 
-	/*
+    /*
 	 * In the case of a fatal error, we assume that the resolver will
 	 * restart quickly and re-collect all of the outstanding requests.
 	 * Thus, we don't complete the request which returned the fatal
 	 * error status.
 	 */
-	if (extl.el_result != KAUTH_EXTLOOKUP_FATAL) {
-		/* scan our list for this request */
-		TAILQ_FOREACH(workp, &kauth_resolver_submitted, kr_link) {
-			/* found it? */
-			if (workp->kr_seqno == extl.el_seqno) {
+    if (extl.el_result != KAUTH_EXTLOOKUP_FATAL) {
+        /* scan our list for this request */
+        TAILQ_FOREACH (workp, &kauth_resolver_submitted, kr_link) {
+            /* found it? */
+            if (workp->kr_seqno == extl.el_seqno) {
 
-				/*
+                /*
 				 * Get the request of the submitted queue so
 				 * that it is not cleaned up out from under
 				 * us by a timeout.
 				 */
-				TAILQ_REMOVE(&kauth_resolver_submitted, workp, kr_link);
-				workp->kr_flags &= ~KAUTH_REQUEST_SUBMITTED;
-				workp->kr_flags |= KAUTH_REQUEST_DONE;
-				workp->kr_result = result;
+                TAILQ_REMOVE(&kauth_resolver_submitted, workp, kr_link);
+                workp->kr_flags &= ~KAUTH_REQUEST_SUBMITTED;
+                workp->kr_flags |= KAUTH_REQUEST_DONE;
+                workp->kr_result = result;
 
-				/* Copy the result message to the work item. */
-				memcpy(&workp->kr_work, &extl, sizeof(struct kauth_identity_extlookup));
+                /* Copy the result message to the work item. */
+                memcpy(&workp->kr_work, &extl, sizeof(struct kauth_identity_extlookup));
 
-				/*
+                /*
 				 * Check if we have a result in the extension
 				 * field; if we do, then we need to separately
 				 * copy the data from the message el_extend
@@ -987,45 +994,45 @@ kauth_resolver_complete(user_addr_t message)
 				 * time to live on last response vs. time of
 				 * next request in the resolver logs.
 				 */
-				if (extl.el_flags & (KAUTH_EXTLOOKUP_VALID_PWNAM|KAUTH_EXTLOOKUP_VALID_GRNAM)) {
-					size_t actual;	/* notused */
+                if (extl.el_flags & (KAUTH_EXTLOOKUP_VALID_PWNAM | KAUTH_EXTLOOKUP_VALID_GRNAM)) {
+                    size_t actual; /* notused */
 
-					KAUTH_RESOLVER_UNLOCK();
-					error = copyinstr(extl.el_extend, CAST_DOWN(void *, workp->kr_extend), MAXPATHLEN, &actual);
-					KAUTH_RESOLVER_LOCK();
-				}
+                    KAUTH_RESOLVER_UNLOCK();
+                    error = copyinstr(extl.el_extend, CAST_DOWN(void *, workp->kr_extend),
+                                      MAXPATHLEN, &actual);
+                    KAUTH_RESOLVER_LOCK();
+                }
 
-				/*
+                /*
 				 * Move the completed work item to the
 				 * completion queue and wake up requester(s)
 				 */
-				TAILQ_INSERT_TAIL(&kauth_resolver_done, workp, kr_link);
-				wakeup(workp);
-				break;
-			}
-		}
-	}
-	/*
+                TAILQ_INSERT_TAIL(&kauth_resolver_done, workp, kr_link);
+                wakeup(workp);
+                break;
+            }
+        }
+    }
+    /*
 	 * Note that it's OK for us not to find anything; if the request has
 	 * timed out the work record will be gone.
 	 */
-	KAUTH_RESOLVER_UNLOCK();
-	
-	return(error);
+    KAUTH_RESOLVER_UNLOCK();
+
+    return (error);
 }
 #endif /* CONFIG_EXT_RESOLVER */
-
 
 /*
  * Identity cache.
  */
 
-#define	KI_VALID_UID	(1<<0)		/* UID and GID are mutually exclusive */
-#define KI_VALID_GID	(1<<1)
-#define KI_VALID_GUID	(1<<2)
-#define KI_VALID_NTSID	(1<<3)
-#define KI_VALID_PWNAM	(1<<4)	/* Used for translation */
-#define KI_VALID_GRNAM	(1<<5)	/* Used for translation */
+#define KI_VALID_UID (1 << 0) /* UID and GID are mutually exclusive */
+#define KI_VALID_GID (1 << 1)
+#define KI_VALID_GUID (1 << 2)
+#define KI_VALID_NTSID (1 << 3)
+#define KI_VALID_PWNAM (1 << 4) /* Used for translation */
+#define KI_VALID_GRNAM (1 << 5) /* Used for translation */
 
 #if CONFIG_EXT_RESOLVER
 /*
@@ -1044,13 +1051,11 @@ kauth_resolver_complete(user_addr_t message)
  *		This function is called from kauth_init() in the file
  *		kern_authorization.c.
  */
-void
-kauth_identity_init(void)
+void kauth_identity_init(void)
 {
-	TAILQ_INIT(&kauth_identities);
-	kauth_identity_mtx = lck_mtx_alloc_init(kauth_lck_grp, 0/*LCK_ATTR_NULL*/);
+    TAILQ_INIT(&kauth_identities);
+    kauth_identity_mtx = lck_mtx_alloc_init(kauth_lck_grp, 0 /*LCK_ATTR_NULL*/);
 }
-
 
 /*
  * kauth_identity_alloc
@@ -1069,42 +1074,43 @@ kauth_identity_init(void)
  *		or NTSID can only refer to an NTSID or UUID (respectively),
  *		and *either* a UID *or* a GID, but not both.
  */
-static struct kauth_identity *
-kauth_identity_alloc(uid_t uid, gid_t gid, guid_t *guidp, time_t guid_expiry, ntsid_t *ntsidp, time_t ntsid_expiry, const char *name, int nametype)
+static struct kauth_identity *kauth_identity_alloc(uid_t uid, gid_t gid, guid_t *guidp,
+                                                   time_t guid_expiry, ntsid_t *ntsidp,
+                                                   time_t ntsid_expiry, const char *name,
+                                                   int nametype)
 {
-	struct kauth_identity *kip;
-	
-	/* get and fill in a new identity */
-	MALLOC(kip, struct kauth_identity *, sizeof(*kip), M_KAUTH, M_WAITOK | M_ZERO);
-	if (kip != NULL) {
-		if (gid != KAUTH_GID_NONE) {
-			kip->ki_gid = gid;
-			kip->ki_valid = KI_VALID_GID;
-		}
-		if (uid != KAUTH_UID_NONE) {
-			if (kip->ki_valid & KI_VALID_GID)
-				panic("can't allocate kauth identity with both uid and gid");
-			kip->ki_uid = uid;
-			kip->ki_valid = KI_VALID_UID;
-		}
-		if (guidp != NULL) {
-			kip->ki_guid = *guidp;
-			kip->ki_valid |= KI_VALID_GUID;
-		}
-		kip->ki_guid_expiry = guid_expiry;
-		if (ntsidp != NULL) {
-			kip->ki_ntsid = *ntsidp;
-			kip->ki_valid |= KI_VALID_NTSID;
-		}
-		kip->ki_ntsid_expiry = ntsid_expiry;
-		if (name != NULL) {
-			kip->ki_name = name;
-			kip->ki_valid |= nametype;
-		}
-	}
-	return(kip);
-}
+    struct kauth_identity *kip;
 
+    /* get and fill in a new identity */
+    MALLOC(kip, struct kauth_identity *, sizeof(*kip), M_KAUTH, M_WAITOK | M_ZERO);
+    if (kip != NULL) {
+        if (gid != KAUTH_GID_NONE) {
+            kip->ki_gid = gid;
+            kip->ki_valid = KI_VALID_GID;
+        }
+        if (uid != KAUTH_UID_NONE) {
+            if (kip->ki_valid & KI_VALID_GID)
+                panic("can't allocate kauth identity with both uid and gid");
+            kip->ki_uid = uid;
+            kip->ki_valid = KI_VALID_UID;
+        }
+        if (guidp != NULL) {
+            kip->ki_guid = *guidp;
+            kip->ki_valid |= KI_VALID_GUID;
+        }
+        kip->ki_guid_expiry = guid_expiry;
+        if (ntsidp != NULL) {
+            kip->ki_ntsid = *ntsidp;
+            kip->ki_valid |= KI_VALID_NTSID;
+        }
+        kip->ki_ntsid_expiry = ntsid_expiry;
+        if (name != NULL) {
+            kip->ki_name = name;
+            kip->ki_valid |= nametype;
+        }
+    }
+    return (kip);
+}
 
 /*
  * kauth_identity_register_and_free
@@ -1120,77 +1126,75 @@ kauth_identity_alloc(uid_t uid, gid_t gid, guid_t *guidp, time_t guid_expiry, nt
  * Notes:	The memory pointer to by 'kip' is assumed to have been
  *		previously allocated via kauth_identity_alloc().
  */
-static void
-kauth_identity_register_and_free(struct kauth_identity *kip)
+static void kauth_identity_register_and_free(struct kauth_identity *kip)
 {
-	struct kauth_identity *ip;
+    struct kauth_identity *ip;
 
-	/*
+    /*
 	 * We search the cache for the UID listed in the incoming association.
 	 * If we already have an entry, the new information is merged.
 	 */
-	ip = NULL;
-	KAUTH_IDENTITY_LOCK();
-	if (kip->ki_valid & KI_VALID_UID) {
-		if (kip->ki_valid & KI_VALID_GID)
-			panic("kauth_identity: can't insert record with both UID and GID as key");
-		TAILQ_FOREACH(ip, &kauth_identities, ki_link)
-		    if ((ip->ki_valid & KI_VALID_UID) && (ip->ki_uid == kip->ki_uid))
-				break;
-	} else if (kip->ki_valid & KI_VALID_GID) {
-		TAILQ_FOREACH(ip, &kauth_identities, ki_link)
-		    if ((ip->ki_valid & KI_VALID_GID) && (ip->ki_gid == kip->ki_gid))
-				break;
-	} else {
-		panic("kauth_identity: can't insert record without UID or GID as key");
-	}
-		
-	if (ip != NULL) {
-		/* we already have an entry, merge/overwrite */
-		if (kip->ki_valid & KI_VALID_GUID) {
-			ip->ki_guid = kip->ki_guid;
-			ip->ki_valid |= KI_VALID_GUID;
-		}
-		ip->ki_guid_expiry = kip->ki_guid_expiry;
-		if (kip->ki_valid & KI_VALID_NTSID) {
-			ip->ki_ntsid = kip->ki_ntsid;
-			ip->ki_valid |= KI_VALID_NTSID;
-		}
-		ip->ki_ntsid_expiry = kip->ki_ntsid_expiry;
-		/* a valid ki_name field overwrites the previous name field */
-		if (kip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM)) {
-			/* if there's an old one, discard it */
-			const char *oname = NULL;
-			if (ip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM))
-				oname = ip->ki_name;
-			ip->ki_name = kip->ki_name;
-			kip->ki_name = oname;
-		}
-		/* and discard the incoming entry */
-		ip = kip;
-	} else {
-		/*
+    ip = NULL;
+    KAUTH_IDENTITY_LOCK();
+    if (kip->ki_valid & KI_VALID_UID) {
+        if (kip->ki_valid & KI_VALID_GID)
+            panic("kauth_identity: can't insert record with both UID and GID as key");
+        TAILQ_FOREACH (ip, &kauth_identities, ki_link)
+            if ((ip->ki_valid & KI_VALID_UID) && (ip->ki_uid == kip->ki_uid))
+                break;
+    } else if (kip->ki_valid & KI_VALID_GID) {
+        TAILQ_FOREACH (ip, &kauth_identities, ki_link)
+            if ((ip->ki_valid & KI_VALID_GID) && (ip->ki_gid == kip->ki_gid))
+                break;
+    } else {
+        panic("kauth_identity: can't insert record without UID or GID as key");
+    }
+
+    if (ip != NULL) {
+        /* we already have an entry, merge/overwrite */
+        if (kip->ki_valid & KI_VALID_GUID) {
+            ip->ki_guid = kip->ki_guid;
+            ip->ki_valid |= KI_VALID_GUID;
+        }
+        ip->ki_guid_expiry = kip->ki_guid_expiry;
+        if (kip->ki_valid & KI_VALID_NTSID) {
+            ip->ki_ntsid = kip->ki_ntsid;
+            ip->ki_valid |= KI_VALID_NTSID;
+        }
+        ip->ki_ntsid_expiry = kip->ki_ntsid_expiry;
+        /* a valid ki_name field overwrites the previous name field */
+        if (kip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM)) {
+            /* if there's an old one, discard it */
+            const char *oname = NULL;
+            if (ip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM))
+                oname = ip->ki_name;
+            ip->ki_name = kip->ki_name;
+            kip->ki_name = oname;
+        }
+        /* and discard the incoming entry */
+        ip = kip;
+    } else {
+        /*
 		 * if we don't have any information on this identity, add it;
 		 * if it pushes us over our limit, discard the oldest one.
 		 */
-		TAILQ_INSERT_HEAD(&kauth_identities, kip, ki_link);
-		if (++kauth_identity_count > kauth_identity_cachemax) {
-			ip = TAILQ_LAST(&kauth_identities, kauth_identity_head);
-			TAILQ_REMOVE(&kauth_identities, ip, ki_link);
-			kauth_identity_count--;
-		}
-	}
-	KAUTH_IDENTITY_UNLOCK();
-	/* have to drop lock before freeing expired entry (it may be in use) */
-	if (ip != NULL) {
-		/* if the ki_name field is used, clear it first */
-		if (ip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM))
-			vfs_removename(ip->ki_name);
-		/* free the expired entry */
-		FREE(ip, M_KAUTH);
-	}
+        TAILQ_INSERT_HEAD(&kauth_identities, kip, ki_link);
+        if (++kauth_identity_count > kauth_identity_cachemax) {
+            ip = TAILQ_LAST(&kauth_identities, kauth_identity_head);
+            TAILQ_REMOVE(&kauth_identities, ip, ki_link);
+            kauth_identity_count--;
+        }
+    }
+    KAUTH_IDENTITY_UNLOCK();
+    /* have to drop lock before freeing expired entry (it may be in use) */
+    if (ip != NULL) {
+        /* if the ki_name field is used, clear it first */
+        if (ip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM))
+            vfs_removename(ip->ki_name);
+        /* free the expired entry */
+        FREE(ip, M_KAUTH);
+    }
 }
-
 
 /*
  * kauth_identity_updatecache
@@ -1222,164 +1226,169 @@ kauth_identity_register_and_free(struct kauth_identity *kip)
  * XXX:		This codes performance could be improved for multiple valid
  *		results by combining the loop iteration in a single loop.
  */
-static void
-kauth_identity_updatecache(struct kauth_identity_extlookup *elp, struct kauth_identity *rkip, uint64_t extend_data)
+static void kauth_identity_updatecache(struct kauth_identity_extlookup *elp,
+                                       struct kauth_identity *rkip, uint64_t extend_data)
 {
-	struct timeval tv;
-	struct kauth_identity *kip;
-	const char *speculative_name = NULL;
+    struct timeval tv;
+    struct kauth_identity *kip;
+    const char *speculative_name = NULL;
 
-	microuptime(&tv);
+    microuptime(&tv);
 
-	/*
+    /*
 	 * If there is extended data, and that data represents a name rather
 	 * than something else, speculatively create an entry for it in the
 	 * string cache.  We do this to avoid holding the KAUTH_IDENTITY_LOCK
 	 * over the allocation later.
 	 */
-	if (elp->el_flags & (KAUTH_EXTLOOKUP_VALID_PWNAM | KAUTH_EXTLOOKUP_VALID_GRNAM)) {
-		const char *tmp = CAST_DOWN(const char *,extend_data);
-		speculative_name = vfs_addname(tmp, strnlen(tmp, MAXPATHLEN - 1), 0, 0);
-	}
-	
-	/* user identity? */
-	if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_UID) {
-		KAUTH_IDENTITY_LOCK();
-		TAILQ_FOREACH(kip, &kauth_identities, ki_link) {
-			/* matching record */
-			if ((kip->ki_valid & KI_VALID_UID) && (kip->ki_uid == elp->el_uid)) {
-				if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_UGUID) {
-					kip->ki_guid = elp->el_uguid;
-					kip->ki_valid |= KI_VALID_GUID;
-				}
-				kip->ki_guid_expiry = (elp->el_uguid_valid) ? tv.tv_sec + elp->el_uguid_valid : 0;
-				if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_USID) {
-					kip->ki_ntsid = elp->el_usid;
-					kip->ki_valid |= KI_VALID_NTSID;
-				}
-				kip->ki_ntsid_expiry = (elp->el_usid_valid) ? tv.tv_sec + elp->el_usid_valid : 0;
-				if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_PWNAM) {
-					const char *oname = kip->ki_name;
-					kip->ki_name = speculative_name;
-					speculative_name = NULL;
-					kip->ki_valid |= KI_VALID_PWNAM;
-					if (oname) {
-						/*
+    if (elp->el_flags & (KAUTH_EXTLOOKUP_VALID_PWNAM | KAUTH_EXTLOOKUP_VALID_GRNAM)) {
+        const char *tmp = CAST_DOWN(const char *, extend_data);
+        speculative_name = vfs_addname(tmp, strnlen(tmp, MAXPATHLEN - 1), 0, 0);
+    }
+
+    /* user identity? */
+    if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_UID) {
+        KAUTH_IDENTITY_LOCK();
+        TAILQ_FOREACH (kip, &kauth_identities, ki_link) {
+            /* matching record */
+            if ((kip->ki_valid & KI_VALID_UID) && (kip->ki_uid == elp->el_uid)) {
+                if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_UGUID) {
+                    kip->ki_guid = elp->el_uguid;
+                    kip->ki_valid |= KI_VALID_GUID;
+                }
+                kip->ki_guid_expiry = (elp->el_uguid_valid) ? tv.tv_sec + elp->el_uguid_valid : 0;
+                if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_USID) {
+                    kip->ki_ntsid = elp->el_usid;
+                    kip->ki_valid |= KI_VALID_NTSID;
+                }
+                kip->ki_ntsid_expiry = (elp->el_usid_valid) ? tv.tv_sec + elp->el_usid_valid : 0;
+                if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_PWNAM) {
+                    const char *oname = kip->ki_name;
+                    kip->ki_name = speculative_name;
+                    speculative_name = NULL;
+                    kip->ki_valid |= KI_VALID_PWNAM;
+                    if (oname) {
+                        /*
 						 * free oname (if any) outside
 						 * the lock
 						 */
-						speculative_name = oname;
-					}
-				}
-				kauth_identity_lru(kip);
-				if (rkip != NULL)
-					*rkip = *kip;
-				KAUTH_DEBUG("CACHE - refreshed %d is " K_UUID_FMT, kip->ki_uid, K_UUID_ARG(kip->ki_guid));
-				break;
-			}
-		}
-		KAUTH_IDENTITY_UNLOCK();
-		/* not found in cache, add new record */
-		if (kip == NULL) {
-			kip = kauth_identity_alloc(elp->el_uid, KAUTH_GID_NONE,
-			    (elp->el_flags & KAUTH_EXTLOOKUP_VALID_UGUID) ? &elp->el_uguid : NULL,
-			    (elp->el_uguid_valid) ? tv.tv_sec + elp->el_uguid_valid : 0,
-			    (elp->el_flags & KAUTH_EXTLOOKUP_VALID_USID) ? &elp->el_usid : NULL,
-			    (elp->el_usid_valid) ? tv.tv_sec + elp->el_usid_valid : 0,
-			    (elp->el_flags & KAUTH_EXTLOOKUP_VALID_PWNAM) ? speculative_name : NULL,
-			    KI_VALID_PWNAM);
-			if (kip != NULL) {
-				if (rkip != NULL)
-					*rkip = *kip;
-				if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_PWNAM)
-					speculative_name = NULL;
-				KAUTH_DEBUG("CACHE - learned %d is " K_UUID_FMT, kip->ki_uid, K_UUID_ARG(kip->ki_guid));
-				kauth_identity_register_and_free(kip);
-			}
-		}
-	}
+                        speculative_name = oname;
+                    }
+                }
+                kauth_identity_lru(kip);
+                if (rkip != NULL)
+                    *rkip = *kip;
+                KAUTH_DEBUG("CACHE - refreshed %d is " K_UUID_FMT, kip->ki_uid,
+                            K_UUID_ARG(kip->ki_guid));
+                break;
+            }
+        }
+        KAUTH_IDENTITY_UNLOCK();
+        /* not found in cache, add new record */
+        if (kip == NULL) {
+            kip = kauth_identity_alloc(
+                elp->el_uid, KAUTH_GID_NONE,
+                (elp->el_flags & KAUTH_EXTLOOKUP_VALID_UGUID) ? &elp->el_uguid : NULL,
+                (elp->el_uguid_valid) ? tv.tv_sec + elp->el_uguid_valid : 0,
+                (elp->el_flags & KAUTH_EXTLOOKUP_VALID_USID) ? &elp->el_usid : NULL,
+                (elp->el_usid_valid) ? tv.tv_sec + elp->el_usid_valid : 0,
+                (elp->el_flags & KAUTH_EXTLOOKUP_VALID_PWNAM) ? speculative_name : NULL,
+                KI_VALID_PWNAM);
+            if (kip != NULL) {
+                if (rkip != NULL)
+                    *rkip = *kip;
+                if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_PWNAM)
+                    speculative_name = NULL;
+                KAUTH_DEBUG("CACHE - learned %d is " K_UUID_FMT, kip->ki_uid,
+                            K_UUID_ARG(kip->ki_guid));
+                kauth_identity_register_and_free(kip);
+            }
+        }
+    }
 
-	/* group identity? (ignore, if we already processed it as a user) */
-	if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GID && !(elp->el_flags & KAUTH_EXTLOOKUP_VALID_UID)) {
-		KAUTH_IDENTITY_LOCK();
-		TAILQ_FOREACH(kip, &kauth_identities, ki_link) {
-			/* matching record */
-			if ((kip->ki_valid & KI_VALID_GID) && (kip->ki_gid == elp->el_gid)) {
-				if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GGUID) {
-					kip->ki_guid = elp->el_gguid;
-					kip->ki_valid |= KI_VALID_GUID;
-				}
-				kip->ki_guid_expiry = (elp->el_gguid_valid) ? tv.tv_sec + elp->el_gguid_valid : 0;
-				if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GSID) {
-					kip->ki_ntsid = elp->el_gsid;
-					kip->ki_valid |= KI_VALID_NTSID;
-				}
-				kip->ki_ntsid_expiry = (elp->el_gsid_valid) ? tv.tv_sec + elp->el_gsid_valid : 0;
-				if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GRNAM) {
-					const char *oname = kip->ki_name;
-					kip->ki_name = speculative_name;
-					speculative_name = NULL;
-					kip->ki_valid |= KI_VALID_GRNAM;
-					if (oname) {
-						/*
+    /* group identity? (ignore, if we already processed it as a user) */
+    if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GID && !(elp->el_flags & KAUTH_EXTLOOKUP_VALID_UID)) {
+        KAUTH_IDENTITY_LOCK();
+        TAILQ_FOREACH (kip, &kauth_identities, ki_link) {
+            /* matching record */
+            if ((kip->ki_valid & KI_VALID_GID) && (kip->ki_gid == elp->el_gid)) {
+                if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GGUID) {
+                    kip->ki_guid = elp->el_gguid;
+                    kip->ki_valid |= KI_VALID_GUID;
+                }
+                kip->ki_guid_expiry = (elp->el_gguid_valid) ? tv.tv_sec + elp->el_gguid_valid : 0;
+                if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GSID) {
+                    kip->ki_ntsid = elp->el_gsid;
+                    kip->ki_valid |= KI_VALID_NTSID;
+                }
+                kip->ki_ntsid_expiry = (elp->el_gsid_valid) ? tv.tv_sec + elp->el_gsid_valid : 0;
+                if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GRNAM) {
+                    const char *oname = kip->ki_name;
+                    kip->ki_name = speculative_name;
+                    speculative_name = NULL;
+                    kip->ki_valid |= KI_VALID_GRNAM;
+                    if (oname) {
+                        /*
 						 * free oname (if any) outside
 						 * the lock
 						 */
-						speculative_name = oname;
-					}
-				}
-				kauth_identity_lru(kip);
-				if (rkip != NULL)
-					*rkip = *kip;
-				KAUTH_DEBUG("CACHE - refreshed %d is " K_UUID_FMT, kip->ki_uid, K_UUID_ARG(kip->ki_guid));
-				break;
-			}
-		}
-		KAUTH_IDENTITY_UNLOCK();
-		/* not found in cache, add new record */
-		if (kip == NULL) {
-			kip = kauth_identity_alloc(KAUTH_UID_NONE, elp->el_gid,
-			    (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GGUID) ? &elp->el_gguid : NULL,
-			    (elp->el_gguid_valid) ? tv.tv_sec + elp->el_gguid_valid : 0,
-			    (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GSID) ? &elp->el_gsid : NULL,
-			    (elp->el_gsid_valid) ? tv.tv_sec + elp->el_gsid_valid : 0,
-			    (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GRNAM) ? speculative_name : NULL,
-			    KI_VALID_GRNAM);
-			if (kip != NULL) {
-				if (rkip != NULL)
-					*rkip = *kip;
-				if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GRNAM)
-					speculative_name = NULL;
-				KAUTH_DEBUG("CACHE - learned %d is " K_UUID_FMT, kip->ki_uid, K_UUID_ARG(kip->ki_guid));
-				kauth_identity_register_and_free(kip);
-			}
-		}
-	}
+                        speculative_name = oname;
+                    }
+                }
+                kauth_identity_lru(kip);
+                if (rkip != NULL)
+                    *rkip = *kip;
+                KAUTH_DEBUG("CACHE - refreshed %d is " K_UUID_FMT, kip->ki_uid,
+                            K_UUID_ARG(kip->ki_guid));
+                break;
+            }
+        }
+        KAUTH_IDENTITY_UNLOCK();
+        /* not found in cache, add new record */
+        if (kip == NULL) {
+            kip = kauth_identity_alloc(
+                KAUTH_UID_NONE, elp->el_gid,
+                (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GGUID) ? &elp->el_gguid : NULL,
+                (elp->el_gguid_valid) ? tv.tv_sec + elp->el_gguid_valid : 0,
+                (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GSID) ? &elp->el_gsid : NULL,
+                (elp->el_gsid_valid) ? tv.tv_sec + elp->el_gsid_valid : 0,
+                (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GRNAM) ? speculative_name : NULL,
+                KI_VALID_GRNAM);
+            if (kip != NULL) {
+                if (rkip != NULL)
+                    *rkip = *kip;
+                if (elp->el_flags & KAUTH_EXTLOOKUP_VALID_GRNAM)
+                    speculative_name = NULL;
+                KAUTH_DEBUG("CACHE - learned %d is " K_UUID_FMT, kip->ki_uid,
+                            K_UUID_ARG(kip->ki_guid));
+                kauth_identity_register_and_free(kip);
+            }
+        }
+    }
 
-	/* If we have a name reference to drop, drop it here */
-	if (speculative_name != NULL) {
-		vfs_removename(speculative_name);
-	}
+    /* If we have a name reference to drop, drop it here */
+    if (speculative_name != NULL) {
+        vfs_removename(speculative_name);
+    }
 }
-
 
 /*
  * Trim older entries from the identity cache.
  *
  * Must be called with the identity cache lock held.
  */
-static void
-kauth_identity_trimcache(int newsize) {
-	struct kauth_identity 		*kip;
-	
-	lck_mtx_assert(kauth_identity_mtx, LCK_MTX_ASSERT_OWNED);
-		
-	while (kauth_identity_count > newsize) {
-		kip = TAILQ_LAST(&kauth_identities, kauth_identity_head);
-		TAILQ_REMOVE(&kauth_identities, kip, ki_link);
-		kauth_identity_count--;
-		FREE(kip, M_KAUTH);
-	}
+static void kauth_identity_trimcache(int newsize)
+{
+    struct kauth_identity *kip;
+
+    lck_mtx_assert(kauth_identity_mtx, LCK_MTX_ASSERT_OWNED);
+
+    while (kauth_identity_count > newsize) {
+        kip = TAILQ_LAST(&kauth_identities, kauth_identity_head);
+        TAILQ_REMOVE(&kauth_identities, kip, ki_link);
+        kauth_identity_count--;
+        FREE(kip, M_KAUTH);
+    }
 }
 
 /*
@@ -1399,15 +1408,13 @@ kauth_identity_trimcache(int newsize) {
  *		and having it closer to the head of the LRU means finding it
  *		quickly again when the revalidation comes through.
  */
-static void
-kauth_identity_lru(struct kauth_identity *kip)
+static void kauth_identity_lru(struct kauth_identity *kip)
 {
-	if (kip != TAILQ_FIRST(&kauth_identities)) {
-		TAILQ_REMOVE(&kauth_identities, kip, ki_link);
-		TAILQ_INSERT_HEAD(&kauth_identities, kip, ki_link);
-	}
+    if (kip != TAILQ_FIRST(&kauth_identities)) {
+        TAILQ_REMOVE(&kauth_identities, kip, ki_link);
+        TAILQ_INSERT_HEAD(&kauth_identities, kip, ki_link);
+    }
 }
-
 
 /*
  * kauth_identity_guid_expired
@@ -1420,23 +1427,21 @@ kauth_identity_lru(struct kauth_identity *kip)
  * Returns:	1				Expired
  *		0				Not expired
  */
-static int
-kauth_identity_guid_expired(struct kauth_identity *kip)
+static int kauth_identity_guid_expired(struct kauth_identity *kip)
 {
-	struct timeval tv;
+    struct timeval tv;
 
-	/*
+    /*
 	 * Expiration time of 0 means this entry is persistent.
 	 */
-	if (kip->ki_guid_expiry == 0)
-		return (0);
+    if (kip->ki_guid_expiry == 0)
+        return (0);
 
-	microuptime(&tv);
-	KAUTH_DEBUG("CACHE - GUID expires @ %d now %d", kip->ki_guid_expiry, tv.tv_sec);
+    microuptime(&tv);
+    KAUTH_DEBUG("CACHE - GUID expires @ %d now %d", kip->ki_guid_expiry, tv.tv_sec);
 
-	return((kip->ki_guid_expiry <= tv.tv_sec) ? 1 : 0);
+    return ((kip->ki_guid_expiry <= tv.tv_sec) ? 1 : 0);
 }
-
 
 /*
  * kauth_identity_ntsid_expired
@@ -1449,23 +1454,21 @@ kauth_identity_guid_expired(struct kauth_identity *kip)
  * Returns:	1				Expired
  *		0				Not expired
  */
-static int
-kauth_identity_ntsid_expired(struct kauth_identity *kip)
+static int kauth_identity_ntsid_expired(struct kauth_identity *kip)
 {
-	struct timeval tv;
+    struct timeval tv;
 
-	/*
+    /*
 	 * Expiration time of 0 means this entry is persistent.
 	 */
-	if (kip->ki_ntsid_expiry == 0)
-		return (0);
+    if (kip->ki_ntsid_expiry == 0)
+        return (0);
 
-	microuptime(&tv);
-	KAUTH_DEBUG("CACHE - NTSID expires @ %d now %d", kip->ki_ntsid_expiry, tv.tv_sec);
+    microuptime(&tv);
+    KAUTH_DEBUG("CACHE - NTSID expires @ %d now %d", kip->ki_ntsid_expiry, tv.tv_sec);
 
-	return((kip->ki_ntsid_expiry <= tv.tv_sec) ? 1 : 0);
+    return ((kip->ki_ntsid_expiry <= tv.tv_sec) ? 1 : 0);
 }
-
 
 /*
  * kauth_identity_find_uid
@@ -1482,27 +1485,25 @@ kauth_identity_ntsid_expired(struct kauth_identity *kip)
  * Implicit returns:
  *		*klr				Modified, if found
  */
-static int
-kauth_identity_find_uid(uid_t uid, struct kauth_identity *kir, char *getname)
+static int kauth_identity_find_uid(uid_t uid, struct kauth_identity *kir, char *getname)
 {
-	struct kauth_identity *kip;
+    struct kauth_identity *kip;
 
-	KAUTH_IDENTITY_LOCK();
-	TAILQ_FOREACH(kip, &kauth_identities, ki_link) {
-		if ((kip->ki_valid & KI_VALID_UID) && (uid == kip->ki_uid)) {
-			kauth_identity_lru(kip);
-			/* Copy via structure assignment */
-			*kir = *kip;
-			/* If a name is wanted and one exists, copy it out */
-			if (getname != NULL && (kip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM)))
-				strlcpy(getname, kip->ki_name, MAXPATHLEN);
-			break;
-		}
-	}
-	KAUTH_IDENTITY_UNLOCK();
-	return((kip == NULL) ? ENOENT : 0);
+    KAUTH_IDENTITY_LOCK();
+    TAILQ_FOREACH (kip, &kauth_identities, ki_link) {
+        if ((kip->ki_valid & KI_VALID_UID) && (uid == kip->ki_uid)) {
+            kauth_identity_lru(kip);
+            /* Copy via structure assignment */
+            *kir = *kip;
+            /* If a name is wanted and one exists, copy it out */
+            if (getname != NULL && (kip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM)))
+                strlcpy(getname, kip->ki_name, MAXPATHLEN);
+            break;
+        }
+    }
+    KAUTH_IDENTITY_UNLOCK();
+    return ((kip == NULL) ? ENOENT : 0);
 }
-
 
 /*
  * kauth_identity_find_gid
@@ -1519,27 +1520,25 @@ kauth_identity_find_uid(uid_t uid, struct kauth_identity *kir, char *getname)
  * Implicit returns:
  *		*klr				Modified, if found
  */
-static int
-kauth_identity_find_gid(uid_t gid, struct kauth_identity *kir, char *getname)
+static int kauth_identity_find_gid(uid_t gid, struct kauth_identity *kir, char *getname)
 {
-	struct kauth_identity *kip;
+    struct kauth_identity *kip;
 
-	KAUTH_IDENTITY_LOCK();
-	TAILQ_FOREACH(kip, &kauth_identities, ki_link) {
-		if ((kip->ki_valid & KI_VALID_GID) && (gid == kip->ki_gid)) {
-			kauth_identity_lru(kip);
-			/* Copy via structure assignment */
-			*kir = *kip;
-			/* If a name is wanted and one exists, copy it out */
-			if (getname != NULL && (kip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM)))
-				strlcpy(getname, kip->ki_name, MAXPATHLEN);
-			break;
-		}
-	}
-	KAUTH_IDENTITY_UNLOCK();
-	return((kip == NULL) ? ENOENT : 0);
+    KAUTH_IDENTITY_LOCK();
+    TAILQ_FOREACH (kip, &kauth_identities, ki_link) {
+        if ((kip->ki_valid & KI_VALID_GID) && (gid == kip->ki_gid)) {
+            kauth_identity_lru(kip);
+            /* Copy via structure assignment */
+            *kir = *kip;
+            /* If a name is wanted and one exists, copy it out */
+            if (getname != NULL && (kip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM)))
+                strlcpy(getname, kip->ki_name, MAXPATHLEN);
+            break;
+        }
+    }
+    KAUTH_IDENTITY_UNLOCK();
+    return ((kip == NULL) ? ENOENT : 0);
 }
-
 
 /*
  * kauth_identity_find_guid
@@ -1559,25 +1558,24 @@ kauth_identity_find_gid(uid_t gid, struct kauth_identity *kir, char *getname)
  * Note:	The association may be expired, in which case the caller
  *		may elect to call out to userland to revalidate.
  */
-static int
-kauth_identity_find_guid(guid_t *guidp, struct kauth_identity *kir, char *getname)
+static int kauth_identity_find_guid(guid_t *guidp, struct kauth_identity *kir, char *getname)
 {
-	struct kauth_identity *kip;
+    struct kauth_identity *kip;
 
-	KAUTH_IDENTITY_LOCK();
-	TAILQ_FOREACH(kip, &kauth_identities, ki_link) {
-		if ((kip->ki_valid & KI_VALID_GUID) && (kauth_guid_equal(guidp, &kip->ki_guid))) {
-			kauth_identity_lru(kip);
-			/* Copy via structure assignment */
-			*kir = *kip;
-			/* If a name is wanted and one exists, copy it out */
-			if (getname != NULL && (kip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM)))
-				strlcpy(getname, kip->ki_name, MAXPATHLEN);
-			break;
-		}
-	}
-	KAUTH_IDENTITY_UNLOCK();
-	return((kip == NULL) ? ENOENT : 0);
+    KAUTH_IDENTITY_LOCK();
+    TAILQ_FOREACH (kip, &kauth_identities, ki_link) {
+        if ((kip->ki_valid & KI_VALID_GUID) && (kauth_guid_equal(guidp, &kip->ki_guid))) {
+            kauth_identity_lru(kip);
+            /* Copy via structure assignment */
+            *kir = *kip;
+            /* If a name is wanted and one exists, copy it out */
+            if (getname != NULL && (kip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM)))
+                strlcpy(getname, kip->ki_name, MAXPATHLEN);
+            break;
+        }
+    }
+    KAUTH_IDENTITY_UNLOCK();
+    return ((kip == NULL) ? ENOENT : 0);
 }
 
 /*
@@ -1595,24 +1593,22 @@ kauth_identity_find_guid(guid_t *guidp, struct kauth_identity *kir, char *getnam
  * Implicit returns:
  *		*klr				Modified, if found
  */
-static int
-kauth_identity_find_nam(char *name, int valid, struct kauth_identity *kir)
+static int kauth_identity_find_nam(char *name, int valid, struct kauth_identity *kir)
 {
-	struct kauth_identity *kip;
+    struct kauth_identity *kip;
 
-	KAUTH_IDENTITY_LOCK();
-	TAILQ_FOREACH(kip, &kauth_identities, ki_link) {
-		if ((kip->ki_valid & valid) && !strcmp(name, kip->ki_name)) {
-			kauth_identity_lru(kip);
-			/* Copy via structure assignment */
-			*kir = *kip;
-			break;
-		}
-	}
-	KAUTH_IDENTITY_UNLOCK();
-	return((kip == NULL) ? ENOENT : 0);
+    KAUTH_IDENTITY_LOCK();
+    TAILQ_FOREACH (kip, &kauth_identities, ki_link) {
+        if ((kip->ki_valid & valid) && !strcmp(name, kip->ki_name)) {
+            kauth_identity_lru(kip);
+            /* Copy via structure assignment */
+            *kir = *kip;
+            break;
+        }
+    }
+    KAUTH_IDENTITY_UNLOCK();
+    return ((kip == NULL) ? ENOENT : 0);
 }
-
 
 /*
  * kauth_identity_find_ntsid
@@ -1632,34 +1628,31 @@ kauth_identity_find_nam(char *name, int valid, struct kauth_identity *kir)
  * Note:	The association may be expired, in which case the caller
  *		may elect to call out to userland to revalidate.
  */
-static int
-kauth_identity_find_ntsid(ntsid_t *ntsid, struct kauth_identity *kir, char *getname)
+static int kauth_identity_find_ntsid(ntsid_t *ntsid, struct kauth_identity *kir, char *getname)
 {
-	struct kauth_identity *kip;
+    struct kauth_identity *kip;
 
-	KAUTH_IDENTITY_LOCK();
-	TAILQ_FOREACH(kip, &kauth_identities, ki_link) {
-		if ((kip->ki_valid & KI_VALID_NTSID) && (kauth_ntsid_equal(ntsid, &kip->ki_ntsid))) {
-			kauth_identity_lru(kip);
-			/* Copy via structure assignment */
-			*kir = *kip;
-			/* If a name is wanted and one exists, copy it out */
-			if (getname != NULL && (kip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM)))
-				strlcpy(getname, kip->ki_name, MAXPATHLEN);
-			break;
-		}
-	}
-	KAUTH_IDENTITY_UNLOCK();
-	return((kip == NULL) ? ENOENT : 0);
+    KAUTH_IDENTITY_LOCK();
+    TAILQ_FOREACH (kip, &kauth_identities, ki_link) {
+        if ((kip->ki_valid & KI_VALID_NTSID) && (kauth_ntsid_equal(ntsid, &kip->ki_ntsid))) {
+            kauth_identity_lru(kip);
+            /* Copy via structure assignment */
+            *kir = *kip;
+            /* If a name is wanted and one exists, copy it out */
+            if (getname != NULL && (kip->ki_valid & (KI_VALID_PWNAM | KI_VALID_GRNAM)))
+                strlcpy(getname, kip->ki_name, MAXPATHLEN);
+            break;
+        }
+    }
+    KAUTH_IDENTITY_UNLOCK();
+    return ((kip == NULL) ? ENOENT : 0);
 }
-#endif	/* CONFIG_EXT_RESOLVER */
-
+#endif /* CONFIG_EXT_RESOLVER */
 
 /*
  * GUID handling.
  */
 guid_t kauth_null_guid;
-
 
 /*
  * kauth_guid_equal
@@ -1672,12 +1665,10 @@ guid_t kauth_null_guid;
  * Returns:	0				If GUIDs are unequal
  *		!0				If GUIDs are equal
  */
-int
-kauth_guid_equal(guid_t *guid1, guid_t *guid2)
+int kauth_guid_equal(guid_t *guid1, guid_t *guid2)
 {
-	return(bcmp(guid1, guid2, sizeof(*guid1)) == 0);
+    return (bcmp(guid1, guid2, sizeof(*guid1)) == 0);
 }
-
 
 /*
  * kauth_wellknown_guid
@@ -1692,33 +1683,32 @@ kauth_guid_equal(guid_t *guid1, guid_t *guid2)
  *		KAUTH_WKG_OWNER			"Other"
  *		KAUTH_WKG_GROUP			"Group"
  */
-int
-kauth_wellknown_guid(guid_t *guid)
+int kauth_wellknown_guid(guid_t *guid)
 {
-	static char	fingerprint[] = {0xab, 0xcd, 0xef, 0xab, 0xcd, 0xef, 0xab, 0xcd, 0xef, 0xab, 0xcd, 0xef};
-	uint32_t		code;
-	/*
+    static char fingerprint[] = {0xab, 0xcd, 0xef, 0xab, 0xcd, 0xef,
+                                 0xab, 0xcd, 0xef, 0xab, 0xcd, 0xef};
+    uint32_t code;
+    /*
 	 * All WKGs begin with the same 12 bytes.
 	 */
-	if (bcmp((void *)guid, fingerprint, 12) == 0) {
-		/*
+    if (bcmp((void *)guid, fingerprint, 12) == 0) {
+        /*
 		 * The final 4 bytes are our code (in network byte order).
 		 */
-		code = OSSwapHostToBigInt32(*(uint32_t *)&guid->g_guid[12]);
-		switch(code) {
-		case 0x0000000c:
-			return(KAUTH_WKG_EVERYBODY);
-		case 0xfffffffe:
-			return(KAUTH_WKG_NOBODY);
-		case 0x0000000a:
-			return(KAUTH_WKG_OWNER);
-		case 0x00000010:
-			return(KAUTH_WKG_GROUP);
-		}
-	}
-	return(KAUTH_WKG_NOT);
+        code = OSSwapHostToBigInt32(*(uint32_t *)&guid->g_guid[12]);
+        switch (code) {
+        case 0x0000000c:
+            return (KAUTH_WKG_EVERYBODY);
+        case 0xfffffffe:
+            return (KAUTH_WKG_NOBODY);
+        case 0x0000000a:
+            return (KAUTH_WKG_OWNER);
+        case 0x00000010:
+            return (KAUTH_WKG_GROUP);
+        }
+    }
+    return (KAUTH_WKG_NOT);
 }
-
 
 /*
  * kauth_ntsid_equal
@@ -1731,17 +1721,14 @@ kauth_wellknown_guid(guid_t *guid)
  * Returns:	0				If GUIDs are unequal
  *		!0				If GUIDs are equal
  */
-int
-kauth_ntsid_equal(ntsid_t *sid1, ntsid_t *sid2)
+int kauth_ntsid_equal(ntsid_t *sid1, ntsid_t *sid2)
 {
-	/* check sizes for equality, also sanity-check size while we're at it */
-	if ((KAUTH_NTSID_SIZE(sid1) == KAUTH_NTSID_SIZE(sid2)) &&
-	    (KAUTH_NTSID_SIZE(sid1) <= sizeof(*sid1)) &&
-	    bcmp(sid1, sid2, KAUTH_NTSID_SIZE(sid1)) == 0)
-		return(1);
-	return(0);
+    /* check sizes for equality, also sanity-check size while we're at it */
+    if ((KAUTH_NTSID_SIZE(sid1) == KAUTH_NTSID_SIZE(sid2)) &&
+        (KAUTH_NTSID_SIZE(sid1) <= sizeof(*sid1)) && bcmp(sid1, sid2, KAUTH_NTSID_SIZE(sid1)) == 0)
+        return (1);
+    return (0);
 }
-
 
 /*
  * Identity KPI
@@ -1755,8 +1742,6 @@ kauth_ntsid_equal(ntsid_t *sid1, ntsid_t *sid2)
  * Of these, the UID is the ubiquitous identifier; cross-referencing should
  * be done using it.
  */
-
-
 
 /*
  * kauth_cred_change_egid
@@ -1781,35 +1766,34 @@ kauth_ntsid_equal(ntsid_t *sid1, ntsid_t *sid2)
  *		which there is no hash cache reference and no externally
  *		visible pointer reference), or a template credential.
  */
-static int
-kauth_cred_change_egid(kauth_cred_t cred, gid_t new_egid)
+static int kauth_cred_change_egid(kauth_cred_t cred, gid_t new_egid)
 {
-	int	i;
-	int	displaced = 1;
+    int i;
+    int displaced = 1;
 #if radar_4600026
-	int	is_member;
-#endif	/* radar_4600026 */
-	gid_t	old_egid = kauth_cred_getgid(cred);
-	posix_cred_t pcred = posix_cred_get(cred);
+    int is_member;
+#endif /* radar_4600026 */
+    gid_t old_egid = kauth_cred_getgid(cred);
+    posix_cred_t pcred = posix_cred_get(cred);
 
-	/* Ignoring the first entry, scan for a match for the new egid */
-	for (i = 1; i < pcred->cr_ngroups; i++) {
-		/*
+    /* Ignoring the first entry, scan for a match for the new egid */
+    for (i = 1; i < pcred->cr_ngroups; i++) {
+        /*
 		 * If we find a match, swap them so we don't lose overall
 		 * group information
 		 */
-		if (pcred->cr_groups[i] == new_egid) {
-			pcred->cr_groups[i] = old_egid;
-			DEBUG_CRED_CHANGE("kauth_cred_change_egid: unset displaced\n");
-			displaced = 0;
-			break;
-		}
-	}
+        if (pcred->cr_groups[i] == new_egid) {
+            pcred->cr_groups[i] = old_egid;
+            DEBUG_CRED_CHANGE("kauth_cred_change_egid: unset displaced\n");
+            displaced = 0;
+            break;
+        }
+    }
 
 #if radar_4600026
-#error Fix radar 4600026 first!!!
+    #error Fix radar 4600026 first!!!
 
-/*
+    /*
 This is correct for memberd behaviour, but incorrect for POSIX; to address
 this, we would need to automatically opt-out any SUID/SGID binary, and force
 it to use initgroups to opt back in.  We take the approach of considering it
@@ -1817,7 +1801,7 @@ opt'ed out in any group of 16 displacement instead, since it's a much more
 conservative approach (i.e. less likely to cause things to break).
 */
 
-	/*
+    /*
 	 * If we displaced a member of the supplementary groups list of the
 	 * credential, and we have not opted out of memberd, then if memberd
 	 * says that the credential is a member of the group, then it has not
@@ -1825,20 +1809,18 @@ conservative approach (i.e. less likely to cause things to break).
 	 *
 	 * NB:	This is typically a cold code path.
 	 */
-	if (displaced && !(pcred->cr_flags & CRF_NOMEMBERD) &&
-	    kauth_cred_ismember_gid(cred, new_egid, &is_member) == 0 &&
-	    is_member) {
-	    	displaced = 0;
-		DEBUG_CRED_CHANGE("kauth_cred_change_egid: reset displaced\n");
-	}
-#endif	/* radar_4600026 */
+    if (displaced && !(pcred->cr_flags & CRF_NOMEMBERD) &&
+        kauth_cred_ismember_gid(cred, new_egid, &is_member) == 0 && is_member) {
+        displaced = 0;
+        DEBUG_CRED_CHANGE("kauth_cred_change_egid: reset displaced\n");
+    }
+#endif /* radar_4600026 */
 
-	/* set the new EGID into the old spot */
-	pcred->cr_groups[0] = new_egid;
+    /* set the new EGID into the old spot */
+    pcred->cr_groups[0] = new_egid;
 
-	return (displaced);
+    return (displaced);
 }
-
 
 /*
  * kauth_cred_getuid
@@ -1849,13 +1831,11 @@ conservative approach (i.e. less likely to cause things to break).
  *
  * Returns:	(uid_t)				UID associated with credential
  */
-uid_t
-kauth_cred_getuid(kauth_cred_t cred)
+uid_t kauth_cred_getuid(kauth_cred_t cred)
 {
-	NULLCRED_CHECK(cred);
-	return(posix_cred_get(cred)->cr_uid);
+    NULLCRED_CHECK(cred);
+    return (posix_cred_get(cred)->cr_uid);
 }
-
 
 /*
  * kauth_cred_getruid
@@ -1866,13 +1846,11 @@ kauth_cred_getuid(kauth_cred_t cred)
  *
  * Returns:	(uid_t)				RUID associated with credential
  */
-uid_t
-kauth_cred_getruid(kauth_cred_t cred)
+uid_t kauth_cred_getruid(kauth_cred_t cred)
 {
-	NULLCRED_CHECK(cred);
-	return(posix_cred_get(cred)->cr_ruid);
+    NULLCRED_CHECK(cred);
+    return (posix_cred_get(cred)->cr_ruid);
 }
-
 
 /*
  * kauth_cred_getsvuid
@@ -1883,13 +1861,11 @@ kauth_cred_getruid(kauth_cred_t cred)
  *
  * Returns:	(uid_t)				SVUID associated with credential
  */
-uid_t
-kauth_cred_getsvuid(kauth_cred_t cred)
+uid_t kauth_cred_getsvuid(kauth_cred_t cred)
 {
-	NULLCRED_CHECK(cred);
-	return(posix_cred_get(cred)->cr_svuid);
+    NULLCRED_CHECK(cred);
+    return (posix_cred_get(cred)->cr_svuid);
 }
-
 
 /*
  * kauth_cred_getgid
@@ -1900,13 +1876,11 @@ kauth_cred_getsvuid(kauth_cred_t cred)
  *
  * Returns:	(gid_t)				GID associated with credential
  */
-gid_t
-kauth_cred_getgid(kauth_cred_t cred)
+gid_t kauth_cred_getgid(kauth_cred_t cred)
 {
-	NULLCRED_CHECK(cred);
-	return(posix_cred_get(cred)->cr_gid);
+    NULLCRED_CHECK(cred);
+    return (posix_cred_get(cred)->cr_gid);
 }
-
 
 /*
  * kauth_cred_getrgid
@@ -1917,13 +1891,11 @@ kauth_cred_getgid(kauth_cred_t cred)
  *
  * Returns:	(gid_t)				RGID associated with credential
  */
-gid_t
-kauth_cred_getrgid(kauth_cred_t cred)
+gid_t kauth_cred_getrgid(kauth_cred_t cred)
 {
-	NULLCRED_CHECK(cred);
-	return(posix_cred_get(cred)->cr_rgid);
+    NULLCRED_CHECK(cred);
+    return (posix_cred_get(cred)->cr_rgid);
 }
-
 
 /*
  * kauth_cred_getsvgid
@@ -1934,26 +1906,22 @@ kauth_cred_getrgid(kauth_cred_t cred)
  *
  * Returns:	(gid_t)				SVGID associated with credential
  */
-gid_t
-kauth_cred_getsvgid(kauth_cred_t cred)
+gid_t kauth_cred_getsvgid(kauth_cred_t cred)
 {
-	NULLCRED_CHECK(cred);
-	return(posix_cred_get(cred)->cr_svgid);
+    NULLCRED_CHECK(cred);
+    return (posix_cred_get(cred)->cr_svgid);
 }
 
-
-static int	kauth_cred_cache_lookup(int from, int to, void *src, void *dst);
+static int kauth_cred_cache_lookup(int from, int to, void *src, void *dst);
 
 #if CONFIG_EXT_RESOLVER == 0
 /*
  * If there's no resolver, short-circuit the kauth_cred_x2y() lookups.
  */
-static __inline int
-kauth_cred_cache_lookup(__unused int from, __unused int to,
-	__unused void *src, __unused void *dst)
+static __inline int kauth_cred_cache_lookup(__unused int from, __unused int to, __unused void *src,
+                                            __unused void *dst)
 {
-	return (EWOULDBLOCK);
-
+    return (EWOULDBLOCK);
 }
 #endif
 
@@ -1973,12 +1941,10 @@ kauth_cred_cache_lookup(__unused int from, __unused int to,
  *
  * Notes:	pwnam is assumed to point to a buffer of MAXPATHLEN in size
  */
-int
-kauth_cred_guid2pwnam(guid_t *guidp, char *pwnam)
+int kauth_cred_guid2pwnam(guid_t *guidp, char *pwnam)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_GUID, KI_VALID_PWNAM, guidp, pwnam));
+    return (kauth_cred_cache_lookup(KI_VALID_GUID, KI_VALID_PWNAM, guidp, pwnam));
 }
-
 
 /*
  * kauth_cred_guid2grnam
@@ -1996,12 +1962,10 @@ kauth_cred_guid2pwnam(guid_t *guidp, char *pwnam)
  *
  * Notes:	grnam is assumed to point to a buffer of MAXPATHLEN in size
  */
-int
-kauth_cred_guid2grnam(guid_t *guidp, char *grnam)
+int kauth_cred_guid2grnam(guid_t *guidp, char *grnam)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_GUID, KI_VALID_GRNAM, guidp, grnam));
+    return (kauth_cred_cache_lookup(KI_VALID_GUID, KI_VALID_GRNAM, guidp, grnam));
 }
-
 
 /*
  * kauth_cred_pwnam2guid
@@ -2020,12 +1984,10 @@ kauth_cred_guid2grnam(guid_t *guidp, char *grnam)
  * Notes:	pwnam should not point to a request larger than MAXPATHLEN
  *		bytes in size, including the NUL termination of the string.
  */
-int
-kauth_cred_pwnam2guid(char *pwnam, guid_t *guidp)
+int kauth_cred_pwnam2guid(char *pwnam, guid_t *guidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_PWNAM, KI_VALID_GUID, pwnam, guidp));
+    return (kauth_cred_cache_lookup(KI_VALID_PWNAM, KI_VALID_GUID, pwnam, guidp));
 }
-
 
 /*
  * kauth_cred_grnam2guid
@@ -2044,12 +2006,10 @@ kauth_cred_pwnam2guid(char *pwnam, guid_t *guidp)
  * Notes:	grnam should not point to a request larger than MAXPATHLEN
  *		bytes in size, including the NUL termination of the string.
  */
-int
-kauth_cred_grnam2guid(char *grnam, guid_t *guidp)
+int kauth_cred_grnam2guid(char *grnam, guid_t *guidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_GRNAM, KI_VALID_GUID, grnam, guidp));
+    return (kauth_cred_cache_lookup(KI_VALID_GRNAM, KI_VALID_GUID, grnam, guidp));
 }
-
 
 /*
  * kauth_cred_guid2uid
@@ -2065,12 +2025,10 @@ kauth_cred_grnam2guid(char *grnam, guid_t *guidp)
  * Implicit returns:
  *		*uidp				Modified, if successful
  */
-int
-kauth_cred_guid2uid(guid_t *guidp, uid_t *uidp)
+int kauth_cred_guid2uid(guid_t *guidp, uid_t *uidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_GUID, KI_VALID_UID, guidp, uidp));
+    return (kauth_cred_cache_lookup(KI_VALID_GUID, KI_VALID_UID, guidp, uidp));
 }
-
 
 /*
  * kauth_cred_guid2gid
@@ -2086,12 +2044,10 @@ kauth_cred_guid2uid(guid_t *guidp, uid_t *uidp)
  * Implicit returns:
  *		*gidp				Modified, if successful
  */
-int
-kauth_cred_guid2gid(guid_t *guidp, gid_t *gidp)
+int kauth_cred_guid2gid(guid_t *guidp, gid_t *gidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_GUID, KI_VALID_GID, guidp, gidp));
+    return (kauth_cred_cache_lookup(KI_VALID_GUID, KI_VALID_GID, guidp, gidp));
 }
-
 
 /*
  * kauth_cred_ntsid2uid
@@ -2107,12 +2063,10 @@ kauth_cred_guid2gid(guid_t *guidp, gid_t *gidp)
  * Implicit returns:
  *		*uidp				Modified, if successful
  */
-int
-kauth_cred_ntsid2uid(ntsid_t *sidp, uid_t *uidp)
+int kauth_cred_ntsid2uid(ntsid_t *sidp, uid_t *uidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_NTSID, KI_VALID_UID, sidp, uidp));
+    return (kauth_cred_cache_lookup(KI_VALID_NTSID, KI_VALID_UID, sidp, uidp));
 }
-
 
 /*
  * kauth_cred_ntsid2gid
@@ -2128,12 +2082,10 @@ kauth_cred_ntsid2uid(ntsid_t *sidp, uid_t *uidp)
  * Implicit returns:
  *		*gidp				Modified, if successful
  */
-int
-kauth_cred_ntsid2gid(ntsid_t *sidp, gid_t *gidp)
+int kauth_cred_ntsid2gid(ntsid_t *sidp, gid_t *gidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_NTSID, KI_VALID_GID, sidp, gidp));
+    return (kauth_cred_cache_lookup(KI_VALID_NTSID, KI_VALID_GID, sidp, gidp));
 }
-
 
 /*
  * kauth_cred_ntsid2guid
@@ -2149,12 +2101,10 @@ kauth_cred_ntsid2gid(ntsid_t *sidp, gid_t *gidp)
  * Implicit returns:
  *		*guidp				Modified, if successful
  */
-int
-kauth_cred_ntsid2guid(ntsid_t *sidp, guid_t *guidp)
+int kauth_cred_ntsid2guid(ntsid_t *sidp, guid_t *guidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_NTSID, KI_VALID_GUID, sidp, guidp));
+    return (kauth_cred_cache_lookup(KI_VALID_NTSID, KI_VALID_GUID, sidp, guidp));
 }
-
 
 /*
  * kauth_cred_uid2guid
@@ -2170,12 +2120,10 @@ kauth_cred_ntsid2guid(ntsid_t *sidp, guid_t *guidp)
  * Implicit returns:
  *		*guidp				Modified, if successful
  */
-int
-kauth_cred_uid2guid(uid_t uid, guid_t *guidp)
+int kauth_cred_uid2guid(uid_t uid, guid_t *guidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_UID, KI_VALID_GUID, &uid, guidp));
+    return (kauth_cred_cache_lookup(KI_VALID_UID, KI_VALID_GUID, &uid, guidp));
 }
-
 
 /*
  * kauth_cred_getguid
@@ -2191,13 +2139,11 @@ kauth_cred_uid2guid(uid_t uid, guid_t *guidp)
  * Implicit returns:
  *		*guidp				Modified, if successful
  */
-int
-kauth_cred_getguid(kauth_cred_t cred, guid_t *guidp)
+int kauth_cred_getguid(kauth_cred_t cred, guid_t *guidp)
 {
-	NULLCRED_CHECK(cred);
-	return(kauth_cred_uid2guid(kauth_cred_getuid(cred), guidp));
+    NULLCRED_CHECK(cred);
+    return (kauth_cred_uid2guid(kauth_cred_getuid(cred), guidp));
 }
-
 
 /*
  * kauth_cred_getguid
@@ -2213,12 +2159,10 @@ kauth_cred_getguid(kauth_cred_t cred, guid_t *guidp)
  * Implicit returns:
  *		*guidp				Modified, if successful
  */
-int
-kauth_cred_gid2guid(gid_t gid, guid_t *guidp)
+int kauth_cred_gid2guid(gid_t gid, guid_t *guidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_GID, KI_VALID_GUID, &gid, guidp));
+    return (kauth_cred_cache_lookup(KI_VALID_GID, KI_VALID_GUID, &gid, guidp));
 }
-
 
 /*
  * kauth_cred_uid2ntsid
@@ -2234,12 +2178,10 @@ kauth_cred_gid2guid(gid_t gid, guid_t *guidp)
  * Implicit returns:
  *		*sidp				Modified, if successful
  */
-int
-kauth_cred_uid2ntsid(uid_t uid, ntsid_t *sidp)
+int kauth_cred_uid2ntsid(uid_t uid, ntsid_t *sidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_UID, KI_VALID_NTSID, &uid, sidp));
+    return (kauth_cred_cache_lookup(KI_VALID_UID, KI_VALID_NTSID, &uid, sidp));
 }
-
 
 /*
  * kauth_cred_getntsid
@@ -2255,13 +2197,11 @@ kauth_cred_uid2ntsid(uid_t uid, ntsid_t *sidp)
  * Implicit returns:
  *		*sidp				Modified, if successful
  */
-int
-kauth_cred_getntsid(kauth_cred_t cred, ntsid_t *sidp)
+int kauth_cred_getntsid(kauth_cred_t cred, ntsid_t *sidp)
 {
-	NULLCRED_CHECK(cred);
-	return(kauth_cred_uid2ntsid(kauth_cred_getuid(cred), sidp));
+    NULLCRED_CHECK(cred);
+    return (kauth_cred_uid2ntsid(kauth_cred_getuid(cred), sidp));
 }
-
 
 /*
  * kauth_cred_gid2ntsid
@@ -2277,12 +2217,10 @@ kauth_cred_getntsid(kauth_cred_t cred, ntsid_t *sidp)
  * Implicit returns:
  *		*sidp				Modified, if successful
  */
-int
-kauth_cred_gid2ntsid(gid_t gid, ntsid_t *sidp)
+int kauth_cred_gid2ntsid(gid_t gid, ntsid_t *sidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_GID, KI_VALID_NTSID, &gid, sidp));
+    return (kauth_cred_cache_lookup(KI_VALID_GID, KI_VALID_NTSID, &gid, sidp));
 }
-
 
 /*
  * kauth_cred_guid2ntsid
@@ -2298,12 +2236,10 @@ kauth_cred_gid2ntsid(gid_t gid, ntsid_t *sidp)
  * Implicit returns:
  *		*sidp				Modified, if successful
  */
-int
-kauth_cred_guid2ntsid(guid_t *guidp, ntsid_t *sidp)
+int kauth_cred_guid2ntsid(guid_t *guidp, ntsid_t *sidp)
 {
-	return(kauth_cred_cache_lookup(KI_VALID_GUID, KI_VALID_NTSID, guidp, sidp));
+    return (kauth_cred_cache_lookup(KI_VALID_GUID, KI_VALID_NTSID, guidp, sidp));
 }
-
 
 /*
  * kauth_cred_cache_lookup
@@ -2323,140 +2259,142 @@ kauth_cred_guid2ntsid(guid_t *guidp, ntsid_t *sidp)
  *		EINVAL				Unknown source identity type
  */
 #if CONFIG_EXT_RESOLVER
-static int
-kauth_cred_cache_lookup(int from, int to, void *src, void *dst)
+static int kauth_cred_cache_lookup(int from, int to, void *src, void *dst)
 {
-	struct kauth_identity ki;
-	struct kauth_identity_extlookup el;
-	int error;
-	uint64_t extend_data = 0ULL;
-	int (* expired)(struct kauth_identity *kip);
-	char *namebuf = NULL;
+    struct kauth_identity ki;
+    struct kauth_identity_extlookup el;
+    int error;
+    uint64_t extend_data = 0ULL;
+    int (*expired)(struct kauth_identity *kip);
+    char *namebuf = NULL;
 
-	KAUTH_DEBUG("CACHE - translate %d to %d", from, to);
-	
-	/*
+    KAUTH_DEBUG("CACHE - translate %d to %d", from, to);
+
+    /*
 	 * Look for an existing cache entry for this association.
 	 * If the entry has not expired, return the cached information.
 	 * We do not cache user@domain translations here; they use too
 	 * much memory to hold onto forever, and can not be updated
 	 * atomically.
 	 */
-	if (to == KI_VALID_PWNAM || to == KI_VALID_GRNAM) {
-		namebuf = dst;
-	}
-	ki.ki_valid = 0;
-	switch(from) {
-	case KI_VALID_UID:
-		error = kauth_identity_find_uid(*(uid_t *)src, &ki, namebuf);
-		break;
-	case KI_VALID_GID:
-		error = kauth_identity_find_gid(*(gid_t *)src, &ki, namebuf);
-		break;
-	case KI_VALID_GUID:
-		error = kauth_identity_find_guid((guid_t *)src, &ki, namebuf);
-		break;
-	case KI_VALID_NTSID:
-		error = kauth_identity_find_ntsid((ntsid_t *)src, &ki, namebuf);
-		break;
-	case KI_VALID_PWNAM:
-	case KI_VALID_GRNAM:
-		/* Names are unique in their 'from' space */
-		error = kauth_identity_find_nam((char *)src, from, &ki);
-		break;
-	default:
-		return(EINVAL);
-	}
-	/* lookup failure or error */
-	if (error != 0) {
-		/* any other error is fatal */
-		if (error != ENOENT) {
-			/* XXX bogus check - this is not possible */
-			KAUTH_DEBUG("CACHE - cache search error %d", error);
-			return(error);
-		}
-	} else {
-		/* found a valid cached entry, check expiry */
-		switch(to) {
-		case KI_VALID_GUID:
-			expired = kauth_identity_guid_expired;
-			break;
-		case KI_VALID_NTSID:
-			expired = kauth_identity_ntsid_expired;
-			break;
-		default:
-			switch(from) {
-			case KI_VALID_GUID:
-				expired = kauth_identity_guid_expired;
-				break;
-			case KI_VALID_NTSID:
-				expired = kauth_identity_ntsid_expired;
-				break;
-			default:
-				expired = NULL;
-			}
-		}
+    if (to == KI_VALID_PWNAM || to == KI_VALID_GRNAM) {
+        namebuf = dst;
+    }
+    ki.ki_valid = 0;
+    switch (from) {
+    case KI_VALID_UID:
+        error = kauth_identity_find_uid(*(uid_t *)src, &ki, namebuf);
+        break;
+    case KI_VALID_GID:
+        error = kauth_identity_find_gid(*(gid_t *)src, &ki, namebuf);
+        break;
+    case KI_VALID_GUID:
+        error = kauth_identity_find_guid((guid_t *)src, &ki, namebuf);
+        break;
+    case KI_VALID_NTSID:
+        error = kauth_identity_find_ntsid((ntsid_t *)src, &ki, namebuf);
+        break;
+    case KI_VALID_PWNAM:
+    case KI_VALID_GRNAM:
+        /* Names are unique in their 'from' space */
+        error = kauth_identity_find_nam((char *)src, from, &ki);
+        break;
+    default:
+        return (EINVAL);
+    }
+    /* lookup failure or error */
+    if (error != 0) {
+        /* any other error is fatal */
+        if (error != ENOENT) {
+            /* XXX bogus check - this is not possible */
+            KAUTH_DEBUG("CACHE - cache search error %d", error);
+            return (error);
+        }
+    } else {
+        /* found a valid cached entry, check expiry */
+        switch (to) {
+        case KI_VALID_GUID:
+            expired = kauth_identity_guid_expired;
+            break;
+        case KI_VALID_NTSID:
+            expired = kauth_identity_ntsid_expired;
+            break;
+        default:
+            switch (from) {
+            case KI_VALID_GUID:
+                expired = kauth_identity_guid_expired;
+                break;
+            case KI_VALID_NTSID:
+                expired = kauth_identity_ntsid_expired;
+                break;
+            default:
+                expired = NULL;
+            }
+        }
 
-		/*
+        /*
 		 * If no expiry function, or not expired, we have found
 		 * a hit.
 		 */
-		if (expired) {
-			if (!expired(&ki)) {
-				KAUTH_DEBUG("CACHE - entry valid, unexpired");
-				expired = NULL; /* must clear it is used as a flag */
-			} else {
-				/*
+        if (expired) {
+            if (!expired(&ki)) {
+                KAUTH_DEBUG("CACHE - entry valid, unexpired");
+                expired = NULL; /* must clear it is used as a flag */
+            } else {
+                /*
 				 * We leave ki_valid set here; it contains a
 				 * translation but the TTL has expired.  If we can't
 				 * get a result from the resolver, we will use it as
 				 * a better-than nothing alternative.
 				 */
-				
-				KAUTH_DEBUG("CACHE - expired entry found");
-			}
-		} else {
-			KAUTH_DEBUG("CACHE - no expiry function");
-		}
-		
-		if (!expired) {
-			/* do we have a translation? */
-			if (ki.ki_valid & to) {
-				KAUTH_DEBUG("CACHE - found matching entry with valid 0x%08x", ki.ki_valid);
-				DTRACE_PROC4(kauth__identity__cache__hit, int, from, int, to, void *, src, void *, dst);
-				goto found;
-			} else {
-				/*
+
+                KAUTH_DEBUG("CACHE - expired entry found");
+            }
+        } else {
+            KAUTH_DEBUG("CACHE - no expiry function");
+        }
+
+        if (!expired) {
+            /* do we have a translation? */
+            if (ki.ki_valid & to) {
+                KAUTH_DEBUG("CACHE - found matching entry with valid 0x%08x", ki.ki_valid);
+                DTRACE_PROC4(kauth__identity__cache__hit, int, from, int, to, void *, src, void *,
+                             dst);
+                goto found;
+            } else {
+                /*
 				 * GUIDs and NTSIDs map to either a UID or a GID, but not both. 
 				 * If we went looking for a translation from GUID or NTSID and 
 				 * found a translation that wasn't for our desired type, then 
 				 * don't bother calling the resolver. We know that this 
 				 * GUID/NTSID can't translate to our desired type.
 				 */
-				switch(from) {
-				case KI_VALID_GUID:
-				case KI_VALID_NTSID:
-					switch(to) {
-					case KI_VALID_GID:
-						if ((ki.ki_valid & KI_VALID_UID)) {
-							KAUTH_DEBUG("CACHE - unexpected entry 0x%08x & %x", ki.ki_valid, KI_VALID_GID);
-							return (ENOENT);
-						}
-						break;
-					case KI_VALID_UID:
-						if ((ki.ki_valid & KI_VALID_GID)) {
-							KAUTH_DEBUG("CACHE - unexpected entry 0x%08x & %x", ki.ki_valid, KI_VALID_UID);
-							return (ENOENT);
-						}
-						break;
-					}
-					break;
-				}
-			}
-		}
-	}
+                switch (from) {
+                case KI_VALID_GUID:
+                case KI_VALID_NTSID:
+                    switch (to) {
+                    case KI_VALID_GID:
+                        if ((ki.ki_valid & KI_VALID_UID)) {
+                            KAUTH_DEBUG("CACHE - unexpected entry 0x%08x & %x", ki.ki_valid,
+                                        KI_VALID_GID);
+                            return (ENOENT);
+                        }
+                        break;
+                    case KI_VALID_UID:
+                        if ((ki.ki_valid & KI_VALID_GID)) {
+                            KAUTH_DEBUG("CACHE - unexpected entry 0x%08x & %x", ki.ki_valid,
+                                        KI_VALID_UID);
+                            return (ENOENT);
+                        }
+                        break;
+                    }
+                    break;
+                }
+            }
+        }
+    }
 
-	/*
+    /*
 	 * We failed to find a cache entry; call the resolver.
 	 *
 	 * Note:	We ask for as much non-extended data as we can get,
@@ -2465,41 +2403,41 @@ kauth_cred_cache_lookup(int from, int to, void *src, void *dst)
 	 *		way we don't pay for the extra transfer overhead for
 	 *		data we don't need.
 	 */
-	bzero(&el, sizeof(el));
-	el.el_info_pid = current_proc()->p_pid;
-	switch(from) {
-	case KI_VALID_UID:
-		el.el_flags = KAUTH_EXTLOOKUP_VALID_UID;
-		el.el_uid = *(uid_t *)src;
-		break;
-	case KI_VALID_GID:
-		el.el_flags = KAUTH_EXTLOOKUP_VALID_GID;
-		el.el_gid = *(gid_t *)src;
-		break;
-	case KI_VALID_GUID:
-		el.el_flags = KAUTH_EXTLOOKUP_VALID_UGUID | KAUTH_EXTLOOKUP_VALID_GGUID;
-		el.el_uguid = *(guid_t *)src;
-		el.el_gguid = *(guid_t *)src;
-		break;
-	case KI_VALID_NTSID:
-		el.el_flags = KAUTH_EXTLOOKUP_VALID_USID | KAUTH_EXTLOOKUP_VALID_GSID;
-		el.el_usid = *(ntsid_t *)src;
-		el.el_gsid = *(ntsid_t *)src;
-		break;
-	case KI_VALID_PWNAM:
-		/* extra overhead */
-		el.el_flags = KAUTH_EXTLOOKUP_VALID_PWNAM;
-		extend_data = CAST_USER_ADDR_T(src);
-		break;
-	case KI_VALID_GRNAM:
-		/* extra overhead */
-		el.el_flags = KAUTH_EXTLOOKUP_VALID_GRNAM;
-		extend_data = CAST_USER_ADDR_T(src);
-		break;
-	default:
-		return(EINVAL);
-	}
-	/*
+    bzero(&el, sizeof(el));
+    el.el_info_pid = current_proc()->p_pid;
+    switch (from) {
+    case KI_VALID_UID:
+        el.el_flags = KAUTH_EXTLOOKUP_VALID_UID;
+        el.el_uid = *(uid_t *)src;
+        break;
+    case KI_VALID_GID:
+        el.el_flags = KAUTH_EXTLOOKUP_VALID_GID;
+        el.el_gid = *(gid_t *)src;
+        break;
+    case KI_VALID_GUID:
+        el.el_flags = KAUTH_EXTLOOKUP_VALID_UGUID | KAUTH_EXTLOOKUP_VALID_GGUID;
+        el.el_uguid = *(guid_t *)src;
+        el.el_gguid = *(guid_t *)src;
+        break;
+    case KI_VALID_NTSID:
+        el.el_flags = KAUTH_EXTLOOKUP_VALID_USID | KAUTH_EXTLOOKUP_VALID_GSID;
+        el.el_usid = *(ntsid_t *)src;
+        el.el_gsid = *(ntsid_t *)src;
+        break;
+    case KI_VALID_PWNAM:
+        /* extra overhead */
+        el.el_flags = KAUTH_EXTLOOKUP_VALID_PWNAM;
+        extend_data = CAST_USER_ADDR_T(src);
+        break;
+    case KI_VALID_GRNAM:
+        /* extra overhead */
+        el.el_flags = KAUTH_EXTLOOKUP_VALID_GRNAM;
+        extend_data = CAST_USER_ADDR_T(src);
+        break;
+    default:
+        return (EINVAL);
+    }
+    /*
 	 * Here we ask for everything all at once, to avoid having to work
 	 * out what we really want now, or might want soon.
 	 *
@@ -2508,86 +2446,85 @@ kauth_cred_cache_lookup(int from, int to, void *src, void *dst)
 	 * to a network that thinks it can translate them.  This list needs
 	 * to get smaller/smarter.
 	 */
-	el.el_flags |= KAUTH_EXTLOOKUP_WANT_UID | KAUTH_EXTLOOKUP_WANT_GID |
-	    KAUTH_EXTLOOKUP_WANT_UGUID | KAUTH_EXTLOOKUP_WANT_GGUID |
-	    KAUTH_EXTLOOKUP_WANT_USID | KAUTH_EXTLOOKUP_WANT_GSID;
-	if (to == KI_VALID_PWNAM) {
-		/* extra overhead */
-		el.el_flags |= KAUTH_EXTLOOKUP_WANT_PWNAM;
-		extend_data = CAST_USER_ADDR_T(dst);
-	}
-	if (to == KI_VALID_GRNAM) {
-		/* extra overhead */
-		el.el_flags |= KAUTH_EXTLOOKUP_WANT_GRNAM;
-		extend_data = CAST_USER_ADDR_T(dst);
-	}
+    el.el_flags |= KAUTH_EXTLOOKUP_WANT_UID | KAUTH_EXTLOOKUP_WANT_GID |
+                   KAUTH_EXTLOOKUP_WANT_UGUID | KAUTH_EXTLOOKUP_WANT_GGUID |
+                   KAUTH_EXTLOOKUP_WANT_USID | KAUTH_EXTLOOKUP_WANT_GSID;
+    if (to == KI_VALID_PWNAM) {
+        /* extra overhead */
+        el.el_flags |= KAUTH_EXTLOOKUP_WANT_PWNAM;
+        extend_data = CAST_USER_ADDR_T(dst);
+    }
+    if (to == KI_VALID_GRNAM) {
+        /* extra overhead */
+        el.el_flags |= KAUTH_EXTLOOKUP_WANT_GRNAM;
+        extend_data = CAST_USER_ADDR_T(dst);
+    }
 
-	/* Call resolver */
-	KAUTH_DEBUG("CACHE - calling resolver for %x", el.el_flags);
+    /* Call resolver */
+    KAUTH_DEBUG("CACHE - calling resolver for %x", el.el_flags);
 
-	DTRACE_PROC3(kauth__id__resolver__submitted, int, from, int, to, uintptr_t, src);
-	
-	error = kauth_resolver_submit(&el, extend_data);
+    DTRACE_PROC3(kauth__id__resolver__submitted, int, from, int, to, uintptr_t, src);
 
-	DTRACE_PROC2(kauth__id__resolver__returned, int, error, struct kauth_identity_extlookup *, &el)
-	
-	KAUTH_DEBUG("CACHE - resolver returned %d", error);
+    error = kauth_resolver_submit(&el, extend_data);
 
-	/* was the external lookup successful? */
-	if (error == 0) {
-		/*
+    DTRACE_PROC2(kauth__id__resolver__returned, int, error, struct kauth_identity_extlookup *, &el)
+
+    KAUTH_DEBUG("CACHE - resolver returned %d", error);
+
+    /* was the external lookup successful? */
+    if (error == 0) {
+        /*
 		 * Save the results from the lookup - we may have other
 		 * information, even if we didn't get a guid or the
 		 * extended data.
 		 *
 		 * If we came from a name, we know the extend_data is valid.
 		 */
-		if (from == KI_VALID_PWNAM)
-			el.el_flags |= KAUTH_EXTLOOKUP_VALID_PWNAM;
-		else if (from == KI_VALID_GRNAM)
-			el.el_flags |= KAUTH_EXTLOOKUP_VALID_GRNAM;
+        if (from == KI_VALID_PWNAM)
+            el.el_flags |= KAUTH_EXTLOOKUP_VALID_PWNAM;
+        else if (from == KI_VALID_GRNAM)
+            el.el_flags |= KAUTH_EXTLOOKUP_VALID_GRNAM;
 
-		kauth_identity_updatecache(&el, &ki, extend_data);
+        kauth_identity_updatecache(&el, &ki, extend_data);
 
-		/*
+        /*
 		 * Check to see if we have a valid cache entry
 		 * originating from the result.
 		 */
-		if (!(ki.ki_valid & to)) {
-			error = ENOENT;
-		}
-	}
-	if (error)
-		return(error);
+        if (!(ki.ki_valid & to)) {
+            error = ENOENT;
+        }
+    }
+    if (error)
+        return (error);
 found:
-	/*
+    /*
 	 * Copy from the appropriate struct kauth_identity cache entry
 	 * structure into the destination buffer area.
 	 */
-	switch(to) {
-	case KI_VALID_UID:
-		*(uid_t *)dst = ki.ki_uid;
-		break;
-	case KI_VALID_GID:
-		*(gid_t *)dst = ki.ki_gid;
-		break;
-	case KI_VALID_GUID:
-		*(guid_t *)dst = ki.ki_guid;
-		break;
-	case KI_VALID_NTSID:
-		*(ntsid_t *)dst = ki.ki_ntsid;
-		break;
-	case KI_VALID_PWNAM:
-	case KI_VALID_GRNAM:
-		/* handled in kauth_resolver_complete() */
-		break;
-	default:
-		return(EINVAL);
-	}
-	KAUTH_DEBUG("CACHE - returned successfully");
-	return(0);
+    switch (to) {
+    case KI_VALID_UID:
+        *(uid_t *)dst = ki.ki_uid;
+        break;
+    case KI_VALID_GID:
+        *(gid_t *)dst = ki.ki_gid;
+        break;
+    case KI_VALID_GUID:
+        *(guid_t *)dst = ki.ki_guid;
+        break;
+    case KI_VALID_NTSID:
+        *(ntsid_t *)dst = ki.ki_ntsid;
+        break;
+    case KI_VALID_PWNAM:
+    case KI_VALID_GRNAM:
+        /* handled in kauth_resolver_complete() */
+        break;
+    default:
+        return (EINVAL);
+    }
+    KAUTH_DEBUG("CACHE - returned successfully");
+    return (0);
 }
-
 
 /*
  * Group membership cache.
@@ -2610,13 +2547,11 @@ found:
  *		This function is called from kauth_init() in the file
  *		kern_authorization.c.
  */
-void
-kauth_groups_init(void)
+void kauth_groups_init(void)
 {
-	TAILQ_INIT(&kauth_groups);
-	kauth_groups_mtx = lck_mtx_alloc_init(kauth_lck_grp, 0/*LCK_ATTR_NULL*/);
+    TAILQ_INIT(&kauth_groups);
+    kauth_groups_mtx = lck_mtx_alloc_init(kauth_lck_grp, 0 /*LCK_ATTR_NULL*/);
 }
-
 
 /*
  * kauth_groups_expired
@@ -2629,22 +2564,20 @@ kauth_groups_init(void)
  * Returns:	1				Expired
  *		0				Not expired
  */
-static int
-kauth_groups_expired(struct kauth_group_membership *gm)
+static int kauth_groups_expired(struct kauth_group_membership *gm)
 {
-	struct timeval tv;
+    struct timeval tv;
 
-	/*
+    /*
 	 * Expiration time of 0 means this entry is persistent.
 	 */
-	if (gm->gm_expiry == 0)
-		return (0);
-		
-	microuptime(&tv);
-	
-	return((gm->gm_expiry <= tv.tv_sec) ? 1 : 0);
-}
+    if (gm->gm_expiry == 0)
+        return (0);
 
+    microuptime(&tv);
+
+    return ((gm->gm_expiry <= tv.tv_sec) ? 1 : 0);
+}
 
 /*
  * kauth_groups_lru
@@ -2663,15 +2596,13 @@ kauth_groups_expired(struct kauth_group_membership *gm)
  *		and having it closer to the head of the LRU means finding it
  *		quickly again when the revalidation comes through.
  */
-static void
-kauth_groups_lru(struct kauth_group_membership *gm)
+static void kauth_groups_lru(struct kauth_group_membership *gm)
 {
-	if (gm != TAILQ_FIRST(&kauth_groups)) {
-		TAILQ_REMOVE(&kauth_groups, gm, gm_link);
-		TAILQ_INSERT_HEAD(&kauth_groups, gm, gm_link);
-	}
+    if (gm != TAILQ_FIRST(&kauth_groups)) {
+        TAILQ_REMOVE(&kauth_groups, gm, gm_link);
+        TAILQ_INSERT_HEAD(&kauth_groups, gm, gm_link);
+    }
 }
-
 
 /*
  * kauth_groups_updatecache
@@ -2686,77 +2617,75 @@ kauth_groups_lru(struct kauth_group_membership *gm)
  *
  * Returns:	(void)
  */
-static void
-kauth_groups_updatecache(struct kauth_identity_extlookup *el)
+static void kauth_groups_updatecache(struct kauth_identity_extlookup *el)
 {
-	struct kauth_group_membership *gm;
-	struct timeval tv;
-	
-	/* need a valid response if we are to cache anything */
-	if ((el->el_flags &
-		(KAUTH_EXTLOOKUP_VALID_UID | KAUTH_EXTLOOKUP_VALID_GID | KAUTH_EXTLOOKUP_VALID_MEMBERSHIP)) !=
-	    (KAUTH_EXTLOOKUP_VALID_UID | KAUTH_EXTLOOKUP_VALID_GID | KAUTH_EXTLOOKUP_VALID_MEMBERSHIP))
-		return;
+    struct kauth_group_membership *gm;
+    struct timeval tv;
 
-	microuptime(&tv);
+    /* need a valid response if we are to cache anything */
+    if ((el->el_flags & (KAUTH_EXTLOOKUP_VALID_UID | KAUTH_EXTLOOKUP_VALID_GID |
+                         KAUTH_EXTLOOKUP_VALID_MEMBERSHIP)) !=
+        (KAUTH_EXTLOOKUP_VALID_UID | KAUTH_EXTLOOKUP_VALID_GID | KAUTH_EXTLOOKUP_VALID_MEMBERSHIP))
+        return;
 
-	/*
+    microuptime(&tv);
+
+    /*
 	 * Search for an existing record for this association before inserting
 	 * a new one; if we find one, update it instead of creating a new one
 	 */
-	KAUTH_GROUPS_LOCK();
-	TAILQ_FOREACH(gm, &kauth_groups, gm_link) {
-		if ((el->el_uid == gm->gm_uid) &&
-		    (el->el_gid == gm->gm_gid)) {
-			if (el->el_flags & KAUTH_EXTLOOKUP_ISMEMBER) {
-				gm->gm_flags |= KAUTH_GROUP_ISMEMBER;
-			} else {
-				gm->gm_flags &= ~KAUTH_GROUP_ISMEMBER;
-			}
-			gm->gm_expiry = (el->el_member_valid) ? el->el_member_valid + tv.tv_sec : 0;
-			kauth_groups_lru(gm);
-			break;
-		}
-	}
-	KAUTH_GROUPS_UNLOCK();
+    KAUTH_GROUPS_LOCK();
+    TAILQ_FOREACH (gm, &kauth_groups, gm_link) {
+        if ((el->el_uid == gm->gm_uid) && (el->el_gid == gm->gm_gid)) {
+            if (el->el_flags & KAUTH_EXTLOOKUP_ISMEMBER) {
+                gm->gm_flags |= KAUTH_GROUP_ISMEMBER;
+            } else {
+                gm->gm_flags &= ~KAUTH_GROUP_ISMEMBER;
+            }
+            gm->gm_expiry = (el->el_member_valid) ? el->el_member_valid + tv.tv_sec : 0;
+            kauth_groups_lru(gm);
+            break;
+        }
+    }
+    KAUTH_GROUPS_UNLOCK();
 
-	/* if we found an entry to update, stop here */
-	if (gm != NULL)
-		return;
+    /* if we found an entry to update, stop here */
+    if (gm != NULL)
+        return;
 
-	/* allocate a new record */
-	MALLOC(gm, struct kauth_group_membership *, sizeof(*gm), M_KAUTH, M_WAITOK);
-	if (gm != NULL) {
-		gm->gm_uid = el->el_uid;
-		gm->gm_gid = el->el_gid;
-		if (el->el_flags & KAUTH_EXTLOOKUP_ISMEMBER) {
-			gm->gm_flags |= KAUTH_GROUP_ISMEMBER;
-		} else {
-			gm->gm_flags &= ~KAUTH_GROUP_ISMEMBER;
-		}
-		gm->gm_expiry = (el->el_member_valid) ? el->el_member_valid + tv.tv_sec : 0;
-	}		
+    /* allocate a new record */
+    MALLOC(gm, struct kauth_group_membership *, sizeof(*gm), M_KAUTH, M_WAITOK);
+    if (gm != NULL) {
+        gm->gm_uid = el->el_uid;
+        gm->gm_gid = el->el_gid;
+        if (el->el_flags & KAUTH_EXTLOOKUP_ISMEMBER) {
+            gm->gm_flags |= KAUTH_GROUP_ISMEMBER;
+        } else {
+            gm->gm_flags &= ~KAUTH_GROUP_ISMEMBER;
+        }
+        gm->gm_expiry = (el->el_member_valid) ? el->el_member_valid + tv.tv_sec : 0;
+    }
 
-	/*
+    /*
 	 * Insert the new entry.  Note that it's possible to race ourselves
 	 * here and end up with duplicate entries in the list.  Wasteful, but
 	 * harmless since the first into the list will never be looked up,
 	 * and thus will eventually just fall off the end.
 	 */
-	KAUTH_GROUPS_LOCK();
-	TAILQ_INSERT_HEAD(&kauth_groups, gm, gm_link);
-	if (++kauth_groups_count > kauth_groups_cachemax) {
-		gm = TAILQ_LAST(&kauth_groups, kauth_groups_head);
-		TAILQ_REMOVE(&kauth_groups, gm, gm_link);
-		kauth_groups_count--;
-	} else {
-		gm = NULL;
-	}
-	KAUTH_GROUPS_UNLOCK();
+    KAUTH_GROUPS_LOCK();
+    TAILQ_INSERT_HEAD(&kauth_groups, gm, gm_link);
+    if (++kauth_groups_count > kauth_groups_cachemax) {
+        gm = TAILQ_LAST(&kauth_groups, kauth_groups_head);
+        TAILQ_REMOVE(&kauth_groups, gm, gm_link);
+        kauth_groups_count--;
+    } else {
+        gm = NULL;
+    }
+    KAUTH_GROUPS_UNLOCK();
 
-	/* free expired cache entry */
-	if (gm != NULL)
-		FREE(gm, M_KAUTH);
+    /* free expired cache entry */
+    if (gm != NULL)
+        FREE(gm, M_KAUTH);
 }
 
 /*
@@ -2764,20 +2693,20 @@ kauth_groups_updatecache(struct kauth_identity_extlookup *el)
  *
  * Must be called with the group cache lock held.
  */
-static void
-kauth_groups_trimcache(int new_size) {
-        struct kauth_group_membership *gm;
+static void kauth_groups_trimcache(int new_size)
+{
+    struct kauth_group_membership *gm;
 
-	lck_mtx_assert(kauth_groups_mtx, LCK_MTX_ASSERT_OWNED);
-        
-	while (kauth_groups_count > new_size) {
-		gm = TAILQ_LAST(&kauth_groups, kauth_groups_head);
-		TAILQ_REMOVE(&kauth_groups, gm, gm_link);
-		kauth_groups_count--;
-		FREE(gm, M_KAUTH);
-	}
+    lck_mtx_assert(kauth_groups_mtx, LCK_MTX_ASSERT_OWNED);
+
+    while (kauth_groups_count > new_size) {
+        gm = TAILQ_LAST(&kauth_groups, kauth_groups_head);
+        TAILQ_REMOVE(&kauth_groups, gm, gm_link);
+        kauth_groups_count--;
+        FREE(gm, M_KAUTH);
+    }
 }
-#endif	/* CONFIG_EXT_RESOLVER */
+#endif /* CONFIG_EXT_RESOLVER */
 
 /*
  * Group membership KPI
@@ -2814,104 +2743,104 @@ kauth_groups_trimcache(int new_size) {
  *		This function effectively checks the EGID as well, since the
  *		EGID is cr_groups[0] as an implementation detail.
  */
-int
-kauth_cred_ismember_gid(kauth_cred_t cred, gid_t gid, int *resultp)
+int kauth_cred_ismember_gid(kauth_cred_t cred, gid_t gid, int *resultp)
 {
-	posix_cred_t pcred = posix_cred_get(cred);
-	int i;
+    posix_cred_t pcred = posix_cred_get(cred);
+    int i;
 
-	/*
+    /*
 	 * Check the per-credential list of override groups.
 	 *
 	 * We can conditionalise this on cred->cr_gmuid == KAUTH_UID_NONE since
 	 * the cache should be used for that case.
 	 */
-	for (i = 0; i < pcred->cr_ngroups; i++) {
-		if (gid == pcred->cr_groups[i]) {
-			*resultp = 1;
-			return(0);
-		}
-	}
+    for (i = 0; i < pcred->cr_ngroups; i++) {
+        if (gid == pcred->cr_groups[i]) {
+            *resultp = 1;
+            return (0);
+        }
+    }
 
-	/*
+    /*
 	 * If we don't have a UID for group membership checks, the in-cred list
 	 * was authoritative and we can stop here.
 	 */
-	if (pcred->cr_gmuid == KAUTH_UID_NONE) {
-		*resultp = 0;
-		return(0);
-	}
-		
-#if CONFIG_EXT_RESOLVER
-	struct kauth_group_membership *gm;
-	struct kauth_identity_extlookup el;
-	int error;
+    if (pcred->cr_gmuid == KAUTH_UID_NONE) {
+        *resultp = 0;
+        return (0);
+    }
 
-	/*
+#if CONFIG_EXT_RESOLVER
+    struct kauth_group_membership *gm;
+    struct kauth_identity_extlookup el;
+    int error;
+
+    /*
 	 * If the resolver hasn't checked in yet, we are early in the boot
 	 * phase and the local group list is complete and authoritative.
 	 */
-	if (!kauth_resolver_registered) {
-		*resultp = 0;
-		return(0);
-	}
+    if (!kauth_resolver_registered) {
+        *resultp = 0;
+        return (0);
+    }
 
-	/* TODO: */
-	/* XXX check supplementary groups */
-	/* XXX check whiteout groups */
-	/* XXX nesting of supplementary/whiteout groups? */
+    /* TODO: */
+    /* XXX check supplementary groups */
+    /* XXX check whiteout groups */
+    /* XXX nesting of supplementary/whiteout groups? */
 
-	/*
+    /*
 	 * Check the group cache.
 	 */
-	KAUTH_GROUPS_LOCK();
-	TAILQ_FOREACH(gm, &kauth_groups, gm_link) {
-		if ((gm->gm_uid == pcred->cr_gmuid) && (gm->gm_gid == gid) && !kauth_groups_expired(gm)) {
-			kauth_groups_lru(gm);
-			break;
-		}
-	}
+    KAUTH_GROUPS_LOCK();
+    TAILQ_FOREACH (gm, &kauth_groups, gm_link) {
+        if ((gm->gm_uid == pcred->cr_gmuid) && (gm->gm_gid == gid) && !kauth_groups_expired(gm)) {
+            kauth_groups_lru(gm);
+            break;
+        }
+    }
 
-	/* did we find a membership entry? */
-	if (gm != NULL)
-		*resultp = (gm->gm_flags & KAUTH_GROUP_ISMEMBER) ? 1 : 0;
-	KAUTH_GROUPS_UNLOCK();
+    /* did we find a membership entry? */
+    if (gm != NULL)
+        *resultp = (gm->gm_flags & KAUTH_GROUP_ISMEMBER) ? 1 : 0;
+    KAUTH_GROUPS_UNLOCK();
 
-	/* if we did, we can return now */
-	if (gm != NULL) {
-		DTRACE_PROC2(kauth__group__cache__hit, int, pcred->cr_gmuid, int, gid);
-		return(0);
-	}
+    /* if we did, we can return now */
+    if (gm != NULL) {
+        DTRACE_PROC2(kauth__group__cache__hit, int, pcred->cr_gmuid, int, gid);
+        return (0);
+    }
 
-	/* nothing in the cache, need to go to userland */
-	bzero(&el, sizeof(el));
-	el.el_info_pid = current_proc()->p_pid;
-	el.el_flags = KAUTH_EXTLOOKUP_VALID_UID | KAUTH_EXTLOOKUP_VALID_GID | KAUTH_EXTLOOKUP_WANT_MEMBERSHIP;
-	el.el_uid = pcred->cr_gmuid;
-	el.el_gid = gid;
-	el.el_member_valid = 0;		/* XXX set by resolver? */
+    /* nothing in the cache, need to go to userland */
+    bzero(&el, sizeof(el));
+    el.el_info_pid = current_proc()->p_pid;
+    el.el_flags =
+        KAUTH_EXTLOOKUP_VALID_UID | KAUTH_EXTLOOKUP_VALID_GID | KAUTH_EXTLOOKUP_WANT_MEMBERSHIP;
+    el.el_uid = pcred->cr_gmuid;
+    el.el_gid = gid;
+    el.el_member_valid = 0; /* XXX set by resolver? */
 
-	DTRACE_PROC2(kauth__group__resolver__submitted, int, el.el_uid, int, el.el_gid);
-	
-	error = kauth_resolver_submit(&el, 0ULL);
-	
-	DTRACE_PROC2(kauth__group__resolver__returned, int, error, int, el.el_flags);
-	
-	if (error != 0)
-		return(error);
-	/* save the results from the lookup */
-	kauth_groups_updatecache(&el);
+    DTRACE_PROC2(kauth__group__resolver__submitted, int, el.el_uid, int, el.el_gid);
 
-	/* if we successfully ascertained membership, report */
-	if (el.el_flags & KAUTH_EXTLOOKUP_VALID_MEMBERSHIP) {
-		*resultp = (el.el_flags & KAUTH_EXTLOOKUP_ISMEMBER) ? 1 : 0;
-		return(0);
-	}
+    error = kauth_resolver_submit(&el, 0ULL);
 
-	return(ENOENT);
+    DTRACE_PROC2(kauth__group__resolver__returned, int, error, int, el.el_flags);
+
+    if (error != 0)
+        return (error);
+    /* save the results from the lookup */
+    kauth_groups_updatecache(&el);
+
+    /* if we successfully ascertained membership, report */
+    if (el.el_flags & KAUTH_EXTLOOKUP_VALID_MEMBERSHIP) {
+        *resultp = (el.el_flags & KAUTH_EXTLOOKUP_ISMEMBER) ? 1 : 0;
+        return (0);
+    }
+
+    return (ENOENT);
 #else
-	*resultp = 0;
-	return(0);
+    *resultp = 0;
+    return (0);
 #endif
 }
 
@@ -2941,25 +2870,24 @@ kauth_cred_ismember_gid(kauth_cred_t cred, gid_t gid, int *resultp)
  *		*resultp (modified)	1	Is member
  *					0	Is not member
  */
-int
-kauth_cred_ismember_guid(__unused kauth_cred_t cred, guid_t *guidp, int *resultp)
+int kauth_cred_ismember_guid(__unused kauth_cred_t cred, guid_t *guidp, int *resultp)
 {
-	int error = 0;
+    int error = 0;
 
-	switch (kauth_wellknown_guid(guidp)) {
-	case KAUTH_WKG_NOBODY:
-		*resultp = 0;
-		break;
-	case KAUTH_WKG_EVERYBODY:
-		*resultp = 1;
-		break;
-	default:
+    switch (kauth_wellknown_guid(guidp)) {
+    case KAUTH_WKG_NOBODY:
+        *resultp = 0;
+        break;
+    case KAUTH_WKG_EVERYBODY:
+        *resultp = 1;
+        break;
+    default:
 #if CONFIG_EXT_RESOLVER
-	{
-		struct kauth_identity ki;
-		gid_t gid;
-#if 6603280
-		/*
+    {
+        struct kauth_identity ki;
+        gid_t gid;
+    #if 6603280
+        /*
 		 * Grovel the identity cache looking for this GUID.
 		 * If we find it, and it is for a user record, return
 		 * false because it's not a group.
@@ -2972,46 +2900,46 @@ kauth_cred_ismember_guid(__unused kauth_cred_t cred, guid_t *guidp, int *resultp
 		 * ACL evaluator is likely to encounter ACEs for users,
 		 * this is expected to be a common case.
 		 */
-		ki.ki_valid = 0;
-		if ((error = kauth_identity_find_guid(guidp, &ki, NULL)) == 0 &&
-		    !kauth_identity_guid_expired(&ki)) {
-			if (ki.ki_valid & KI_VALID_GID) {
-				/* It's a group after all... */
-				gid = ki.ki_gid;
-				goto do_check;
-			}
-			if (ki.ki_valid & KI_VALID_UID) {
-				*resultp = 0;
-				return (0);
-			}
-		}
-#endif /* 6603280 */
-		/*
+        ki.ki_valid = 0;
+        if ((error = kauth_identity_find_guid(guidp, &ki, NULL)) == 0 &&
+            !kauth_identity_guid_expired(&ki)) {
+            if (ki.ki_valid & KI_VALID_GID) {
+                /* It's a group after all... */
+                gid = ki.ki_gid;
+                goto do_check;
+            }
+            if (ki.ki_valid & KI_VALID_UID) {
+                *resultp = 0;
+                return (0);
+            }
+        }
+    #endif /* 6603280 */
+        /*
 		 * Attempt to translate the GUID to a GID.  Even if
 		 * this fails, we will have primed the cache if it is
 		 * a user record and we'll see it above the next time
 		 * we're asked.
 		 */
-		if ((error = kauth_cred_guid2gid(guidp, &gid)) != 0) {
-			/*
+        if ((error = kauth_cred_guid2gid(guidp, &gid)) != 0) {
+            /*
 			 * If we have no guid -> gid translation, it's not a group and
 			 * thus the cred can't be a member.
 			 */
-			if (error == ENOENT) {
-				*resultp = 0;
-				error = 0;
-			}
-		} else {
- do_check:
-			error = kauth_cred_ismember_gid(cred, gid, resultp);
-		}
-	}
-#else	/* CONFIG_EXT_RESOLVER */
-		error = ENOENT;
-#endif	/* CONFIG_EXT_RESOLVER */
-		break;
-	}
-	return(error);
+            if (error == ENOENT) {
+                *resultp = 0;
+                error = 0;
+            }
+        } else {
+        do_check:
+            error = kauth_cred_ismember_gid(cred, gid, resultp);
+        }
+    }
+#else  /* CONFIG_EXT_RESOLVER */
+        error = ENOENT;
+#endif /* CONFIG_EXT_RESOLVER */
+    break;
+    }
+    return (error);
 }
 
 /*
@@ -3036,53 +2964,49 @@ kauth_cred_ismember_guid(__unused kauth_cred_t cred, guid_t *guidp, int *resultp
  * Notes:	This function guarantees not to modify resultp when returning
  *		an error.
  */
-int	
-kauth_cred_gid_subset(kauth_cred_t cred1, kauth_cred_t cred2, int *resultp)
+int kauth_cred_gid_subset(kauth_cred_t cred1, kauth_cred_t cred2, int *resultp)
 {
-	int i, err, res = 1;
-	gid_t gid;
-	posix_cred_t pcred1 = posix_cred_get(cred1);
-	posix_cred_t pcred2 = posix_cred_get(cred2);
+    int i, err, res = 1;
+    gid_t gid;
+    posix_cred_t pcred1 = posix_cred_get(cred1);
+    posix_cred_t pcred2 = posix_cred_get(cred2);
 
-	/* First, check the local list of groups */
-	for (i = 0; i < pcred1->cr_ngroups; i++) {
-		gid = pcred1->cr_groups[i];
-		if ((err = kauth_cred_ismember_gid(cred2, gid, &res)) != 0) {
-			return err;
-		}
+    /* First, check the local list of groups */
+    for (i = 0; i < pcred1->cr_ngroups; i++) {
+        gid = pcred1->cr_groups[i];
+        if ((err = kauth_cred_ismember_gid(cred2, gid, &res)) != 0) {
+            return err;
+        }
 
-		if (!res && gid != pcred2->cr_rgid && gid != pcred2->cr_svgid) {
-			*resultp = 0;
-			return 0;
-		}
-	}
+        if (!res && gid != pcred2->cr_rgid && gid != pcred2->cr_svgid) {
+            *resultp = 0;
+            return 0;
+        }
+    }
 
-	/* Check real gid */
-	if ((err = kauth_cred_ismember_gid(cred2, pcred1->cr_rgid, &res)) != 0) {
-		return err;
-	}
+    /* Check real gid */
+    if ((err = kauth_cred_ismember_gid(cred2, pcred1->cr_rgid, &res)) != 0) {
+        return err;
+    }
 
-	if (!res && pcred1->cr_rgid != pcred2->cr_rgid &&
-			pcred1->cr_rgid != pcred2->cr_svgid) {
-		*resultp = 0;
-		return 0;
-	}
+    if (!res && pcred1->cr_rgid != pcred2->cr_rgid && pcred1->cr_rgid != pcred2->cr_svgid) {
+        *resultp = 0;
+        return 0;
+    }
 
-	/* Finally, check saved gid */
-	if ((err = kauth_cred_ismember_gid(cred2, pcred1->cr_svgid, &res)) != 0){
-		return err;
-	}
+    /* Finally, check saved gid */
+    if ((err = kauth_cred_ismember_gid(cred2, pcred1->cr_svgid, &res)) != 0) {
+        return err;
+    }
 
-	if (!res && pcred1->cr_svgid != pcred2->cr_rgid &&
-			pcred1->cr_svgid != pcred2->cr_svgid) {
-		*resultp = 0;
-		return 0;
-	}
+    if (!res && pcred1->cr_svgid != pcred2->cr_rgid && pcred1->cr_svgid != pcred2->cr_svgid) {
+        *resultp = 0;
+        return 0;
+    }
 
-	*resultp = 1;
-	return 0;
+    *resultp = 1;
+    return 0;
 }
-
 
 /*
  * kauth_cred_issuser
@@ -3098,12 +3022,10 @@ kauth_cred_gid_subset(kauth_cred_t cred1, kauth_cred_t cred2, int *resultp)
  * Notes:	This function uses a magic number which is not a manifest
  *		constant; this is bad practice.
  */
-int
-kauth_cred_issuser(kauth_cred_t cred)
+int kauth_cred_issuser(kauth_cred_t cred)
 {
-	return(kauth_cred_getuid(cred) == 0);
+    return (kauth_cred_getuid(cred) == 0);
 }
-
 
 /*
  * Credential KPI
@@ -3111,14 +3033,13 @@ kauth_cred_issuser(kauth_cred_t cred)
 
 /* lock protecting credential hash table */
 static lck_mtx_t *kauth_cred_hash_mtx;
-#define KAUTH_CRED_HASH_LOCK()		lck_mtx_lock(kauth_cred_hash_mtx);
-#define KAUTH_CRED_HASH_UNLOCK()	lck_mtx_unlock(kauth_cred_hash_mtx);
+#define KAUTH_CRED_HASH_LOCK() lck_mtx_lock(kauth_cred_hash_mtx);
+#define KAUTH_CRED_HASH_UNLOCK() lck_mtx_unlock(kauth_cred_hash_mtx);
 #if KAUTH_CRED_HASH_DEBUG
-#define KAUTH_CRED_HASH_LOCK_ASSERT()	lck_mtx_assert(kauth_cred_hash_mtx, LCK_MTX_ASSERT_OWNED)
-#else	/* !KAUTH_CRED_HASH_DEBUG */
-#define KAUTH_CRED_HASH_LOCK_ASSERT()
-#endif	/* !KAUTH_CRED_HASH_DEBUG */
-
+    #define KAUTH_CRED_HASH_LOCK_ASSERT() lck_mtx_assert(kauth_cred_hash_mtx, LCK_MTX_ASSERT_OWNED)
+#else /* !KAUTH_CRED_HASH_DEBUG */
+    #define KAUTH_CRED_HASH_LOCK_ASSERT()
+#endif /* !KAUTH_CRED_HASH_DEBUG */
 
 /*
  * kauth_cred_init
@@ -3151,25 +3072,23 @@ static lck_mtx_t *kauth_cred_hash_mtx;
  *		This function is called from kauth_init() in the file
  *		kern_authorization.c.
  */
-void
-kauth_cred_init(void)
+void kauth_cred_init(void)
 {
-	int		i;
-	
-	kauth_cred_hash_mtx = lck_mtx_alloc_init(kauth_lck_grp, 0/*LCK_ATTR_NULL*/);
-	kauth_cred_table_size = kauth_cred_primes[kauth_cred_primes_index];
+    int i;
 
-	/*allocate credential hash table */
-	MALLOC(kauth_cred_table_anchor, struct kauth_cred_entry_head *, 
-			(sizeof(struct kauth_cred_entry_head) * kauth_cred_table_size), 
-			M_KAUTH, M_WAITOK | M_ZERO);
-	if (kauth_cred_table_anchor == NULL)
-		panic("startup: kauth_cred_init");
-	for (i = 0; i < kauth_cred_table_size; i++) {
-		TAILQ_INIT(&kauth_cred_table_anchor[i]);
-	}
+    kauth_cred_hash_mtx = lck_mtx_alloc_init(kauth_lck_grp, 0 /*LCK_ATTR_NULL*/);
+    kauth_cred_table_size = kauth_cred_primes[kauth_cred_primes_index];
+
+    /*allocate credential hash table */
+    MALLOC(kauth_cred_table_anchor, struct kauth_cred_entry_head *,
+           (sizeof(struct kauth_cred_entry_head) * kauth_cred_table_size), M_KAUTH,
+           M_WAITOK | M_ZERO);
+    if (kauth_cred_table_anchor == NULL)
+        panic("startup: kauth_cred_init");
+    for (i = 0; i < kauth_cred_table_size; i++) {
+        TAILQ_INIT(&kauth_cred_table_anchor[i]);
+    }
 }
-
 
 /*
  * kauth_getuid
@@ -3181,12 +3100,10 @@ kauth_cred_init(void)
  * Returns:	(uid_t)				The effective UID of the
  *						current thread
  */
-uid_t
-kauth_getuid(void)
+uid_t kauth_getuid(void)
 {
-	return(kauth_cred_getuid(kauth_cred_get()));
+    return (kauth_cred_getuid(kauth_cred_get()));
 }
-
 
 /*
  * kauth_getruid
@@ -3198,12 +3115,10 @@ kauth_getuid(void)
  * Returns:	(uid_t)				The real UID of the current
  *						thread
  */
-uid_t
-kauth_getruid(void)
+uid_t kauth_getruid(void)
 {
-	return(kauth_cred_getruid(kauth_cred_get()));
+    return (kauth_cred_getruid(kauth_cred_get()));
 }
-
 
 /*
  * kauth_getgid
@@ -3215,12 +3130,10 @@ kauth_getruid(void)
  * Returns:	(gid_t)				The effective GID of the
  *						current thread
  */
-gid_t
-kauth_getgid(void)
+gid_t kauth_getgid(void)
 {
-	return(kauth_cred_getgid(kauth_cred_get()));
+    return (kauth_cred_getgid(kauth_cred_get()));
 }
-
 
 /*
  * kauth_getgid
@@ -3232,12 +3145,10 @@ kauth_getgid(void)
  * Returns:	(gid_t)				The real GID of the current
  *						thread
  */
-gid_t
-kauth_getrgid(void)
+gid_t kauth_getrgid(void)
 {
-	return(kauth_cred_getrgid(kauth_cred_get()));
+    return (kauth_cred_getrgid(kauth_cred_get()));
 }
-
 
 /*
  * kauth_cred_get
@@ -3261,41 +3172,39 @@ kauth_getrgid(void)
  *		locking protocols; such changes could otherwise potentially
  *		introduce race windows in the callers code.
  */
-kauth_cred_t
-kauth_cred_get(void)
+kauth_cred_t kauth_cred_get(void)
 {
-	struct proc *p;
-	struct uthread *uthread;
+    struct proc *p;
+    struct uthread *uthread;
 
-	uthread = get_bsdthread_info(current_thread());
-	/* sanity */
-	if (uthread == NULL)
-		panic("thread wants credential but has no BSD thread info");
-	/*
+    uthread = get_bsdthread_info(current_thread());
+    /* sanity */
+    if (uthread == NULL)
+        panic("thread wants credential but has no BSD thread info");
+    /*
 	 * We can lazy-bind credentials to threads, as long as their processes
 	 * have them.
 	 *
 	 * XXX If we later inline this function, the code in this block
 	 * XXX should probably be called out in a function.
 	 */
-	if (uthread->uu_ucred == NOCRED) {
-		if ((p = (proc_t) get_bsdtask_info(get_threadtask(current_thread()))) == NULL)
-			panic("thread wants credential but has no BSD process");
-		uthread->uu_ucred = kauth_cred_proc_ref(p);
-	}
-	return(uthread->uu_ucred);
+    if (uthread->uu_ucred == NOCRED) {
+        if ((p = (proc_t)get_bsdtask_info(get_threadtask(current_thread()))) == NULL)
+            panic("thread wants credential but has no BSD process");
+        uthread->uu_ucred = kauth_cred_proc_ref(p);
+    }
+    return (uthread->uu_ucred);
 }
 
-void
-mach_kauth_cred_uthread_update(void)
+void mach_kauth_cred_uthread_update(void)
 {
-	uthread_t uthread;
-	proc_t proc;
+    uthread_t uthread;
+    proc_t proc;
 
-	uthread = get_bsdthread_info(current_thread());
-	proc = current_proc();
+    uthread = get_bsdthread_info(current_thread());
+    proc = current_proc();
 
-	kauth_cred_uthread_update(uthread, proc);
+    kauth_cred_uthread_update(uthread, proc);
 }
 
 /*
@@ -3315,18 +3224,15 @@ mach_kauth_cred_uthread_update(void)
  *		generally only called with the current uthread and process as
  *		parameters.
  */
-void
-kauth_cred_uthread_update(uthread_t uthread, proc_t proc)
+void kauth_cred_uthread_update(uthread_t uthread, proc_t proc)
 {
-	if (uthread->uu_ucred != proc->p_ucred &&
-	    (uthread->uu_flag & UT_SETUID) == 0) {
-		kauth_cred_t old = uthread->uu_ucred;
-		uthread->uu_ucred = kauth_cred_proc_ref(proc);
-		if (IS_VALID_CRED(old))
-			kauth_cred_unref(&old);
-	}
+    if (uthread->uu_ucred != proc->p_ucred && (uthread->uu_flag & UT_SETUID) == 0) {
+        kauth_cred_t old = uthread->uu_ucred;
+        uthread->uu_ucred = kauth_cred_proc_ref(proc);
+        if (IS_VALID_CRED(old))
+            kauth_cred_unref(&old);
+    }
 }
-
 
 /*
  * kauth_cred_get_with_ref
@@ -3352,35 +3258,33 @@ kauth_cred_uthread_update(uthread_t uthread, proc_t proc)
  *		An example of this would be the per vnode credential cache used
  *		to accelerate lookup operations.
  */
-kauth_cred_t
-kauth_cred_get_with_ref(void)
+kauth_cred_t kauth_cred_get_with_ref(void)
 {
-	struct proc *procp;
-	struct uthread *uthread;
+    struct proc *procp;
+    struct uthread *uthread;
 
-	uthread = get_bsdthread_info(current_thread());
-	/* sanity checks */
-	if (uthread == NULL)
-		panic("%s - thread wants credential but has no BSD thread info", __FUNCTION__);
-	if ((procp = (proc_t) get_bsdtask_info(get_threadtask(current_thread()))) == NULL)
-		panic("%s - thread wants credential but has no BSD process", __FUNCTION__);
+    uthread = get_bsdthread_info(current_thread());
+    /* sanity checks */
+    if (uthread == NULL)
+        panic("%s - thread wants credential but has no BSD thread info", __FUNCTION__);
+    if ((procp = (proc_t)get_bsdtask_info(get_threadtask(current_thread()))) == NULL)
+        panic("%s - thread wants credential but has no BSD process", __FUNCTION__);
 
-	/*
+    /*
 	 * We can lazy-bind credentials to threads, as long as their processes
 	 * have them.
 	 *
 	 * XXX If we later inline this function, the code in this block
 	 * XXX should probably be called out in a function.
 	 */
-	if (uthread->uu_ucred == NOCRED) {
-		/* take reference for new cred in thread */
-		uthread->uu_ucred = kauth_cred_proc_ref(procp);
-	}
-	/* take a reference for our caller */
-	kauth_cred_ref(uthread->uu_ucred);
-	return(uthread->uu_ucred);
+    if (uthread->uu_ucred == NOCRED) {
+        /* take reference for new cred in thread */
+        uthread->uu_ucred = kauth_cred_proc_ref(procp);
+    }
+    /* take a reference for our caller */
+    kauth_cred_ref(uthread->uu_ucred);
+    return (uthread->uu_ucred);
 }
-
 
 /*
  * kauth_cred_proc_ref
@@ -3411,18 +3315,16 @@ kauth_cred_get_with_ref(void)
  *		An example of this would be the per vnode credential cache used
  *		to accelerate lookup operations.
  */
-kauth_cred_t
-kauth_cred_proc_ref(proc_t procp)
+kauth_cred_t kauth_cred_proc_ref(proc_t procp)
 {
-	kauth_cred_t 	cred;
-	
-	proc_lock(procp);
-	cred = proc_ucred(procp);
-	kauth_cred_ref(cred);
-	proc_unlock(procp);
-	return(cred);
-}
+    kauth_cred_t cred;
 
+    proc_lock(procp);
+    cred = proc_ucred(procp);
+    kauth_cred_ref(cred);
+    proc_unlock(procp);
+    return (cred);
+}
 
 /*
  * kauth_cred_alloc
@@ -3464,36 +3366,34 @@ kauth_cred_proc_ref(proc_t procp)
  *		than returning a NULL pointer; the code that calls this
  *		function needs to be audited before this can be changed.
  */
-kauth_cred_t
-kauth_cred_alloc(void)
+kauth_cred_t kauth_cred_alloc(void)
 {
-	kauth_cred_t newcred;
-	
-	MALLOC_ZONE(newcred, kauth_cred_t, sizeof(*newcred), M_CRED, M_WAITOK);
-	if (newcred != 0) {
-		posix_cred_t newpcred = posix_cred_get(newcred);
-		bzero(newcred, sizeof(*newcred));
-		newcred->cr_ref = 1;
-		newcred->cr_audit.as_aia_p = audit_default_aia_p;
-		/* must do this, or cred has same group membership as uid 0 */
-		newpcred->cr_gmuid = KAUTH_UID_NONE;
+    kauth_cred_t newcred;
+
+    MALLOC_ZONE(newcred, kauth_cred_t, sizeof(*newcred), M_CRED, M_WAITOK);
+    if (newcred != 0) {
+        posix_cred_t newpcred = posix_cred_get(newcred);
+        bzero(newcred, sizeof(*newcred));
+        newcred->cr_ref = 1;
+        newcred->cr_audit.as_aia_p = audit_default_aia_p;
+        /* must do this, or cred has same group membership as uid 0 */
+        newpcred->cr_gmuid = KAUTH_UID_NONE;
 #if CRED_DIAGNOSTIC
-	} else {
-		panic("kauth_cred_alloc: couldn't allocate credential");
-#endif		
-	}
+    } else {
+        panic("kauth_cred_alloc: couldn't allocate credential");
+#endif
+    }
 
 #if KAUTH_CRED_HASH_DEBUG
-	kauth_cred_count++;
+    kauth_cred_count++;
 #endif
 
 #if CONFIG_MACF
-	mac_cred_label_init(newcred);
+    mac_cred_label_init(newcred);
 #endif
 
-	return(newcred);
+    return (newcred);
 }
-
 
 /*
  * kauth_cred_create
@@ -3521,19 +3421,18 @@ kauth_cred_alloc(void)
  *		to handle this condition, but current callers do not expect
  *		a failure.
  */
-kauth_cred_t
-kauth_cred_create(kauth_cred_t cred)
+kauth_cred_t kauth_cred_create(kauth_cred_t cred)
 {
-	kauth_cred_t 	found_cred, new_cred = NULL;
-	posix_cred_t	pcred = posix_cred_get(cred);
-	int is_member = 0;
+    kauth_cred_t found_cred, new_cred = NULL;
+    posix_cred_t pcred = posix_cred_get(cred);
+    int is_member = 0;
 
-	KAUTH_CRED_HASH_LOCK_ASSERT();
+    KAUTH_CRED_HASH_LOCK_ASSERT();
 
-	if (pcred->cr_flags & CRF_NOMEMBERD) {
-		pcred->cr_gmuid = KAUTH_UID_NONE;
-	} else {
-		/*
+    if (pcred->cr_flags & CRF_NOMEMBERD) {
+        pcred->cr_gmuid = KAUTH_UID_NONE;
+    } else {
+        /*
 		 * If the template credential is not opting out of external
 		 * group membership resolution, then we need to check that
 		 * the UID we will be using is resolvable by the external
@@ -3544,15 +3443,15 @@ kauth_cred_create(kauth_cred_t cred)
 		 * trigger additional lookups. This is OK, because we end up
 		 * precatching the information here as a result.
 		 */
-		if (!kauth_cred_ismember_gid(cred, 0, &is_member)) {
-			/*
+        if (!kauth_cred_ismember_gid(cred, 0, &is_member)) {
+            /*
 			 * It's a recognized value; we don't really care about
 			 * the answer, so long as it's something the external
 			 * resolver could have vended.
 			 */
-			pcred->cr_gmuid = pcred->cr_uid;
-		} else {
-			/*
+            pcred->cr_gmuid = pcred->cr_uid;
+        } else {
+            /*
 			 * It's not something the external resolver could
 			 * have vended, so we don't want to ask it more
 			 * questions about the credential in the future. This
@@ -3561,71 +3460,69 @@ kauth_cred_create(kauth_cred_t cred)
 			 * cost.  Since most credentials are used multiple
 			 * times, we still get some performance win from this.
 			 */
-			pcred->cr_gmuid = KAUTH_UID_NONE;
-			pcred->cr_flags |= CRF_NOMEMBERD;
-		}
-	}
+            pcred->cr_gmuid = KAUTH_UID_NONE;
+            pcred->cr_flags |= CRF_NOMEMBERD;
+        }
+    }
 
-	/* Caller *must* specify at least the egid in cr_groups[0] */
-	if (pcred->cr_ngroups < 1)
-		return(NULL);
-	
-	for (;;) {
-		KAUTH_CRED_HASH_LOCK();
-		found_cred = kauth_cred_find(cred);
-		if (found_cred != NULL) {
-			/*
+    /* Caller *must* specify at least the egid in cr_groups[0] */
+    if (pcred->cr_ngroups < 1)
+        return (NULL);
+
+    for (;;) {
+        KAUTH_CRED_HASH_LOCK();
+        found_cred = kauth_cred_find(cred);
+        if (found_cred != NULL) {
+            /*
 			 * Found an existing credential so we'll bump
 			 * reference count and return
 			 */
-			kauth_cred_ref(found_cred);
-			KAUTH_CRED_HASH_UNLOCK();
-			return(found_cred);
-		}
-		KAUTH_CRED_HASH_UNLOCK();
-	
-		/*
+            kauth_cred_ref(found_cred);
+            KAUTH_CRED_HASH_UNLOCK();
+            return (found_cred);
+        }
+        KAUTH_CRED_HASH_UNLOCK();
+
+        /*
 		 * No existing credential found.  Create one and add it to
 		 * our hash table.
 		 */
-		new_cred = kauth_cred_alloc();
-		if (new_cred != NULL) {
-			int		err;
-			posix_cred_t	new_pcred = posix_cred_get(new_cred);
-			new_pcred->cr_uid = pcred->cr_uid;
-			new_pcred->cr_ruid = pcred->cr_ruid;
-			new_pcred->cr_svuid = pcred->cr_svuid;
-			new_pcred->cr_rgid = pcred->cr_rgid;
-			new_pcred->cr_svgid = pcred->cr_svgid;
-			new_pcred->cr_gmuid = pcred->cr_gmuid;
-			new_pcred->cr_ngroups = pcred->cr_ngroups;	
-			bcopy(&pcred->cr_groups[0], &new_pcred->cr_groups[0], sizeof(new_pcred->cr_groups));
+        new_cred = kauth_cred_alloc();
+        if (new_cred != NULL) {
+            int err;
+            posix_cred_t new_pcred = posix_cred_get(new_cred);
+            new_pcred->cr_uid = pcred->cr_uid;
+            new_pcred->cr_ruid = pcred->cr_ruid;
+            new_pcred->cr_svuid = pcred->cr_svuid;
+            new_pcred->cr_rgid = pcred->cr_rgid;
+            new_pcred->cr_svgid = pcred->cr_svgid;
+            new_pcred->cr_gmuid = pcred->cr_gmuid;
+            new_pcred->cr_ngroups = pcred->cr_ngroups;
+            bcopy(&pcred->cr_groups[0], &new_pcred->cr_groups[0], sizeof(new_pcred->cr_groups));
 #if CONFIG_AUDIT
-			bcopy(&cred->cr_audit, &new_cred->cr_audit, 
-			    sizeof(new_cred->cr_audit));
+            bcopy(&cred->cr_audit, &new_cred->cr_audit, sizeof(new_cred->cr_audit));
 #endif
-			new_pcred->cr_flags = pcred->cr_flags;
-			
-			KAUTH_CRED_HASH_LOCK();
-			err = kauth_cred_add(new_cred);
-			KAUTH_CRED_HASH_UNLOCK();
-			
-			/* Retry if kauth_cred_add returns non zero value */
-			if (err == 0)
-				break;
+            new_pcred->cr_flags = pcred->cr_flags;
+
+            KAUTH_CRED_HASH_LOCK();
+            err = kauth_cred_add(new_cred);
+            KAUTH_CRED_HASH_UNLOCK();
+
+            /* Retry if kauth_cred_add returns non zero value */
+            if (err == 0)
+                break;
 #if CONFIG_MACF
-			mac_cred_label_destroy(new_cred);
+            mac_cred_label_destroy(new_cred);
 #endif
-			AUDIT_SESSION_UNREF(new_cred);
+            AUDIT_SESSION_UNREF(new_cred);
 
-			FREE_ZONE(new_cred, sizeof(*new_cred), M_CRED);
-			new_cred = NULL;
-		}
-	}
+            FREE_ZONE(new_cred, sizeof(*new_cred), M_CRED);
+            new_cred = NULL;
+        }
+    }
 
-	return(new_cred);
+    return (new_cred);
 }
-
 
 /*
  * kauth_cred_setresuid
@@ -3659,54 +3556,52 @@ kauth_cred_create(kauth_cred_t cred)
  *		that is returned to them, if it is not intended to be a
  *		persistent reference.
  */
-kauth_cred_t
-kauth_cred_setresuid(kauth_cred_t cred, uid_t ruid, uid_t euid, uid_t svuid, uid_t gmuid)
+kauth_cred_t kauth_cred_setresuid(kauth_cred_t cred, uid_t ruid, uid_t euid, uid_t svuid,
+                                  uid_t gmuid)
 {
-	struct ucred temp_cred;
-	posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
-	posix_cred_t pcred = posix_cred_get(cred);
+    struct ucred temp_cred;
+    posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
+    posix_cred_t pcred = posix_cred_get(cred);
 
-	NULLCRED_CHECK(cred);
+    NULLCRED_CHECK(cred);
 
-	/*
+    /*
 	 * We don't need to do anything if the UIDs we are changing are
 	 * already the same as the UIDs passed in
 	 */
-	if ((euid == KAUTH_UID_NONE || pcred->cr_uid == euid) &&
-	    (ruid == KAUTH_UID_NONE || pcred->cr_ruid == ruid) &&
-	    (svuid == KAUTH_UID_NONE || pcred->cr_svuid == svuid) &&
-	    (pcred->cr_gmuid == gmuid)) {
-		/* no change needed */
-		return(cred);
-	}
+    if ((euid == KAUTH_UID_NONE || pcred->cr_uid == euid) &&
+        (ruid == KAUTH_UID_NONE || pcred->cr_ruid == ruid) &&
+        (svuid == KAUTH_UID_NONE || pcred->cr_svuid == svuid) && (pcred->cr_gmuid == gmuid)) {
+        /* no change needed */
+        return (cred);
+    }
 
-	/*
+    /*
 	 * Look up in cred hash table to see if we have a matching credential
 	 * with the new values; this is done by calling kauth_cred_update().
 	 */
-	bcopy(cred, &temp_cred, sizeof(temp_cred));
-	if (euid != KAUTH_UID_NONE) {
-		temp_pcred->cr_uid = euid;
-	}
-	if (ruid != KAUTH_UID_NONE) {
-		temp_pcred->cr_ruid = ruid;
-	}
-	if (svuid != KAUTH_UID_NONE) {
-		temp_pcred->cr_svuid = svuid;
-	}
+    bcopy(cred, &temp_cred, sizeof(temp_cred));
+    if (euid != KAUTH_UID_NONE) {
+        temp_pcred->cr_uid = euid;
+    }
+    if (ruid != KAUTH_UID_NONE) {
+        temp_pcred->cr_ruid = ruid;
+    }
+    if (svuid != KAUTH_UID_NONE) {
+        temp_pcred->cr_svuid = svuid;
+    }
 
-	/*
+    /*
 	 * If we are setting the gmuid to KAUTH_UID_NONE, then we want to
 	 * opt out of participation in external group resolution, unless we
 	 * unless we explicitly opt back in later.
 	 */
-	if ((temp_pcred->cr_gmuid = gmuid) == KAUTH_UID_NONE) {
-		temp_pcred->cr_flags |= CRF_NOMEMBERD;
-	}
+    if ((temp_pcred->cr_gmuid = gmuid) == KAUTH_UID_NONE) {
+        temp_pcred->cr_flags |= CRF_NOMEMBERD;
+    }
 
-	return(kauth_cred_update(cred, &temp_cred, TRUE));
+    return (kauth_cred_update(cred, &temp_cred, TRUE));
 }
-
 
 /*
  * kauth_cred_setresgid
@@ -3734,52 +3629,48 @@ kauth_cred_setresuid(kauth_cred_t cred, uid_t ruid, uid_t euid, uid_t svuid, uid
  *		that is returned to them, if it is not intended to be a
  *		persistent reference.
  */
-kauth_cred_t
-kauth_cred_setresgid(kauth_cred_t cred, gid_t rgid, gid_t egid, gid_t svgid)
+kauth_cred_t kauth_cred_setresgid(kauth_cred_t cred, gid_t rgid, gid_t egid, gid_t svgid)
 {
-	struct ucred 	temp_cred;
-	posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
-	posix_cred_t pcred = posix_cred_get(cred);
+    struct ucred temp_cred;
+    posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
+    posix_cred_t pcred = posix_cred_get(cred);
 
-	NULLCRED_CHECK(cred);
-	DEBUG_CRED_ENTER("kauth_cred_setresgid %p %d %d %d\n", cred, rgid, egid, svgid);
+    NULLCRED_CHECK(cred);
+    DEBUG_CRED_ENTER("kauth_cred_setresgid %p %d %d %d\n", cred, rgid, egid, svgid);
 
-	/*
+    /*
 	 * We don't need to do anything if the given GID are already the 
 	 * same as the GIDs in the credential.
 	 */
-	if (pcred->cr_groups[0] == egid &&
-	    pcred->cr_rgid == rgid &&
-	    pcred->cr_svgid == svgid) {
-		/* no change needed */
-		return(cred);
-	}
+    if (pcred->cr_groups[0] == egid && pcred->cr_rgid == rgid && pcred->cr_svgid == svgid) {
+        /* no change needed */
+        return (cred);
+    }
 
-	/*
+    /*
 	 * Look up in cred hash table to see if we have a matching credential
 	 * with the new values; this is done by calling kauth_cred_update().
 	 */
-	bcopy(cred, &temp_cred, sizeof(temp_cred));
-	if (egid != KAUTH_GID_NONE) {
-		/* displacing a supplementary group opts us out of memberd */
-		if (kauth_cred_change_egid(&temp_cred, egid)) {
-			DEBUG_CRED_CHANGE("displaced!\n");
-			temp_pcred->cr_flags |= CRF_NOMEMBERD;
-			temp_pcred->cr_gmuid = KAUTH_UID_NONE;
-		} else {
-			DEBUG_CRED_CHANGE("not displaced\n");
-		}
-	}
-	if (rgid != KAUTH_GID_NONE) {
-		temp_pcred->cr_rgid = rgid;
-	}
-	if (svgid != KAUTH_GID_NONE) {
-		temp_pcred->cr_svgid = svgid;
-	}
+    bcopy(cred, &temp_cred, sizeof(temp_cred));
+    if (egid != KAUTH_GID_NONE) {
+        /* displacing a supplementary group opts us out of memberd */
+        if (kauth_cred_change_egid(&temp_cred, egid)) {
+            DEBUG_CRED_CHANGE("displaced!\n");
+            temp_pcred->cr_flags |= CRF_NOMEMBERD;
+            temp_pcred->cr_gmuid = KAUTH_UID_NONE;
+        } else {
+            DEBUG_CRED_CHANGE("not displaced\n");
+        }
+    }
+    if (rgid != KAUTH_GID_NONE) {
+        temp_pcred->cr_rgid = rgid;
+    }
+    if (svgid != KAUTH_GID_NONE) {
+        temp_pcred->cr_svgid = svgid;
+    }
 
-	return(kauth_cred_update(cred, &temp_cred, TRUE));
+    return (kauth_cred_update(cred, &temp_cred, TRUE));
 }
-
 
 /*
  * Update the given credential with the given groups.  We only allocate a new 
@@ -3830,50 +3721,49 @@ kauth_cred_setresgid(kauth_cred_t cred, gid_t rgid, gid_t egid, gid_t svgid)
  *		This should perhaps be better optimized, but it is considered
  *		to be the caller's problem.
  */
-kauth_cred_t
-kauth_cred_setgroups(kauth_cred_t cred, gid_t *groups, int groupcount, uid_t gmuid)
+kauth_cred_t kauth_cred_setgroups(kauth_cred_t cred, gid_t *groups, int groupcount, uid_t gmuid)
 {
-	int		i;
-	struct ucred temp_cred;
-	posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
-	posix_cred_t pcred;
+    int i;
+    struct ucred temp_cred;
+    posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
+    posix_cred_t pcred;
 
-	NULLCRED_CHECK(cred);
+    NULLCRED_CHECK(cred);
 
-	pcred = posix_cred_get(cred);
+    pcred = posix_cred_get(cred);
 
-	/*
+    /*
 	 * We don't need to do anything if the given list of groups does not
 	 * change.
 	 */
-	if ((pcred->cr_gmuid == gmuid) && (pcred->cr_ngroups == groupcount)) {
-		for (i = 0; i < groupcount; i++) {
-			if (pcred->cr_groups[i] != groups[i])
-				break;
-		}
-		if (i == groupcount) {
-			/* no change needed */
-			return(cred);
-		}
-	}
+    if ((pcred->cr_gmuid == gmuid) && (pcred->cr_ngroups == groupcount)) {
+        for (i = 0; i < groupcount; i++) {
+            if (pcred->cr_groups[i] != groups[i])
+                break;
+        }
+        if (i == groupcount) {
+            /* no change needed */
+            return (cred);
+        }
+    }
 
-	/*
+    /*
 	 * Look up in cred hash table to see if we have a matching credential
 	 * with new values.  If we are setting or clearing the gmuid, then
 	 * update the cr_flags, since clearing it is sticky.  This permits an
 	 * opt-out of memberd processing using setgroups(), and an opt-in
 	 * using initgroups().  This is required for POSIX conformance.
 	 */
-	bcopy(cred, &temp_cred, sizeof(temp_cred));
-	temp_pcred->cr_ngroups = groupcount;
-	bcopy(groups, temp_pcred->cr_groups, sizeof(temp_pcred->cr_groups));
-	temp_pcred->cr_gmuid = gmuid;
-	if (gmuid == KAUTH_UID_NONE)
-		temp_pcred->cr_flags |= CRF_NOMEMBERD;
-	else
-		temp_pcred->cr_flags &= ~CRF_NOMEMBERD;
+    bcopy(cred, &temp_cred, sizeof(temp_cred));
+    temp_pcred->cr_ngroups = groupcount;
+    bcopy(groups, temp_pcred->cr_groups, sizeof(temp_pcred->cr_groups));
+    temp_pcred->cr_gmuid = gmuid;
+    if (gmuid == KAUTH_UID_NONE)
+        temp_pcred->cr_flags |= CRF_NOMEMBERD;
+    else
+        temp_pcred->cr_flags &= ~CRF_NOMEMBERD;
 
-	return(kauth_cred_update(cred, &temp_cred, TRUE));
+    return (kauth_cred_update(cred, &temp_cred, TRUE));
 }
 
 /*
@@ -3884,27 +3774,25 @@ kauth_cred_setgroups(kauth_cred_t cred, gid_t *groups, int groupcount, uid_t gmu
  *		kauth_cred_t without a POSIX label.  This will be the case in
  *		the future (see posix_cred_get() below, for more details).
  */
-int
-kauth_cred_getgroups(kauth_cred_t cred, gid_t *grouplist, int *countp)
+int kauth_cred_getgroups(kauth_cred_t cred, gid_t *grouplist, int *countp)
 {
-	int limit = NGROUPS;
+    int limit = NGROUPS;
 
-	/*
+    /*
 	 * If they just want a copy of the groups list, they may not care
 	 * about the actual count.  If they specify an input count, however,
 	 * treat it as an indicator of the buffer size available in grouplist,
 	 * and limit the returned list to that size.
 	 */
-	if (countp) {
-		limit = MIN(*countp, cred->cr_posix.cr_ngroups);
-		*countp = limit;
-	}
+    if (countp) {
+        limit = MIN(*countp, cred->cr_posix.cr_ngroups);
+        *countp = limit;
+    }
 
-	memcpy(grouplist, cred->cr_posix.cr_groups, sizeof(gid_t) * limit);
+    memcpy(grouplist, cred->cr_posix.cr_groups, sizeof(gid_t) * limit);
 
-	return 0;
+    return 0;
 }
-
 
 /*
  * kauth_cred_setuidgid
@@ -3941,59 +3829,57 @@ kauth_cred_getgroups(kauth_cred_t cred, gid_t *grouplist, int *countp)
  *		that is returned to them, if it is not intended to be a
  *		persistent reference.
  */
-kauth_cred_t
-kauth_cred_setuidgid(kauth_cred_t cred, uid_t uid, gid_t gid)
+kauth_cred_t kauth_cred_setuidgid(kauth_cred_t cred, uid_t uid, gid_t gid)
 {
-	struct ucred temp_cred;
-	posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
-	posix_cred_t pcred;
+    struct ucred temp_cred;
+    posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
+    posix_cred_t pcred;
 
-	NULLCRED_CHECK(cred);
+    NULLCRED_CHECK(cred);
 
-	pcred = posix_cred_get(cred);
+    pcred = posix_cred_get(cred);
 
-	/*
+    /*
 	 * We don't need to do anything if the effective, real and saved
 	 * user IDs are already the same as the user ID passed into us.
 	 */
-	if (pcred->cr_uid == uid && pcred->cr_ruid == uid && pcred->cr_svuid == uid &&
-		pcred->cr_gid == gid && pcred->cr_rgid == gid && pcred->cr_svgid == gid) {
-		/* no change needed */
-		return(cred);
-	}
+    if (pcred->cr_uid == uid && pcred->cr_ruid == uid && pcred->cr_svuid == uid &&
+        pcred->cr_gid == gid && pcred->cr_rgid == gid && pcred->cr_svgid == gid) {
+        /* no change needed */
+        return (cred);
+    }
 
-	/*
+    /*
 	 * Look up in cred hash table to see if we have a matching credential
 	 * with the new values.
 	 */
-	bzero(&temp_cred, sizeof(temp_cred));
-	temp_pcred->cr_uid = uid;
-	temp_pcred->cr_ruid = uid;
-	temp_pcred->cr_svuid = uid;
-	temp_pcred->cr_flags = pcred->cr_flags;
-	/* inherit the opt-out of memberd */
-	if (pcred->cr_flags & CRF_NOMEMBERD) {
-		temp_pcred->cr_gmuid = KAUTH_UID_NONE;
-		temp_pcred->cr_flags |= CRF_NOMEMBERD;
-	} else {
-		temp_pcred->cr_gmuid = uid;
-		temp_pcred->cr_flags &= ~CRF_NOMEMBERD;
-	}
-	temp_pcred->cr_ngroups = 1;
-	/* displacing a supplementary group opts us out of memberd */
-	if (kauth_cred_change_egid(&temp_cred, gid)) {
-		temp_pcred->cr_gmuid = KAUTH_UID_NONE;
-		temp_pcred->cr_flags |= CRF_NOMEMBERD;
-	}
-	temp_pcred->cr_rgid = gid;
-	temp_pcred->cr_svgid = gid;
+    bzero(&temp_cred, sizeof(temp_cred));
+    temp_pcred->cr_uid = uid;
+    temp_pcred->cr_ruid = uid;
+    temp_pcred->cr_svuid = uid;
+    temp_pcred->cr_flags = pcred->cr_flags;
+    /* inherit the opt-out of memberd */
+    if (pcred->cr_flags & CRF_NOMEMBERD) {
+        temp_pcred->cr_gmuid = KAUTH_UID_NONE;
+        temp_pcred->cr_flags |= CRF_NOMEMBERD;
+    } else {
+        temp_pcred->cr_gmuid = uid;
+        temp_pcred->cr_flags &= ~CRF_NOMEMBERD;
+    }
+    temp_pcred->cr_ngroups = 1;
+    /* displacing a supplementary group opts us out of memberd */
+    if (kauth_cred_change_egid(&temp_cred, gid)) {
+        temp_pcred->cr_gmuid = KAUTH_UID_NONE;
+        temp_pcred->cr_flags |= CRF_NOMEMBERD;
+    }
+    temp_pcred->cr_rgid = gid;
+    temp_pcred->cr_svgid = gid;
 #if CONFIG_MACF
-	temp_cred.cr_label = cred->cr_label;
+    temp_cred.cr_label = cred->cr_label;
 #endif
 
-	return(kauth_cred_update(cred, &temp_cred, TRUE));
+    return (kauth_cred_update(cred, &temp_cred, TRUE));
 }
-
 
 /*
  * kauth_cred_setsvuidgid
@@ -4019,40 +3905,39 @@ kauth_cred_setuidgid(kauth_cred_t cred, uid_t uid, gid_t gid)
  *		that is returned to them, if it is not intended to be a
  *		persistent reference.
  */
-kauth_cred_t
-kauth_cred_setsvuidgid(kauth_cred_t cred, uid_t uid, gid_t gid)
+kauth_cred_t kauth_cred_setsvuidgid(kauth_cred_t cred, uid_t uid, gid_t gid)
 {
-	struct ucred temp_cred;
-	posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
-	posix_cred_t pcred;
+    struct ucred temp_cred;
+    posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
+    posix_cred_t pcred;
 
-	NULLCRED_CHECK(cred);
+    NULLCRED_CHECK(cred);
 
-	pcred = posix_cred_get(cred);
+    pcred = posix_cred_get(cred);
 
-	DEBUG_CRED_ENTER("kauth_cred_setsvuidgid: %p u%d->%d g%d->%d\n", cred, cred->cr_svuid, uid, cred->cr_svgid, gid);
+    DEBUG_CRED_ENTER("kauth_cred_setsvuidgid: %p u%d->%d g%d->%d\n", cred, cred->cr_svuid, uid,
+                     cred->cr_svgid, gid);
 
-	/*
+    /*
 	 * We don't need to do anything if the effective, real and saved
 	 * uids are already the same as the uid provided.  This check is
 	 * likely insufficient.
 	 */
-	if (pcred->cr_svuid == uid && pcred->cr_svgid == gid) {
-		/* no change needed */
-		return(cred);
-	}
-	DEBUG_CRED_CHANGE("kauth_cred_setsvuidgid: cred change\n");
+    if (pcred->cr_svuid == uid && pcred->cr_svgid == gid) {
+        /* no change needed */
+        return (cred);
+    }
+    DEBUG_CRED_CHANGE("kauth_cred_setsvuidgid: cred change\n");
 
-	/* look up in cred hash table to see if we have a matching credential
+    /* look up in cred hash table to see if we have a matching credential
 	 * with new values.
 	 */
-	bcopy(cred, &temp_cred, sizeof(temp_cred));
-	temp_pcred->cr_svuid = uid;
-	temp_pcred->cr_svgid = gid;
+    bcopy(cred, &temp_cred, sizeof(temp_cred));
+    temp_pcred->cr_svuid = uid;
+    temp_pcred->cr_svgid = gid;
 
-	return(kauth_cred_update(cred, &temp_cred, TRUE));
+    return (kauth_cred_update(cred, &temp_cred, TRUE));
 }
-
 
 /*
  * kauth_cred_setauditinfo
@@ -4076,26 +3961,25 @@ kauth_cred_setsvuidgid(kauth_cred_t cred, uid_t uid, gid_t gid)
  *		that is returned to them, if it is not intended to be a
  *		persistent reference.
  */
-kauth_cred_t
-kauth_cred_setauditinfo(kauth_cred_t cred, au_session_t *auditinfo_p)
+kauth_cred_t kauth_cred_setauditinfo(kauth_cred_t cred, au_session_t *auditinfo_p)
 {
-	struct ucred temp_cred;
+    struct ucred temp_cred;
 
-	NULLCRED_CHECK(cred);
+    NULLCRED_CHECK(cred);
 
-	/*
+    /*
 	 * We don't need to do anything if the audit info is already the
 	 * same as the audit info in the credential provided.
 	 */
-	if (bcmp(&cred->cr_audit, auditinfo_p, sizeof(cred->cr_audit)) == 0) {
-		/* no change needed */
-		return(cred);
-	}
+    if (bcmp(&cred->cr_audit, auditinfo_p, sizeof(cred->cr_audit)) == 0) {
+        /* no change needed */
+        return (cred);
+    }
 
-	bcopy(cred, &temp_cred, sizeof(temp_cred));
-	bcopy(auditinfo_p, &temp_cred.cr_audit, sizeof(temp_cred.cr_audit));
+    bcopy(cred, &temp_cred, sizeof(temp_cred));
+    bcopy(auditinfo_p, &temp_cred.cr_audit, sizeof(temp_cred.cr_audit));
 
-	return(kauth_cred_update(cred, &temp_cred, FALSE));
+    return (kauth_cred_update(cred, &temp_cred, FALSE));
 }
 
 #if CONFIG_MACF
@@ -4121,21 +4005,20 @@ kauth_cred_setauditinfo(kauth_cred_t cred, au_session_t *auditinfo_p)
  *		that is returned to them, if it is not intended to be a
  *		persistent reference.
  */
-kauth_cred_t
-kauth_cred_label_update(kauth_cred_t cred, struct label *label)
+kauth_cred_t kauth_cred_label_update(kauth_cred_t cred, struct label *label)
 {
-	kauth_cred_t newcred;
-	struct ucred temp_cred;
+    kauth_cred_t newcred;
+    struct ucred temp_cred;
 
-	bcopy(cred, &temp_cred, sizeof(temp_cred));
+    bcopy(cred, &temp_cred, sizeof(temp_cred));
 
-	mac_cred_label_init(&temp_cred);
-	mac_cred_label_associate(cred, &temp_cred);
-	mac_cred_label_update(&temp_cred, label);
+    mac_cred_label_init(&temp_cred);
+    mac_cred_label_associate(cred, &temp_cred);
+    mac_cred_label_update(&temp_cred, label);
 
-	newcred = kauth_cred_update(cred, &temp_cred, TRUE);
-	mac_cred_label_destroy(&temp_cred);
-	return (newcred);
+    newcred = kauth_cred_update(cred, &temp_cred, TRUE);
+    mac_cred_label_destroy(&temp_cred);
+    return (newcred);
 }
 
 /*
@@ -4169,25 +4052,22 @@ kauth_cred_label_update(kauth_cred_t cred, struct label *label)
  *		that is returned to them, if it is not intended to be a
  *		persistent reference.
  */
-static
-kauth_cred_t
-kauth_cred_label_update_execve(kauth_cred_t cred, vfs_context_t ctx,
-	struct vnode *vp, struct label *scriptl, struct label *execl,
-	int *disjointp)
+static kauth_cred_t kauth_cred_label_update_execve(kauth_cred_t cred, vfs_context_t ctx,
+                                                   struct vnode *vp, struct label *scriptl,
+                                                   struct label *execl, int *disjointp)
 {
-	kauth_cred_t newcred;
-	struct ucred temp_cred;
+    kauth_cred_t newcred;
+    struct ucred temp_cred;
 
-	bcopy(cred, &temp_cred, sizeof(temp_cred));
+    bcopy(cred, &temp_cred, sizeof(temp_cred));
 
-	mac_cred_label_init(&temp_cred);
-	mac_cred_label_associate(cred, &temp_cred);
-	*disjointp = mac_cred_label_update_execve(ctx, &temp_cred, 
-						     vp, scriptl, execl);
+    mac_cred_label_init(&temp_cred);
+    mac_cred_label_associate(cred, &temp_cred);
+    *disjointp = mac_cred_label_update_execve(ctx, &temp_cred, vp, scriptl, execl);
 
-	newcred = kauth_cred_update(cred, &temp_cred, TRUE);
-	mac_cred_label_destroy(&temp_cred);
-	return (newcred);
+    newcred = kauth_cred_update(cred, &temp_cred, TRUE);
+    mac_cred_label_destroy(&temp_cred);
+    return (newcred);
 }
 
 /*
@@ -4204,54 +4084,56 @@ kauth_cred_label_update_execve(kauth_cred_t cred, vfs_context_t ctx,
  */
 int kauth_proc_label_update(struct proc *p, struct label *label)
 {
-	kauth_cred_t my_cred, my_new_cred;
+    kauth_cred_t my_cred, my_new_cred;
 
-	my_cred = kauth_cred_proc_ref(p);
+    my_cred = kauth_cred_proc_ref(p);
 
-	DEBUG_CRED_ENTER("kauth_proc_label_update: %p\n", my_cred);
+    DEBUG_CRED_ENTER("kauth_proc_label_update: %p\n", my_cred);
 
-	/* get current credential and take a reference while we muck with it */
-	for (;;) {
+    /* get current credential and take a reference while we muck with it */
+    for (;;) {
 
-  		/* 
+        /* 
 		 * Set the credential with new info.  If there is no change,
 		 * we get back the same credential we passed in; if there is
 		 * a change, we drop the reference on the credential we
 		 * passed in.  The subsequent compare is safe, because it is
 		 * a pointer compare rather than a contents compare.
   		 */
-		my_new_cred = kauth_cred_label_update(my_cred, label);
-		if (my_cred != my_new_cred) {
+        my_new_cred = kauth_cred_label_update(my_cred, label);
+        if (my_cred != my_new_cred) {
 
-			DEBUG_CRED_CHANGE("kauth_proc_setlabel_unlocked CH(%d): %p/0x%08x -> %p/0x%08x\n", p->p_pid, my_cred, my_cred->cr_flags, my_new_cred, my_new_cred->cr_flags);
+            DEBUG_CRED_CHANGE("kauth_proc_setlabel_unlocked CH(%d): %p/0x%08x -> %p/0x%08x\n",
+                              p->p_pid, my_cred, my_cred->cr_flags, my_new_cred,
+                              my_new_cred->cr_flags);
 
-			proc_lock(p);
-			/*
+            proc_lock(p);
+            /*
 			 * We need to protect for a race where another thread
 			 * also changed the credential after we took our
 			 * reference.  If p_ucred has changed then we should
 			 * restart this again with the new cred.
 			 */
-			if (p->p_ucred != my_cred) {
-				proc_unlock(p);
-				kauth_cred_unref(&my_new_cred);
-				my_cred = kauth_cred_proc_ref(p);
-				/* try again */
-				continue;
-			}
-			p->p_ucred = my_new_cred;
-			/* update cred on proc */
-			PROC_UPDATE_CREDS_ONPROC(p);
+            if (p->p_ucred != my_cred) {
+                proc_unlock(p);
+                kauth_cred_unref(&my_new_cred);
+                my_cred = kauth_cred_proc_ref(p);
+                /* try again */
+                continue;
+            }
+            p->p_ucred = my_new_cred;
+            /* update cred on proc */
+            PROC_UPDATE_CREDS_ONPROC(p);
 
-			mac_proc_set_enforce(p, MAC_ALL_ENFORCE);
-			proc_unlock(p);
-		}
-		break;
-	}
-	/* Drop old proc reference or our extra reference */
-	kauth_cred_unref(&my_cred);
-	
-	return (0);
+            mac_proc_set_enforce(p, MAC_ALL_ENFORCE);
+            proc_unlock(p);
+        }
+        break;
+    }
+    /* Drop old proc reference or our extra reference */
+    kauth_cred_unref(&my_cred);
+
+    return (0);
 }
 
 /*
@@ -4277,78 +4159,77 @@ int kauth_proc_label_update(struct proc *p, struct label *label)
  *		result of this call.  The caller should not assume the process
  *		reference to the old credential still exists.
  */
-int
-kauth_proc_label_update_execve(struct proc *p, vfs_context_t ctx,
-	struct vnode *vp, struct label *scriptl, struct label *execl)
+int kauth_proc_label_update_execve(struct proc *p, vfs_context_t ctx, struct vnode *vp,
+                                   struct label *scriptl, struct label *execl)
 {
-	kauth_cred_t my_cred, my_new_cred;
-	int disjoint = 0;
+    kauth_cred_t my_cred, my_new_cred;
+    int disjoint = 0;
 
-	my_cred = kauth_cred_proc_ref(p);
+    my_cred = kauth_cred_proc_ref(p);
 
-	DEBUG_CRED_ENTER("kauth_proc_label_update_execve: %p\n", my_cred);
+    DEBUG_CRED_ENTER("kauth_proc_label_update_execve: %p\n", my_cred);
 
-	/* get current credential and take a reference while we muck with it */
-	for (;;) {
+    /* get current credential and take a reference while we muck with it */
+    for (;;) {
 
-  		/* 
+        /* 
 		 * Set the credential with new info.  If there is no change,
 		 * we get back the same credential we passed in; if there is
 		 * a change, we drop the reference on the credential we
 		 * passed in.  The subsequent compare is safe, because it is
 		 * a pointer compare rather than a contents compare.
   		 */
-		my_new_cred = kauth_cred_label_update_execve(my_cred, ctx, vp, scriptl, execl, &disjoint);
-		if (my_cred != my_new_cred) {
+        my_new_cred = kauth_cred_label_update_execve(my_cred, ctx, vp, scriptl, execl, &disjoint);
+        if (my_cred != my_new_cred) {
 
-			DEBUG_CRED_CHANGE("kauth_proc_label_update_execve_unlocked CH(%d): %p/0x%08x -> %p/0x%08x\n", p->p_pid, my_cred, my_cred->cr_flags, my_new_cred, my_new_cred->cr_flags);
+            DEBUG_CRED_CHANGE(
+                "kauth_proc_label_update_execve_unlocked CH(%d): %p/0x%08x -> %p/0x%08x\n",
+                p->p_pid, my_cred, my_cred->cr_flags, my_new_cred, my_new_cred->cr_flags);
 
-			proc_lock(p);
-			/*
+            proc_lock(p);
+            /*
 			 * We need to protect for a race where another thread
 			 * also changed the credential after we took our
 			 * reference.  If p_ucred has changed then we should
 			 * restart this again with the new cred.
 			 */
-			if (p->p_ucred != my_cred) {
-				proc_unlock(p);
-				kauth_cred_unref(&my_new_cred);
-				my_cred = kauth_cred_proc_ref(p);
-				/* try again */
-				continue;
-			}
-			p->p_ucred = my_new_cred;
-			/* update cred on proc */
-			PROC_UPDATE_CREDS_ONPROC(p);
-			mac_proc_set_enforce(p, MAC_ALL_ENFORCE);
-			proc_unlock(p);
-		}
-		break;
-	}
-	/* Drop old proc reference or our extra reference */
-	kauth_cred_unref(&my_cred);
-	
-	return (disjoint);
+            if (p->p_ucred != my_cred) {
+                proc_unlock(p);
+                kauth_cred_unref(&my_new_cred);
+                my_cred = kauth_cred_proc_ref(p);
+                /* try again */
+                continue;
+            }
+            p->p_ucred = my_new_cred;
+            /* update cred on proc */
+            PROC_UPDATE_CREDS_ONPROC(p);
+            mac_proc_set_enforce(p, MAC_ALL_ENFORCE);
+            proc_unlock(p);
+        }
+        break;
+    }
+    /* Drop old proc reference or our extra reference */
+    kauth_cred_unref(&my_cred);
+
+    return (disjoint);
 }
 
-#if 1
+    #if 1
 /*
  * for temporary binary compatibility
  */
-kauth_cred_t	kauth_cred_setlabel(kauth_cred_t cred, struct label *label);
-kauth_cred_t
-kauth_cred_setlabel(kauth_cred_t cred, struct label *label)
+kauth_cred_t kauth_cred_setlabel(kauth_cred_t cred, struct label *label);
+kauth_cred_t kauth_cred_setlabel(kauth_cred_t cred, struct label *label)
 {
-	return kauth_cred_label_update(cred, label);
+    return kauth_cred_label_update(cred, label);
 }
 
 int kauth_proc_setlabel(struct proc *p, struct label *label);
-int
-kauth_proc_setlabel(struct proc *p, struct label *label)
+int kauth_proc_setlabel(struct proc *p, struct label *label)
 {
-	return kauth_proc_label_update(p, label);
+    return kauth_proc_label_update(p, label);
 }
-#endif
+    #endif
 
 #else
 
@@ -4356,36 +4237,32 @@ kauth_proc_setlabel(struct proc *p, struct label *label)
  * Since we cannot build our export lists based on the kernel configuration we need
  * to define a stub. 
  */
-kauth_cred_t
-kauth_cred_label_update(__unused kauth_cred_t cred, __unused void *label)
+kauth_cred_t kauth_cred_label_update(__unused kauth_cred_t cred, __unused void *label)
 {
-	return(NULL);
+    return (NULL);
 }
 
-int
-kauth_proc_label_update(__unused struct proc *p, __unused void *label)
+int kauth_proc_label_update(__unused struct proc *p, __unused void *label)
 {
-	return (0);
+    return (0);
 }
 
-#if 1
+    #if 1
 /*
  * for temporary binary compatibility
  */
-kauth_cred_t	kauth_cred_setlabel(kauth_cred_t cred, void *label);
-kauth_cred_t
-kauth_cred_setlabel(__unused kauth_cred_t cred, __unused void *label)
+kauth_cred_t kauth_cred_setlabel(kauth_cred_t cred, void *label);
+kauth_cred_t kauth_cred_setlabel(__unused kauth_cred_t cred, __unused void *label)
 {
-	return NULL;
+    return NULL;
 }
 
 int kauth_proc_setlabel(struct proc *p, void *label);
-int
-kauth_proc_setlabel(__unused struct proc *p, __unused void *label)
+int kauth_proc_setlabel(__unused struct proc *p, __unused void *label)
 {
-	return (0);
+    return (0);
 }
-#endif
+    #endif
 #endif
 
 /*
@@ -4411,27 +4288,25 @@ kauth_proc_setlabel(__unused struct proc *p, __unused void *label)
  *		time the credential is unreferenced by another pointer and the
  *		time it is unreferenced from the cred hash cache.
  */
-void
-kauth_cred_ref(kauth_cred_t cred)
+void kauth_cred_ref(kauth_cred_t cred)
 {
-	int		old_value;
-	
-	NULLCRED_CHECK(cred);
+    int old_value;
 
-	old_value = OSAddAtomicLong(1, (long*)&cred->cr_ref);
+    NULLCRED_CHECK(cred);
 
-	if (old_value < 1)
-		panic("kauth_cred_ref: trying to take a reference on a cred with no references");
+    old_value = OSAddAtomicLong(1, (long *)&cred->cr_ref);
+
+    if (old_value < 1)
+        panic("kauth_cred_ref: trying to take a reference on a cred with no references");
 
 #if 0 // use this to watch a specific credential
 	if ( is_target_cred( cred ) != 0 ) {
  		get_backtrace( );
 	}
 #endif
-		
-	return;
-}
 
+    return;
+}
 
 /*
  * kauth_cred_unref_hashlocked
@@ -4461,21 +4336,24 @@ kauth_cred_ref(kauth_cred_t cred)
  *		intended effect, to take into account the reference held by
  *		the credential hash, which is released at the same time.
  */
-static void
-kauth_cred_unref_hashlocked(kauth_cred_t *credp)
+static void kauth_cred_unref_hashlocked(kauth_cred_t *credp)
 {
-	int		old_value;
+    int old_value;
 
-	KAUTH_CRED_HASH_LOCK_ASSERT();
-	NULLCRED_CHECK(*credp);
+    KAUTH_CRED_HASH_LOCK_ASSERT();
+    NULLCRED_CHECK(*credp);
 
-	old_value = OSAddAtomicLong(-1, (long*)&(*credp)->cr_ref);
+    old_value = OSAddAtomicLong(-1, (long *)&(*credp)->cr_ref);
 
 #if DIAGNOSTIC
-	if (old_value == 0)
-		panic("%s:0x%08x kauth_cred_unref_hashlocked: dropping a reference on a cred with no references", current_proc()->p_comm, *credp);
-	if (old_value == 1)
-		panic("%s:0x%08x kauth_cred_unref_hashlocked: dropping a reference on a cred with no hash entry", current_proc()->p_comm, *credp);
+    if (old_value == 0)
+        panic("%s:0x%08x kauth_cred_unref_hashlocked: dropping a reference on a cred with no "
+              "references",
+              current_proc()->p_comm, *credp);
+    if (old_value == 1)
+        panic("%s:0x%08x kauth_cred_unref_hashlocked: dropping a reference on a cred with no hash "
+              "entry",
+              current_proc()->p_comm, *credp);
 #endif
 
 #if 0 // use this to watch a specific credential
@@ -4484,17 +4362,16 @@ kauth_cred_unref_hashlocked(kauth_cred_t *credp)
 	}
 #endif
 
-	/*
+    /*
 	 * If the old_value is 2, then we have just released the last external
 	 * reference to this credential
 	 */
-	if (old_value < 3) {
-		/* The last absolute reference is our credential hash table */
-		kauth_cred_remove(*credp);
-	}
-	*credp = NOCRED;
+    if (old_value < 3) {
+        /* The last absolute reference is our credential hash table */
+        kauth_cred_remove(*credp);
+    }
+    *credp = NOCRED;
 }
-
 
 /*
  * kauth_cred_unref
@@ -4514,14 +4391,12 @@ kauth_cred_unref_hashlocked(kauth_cred_t *credp)
  * Notes:	See kauth_cred_unref_hashlocked() for more information.
  *
  */
-void
-kauth_cred_unref(kauth_cred_t *credp)
+void kauth_cred_unref(kauth_cred_t *credp)
 {
-	KAUTH_CRED_HASH_LOCK();
-	kauth_cred_unref_hashlocked(credp);
-	KAUTH_CRED_HASH_UNLOCK();
+    KAUTH_CRED_HASH_LOCK();
+    kauth_cred_unref_hashlocked(credp);
+    KAUTH_CRED_HASH_UNLOCK();
 }
-
 
 #ifndef __LP64__
 /*
@@ -4539,13 +4414,11 @@ kauth_cred_unref(kauth_cred_t *credp)
  *		the same credential.  The currently recommended interface is
  *		kauth_cred_unref().
  */
-void
-kauth_cred_rele(kauth_cred_t cred)
+void kauth_cred_rele(kauth_cred_t cred)
 {
-	kauth_cred_unref(&cred);
+    kauth_cred_unref(&cred);
 }
 #endif /* !__LP64__ */
-
 
 /*
  * kauth_cred_dup
@@ -4586,32 +4459,31 @@ kauth_cred_rele(kauth_cred_t cred)
  *		will trigger if this protocol is not observed).
  *
  */
-kauth_cred_t
-kauth_cred_dup(kauth_cred_t cred)
+kauth_cred_t kauth_cred_dup(kauth_cred_t cred)
 {
-	kauth_cred_t newcred;
+    kauth_cred_t newcred;
 #if CONFIG_MACF
-	struct label *temp_label;
+    struct label *temp_label;
 #endif
-	
+
 #if CRED_DIAGNOSTIC
-	if (cred == NOCRED || cred == FSCRED)
-		panic("kauth_cred_dup: bad credential");
+    if (cred == NOCRED || cred == FSCRED)
+        panic("kauth_cred_dup: bad credential");
 #endif
-	newcred = kauth_cred_alloc();
-	if (newcred != NULL) {
+    newcred = kauth_cred_alloc();
+    if (newcred != NULL) {
 #if CONFIG_MACF
-		temp_label = newcred->cr_label;
+        temp_label = newcred->cr_label;
 #endif
-		bcopy(cred, newcred, sizeof(*newcred));
+        bcopy(cred, newcred, sizeof(*newcred));
 #if CONFIG_MACF
-		newcred->cr_label = temp_label;
-		mac_cred_label_associate(cred, newcred);
+        newcred->cr_label = temp_label;
+        mac_cred_label_associate(cred, newcred);
 #endif
-		AUDIT_SESSION_REF(cred);
-		newcred->cr_ref = 1;
-	}
-	return(newcred);
+        AUDIT_SESSION_REF(cred);
+        newcred->cr_ref = 1;
+    }
+    return (newcred);
 }
 
 /*
@@ -4631,82 +4503,79 @@ kauth_cred_dup(kauth_cred_t cred)
  *		credential returned by this function.  The drop should be
  *		via the kauth_cred_unref() KPI.
  */
-kauth_cred_t
-kauth_cred_copy_real(kauth_cred_t cred)
+kauth_cred_t kauth_cred_copy_real(kauth_cred_t cred)
 {
-	kauth_cred_t newcred = NULL, found_cred;
-	struct ucred temp_cred;
-	posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
-	posix_cred_t pcred = posix_cred_get(cred);
+    kauth_cred_t newcred = NULL, found_cred;
+    struct ucred temp_cred;
+    posix_cred_t temp_pcred = posix_cred_get(&temp_cred);
+    posix_cred_t pcred = posix_cred_get(cred);
 
-	/* if the credential is already 'real', just take a reference */
-	if ((pcred->cr_ruid == pcred->cr_uid) &&
-	    (pcred->cr_rgid == pcred->cr_gid)) {
-		kauth_cred_ref(cred);
-		return(cred);
-	}
+    /* if the credential is already 'real', just take a reference */
+    if ((pcred->cr_ruid == pcred->cr_uid) && (pcred->cr_rgid == pcred->cr_gid)) {
+        kauth_cred_ref(cred);
+        return (cred);
+    }
 
-	/*
+    /*
 	 * Look up in cred hash table to see if we have a matching credential
 	 * with the new values.
 	 */
-	bcopy(cred, &temp_cred, sizeof(temp_cred));
-	temp_pcred->cr_uid = pcred->cr_ruid;
-	/* displacing a supplementary group opts us out of memberd */
-	if (kauth_cred_change_egid(&temp_cred, pcred->cr_rgid)) {
-		temp_pcred->cr_flags |= CRF_NOMEMBERD;
-		temp_pcred->cr_gmuid = KAUTH_UID_NONE;
-	}
-	/*
+    bcopy(cred, &temp_cred, sizeof(temp_cred));
+    temp_pcred->cr_uid = pcred->cr_ruid;
+    /* displacing a supplementary group opts us out of memberd */
+    if (kauth_cred_change_egid(&temp_cred, pcred->cr_rgid)) {
+        temp_pcred->cr_flags |= CRF_NOMEMBERD;
+        temp_pcred->cr_gmuid = KAUTH_UID_NONE;
+    }
+    /*
 	 * If the cred is not opted out, make sure we are using the r/euid
 	 * for group checks
 	 */
-	if (temp_pcred->cr_gmuid != KAUTH_UID_NONE)
-		temp_pcred->cr_gmuid = pcred->cr_ruid;
+    if (temp_pcred->cr_gmuid != KAUTH_UID_NONE)
+        temp_pcred->cr_gmuid = pcred->cr_ruid;
 
-	for (;;) {
-		int		err;
-		
-		KAUTH_CRED_HASH_LOCK();
-		found_cred = kauth_cred_find(&temp_cred);
-		if (found_cred == cred) {
-			/* same cred so just bail */
-			KAUTH_CRED_HASH_UNLOCK();
-			return(cred); 
-		}
-		if (found_cred != NULL) {
-			/*
+    for (;;) {
+        int err;
+
+        KAUTH_CRED_HASH_LOCK();
+        found_cred = kauth_cred_find(&temp_cred);
+        if (found_cred == cred) {
+            /* same cred so just bail */
+            KAUTH_CRED_HASH_UNLOCK();
+            return (cred);
+        }
+        if (found_cred != NULL) {
+            /*
 			 * Found a match so we bump reference count on new
 			 * one.  We leave the old one alone.
 			 */
-			kauth_cred_ref(found_cred);
-			KAUTH_CRED_HASH_UNLOCK();
-			return(found_cred);
-		}
-	
-		/*
+            kauth_cred_ref(found_cred);
+            KAUTH_CRED_HASH_UNLOCK();
+            return (found_cred);
+        }
+
+        /*
 		 * Must allocate a new credential, copy in old credential
 		 * data and update the real user and group IDs.
 		 */
-		newcred = kauth_cred_dup(&temp_cred);
-		err = kauth_cred_add(newcred);
-		KAUTH_CRED_HASH_UNLOCK();
+        newcred = kauth_cred_dup(&temp_cred);
+        err = kauth_cred_add(newcred);
+        KAUTH_CRED_HASH_UNLOCK();
 
-		/* Retry if kauth_cred_add() fails */
-		if (err == 0)
-			break;
+        /* Retry if kauth_cred_add() fails */
+        if (err == 0)
+            break;
 #if CONFIG_MACF
-		mac_cred_label_destroy(newcred);
+        mac_cred_label_destroy(newcred);
 #endif
-		AUDIT_SESSION_UNREF(newcred);
+        AUDIT_SESSION_UNREF(newcred);
 
-		FREE_ZONE(newcred, sizeof(*newcred), M_CRED);
-		newcred = NULL;
-	}
-	
-	return(newcred);
+        FREE_ZONE(newcred, sizeof(*newcred), M_CRED);
+        newcred = NULL;
+    }
+
+    return (newcred);
 }
-
 
 /*
  * kauth_cred_update
@@ -4737,68 +4606,65 @@ kauth_cred_copy_real(kauth_cred_t cred)
  *		that is returned to them, if it is not intended to be a
  *		persistent reference.
  */
-static kauth_cred_t
-kauth_cred_update(kauth_cred_t old_cred, kauth_cred_t model_cred,
-	boolean_t retain_auditinfo)
-{	
-	kauth_cred_t found_cred, new_cred = NULL;
-	
-	/*
+static kauth_cred_t kauth_cred_update(kauth_cred_t old_cred, kauth_cred_t model_cred,
+                                      boolean_t retain_auditinfo)
+{
+    kauth_cred_t found_cred, new_cred = NULL;
+
+    /*
 	 * Make sure we carry the auditinfo forward to the new credential
 	 * unless we are actually updating the auditinfo.
 	 */
-	if (retain_auditinfo) {
-		bcopy(&old_cred->cr_audit, &model_cred->cr_audit, 
-		    sizeof(model_cred->cr_audit));
-	}
-	
-	for (;;) {
-		int		err;
+    if (retain_auditinfo) {
+        bcopy(&old_cred->cr_audit, &model_cred->cr_audit, sizeof(model_cred->cr_audit));
+    }
 
-		KAUTH_CRED_HASH_LOCK();
-		found_cred = kauth_cred_find(model_cred);
-		if (found_cred == old_cred) {
-			/* same cred so just bail */
-			KAUTH_CRED_HASH_UNLOCK();
-			return(old_cred); 
-		}
-		if (found_cred != NULL) {
-			DEBUG_CRED_CHANGE("kauth_cred_update(cache hit): %p -> %p\n", old_cred, found_cred);
-			/*
+    for (;;) {
+        int err;
+
+        KAUTH_CRED_HASH_LOCK();
+        found_cred = kauth_cred_find(model_cred);
+        if (found_cred == old_cred) {
+            /* same cred so just bail */
+            KAUTH_CRED_HASH_UNLOCK();
+            return (old_cred);
+        }
+        if (found_cred != NULL) {
+            DEBUG_CRED_CHANGE("kauth_cred_update(cache hit): %p -> %p\n", old_cred, found_cred);
+            /*
 			 * Found a match so we bump reference count on new
 			 * one and decrement reference count on the old one.
 			 */
-			kauth_cred_ref(found_cred);
-			kauth_cred_unref_hashlocked(&old_cred);
-			KAUTH_CRED_HASH_UNLOCK();
-			return(found_cred);
-		}
-	
-		/*
+            kauth_cred_ref(found_cred);
+            kauth_cred_unref_hashlocked(&old_cred);
+            KAUTH_CRED_HASH_UNLOCK();
+            return (found_cred);
+        }
+
+        /*
 		 * Must allocate a new credential using the model.  also
 		 * adds the new credential to the credential hash table.
 		 */
-		new_cred = kauth_cred_dup(model_cred);
-		err = kauth_cred_add(new_cred);
-		KAUTH_CRED_HASH_UNLOCK();
+        new_cred = kauth_cred_dup(model_cred);
+        err = kauth_cred_add(new_cred);
+        KAUTH_CRED_HASH_UNLOCK();
 
-		/* retry if kauth_cred_add returns non zero value */
-		if (err == 0)
-			break;
+        /* retry if kauth_cred_add returns non zero value */
+        if (err == 0)
+            break;
 #if CONFIG_MACF
-		mac_cred_label_destroy(new_cred);
+        mac_cred_label_destroy(new_cred);
 #endif
-		AUDIT_SESSION_UNREF(new_cred);
+        AUDIT_SESSION_UNREF(new_cred);
 
-		FREE_ZONE(new_cred, sizeof(*new_cred), M_CRED);
-		new_cred = NULL;
-	}
+        FREE_ZONE(new_cred, sizeof(*new_cred), M_CRED);
+        new_cred = NULL;
+    }
 
-	DEBUG_CRED_CHANGE("kauth_cred_update(cache miss): %p -> %p\n", old_cred, new_cred);
-	kauth_cred_unref(&old_cred);
-	return(new_cred);
+    DEBUG_CRED_CHANGE("kauth_cred_update(cache miss): %p -> %p\n", old_cred, new_cred);
+    kauth_cred_unref(&old_cred);
+    return (new_cred);
 }
-
 
 /*
  * kauth_cred_add
@@ -4818,34 +4684,32 @@ kauth_cred_update(kauth_cred_t old_cred, kauth_cred_t model_cred,
  *
  * Notes:	The 'new_cred' MUST NOT already be in the cred hash cache
  */
-static int
-kauth_cred_add(kauth_cred_t new_cred)
+static int kauth_cred_add(kauth_cred_t new_cred)
 {
-	u_long			hash_key;
+    u_long hash_key;
 
-	KAUTH_CRED_HASH_LOCK_ASSERT();
+    KAUTH_CRED_HASH_LOCK_ASSERT();
 
-	hash_key = kauth_cred_get_hashkey(new_cred);
-	hash_key %= kauth_cred_table_size;
+    hash_key = kauth_cred_get_hashkey(new_cred);
+    hash_key %= kauth_cred_table_size;
 
-	/* race fix - there is a window where another matching credential 
+    /* race fix - there is a window where another matching credential 
 	 * could have been inserted between the time this one was created and we
 	 * got the hash lock.  If we find a match return an error and have the 
 	 * the caller retry.
 	 */
-	if (kauth_cred_find(new_cred) != NULL) {
-		return(-1);
-	}
-	
-	/* take a reference for our use in credential hash table */ 
-	kauth_cred_ref(new_cred);
+    if (kauth_cred_find(new_cred) != NULL) {
+        return (-1);
+    }
 
-	/* insert the credential into the hash table */
-	TAILQ_INSERT_HEAD(&kauth_cred_table_anchor[hash_key], new_cred, cr_link);
-	
-	return(0);
+    /* take a reference for our use in credential hash table */
+    kauth_cred_ref(new_cred);
+
+    /* insert the credential into the hash table */
+    TAILQ_INSERT_HEAD(&kauth_cred_table_anchor[hash_key], new_cred, cr_link);
+
+    return (0);
 }
-
 
 /* 
  * kauth_cred_remove
@@ -4864,45 +4728,44 @@ kauth_cred_add(kauth_cred_t new_cred)
  *		following code occurs with the hash lock held; in theory, this
  *		protects us from the 2->1 reference that gets us here.
  */
-static void
-kauth_cred_remove(kauth_cred_t cred)
+static void kauth_cred_remove(kauth_cred_t cred)
 {
-	u_long			hash_key;
-	kauth_cred_t	found_cred;
+    u_long hash_key;
+    kauth_cred_t found_cred;
 
-	hash_key = kauth_cred_get_hashkey(cred);
-	hash_key %= kauth_cred_table_size;
+    hash_key = kauth_cred_get_hashkey(cred);
+    hash_key %= kauth_cred_table_size;
 
-	/* Avoid race */
-	if (cred->cr_ref < 1)
-		panic("cred reference underflow");
-	if (cred->cr_ref > 1)
-		return;		/* someone else got a ref */
-		
-	/* Find cred in the credential hash table */
-	TAILQ_FOREACH(found_cred, &kauth_cred_table_anchor[hash_key], cr_link) {
-		if (found_cred == cred) {
-			/* found a match, remove it from the hash table */
-			TAILQ_REMOVE(&kauth_cred_table_anchor[hash_key], found_cred, cr_link);
+    /* Avoid race */
+    if (cred->cr_ref < 1)
+        panic("cred reference underflow");
+    if (cred->cr_ref > 1)
+        return; /* someone else got a ref */
+
+    /* Find cred in the credential hash table */
+    TAILQ_FOREACH (found_cred, &kauth_cred_table_anchor[hash_key], cr_link) {
+        if (found_cred == cred) {
+            /* found a match, remove it from the hash table */
+            TAILQ_REMOVE(&kauth_cred_table_anchor[hash_key], found_cred, cr_link);
 #if CONFIG_MACF
-			mac_cred_label_destroy(cred);
+            mac_cred_label_destroy(cred);
 #endif
-			AUDIT_SESSION_UNREF(cred);
+            AUDIT_SESSION_UNREF(cred);
 
-			cred->cr_ref = 0;
-			FREE_ZONE(cred, sizeof(*cred), M_CRED);
+            cred->cr_ref = 0;
+            FREE_ZONE(cred, sizeof(*cred), M_CRED);
 #if KAUTH_CRED_HASH_DEBUG
-			kauth_cred_count--;
+            kauth_cred_count--;
 #endif
-			return;
-		}
-	}
+            return;
+        }
+    }
 
-	/* Did not find a match... this should not happen! XXX Make panic? */
-	printf("%s:%d - %s - %s - did not find a match for %p\n", __FILE__, __LINE__, __FUNCTION__, current_proc()->p_comm, cred);
-	return;
+    /* Did not find a match... this should not happen! XXX Make panic? */
+    printf("%s:%d - %s - %s - did not find a match for %p\n", __FILE__, __LINE__, __FUNCTION__,
+           current_proc()->p_comm, cred);
+    return;
 }
-
 
 /* 
  * kauth_cred_find
@@ -4919,55 +4782,54 @@ kauth_cred_remove(kauth_cred_t cred)
  *
  * Locks:	Caller is expected to hold KAUTH_CRED_HASH_LOCK
  */
-kauth_cred_t
-kauth_cred_find(kauth_cred_t cred)
+kauth_cred_t kauth_cred_find(kauth_cred_t cred)
 {
-	u_long			hash_key;
-	kauth_cred_t	found_cred;
-	posix_cred_t pcred = posix_cred_get(cred);
+    u_long hash_key;
+    kauth_cred_t found_cred;
+    posix_cred_t pcred = posix_cred_get(cred);
 
-	KAUTH_CRED_HASH_LOCK_ASSERT();
+    KAUTH_CRED_HASH_LOCK_ASSERT();
 
 #if KAUTH_CRED_HASH_DEBUG
-	static int		test_count = 0; 
+    static int test_count = 0;
 
-	test_count++;
-	if ((test_count % 200) == 0) {
-		kauth_cred_hash_print();
-	}
+    test_count++;
+    if ((test_count % 200) == 0) {
+        kauth_cred_hash_print();
+    }
 #endif
 
-	hash_key = kauth_cred_get_hashkey(cred);
-	hash_key %= kauth_cred_table_size;
+    hash_key = kauth_cred_get_hashkey(cred);
+    hash_key %= kauth_cred_table_size;
 
-	/* Find cred in the credential hash table */
-	TAILQ_FOREACH(found_cred, &kauth_cred_table_anchor[hash_key], cr_link) {
-		boolean_t match;
-		posix_cred_t found_pcred = posix_cred_get(found_cred);
+    /* Find cred in the credential hash table */
+    TAILQ_FOREACH (found_cred, &kauth_cred_table_anchor[hash_key], cr_link) {
+        boolean_t match;
+        posix_cred_t found_pcred = posix_cred_get(found_cred);
 
-		/*
+        /*
 		 * don't worry about the label unless the flags in
 		 * either credential tell us to.
 		 */
-		match = (bcmp(found_pcred, pcred, sizeof (*pcred)) == 0) ? TRUE : FALSE;
-		match = match && ((bcmp(&found_cred->cr_audit, &cred->cr_audit,
-			sizeof(cred->cr_audit)) == 0) ? TRUE : FALSE);
-		if (((found_pcred->cr_flags & CRF_MAC_ENFORCE) != 0) ||
-		    ((pcred->cr_flags & CRF_MAC_ENFORCE) != 0)) {
-			match = match && mac_cred_label_compare(found_cred->cr_label,
-				cred->cr_label);
-		}
+        match = (bcmp(found_pcred, pcred, sizeof(*pcred)) == 0) ? TRUE : FALSE;
+        match =
+            match &&
+            ((bcmp(&found_cred->cr_audit, &cred->cr_audit, sizeof(cred->cr_audit)) == 0) ? TRUE
+                                                                                         : FALSE);
+        if (((found_pcred->cr_flags & CRF_MAC_ENFORCE) != 0) ||
+            ((pcred->cr_flags & CRF_MAC_ENFORCE) != 0)) {
+            match = match && mac_cred_label_compare(found_cred->cr_label, cred->cr_label);
+        }
 
-		if (match) {
-			/* found a match */
-			return(found_cred);
-		}
-	}
-	/* No match found */
+        if (match) {
+            /* found a match */
+            return (found_cred);
+        }
+    }
+    /* No match found */
 
-	return(NULL);
+    return (NULL);
 }
-
 
 /*
  * kauth_cred_hash
@@ -4981,24 +4843,22 @@ kauth_cred_find(kauth_cred_t cred)
  *
  * Returns:	(u_long)			Returned hash key
  */
-static inline u_long
-kauth_cred_hash(const uint8_t *datap, int data_len, u_long start_key)
+static inline u_long kauth_cred_hash(const uint8_t *datap, int data_len, u_long start_key)
 {
-	u_long	hash_key = start_key;
-	u_long	temp;
+    u_long hash_key = start_key;
+    u_long temp;
 
-	while (data_len > 0) {
-		hash_key = (hash_key << 4) + *datap++;
-		temp = hash_key & 0xF0000000;
-		if (temp) {
-			hash_key ^= temp >> 24;
-		}
-		hash_key &= ~temp;
-		data_len--;
-	}
-	return(hash_key);
+    while (data_len > 0) {
+        hash_key = (hash_key << 4) + *datap++;
+        temp = hash_key & 0xF0000000;
+        if (temp) {
+            hash_key ^= temp >> 24;
+        }
+        hash_key &= ~temp;
+        data_len--;
+    }
+    return (hash_key);
 }
-
 
 /*
  * kauth_cred_get_hashkey
@@ -5016,27 +4876,19 @@ kauth_cred_hash(const uint8_t *datap, int data_len, u_long start_key)
  * Notes:	When actually moving the POSIX credential into a real label,
  *		remember to update this hash computation.
  */
-static u_long
-kauth_cred_get_hashkey(kauth_cred_t cred)
+static u_long kauth_cred_get_hashkey(kauth_cred_t cred)
 {
-	posix_cred_t pcred = posix_cred_get(cred);
-	u_long	hash_key = 0;
+    posix_cred_t pcred = posix_cred_get(cred);
+    u_long hash_key = 0;
 
-	hash_key = kauth_cred_hash((uint8_t *)&cred->cr_posix, 
-							   sizeof (struct posix_cred),
-							   hash_key);
-	hash_key = kauth_cred_hash((uint8_t *)&cred->cr_audit, 
-							   sizeof(struct au_session),
-							   hash_key);
+    hash_key = kauth_cred_hash((uint8_t *)&cred->cr_posix, sizeof(struct posix_cred), hash_key);
+    hash_key = kauth_cred_hash((uint8_t *)&cred->cr_audit, sizeof(struct au_session), hash_key);
 
-	if (pcred->cr_flags & CRF_MAC_ENFORCE) {
-		hash_key = kauth_cred_hash((uint8_t *)cred->cr_label, 
-								   sizeof (struct label),
-								   hash_key);
-	}
-	return(hash_key);
+    if (pcred->cr_flags & CRF_MAC_ENFORCE) {
+        hash_key = kauth_cred_hash((uint8_t *)cred->cr_label, sizeof(struct label), hash_key);
+    }
+    return (hash_key);
 }
-
 
 #if KAUTH_CRED_HASH_DEBUG
 /*
@@ -5051,32 +4903,31 @@ kauth_cred_get_hashkey(kauth_cred_t cred)
  *
  * Implicit returns:	Results in console output
  */
-static void
-kauth_cred_hash_print(void) 
+static void kauth_cred_hash_print(void)
 {
-	int 			i, j;
-	kauth_cred_t	found_cred;
-		
-	printf("\n\t kauth credential hash table statistics - current cred count %d \n", kauth_cred_count);
-	/* count slot hits, misses, collisions, and max depth */
-	for (i = 0; i < kauth_cred_table_size; i++) {
-		printf("[%02d] ", i);
-		j = 0;
-		TAILQ_FOREACH(found_cred, &kauth_cred_table_anchor[i], cr_link) {
-			if (j > 0) {
-				printf("---- ");
-			}
-			j++;
-			kauth_cred_print(found_cred);
-			printf("\n");
-		}
-		if (j == 0) {
-			printf("NOCRED \n");
-		}
-	}
-}
-#endif	/* KAUTH_CRED_HASH_DEBUG */
+    int i, j;
+    kauth_cred_t found_cred;
 
+    printf("\n\t kauth credential hash table statistics - current cred count %d \n",
+           kauth_cred_count);
+    /* count slot hits, misses, collisions, and max depth */
+    for (i = 0; i < kauth_cred_table_size; i++) {
+        printf("[%02d] ", i);
+        j = 0;
+        TAILQ_FOREACH (found_cred, &kauth_cred_table_anchor[i], cr_link) {
+            if (j > 0) {
+                printf("---- ");
+            }
+            j++;
+            kauth_cred_print(found_cred);
+            printf("\n");
+        }
+        if (j == 0) {
+            printf("NOCRED \n");
+        }
+    }
+}
+#endif /* KAUTH_CRED_HASH_DEBUG */
 
 #if (defined(KAUTH_CRED_HASH_DEBUG) && (KAUTH_CRED_HASH_DEBUG != 0)) || defined(DEBUG_CRED)
 /*
@@ -5091,69 +4942,66 @@ kauth_cred_hash_print(void)
  *
  * Implicit returns:	Results in console output
  */
-void
-kauth_cred_print(kauth_cred_t cred) 
+void kauth_cred_print(kauth_cred_t cred)
 {
-	int 	i;
+    int i;
 
-	printf("%p - refs %lu flags 0x%08x uids e%d r%d sv%d gm%d ", cred, cred->cr_ref, cred->cr_flags, cred->cr_uid, cred->cr_ruid, cred->cr_svuid, cred->cr_gmuid);
-	printf("group count %d gids ", cred->cr_ngroups);
-	for (i = 0; i < NGROUPS; i++) {
-		if (i == 0)
-			printf("e");
-		printf("%d ", cred->cr_groups[i]);
-	}
-	printf("r%d sv%d ", cred->cr_rgid, cred->cr_svgid);
-	printf("auditinfo_addr %d %d %d %d %d %d\n", 
-		cred->cr_audit.s_aia_p->ai_auid,
-		cred->cr_audit.as_mask.am_success,
-		cred->cr_audit.as_mask.am_failure,
-		cred->cr_audit.as_aia_p->ai_termid.at_port,
-		cred->cr_audit.as_aia_p->ai_termid.at_addr[0],
-		cred->cr_audit.as_aia_p->ai_asid);
+    printf("%p - refs %lu flags 0x%08x uids e%d r%d sv%d gm%d ", cred, cred->cr_ref, cred->cr_flags,
+           cred->cr_uid, cred->cr_ruid, cred->cr_svuid, cred->cr_gmuid);
+    printf("group count %d gids ", cred->cr_ngroups);
+    for (i = 0; i < NGROUPS; i++) {
+        if (i == 0)
+            printf("e");
+        printf("%d ", cred->cr_groups[i]);
+    }
+    printf("r%d sv%d ", cred->cr_rgid, cred->cr_svgid);
+    printf("auditinfo_addr %d %d %d %d %d %d\n", cred->cr_audit.s_aia_p->ai_auid,
+           cred->cr_audit.as_mask.am_success, cred->cr_audit.as_mask.am_failure,
+           cred->cr_audit.as_aia_p->ai_termid.at_port,
+           cred->cr_audit.as_aia_p->ai_termid.at_addr[0], cred->cr_audit.as_aia_p->ai_asid);
 }
 
-int is_target_cred( kauth_cred_t the_cred )
+int is_target_cred(kauth_cred_t the_cred)
 {
-	if ( the_cred->cr_uid != 0 ) 
-		return( 0 );
-	if ( the_cred->cr_ruid != 0 ) 
-		return( 0 );
-	if ( the_cred->cr_svuid != 0 ) 
-		return( 0 );
-	if ( the_cred->cr_ngroups != 11 ) 
-		return( 0 );
-	if ( the_cred->cr_groups[0] != 11 ) 
-		return( 0 );
-	if ( the_cred->cr_groups[1] != 81 ) 
-		return( 0 );
-	if ( the_cred->cr_groups[2] != 63947 ) 
-		return( 0 );
-	if ( the_cred->cr_groups[3] != 80288 ) 
-		return( 0 );
-	if ( the_cred->cr_groups[4] != 89006 ) 
-		return( 0 );
-	if ( the_cred->cr_groups[5] != 52173 ) 
-		return( 0 );
-	if ( the_cred->cr_groups[6] != 84524 ) 
-		return( 0 );
-	if ( the_cred->cr_groups[7] != 79 ) 
-		return( 0 );
-	if ( the_cred->cr_groups[8] != 80292 ) 
-		return( 0 );
-	if ( the_cred->cr_groups[9] != 80 ) 
-		return( 0 );
-	if ( the_cred->cr_groups[10] != 90824 ) 
-		return( 0 );
-	if ( the_cred->cr_rgid != 11 ) 
-		return( 0 );
-	if ( the_cred->cr_svgid != 11 ) 
-		return( 0 );
-	if ( the_cred->cr_gmuid != 3475 ) 
-		return( 0 );
-	if ( the_cred->cr_audit.as_aia_p->ai_auid != 3475 ) 
-		return( 0 );
-/*
+    if (the_cred->cr_uid != 0)
+        return (0);
+    if (the_cred->cr_ruid != 0)
+        return (0);
+    if (the_cred->cr_svuid != 0)
+        return (0);
+    if (the_cred->cr_ngroups != 11)
+        return (0);
+    if (the_cred->cr_groups[0] != 11)
+        return (0);
+    if (the_cred->cr_groups[1] != 81)
+        return (0);
+    if (the_cred->cr_groups[2] != 63947)
+        return (0);
+    if (the_cred->cr_groups[3] != 80288)
+        return (0);
+    if (the_cred->cr_groups[4] != 89006)
+        return (0);
+    if (the_cred->cr_groups[5] != 52173)
+        return (0);
+    if (the_cred->cr_groups[6] != 84524)
+        return (0);
+    if (the_cred->cr_groups[7] != 79)
+        return (0);
+    if (the_cred->cr_groups[8] != 80292)
+        return (0);
+    if (the_cred->cr_groups[9] != 80)
+        return (0);
+    if (the_cred->cr_groups[10] != 90824)
+        return (0);
+    if (the_cred->cr_rgid != 11)
+        return (0);
+    if (the_cred->cr_svgid != 11)
+        return (0);
+    if (the_cred->cr_gmuid != 3475)
+        return (0);
+    if (the_cred->cr_audit.as_aia_p->ai_auid != 3475)
+        return (0);
+    /*
 	if ( the_cred->cr_audit.as_mask.am_success != 0 ) 
 		return( 0 );
 	if ( the_cred->cr_audit.as_mask.am_failure != 0 ) 
@@ -5167,221 +5015,211 @@ int is_target_cred( kauth_cred_t the_cred )
 	if ( the_cred->cr_flags != 0 ) 
 		return( 0 );
 */
-	return( -1 ); // found target cred
+    return (-1); // found target cred
 }
 
-void get_backtrace( void )
+void get_backtrace(void)
 {
-	int				my_slot;
-	void *			my_stack[ MAX_STACK_DEPTH ];
-	int				i, my_depth;
-	
-	if ( cred_debug_buf_p == NULL ) {
-		MALLOC(cred_debug_buf_p, cred_debug_buffer *, sizeof(*cred_debug_buf_p), M_KAUTH, M_WAITOK);
-		bzero(cred_debug_buf_p, sizeof(*cred_debug_buf_p));
-	}	
+    int my_slot;
+    void *my_stack[MAX_STACK_DEPTH];
+    int i, my_depth;
 
-	if ( cred_debug_buf_p->next_slot > (MAX_CRED_BUFFER_SLOTS - 1) ) {
-		/* buffer is full */
-		return;
-	}
-	
-	my_depth = OSBacktrace(&my_stack[0], MAX_STACK_DEPTH);
-	if ( my_depth == 0 ) {
-		printf("%s - OSBacktrace failed \n", __FUNCTION__);
-		return;
-	}
-	
-	/* fill new backtrace */
-	my_slot = cred_debug_buf_p->next_slot;
-	cred_debug_buf_p->next_slot++;
-	cred_debug_buf_p->stack_buffer[ my_slot ].depth = my_depth;
-	for ( i = 0; i < my_depth; i++ ) {
-		cred_debug_buf_p->stack_buffer[ my_slot ].stack[ i ] = my_stack[ i ];
-	}
+    if (cred_debug_buf_p == NULL) {
+        MALLOC(cred_debug_buf_p, cred_debug_buffer *, sizeof(*cred_debug_buf_p), M_KAUTH, M_WAITOK);
+        bzero(cred_debug_buf_p, sizeof(*cred_debug_buf_p));
+    }
 
-	return;
+    if (cred_debug_buf_p->next_slot > (MAX_CRED_BUFFER_SLOTS - 1)) {
+        /* buffer is full */
+        return;
+    }
+
+    my_depth = OSBacktrace(&my_stack[0], MAX_STACK_DEPTH);
+    if (my_depth == 0) {
+        printf("%s - OSBacktrace failed \n", __FUNCTION__);
+        return;
+    }
+
+    /* fill new backtrace */
+    my_slot = cred_debug_buf_p->next_slot;
+    cred_debug_buf_p->next_slot++;
+    cred_debug_buf_p->stack_buffer[my_slot].depth = my_depth;
+    for (i = 0; i < my_depth; i++) {
+        cred_debug_buf_p->stack_buffer[my_slot].stack[i] = my_stack[i];
+    }
+
+    return;
 }
-
 
 /* subset of struct ucred for use in sysctl_dump_creds */
 struct debug_ucred {
-	void	*credp;
-	u_long	cr_ref;				/* reference count */
-	uid_t	cr_uid;				/* effective user id */
-	uid_t	cr_ruid;			/* real user id */
-	uid_t	cr_svuid;			/* saved user id */
-	short	cr_ngroups;			/* number of groups in advisory list */
-	gid_t	cr_groups[NGROUPS];	/* advisory group list */
-	gid_t	cr_rgid;			/* real group id */
-	gid_t	cr_svgid;			/* saved group id */
-	uid_t	cr_gmuid;			/* UID for group membership purposes */
-	struct auditinfo_addr cr_audit;	/* user auditing data. */
-	void	*cr_label;			/* MACF label */
-	int		cr_flags;			/* flags on credential */
+    void *credp;
+    u_long cr_ref;                  /* reference count */
+    uid_t cr_uid;                   /* effective user id */
+    uid_t cr_ruid;                  /* real user id */
+    uid_t cr_svuid;                 /* saved user id */
+    short cr_ngroups;               /* number of groups in advisory list */
+    gid_t cr_groups[NGROUPS];       /* advisory group list */
+    gid_t cr_rgid;                  /* real group id */
+    gid_t cr_svgid;                 /* saved group id */
+    uid_t cr_gmuid;                 /* UID for group membership purposes */
+    struct auditinfo_addr cr_audit; /* user auditing data. */
+    void *cr_label;                 /* MACF label */
+    int cr_flags;                   /* flags on credential */
 };
 typedef struct debug_ucred debug_ucred;
 
-SYSCTL_PROC(_kern, OID_AUTO, dump_creds, CTLFLAG_RD,
-    NULL, 0, sysctl_dump_creds, "S,debug_ucred", "List of credentials in the cred hash");
+SYSCTL_PROC(_kern, OID_AUTO, dump_creds, CTLFLAG_RD, NULL, 0, sysctl_dump_creds, "S,debug_ucred",
+            "List of credentials in the cred hash");
 
 /*	accessed by:      
  *	err = sysctlbyname( "kern.dump_creds", bufp, &len, NULL, 0 );
  */
 
-static int
-sysctl_dump_creds( __unused struct sysctl_oid *oidp, __unused void *arg1, __unused int arg2, struct sysctl_req *req )
+static int sysctl_dump_creds(__unused struct sysctl_oid *oidp, __unused void *arg1,
+                             __unused int arg2, struct sysctl_req *req)
 {
-	int 			i, j, counter = 0;
-	int				error;
-	size_t			space;
-	kauth_cred_t	found_cred;
-	debug_ucred *	cred_listp;
-	debug_ucred *	nextp;
+    int i, j, counter = 0;
+    int error;
+    size_t space;
+    kauth_cred_t found_cred;
+    debug_ucred *cred_listp;
+    debug_ucred *nextp;
 
-	/* This is a readonly node. */
-	if (req->newptr != USER_ADDR_NULL)
-		return (EPERM);
+    /* This is a readonly node. */
+    if (req->newptr != USER_ADDR_NULL)
+        return (EPERM);
 
-	/* calculate space needed */
-	for (i = 0; i < kauth_cred_table_size; i++) {
-		TAILQ_FOREACH(found_cred, &kauth_cred_table_anchor[i], cr_link) {
-			counter++;
-		}
-	}
+    /* calculate space needed */
+    for (i = 0; i < kauth_cred_table_size; i++) {
+        TAILQ_FOREACH (found_cred, &kauth_cred_table_anchor[i], cr_link) {
+            counter++;
+        }
+    }
 
-	/* they are querying us so just return the space required. */
-	if (req->oldptr == USER_ADDR_NULL) {
-		counter += 10; // add in some padding;
-		req->oldidx = counter * sizeof(debug_ucred);
-		return 0;
-	}
+    /* they are querying us so just return the space required. */
+    if (req->oldptr == USER_ADDR_NULL) {
+        counter += 10; // add in some padding;
+        req->oldidx = counter * sizeof(debug_ucred);
+        return 0;
+    }
 
-	MALLOC( cred_listp, debug_ucred *, req->oldlen, M_TEMP, M_WAITOK );
-	if ( cred_listp == NULL ) {
-		return (ENOMEM);
-	}
-	
-	/* fill in creds to send back */
-	nextp = cred_listp;
-	space = 0;
-	for (i = 0; i < kauth_cred_table_size; i++) {
-		TAILQ_FOREACH(found_cred, &kauth_cred_table_anchor[i], cr_link) {
-			nextp->credp = found_cred;
-			nextp->cr_ref = found_cred->cr_ref;
-			nextp->cr_uid = found_cred->cr_uid;
-			nextp->cr_ruid = found_cred->cr_ruid;
-			nextp->cr_svuid = found_cred->cr_svuid;
-			nextp->cr_ngroups = found_cred->cr_ngroups;
-			for ( j = 0; j < nextp->cr_ngroups; j++ ) {
-				nextp->cr_groups[ j ] = found_cred->cr_groups[ j ];
-			}
-			nextp->cr_rgid = found_cred->cr_rgid;
-			nextp->cr_svgid = found_cred->cr_svgid;
-			nextp->cr_gmuid = found_cred->cr_gmuid;
-			nextp->cr_audit.ai_auid =
-			    found_cred->cr_audit.as_aia_p->ai_auid;
-			nextp->cr_audit.ai_mask.am_success =
-			    found_cred->cr_audit.as_mask.am_success;
-			nextp->cr_audit.ai_mask.am_failure =
-			    found_cred->cr_audit.as_mask.am_failure;
-			nextp->cr_audit.ai_termid.at_port =
-			    found_cred->cr_audit.as_aia_p->ai_termid.at_port;
-			nextp->cr_audit.ai_termid.at_type =
-			    found_cred->cr_audit.as_aia_p->ai_termid.at_type;
-			nextp->cr_audit.ai_termid.at_addr[0] =
-			    found_cred->cr_audit.as_aia_p->ai_termid.at_addr[0];
-			nextp->cr_audit.ai_termid.at_addr[1] =
-			    found_cred->cr_audit.as_aia_p->ai_termid.at_addr[1];
-			nextp->cr_audit.ai_termid.at_addr[2] =
-			    found_cred->cr_audit.as_aia_p->ai_termid.at_addr[2];
-			nextp->cr_audit.ai_termid.at_addr[3] =
-			    found_cred->cr_audit.as_aia_p->ai_termid.at_addr[3];
-			nextp->cr_audit.ai_asid =
-			    found_cred->cr_audit.as_aia_p->ai_asid;
-			nextp->cr_audit.ai_flags =
-			    found_cred->cr_audit.as_aia_p->ai_flags;
-			nextp->cr_label = found_cred->cr_label;
-			nextp->cr_flags = found_cred->cr_flags;
-			nextp++;
-			space += sizeof(debug_ucred);
-			if ( space > req->oldlen ) {
-				FREE(cred_listp, M_TEMP);
-				return (ENOMEM);
-			}
-		}
-	}
-	req->oldlen = space;
-	error = SYSCTL_OUT(req, cred_listp, req->oldlen);
-	FREE(cred_listp, M_TEMP);
-	return (error);
+    MALLOC(cred_listp, debug_ucred *, req->oldlen, M_TEMP, M_WAITOK);
+    if (cred_listp == NULL) {
+        return (ENOMEM);
+    }
+
+    /* fill in creds to send back */
+    nextp = cred_listp;
+    space = 0;
+    for (i = 0; i < kauth_cred_table_size; i++) {
+        TAILQ_FOREACH (found_cred, &kauth_cred_table_anchor[i], cr_link) {
+            nextp->credp = found_cred;
+            nextp->cr_ref = found_cred->cr_ref;
+            nextp->cr_uid = found_cred->cr_uid;
+            nextp->cr_ruid = found_cred->cr_ruid;
+            nextp->cr_svuid = found_cred->cr_svuid;
+            nextp->cr_ngroups = found_cred->cr_ngroups;
+            for (j = 0; j < nextp->cr_ngroups; j++) {
+                nextp->cr_groups[j] = found_cred->cr_groups[j];
+            }
+            nextp->cr_rgid = found_cred->cr_rgid;
+            nextp->cr_svgid = found_cred->cr_svgid;
+            nextp->cr_gmuid = found_cred->cr_gmuid;
+            nextp->cr_audit.ai_auid = found_cred->cr_audit.as_aia_p->ai_auid;
+            nextp->cr_audit.ai_mask.am_success = found_cred->cr_audit.as_mask.am_success;
+            nextp->cr_audit.ai_mask.am_failure = found_cred->cr_audit.as_mask.am_failure;
+            nextp->cr_audit.ai_termid.at_port = found_cred->cr_audit.as_aia_p->ai_termid.at_port;
+            nextp->cr_audit.ai_termid.at_type = found_cred->cr_audit.as_aia_p->ai_termid.at_type;
+            nextp->cr_audit.ai_termid.at_addr[0] =
+                found_cred->cr_audit.as_aia_p->ai_termid.at_addr[0];
+            nextp->cr_audit.ai_termid.at_addr[1] =
+                found_cred->cr_audit.as_aia_p->ai_termid.at_addr[1];
+            nextp->cr_audit.ai_termid.at_addr[2] =
+                found_cred->cr_audit.as_aia_p->ai_termid.at_addr[2];
+            nextp->cr_audit.ai_termid.at_addr[3] =
+                found_cred->cr_audit.as_aia_p->ai_termid.at_addr[3];
+            nextp->cr_audit.ai_asid = found_cred->cr_audit.as_aia_p->ai_asid;
+            nextp->cr_audit.ai_flags = found_cred->cr_audit.as_aia_p->ai_flags;
+            nextp->cr_label = found_cred->cr_label;
+            nextp->cr_flags = found_cred->cr_flags;
+            nextp++;
+            space += sizeof(debug_ucred);
+            if (space > req->oldlen) {
+                FREE(cred_listp, M_TEMP);
+                return (ENOMEM);
+            }
+        }
+    }
+    req->oldlen = space;
+    error = SYSCTL_OUT(req, cred_listp, req->oldlen);
+    FREE(cred_listp, M_TEMP);
+    return (error);
 }
 
-
-SYSCTL_PROC(_kern, OID_AUTO, cred_bt, CTLFLAG_RD,
-    NULL, 0, sysctl_dump_cred_backtraces, "S,cred_debug_buffer", "dump credential backtrace");
+SYSCTL_PROC(_kern, OID_AUTO, cred_bt, CTLFLAG_RD, NULL, 0, sysctl_dump_cred_backtraces,
+            "S,cred_debug_buffer", "dump credential backtrace");
 
 /*	accessed by:      
  *	err = sysctlbyname( "kern.cred_bt", bufp, &len, NULL, 0 );
  */
 
-static int
-sysctl_dump_cred_backtraces( __unused struct sysctl_oid *oidp, __unused void *arg1, __unused int arg2, struct sysctl_req *req )
+static int sysctl_dump_cred_backtraces(__unused struct sysctl_oid *oidp, __unused void *arg1,
+                                       __unused int arg2, struct sysctl_req *req)
 {
-	int 			i, j;
-	int				error;
-	size_t			space;
-	cred_debug_buffer *	bt_bufp;
-	cred_backtrace *	nextp;
+    int i, j;
+    int error;
+    size_t space;
+    cred_debug_buffer *bt_bufp;
+    cred_backtrace *nextp;
 
-	/* This is a readonly node. */
-	if (req->newptr != USER_ADDR_NULL)
-		return (EPERM);
+    /* This is a readonly node. */
+    if (req->newptr != USER_ADDR_NULL)
+        return (EPERM);
 
-	if ( cred_debug_buf_p == NULL ) {
-		return (EAGAIN);
-	}
+    if (cred_debug_buf_p == NULL) {
+        return (EAGAIN);
+    }
 
-	/* calculate space needed */
-	space = sizeof( cred_debug_buf_p->next_slot );
-	space += (sizeof( cred_backtrace ) * cred_debug_buf_p->next_slot);
+    /* calculate space needed */
+    space = sizeof(cred_debug_buf_p->next_slot);
+    space += (sizeof(cred_backtrace) * cred_debug_buf_p->next_slot);
 
-	/* they are querying us so just return the space required. */
-	if (req->oldptr == USER_ADDR_NULL) {
-		req->oldidx = space;
-		return 0;
-	}
+    /* they are querying us so just return the space required. */
+    if (req->oldptr == USER_ADDR_NULL) {
+        req->oldidx = space;
+        return 0;
+    }
 
-	if ( space > req->oldlen ) {
-		return (ENOMEM);
-	}
+    if (space > req->oldlen) {
+        return (ENOMEM);
+    }
 
-	MALLOC( bt_bufp, cred_debug_buffer *, req->oldlen, M_TEMP, M_WAITOK );
-	if ( bt_bufp == NULL ) {
-		return (ENOMEM);
-	}
-	
-	/* fill in backtrace info to send back */
-	bt_bufp->next_slot = cred_debug_buf_p->next_slot;
-	space = sizeof(bt_bufp->next_slot);
-	
-	nextp = &bt_bufp->stack_buffer[ 0 ];
-	for (i = 0; i < cred_debug_buf_p->next_slot; i++) {
-		nextp->depth = cred_debug_buf_p->stack_buffer[ i ].depth;
-		for ( j = 0; j < nextp->depth; j++ ) {
-			nextp->stack[ j ] = cred_debug_buf_p->stack_buffer[ i ].stack[ j ];
-		}
-		space += sizeof(*nextp);
-		nextp++;
-	}
-	req->oldlen = space;
-	error = SYSCTL_OUT(req, bt_bufp, req->oldlen);
-	FREE(bt_bufp, M_TEMP);
-	return (error);
+    MALLOC(bt_bufp, cred_debug_buffer *, req->oldlen, M_TEMP, M_WAITOK);
+    if (bt_bufp == NULL) {
+        return (ENOMEM);
+    }
+
+    /* fill in backtrace info to send back */
+    bt_bufp->next_slot = cred_debug_buf_p->next_slot;
+    space = sizeof(bt_bufp->next_slot);
+
+    nextp = &bt_bufp->stack_buffer[0];
+    for (i = 0; i < cred_debug_buf_p->next_slot; i++) {
+        nextp->depth = cred_debug_buf_p->stack_buffer[i].depth;
+        for (j = 0; j < nextp->depth; j++) {
+            nextp->stack[j] = cred_debug_buf_p->stack_buffer[i].stack[j];
+        }
+        space += sizeof(*nextp);
+        nextp++;
+    }
+    req->oldlen = space;
+    error = SYSCTL_OUT(req, bt_bufp, req->oldlen);
+    FREE(bt_bufp, M_TEMP);
+    return (error);
 }
 
-#endif	/* KAUTH_CRED_HASH_DEBUG || DEBUG_CRED */
-
+#endif /* KAUTH_CRED_HASH_DEBUG || DEBUG_CRED */
 
 /*
  **********************************************************************
@@ -5426,17 +5264,15 @@ sysctl_dump_cred_backtraces( __unused struct sysctl_oid *oidp, __unused void *ar
  *		a "root" credential) in order to not prevent NFS from working
  *		in the case that we are not supporting POSIX credentials.
  */
-kauth_cred_t
-posix_cred_create(posix_cred_t pcred)
+kauth_cred_t posix_cred_create(posix_cred_t pcred)
 {
-	struct ucred temp_cred;
+    struct ucred temp_cred;
 
-	bzero(&temp_cred, sizeof(temp_cred));
-	temp_cred.cr_posix = *pcred;
+    bzero(&temp_cred, sizeof(temp_cred));
+    temp_cred.cr_posix = *pcred;
 
-	return kauth_cred_create(&temp_cred);
+    return kauth_cred_create(&temp_cred);
 }
-
 
 /*
  * posix_cred_get
@@ -5471,12 +5307,10 @@ posix_cred_create(posix_cred_t pcred)
  *		currently can not fail.  In the future, this will not be the
  *		case.
  */
-posix_cred_t
-posix_cred_get(kauth_cred_t cred)
+posix_cred_t posix_cred_get(kauth_cred_t cred)
 {
-	return(&cred->cr_posix);
+    return (&cred->cr_posix);
 }
-
 
 /*
  * posix_cred_label
@@ -5499,12 +5333,10 @@ posix_cred_get(kauth_cred_t cred)
  *		credential is a subfield of the kauth_cred_t (ucred), which
  *		MUST be valid.  In the future, this will not be the case.
  */
-void
-posix_cred_label(kauth_cred_t cred, posix_cred_t pcred)
+void posix_cred_label(kauth_cred_t cred, posix_cred_t pcred)
 {
-	cred->cr_posix = *pcred;	/* structure assign for now */
+    cred->cr_posix = *pcred; /* structure assign for now */
 }
-
 
 /*
  * posix_cred_access
@@ -5525,82 +5357,82 @@ posix_cred_label(kauth_cred_t cred, posix_cred_t pcred)
  *		membership query.  This is a big performance win in the case
  *		where this is true.
  */
-int
-posix_cred_access(kauth_cred_t cred, id_t object_uid, id_t object_gid, mode_t object_mode, mode_t mode_req)
+int posix_cred_access(kauth_cred_t cred, id_t object_uid, id_t object_gid, mode_t object_mode,
+                      mode_t mode_req)
 {
-	int is_member;
-	mode_t mode_owner = (object_mode & S_IRWXU);
-	mode_t mode_group = (object_mode & S_IRWXG) << 3;
-	mode_t mode_world = (object_mode & S_IRWXO) << 6;
+    int is_member;
+    mode_t mode_owner = (object_mode & S_IRWXU);
+    mode_t mode_group = (object_mode & S_IRWXG) << 3;
+    mode_t mode_world = (object_mode & S_IRWXO) << 6;
 
-	/*
+    /*
 	 * Check first for owner rights
 	 */
-	if (kauth_cred_getuid(cred) == object_uid && (mode_req & mode_owner) == mode_req)
-		return (0);
+    if (kauth_cred_getuid(cred) == object_uid && (mode_req & mode_owner) == mode_req)
+        return (0);
 
-	/*
+    /*
 	 * Combined group and world rights check, if we don't have owner rights
 	 *
 	 * OPTIMIZED: If group and world rights would grant the same bits, and
 	 * they set of requested bits is in both, then we can simply check the
 	 * world rights, avoiding a group membership check, which is expensive.
 	 */
-	if ((mode_req & mode_group & mode_world) == mode_req) {
-		return (0);
-	} else {
-		/*
+    if ((mode_req & mode_group & mode_world) == mode_req) {
+        return (0);
+    } else {
+        /*
 		 * NON-OPTIMIZED: requires group membership check.
 		 */
-		if ((mode_req & mode_group) != mode_req) {
-			/*
+        if ((mode_req & mode_group) != mode_req) {
+            /*
 			 * exclusion group : treat errors as "is a member"
 			 *
 			 * NON-OPTIMIZED: +group would deny; must check group
 			 */
-			if (!kauth_cred_ismember_gid(cred, object_gid, &is_member) && is_member) {
-				/*
+            if (!kauth_cred_ismember_gid(cred, object_gid, &is_member) && is_member) {
+                /*
 				 * DENY: +group denies
 				 */
-				return (EACCES);
-			} else {
-				if ((mode_req & mode_world) != mode_req) {
-					/*
+                return (EACCES);
+            } else {
+                if ((mode_req & mode_world) != mode_req) {
+                    /*
 					 * DENY: both -group & world would deny
 					 */
-					return (EACCES);
-				} else {
-					/*
+                    return (EACCES);
+                } else {
+                    /*
 					 * ALLOW: allowed by -group and +world
 					 */
-					return (0);
-				}
-			}
-		} else {
-			/*
+                    return (0);
+                }
+            }
+        } else {
+            /*
 			 * inclusion group; treat errors as "not a member"
 			 *
 			 * NON-OPTIMIZED: +group allows, world denies; must
 			 * check group
 			 */
-			if (!kauth_cred_ismember_gid(cred, object_gid, &is_member) && is_member) {
-				/*
+            if (!kauth_cred_ismember_gid(cred, object_gid, &is_member) && is_member) {
+                /*
 				 * ALLOW: allowed by +group
 				 */
-				return (0);
-			} else {
-				if ((mode_req & mode_world) != mode_req) {
-					/*
+                return (0);
+            } else {
+                if ((mode_req & mode_world) != mode_req) {
+                    /*
 					 * DENY: both -group & world would deny
 					 */
-					return (EACCES);
-				} else {
-					/*
+                    return (EACCES);
+                } else {
+                    /*
 					 * ALLOW: allowed by -group and +world
 					 */
-					return (0);
-				}
-			}
-		}
-	}
+                    return (0);
+                }
+            }
+        }
+    }
 }

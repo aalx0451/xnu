@@ -80,9 +80,9 @@
 
 #include <security/mac_mach_internal.h>
 
-void			act_abort(thread_t);
-void			install_special_handler_locked(thread_t);
-void			special_handler_continue(void);
+void act_abort(thread_t);
+void install_special_handler_locked(thread_t);
+void special_handler_continue(void);
 
 /*
  * Internal routine to mark a thread as started.
@@ -95,83 +95,75 @@ void			special_handler_continue(void);
  * of the newly created thread.  Commented out for now, in case we
  * turn it into a dead code probe.
  */
-void
-thread_start_internal(
-	thread_t			thread)
+void thread_start_internal(thread_t thread)
 {
-	clear_wait(thread, THREAD_AWAKENED);
-	thread->started = TRUE;
-	// DTRACE_PROC1(lwp__start, thread_t, thread);
+    clear_wait(thread, THREAD_AWAKENED);
+    thread->started = TRUE;
+    // DTRACE_PROC1(lwp__start, thread_t, thread);
 }
 
 /*
  * Internal routine to terminate a thread.
  * Sometimes called with task already locked.
  */
-kern_return_t
-thread_terminate_internal(
-	thread_t			thread)
+kern_return_t thread_terminate_internal(thread_t thread)
 {
-	kern_return_t		result = KERN_SUCCESS;
+    kern_return_t result = KERN_SUCCESS;
 
-	thread_mtx_lock(thread);
+    thread_mtx_lock(thread);
 
-	if (thread->active) {
-		thread->active = FALSE;
+    if (thread->active) {
+        thread->active = FALSE;
 
-		act_abort(thread);
+        act_abort(thread);
 
-		if (thread->started)
-			clear_wait(thread, THREAD_INTERRUPTED);
-		else {
-			thread_start_internal(thread);
-		}
-	}
-	else
-		result = KERN_TERMINATED;
+        if (thread->started)
+            clear_wait(thread, THREAD_INTERRUPTED);
+        else {
+            thread_start_internal(thread);
+        }
+    } else
+        result = KERN_TERMINATED;
 
-	if (thread->affinity_set != NULL)
-		thread_affinity_terminate(thread);
+    if (thread->affinity_set != NULL)
+        thread_affinity_terminate(thread);
 
-	thread_mtx_unlock(thread);
+    thread_mtx_unlock(thread);
 
-	if (thread != current_thread() && result == KERN_SUCCESS)
-		thread_wait(thread, FALSE);
+    if (thread != current_thread() && result == KERN_SUCCESS)
+        thread_wait(thread, FALSE);
 
-	return (result);
+    return (result);
 }
 
 /*
  * Terminate a thread.
  */
-kern_return_t
-thread_terminate(
-	thread_t		thread)
+kern_return_t thread_terminate(thread_t thread)
 {
-	kern_return_t	result;
+    kern_return_t result;
 
-	if (thread == THREAD_NULL)
-		return (KERN_INVALID_ARGUMENT);
+    if (thread == THREAD_NULL)
+        return (KERN_INVALID_ARGUMENT);
 
-	if (	thread->task == kernel_task		&&
-			thread != current_thread()			)
-		return (KERN_FAILURE);
+    if (thread->task == kernel_task && thread != current_thread())
+        return (KERN_FAILURE);
 
-	result = thread_terminate_internal(thread);
+    result = thread_terminate_internal(thread);
 
-	/*
+    /*
 	 * If a kernel thread is terminating itself, force an AST here.
 	 * Kernel threads don't normally pass through the AST checking
 	 * code - and all threads finish their own termination in the
 	 * special handler APC.
 	 */
-	if (thread->task == kernel_task) {
-		ml_set_interrupts_enabled(FALSE);
-		ast_taken(AST_APC, TRUE);
-		panic("thread_terminate");
-	}
+    if (thread->task == kernel_task) {
+        ml_set_interrupts_enabled(FALSE);
+        ast_taken(AST_APC, TRUE);
+        panic("thread_terminate");
+    }
 
-	return (result);
+    return (result);
 }
 
 /*
@@ -181,15 +173,13 @@ thread_terminate(
  *
  * Called with thread mutex held.
  */
-void
-thread_hold(
-	register thread_t	thread)
+void thread_hold(register thread_t thread)
 {
-	if (thread->suspend_count++ == 0) {
-		install_special_handler(thread);
-		if (thread->started)
-			thread_wakeup_one(&thread->suspend_count);
-	}
+    if (thread->suspend_count++ == 0) {
+        install_special_handler(thread);
+        if (thread->started)
+            thread_wakeup_one(&thread->suspend_count);
+    }
 }
 
 /*
@@ -198,82 +188,70 @@ thread_hold(
  *
  * Called with thread mutex held.
  */
-void
-thread_release(
-	register thread_t	thread)
+void thread_release(register thread_t thread)
 {
-	if (	thread->suspend_count > 0		&&
-			--thread->suspend_count == 0	) {
-		if (thread->started)
-			thread_wakeup_one(&thread->suspend_count);
-		else {
-			thread_start_internal(thread);
-		}
-	}
+    if (thread->suspend_count > 0 && --thread->suspend_count == 0) {
+        if (thread->started)
+            thread_wakeup_one(&thread->suspend_count);
+        else {
+            thread_start_internal(thread);
+        }
+    }
 }
 
-kern_return_t
-thread_suspend(
-	register thread_t	thread)
+kern_return_t thread_suspend(register thread_t thread)
 {
-	thread_t			self = current_thread();
-	kern_return_t		result = KERN_SUCCESS;
+    thread_t self = current_thread();
+    kern_return_t result = KERN_SUCCESS;
 
-	if (thread == THREAD_NULL || thread->task == kernel_task)
-		return (KERN_INVALID_ARGUMENT);
+    if (thread == THREAD_NULL || thread->task == kernel_task)
+        return (KERN_INVALID_ARGUMENT);
 
-	thread_mtx_lock(thread);
+    thread_mtx_lock(thread);
 
-	if (thread->active) {
-		if (	thread->user_stop_count++ == 0		&&
-				thread->suspend_count++ == 0		) {
-			install_special_handler(thread);
-			if (thread != self)
-				thread_wakeup_one(&thread->suspend_count);
-		}
-	}
-	else
-		result = KERN_TERMINATED;
+    if (thread->active) {
+        if (thread->user_stop_count++ == 0 && thread->suspend_count++ == 0) {
+            install_special_handler(thread);
+            if (thread != self)
+                thread_wakeup_one(&thread->suspend_count);
+        }
+    } else
+        result = KERN_TERMINATED;
 
-	thread_mtx_unlock(thread);
+    thread_mtx_unlock(thread);
 
-	if (thread != self && result == KERN_SUCCESS)
-		thread_wait(thread, TRUE);
+    if (thread != self && result == KERN_SUCCESS)
+        thread_wait(thread, TRUE);
 
-	return (result);
+    return (result);
 }
 
-kern_return_t
-thread_resume(
-	register thread_t	thread)
+kern_return_t thread_resume(register thread_t thread)
 {
-	kern_return_t		result = KERN_SUCCESS;
+    kern_return_t result = KERN_SUCCESS;
 
-	if (thread == THREAD_NULL || thread->task == kernel_task)
-		return (KERN_INVALID_ARGUMENT);
+    if (thread == THREAD_NULL || thread->task == kernel_task)
+        return (KERN_INVALID_ARGUMENT);
 
-	thread_mtx_lock(thread);
+    thread_mtx_lock(thread);
 
-	if (thread->active) {
-		if (thread->user_stop_count > 0) {
-			if (	--thread->user_stop_count == 0		&&
-					--thread->suspend_count == 0		) {
-				if (thread->started)
-					thread_wakeup_one(&thread->suspend_count);
-				else {
-					thread_start_internal(thread);
-				}
-			}
-		}
-		else
-			result = KERN_FAILURE;
-	}
-	else
-		result = KERN_TERMINATED;
+    if (thread->active) {
+        if (thread->user_stop_count > 0) {
+            if (--thread->user_stop_count == 0 && --thread->suspend_count == 0) {
+                if (thread->started)
+                    thread_wakeup_one(&thread->suspend_count);
+                else {
+                    thread_start_internal(thread);
+                }
+            }
+        } else
+            result = KERN_FAILURE;
+    } else
+        result = KERN_TERMINATED;
 
-	thread_mtx_unlock(thread);
+    thread_mtx_unlock(thread);
 
-	return (result);
+    return (result);
 }
 
 /*
@@ -281,27 +259,24 @@ thread_resume(
  *
  *	Prematurely abort priority depression if there is one.
  */
-kern_return_t
-thread_depress_abort(
-	register thread_t	thread)
+kern_return_t thread_depress_abort(register thread_t thread)
 {
-	kern_return_t		result;
+    kern_return_t result;
 
     if (thread == THREAD_NULL)
-		return (KERN_INVALID_ARGUMENT);
+        return (KERN_INVALID_ARGUMENT);
 
     thread_mtx_lock(thread);
 
-	if (thread->active)
-		result = thread_depress_abort_internal(thread);
-	else
-		result = KERN_TERMINATED;
+    if (thread->active)
+        result = thread_depress_abort_internal(thread);
+    else
+        result = KERN_TERMINATED;
 
     thread_mtx_unlock(thread);
 
-	return (result);
+    return (result);
 }
-
 
 /*
  * Indicate that the activation should run its
@@ -309,79 +284,70 @@ thread_depress_abort(
  *
  * Called with thread mutex held.
  */
-void
-act_abort(
-	thread_t	thread)
+void act_abort(thread_t thread)
 {
-	spl_t		s = splsched();
+    spl_t s = splsched();
 
-	thread_lock(thread);
+    thread_lock(thread);
 
-	if (!(thread->sched_flags & TH_SFLAG_ABORT)) {
-		thread->sched_flags |= TH_SFLAG_ABORT;
-		install_special_handler_locked(thread);
-	}
-	else
-		thread->sched_flags &= ~TH_SFLAG_ABORTSAFELY;
+    if (!(thread->sched_flags & TH_SFLAG_ABORT)) {
+        thread->sched_flags |= TH_SFLAG_ABORT;
+        install_special_handler_locked(thread);
+    } else
+        thread->sched_flags &= ~TH_SFLAG_ABORTSAFELY;
 
-	thread_unlock(thread);
-	splx(s);
-}
-	
-kern_return_t
-thread_abort(
-	register thread_t	thread)
-{
-	kern_return_t	result = KERN_SUCCESS;
-
-	if (thread == THREAD_NULL)
-		return (KERN_INVALID_ARGUMENT);
-
-	thread_mtx_lock(thread);
-
-	if (thread->active) {
-		act_abort(thread);
-		clear_wait(thread, THREAD_INTERRUPTED);
-	}
-	else
-		result = KERN_TERMINATED;
-
-	thread_mtx_unlock(thread);
-
-	return (result);
+    thread_unlock(thread);
+    splx(s);
 }
 
-kern_return_t
-thread_abort_safely(
-	thread_t		thread)
+kern_return_t thread_abort(register thread_t thread)
 {
-	kern_return_t	result = KERN_SUCCESS;
+    kern_return_t result = KERN_SUCCESS;
 
-	if (thread == THREAD_NULL)
-		return (KERN_INVALID_ARGUMENT);
+    if (thread == THREAD_NULL)
+        return (KERN_INVALID_ARGUMENT);
 
-	thread_mtx_lock(thread);
+    thread_mtx_lock(thread);
 
-	if (thread->active) {
-		spl_t		s = splsched();
+    if (thread->active) {
+        act_abort(thread);
+        clear_wait(thread, THREAD_INTERRUPTED);
+    } else
+        result = KERN_TERMINATED;
 
-		thread_lock(thread);
-		if (!thread->at_safe_point ||
-				clear_wait_internal(thread, THREAD_INTERRUPTED) != KERN_SUCCESS) {
-			if (!(thread->sched_flags & TH_SFLAG_ABORT)) {
-				thread->sched_flags |= TH_SFLAG_ABORTED_MASK;
-				install_special_handler_locked(thread);
-			}
-		}
-		thread_unlock(thread);
-		splx(s);
-	}
-	else
-		result = KERN_TERMINATED;
-		
-	thread_mtx_unlock(thread);
+    thread_mtx_unlock(thread);
 
-	return (result);
+    return (result);
+}
+
+kern_return_t thread_abort_safely(thread_t thread)
+{
+    kern_return_t result = KERN_SUCCESS;
+
+    if (thread == THREAD_NULL)
+        return (KERN_INVALID_ARGUMENT);
+
+    thread_mtx_lock(thread);
+
+    if (thread->active) {
+        spl_t s = splsched();
+
+        thread_lock(thread);
+        if (!thread->at_safe_point ||
+            clear_wait_internal(thread, THREAD_INTERRUPTED) != KERN_SUCCESS) {
+            if (!(thread->sched_flags & TH_SFLAG_ABORT)) {
+                thread->sched_flags |= TH_SFLAG_ABORTED_MASK;
+                install_special_handler_locked(thread);
+            }
+        }
+        thread_unlock(thread);
+        splx(s);
+    } else
+        result = KERN_TERMINATED;
+
+    thread_mtx_unlock(thread);
+
+    return (result);
 }
 
 /*** backward compatibility hacks ***/
@@ -389,157 +355,124 @@ thread_abort_safely(
 #include <mach/thread_special_ports.h>
 #include <ipc/ipc_port.h>
 
-kern_return_t
-thread_info(
-	thread_t				thread,
-	thread_flavor_t			flavor,
-	thread_info_t			thread_info_out,
-	mach_msg_type_number_t	*thread_info_count)
+kern_return_t thread_info(thread_t thread, thread_flavor_t flavor, thread_info_t thread_info_out,
+                          mach_msg_type_number_t *thread_info_count)
 {
-	kern_return_t			result;
+    kern_return_t result;
 
-	if (thread == THREAD_NULL)
-		return (KERN_INVALID_ARGUMENT);
+    if (thread == THREAD_NULL)
+        return (KERN_INVALID_ARGUMENT);
 
-	thread_mtx_lock(thread);
+    thread_mtx_lock(thread);
 
-	if (thread->active)
-		result = thread_info_internal(
-						thread, flavor, thread_info_out, thread_info_count);
-	else
-		result = KERN_TERMINATED;
+    if (thread->active)
+        result = thread_info_internal(thread, flavor, thread_info_out, thread_info_count);
+    else
+        result = KERN_TERMINATED;
 
-	thread_mtx_unlock(thread);
+    thread_mtx_unlock(thread);
 
-	return (result);
+    return (result);
 }
 
-kern_return_t
-thread_get_state(
-	register thread_t		thread,
-	int						flavor,
-	thread_state_t			state,			/* pointer to OUT array */
-	mach_msg_type_number_t	*state_count)	/*IN/OUT*/
+kern_return_t thread_get_state(register thread_t thread, int flavor,
+                               thread_state_t state,                /* pointer to OUT array */
+                               mach_msg_type_number_t *state_count) /*IN/OUT*/
 {
-	kern_return_t		result = KERN_SUCCESS;
+    kern_return_t result = KERN_SUCCESS;
 
-	if (thread == THREAD_NULL)
-		return (KERN_INVALID_ARGUMENT);
+    if (thread == THREAD_NULL)
+        return (KERN_INVALID_ARGUMENT);
 
-	thread_mtx_lock(thread);
+    thread_mtx_lock(thread);
 
-	if (thread->active) {
-		if (thread != current_thread()) {
-			thread_hold(thread);
+    if (thread->active) {
+        if (thread != current_thread()) {
+            thread_hold(thread);
 
-			thread_mtx_unlock(thread);
+            thread_mtx_unlock(thread);
 
-			if (thread_stop(thread)) {
-				thread_mtx_lock(thread);
-				result = machine_thread_get_state(
-										thread, flavor, state, state_count);
-				thread_unstop(thread);
-			}
-			else {
-				thread_mtx_lock(thread);
-				result = KERN_ABORTED;
-			}
+            if (thread_stop(thread)) {
+                thread_mtx_lock(thread);
+                result = machine_thread_get_state(thread, flavor, state, state_count);
+                thread_unstop(thread);
+            } else {
+                thread_mtx_lock(thread);
+                result = KERN_ABORTED;
+            }
 
-			thread_release(thread);
-		}
-		else
-			result = machine_thread_get_state(
-									thread, flavor, state, state_count);
-	}
-	else
-		result = KERN_TERMINATED;
+            thread_release(thread);
+        } else
+            result = machine_thread_get_state(thread, flavor, state, state_count);
+    } else
+        result = KERN_TERMINATED;
 
-	thread_mtx_unlock(thread);
+    thread_mtx_unlock(thread);
 
-	return (result);
+    return (result);
 }
 
 /*
  *	Change thread's machine-dependent state.  Called with nothing
  *	locked.  Returns same way.
  */
-static kern_return_t
-thread_set_state_internal(
-	register thread_t		thread,
-	int						flavor,
-	thread_state_t			state,
-	mach_msg_type_number_t	state_count,
-	boolean_t				from_user)
+static kern_return_t thread_set_state_internal(register thread_t thread, int flavor,
+                                               thread_state_t state,
+                                               mach_msg_type_number_t state_count,
+                                               boolean_t from_user)
 {
-	kern_return_t		result = KERN_SUCCESS;
+    kern_return_t result = KERN_SUCCESS;
 
-	if (thread == THREAD_NULL)
-		return (KERN_INVALID_ARGUMENT);
+    if (thread == THREAD_NULL)
+        return (KERN_INVALID_ARGUMENT);
 
-	thread_mtx_lock(thread);
+    thread_mtx_lock(thread);
 
-	if (thread->active) {
-		if (thread != current_thread()) {
-			thread_hold(thread);
+    if (thread->active) {
+        if (thread != current_thread()) {
+            thread_hold(thread);
 
-			thread_mtx_unlock(thread);
+            thread_mtx_unlock(thread);
 
-			if (thread_stop(thread)) {
-				thread_mtx_lock(thread);
-				result = machine_thread_set_state(
-										thread, flavor, state, state_count);
-				thread_unstop(thread);
-			}
-			else {
-				thread_mtx_lock(thread);
-				result = KERN_ABORTED;
-			}
+            if (thread_stop(thread)) {
+                thread_mtx_lock(thread);
+                result = machine_thread_set_state(thread, flavor, state, state_count);
+                thread_unstop(thread);
+            } else {
+                thread_mtx_lock(thread);
+                result = KERN_ABORTED;
+            }
 
-			thread_release(thread);
-		}
-		else
-			result = machine_thread_set_state(
-									thread, flavor, state, state_count);
-	}
-	else
-		result = KERN_TERMINATED;
+            thread_release(thread);
+        } else
+            result = machine_thread_set_state(thread, flavor, state, state_count);
+    } else
+        result = KERN_TERMINATED;
 
-	if ((result == KERN_SUCCESS) && from_user)
-		extmod_statistics_incr_thread_set_state(thread);
+    if ((result == KERN_SUCCESS) && from_user)
+        extmod_statistics_incr_thread_set_state(thread);
 
-	thread_mtx_unlock(thread);
+    thread_mtx_unlock(thread);
 
-	return (result);
+    return (result);
 }
 
-/* No prototype, since thread_act_server.h has the _from_user version if KERNEL_SERVER */ 
-kern_return_t
-thread_set_state(
-	register thread_t		thread,
-	int						flavor,
-	thread_state_t			state,
-	mach_msg_type_number_t	state_count);
+/* No prototype, since thread_act_server.h has the _from_user version if KERNEL_SERVER */
+kern_return_t thread_set_state(register thread_t thread, int flavor, thread_state_t state,
+                               mach_msg_type_number_t state_count);
 
-kern_return_t
-thread_set_state(
-	register thread_t		thread,
-	int						flavor,
-	thread_state_t			state,
-	mach_msg_type_number_t	state_count)
+kern_return_t thread_set_state(register thread_t thread, int flavor, thread_state_t state,
+                               mach_msg_type_number_t state_count)
 {
-	return thread_set_state_internal(thread, flavor, state, state_count, FALSE);
+    return thread_set_state_internal(thread, flavor, state, state_count, FALSE);
 }
- 
-kern_return_t
-thread_set_state_from_user(
-	register thread_t		thread,
-	int						flavor,
-	thread_state_t			state,
-	mach_msg_type_number_t	state_count)
+
+kern_return_t thread_set_state_from_user(register thread_t thread, int flavor, thread_state_t state,
+                                         mach_msg_type_number_t state_count)
 {
-	return thread_set_state_internal(thread, flavor, state, state_count, TRUE);
+    return thread_set_state_internal(thread, flavor, state, state_count, TRUE);
 }
- 
+
 /*
  * Kernel-internal "thread" interfaces used outside this file:
  */
@@ -547,86 +480,75 @@ thread_set_state_from_user(
 /* Initialize (or re-initialize) a thread state.  Called from execve
  * with nothing locked, returns same way.
  */
-kern_return_t
-thread_state_initialize(
-	register thread_t		thread)
+kern_return_t thread_state_initialize(register thread_t thread)
 {
-	kern_return_t		result = KERN_SUCCESS;
+    kern_return_t result = KERN_SUCCESS;
 
-	if (thread == THREAD_NULL)
-		return (KERN_INVALID_ARGUMENT);
+    if (thread == THREAD_NULL)
+        return (KERN_INVALID_ARGUMENT);
 
-	thread_mtx_lock(thread);
+    thread_mtx_lock(thread);
 
-	if (thread->active) {
-		if (thread != current_thread()) {
-			thread_hold(thread);
+    if (thread->active) {
+        if (thread != current_thread()) {
+            thread_hold(thread);
 
-			thread_mtx_unlock(thread);
+            thread_mtx_unlock(thread);
 
-			if (thread_stop(thread)) {
-				thread_mtx_lock(thread);
-				result = machine_thread_state_initialize( thread );
-				thread_unstop(thread);
-			}
-			else {
-				thread_mtx_lock(thread);
-				result = KERN_ABORTED;
-			}
+            if (thread_stop(thread)) {
+                thread_mtx_lock(thread);
+                result = machine_thread_state_initialize(thread);
+                thread_unstop(thread);
+            } else {
+                thread_mtx_lock(thread);
+                result = KERN_ABORTED;
+            }
 
-			thread_release(thread);
-		}
-		else
-			result = machine_thread_state_initialize( thread );
-	}
-	else
-		result = KERN_TERMINATED;
+            thread_release(thread);
+        } else
+            result = machine_thread_state_initialize(thread);
+    } else
+        result = KERN_TERMINATED;
 
-	thread_mtx_unlock(thread);
+    thread_mtx_unlock(thread);
 
-	return (result);
+    return (result);
 }
 
-
-kern_return_t
-thread_dup(
-	register thread_t	target)
+kern_return_t thread_dup(register thread_t target)
 {
-	thread_t			self = current_thread();
-	kern_return_t		result = KERN_SUCCESS;
+    thread_t self = current_thread();
+    kern_return_t result = KERN_SUCCESS;
 
-	if (target == THREAD_NULL || target == self)
-		return (KERN_INVALID_ARGUMENT);
+    if (target == THREAD_NULL || target == self)
+        return (KERN_INVALID_ARGUMENT);
 
-	thread_mtx_lock(target);
+    thread_mtx_lock(target);
 
-	if (target->active) {
-		thread_hold(target);
+    if (target->active) {
+        thread_hold(target);
 
-		thread_mtx_unlock(target);
+        thread_mtx_unlock(target);
 
-		if (thread_stop(target)) {
-			thread_mtx_lock(target);
-			result = machine_thread_dup(self, target);
-			if (self->affinity_set != AFFINITY_SET_NULL)
-				thread_affinity_dup(self, target);
-			thread_unstop(target);
-		}
-		else {
-			thread_mtx_lock(target);
-			result = KERN_ABORTED;
-		}
+        if (thread_stop(target)) {
+            thread_mtx_lock(target);
+            result = machine_thread_dup(self, target);
+            if (self->affinity_set != AFFINITY_SET_NULL)
+                thread_affinity_dup(self, target);
+            thread_unstop(target);
+        } else {
+            thread_mtx_lock(target);
+            result = KERN_ABORTED;
+        }
 
-		thread_release(target);
-	}
-	else
-		result = KERN_TERMINATED;
+        thread_release(target);
+    } else
+        result = KERN_TERMINATED;
 
-	thread_mtx_unlock(target);
+    thread_mtx_unlock(target);
 
-	return (result);
+    return (result);
 }
-
 
 /*
  *	thread_setstatus:
@@ -634,15 +556,11 @@ thread_dup(
  *	Set the status of the specified thread.
  *	Called with (and returns with) no locks held.
  */
-kern_return_t
-thread_setstatus(
-	register thread_t		thread,
-	int						flavor,
-	thread_state_t			tstate,
-	mach_msg_type_number_t	count)
+kern_return_t thread_setstatus(register thread_t thread, int flavor, thread_state_t tstate,
+                               mach_msg_type_number_t count)
 {
 
-	return (thread_set_state(thread, flavor, tstate, count));
+    return (thread_set_state(thread, flavor, tstate, count));
 }
 
 /*
@@ -650,14 +568,10 @@ thread_setstatus(
  *
  *	Get the status of the specified thread.
  */
-kern_return_t
-thread_getstatus(
-	register thread_t		thread,
-	int						flavor,
-	thread_state_t			tstate,
-	mach_msg_type_number_t	*count)
+kern_return_t thread_getstatus(register thread_t thread, int flavor, thread_state_t tstate,
+                               mach_msg_type_number_t *count)
 {
-	return (thread_get_state(thread, flavor, tstate, count));
+    return (thread_get_state(thread, flavor, tstate, count));
 }
 
 /*
@@ -668,16 +582,14 @@ thread_getstatus(
  *
  *	Called with the thread mutex held.
  */
-void
-install_special_handler(
-	thread_t		thread)
+void install_special_handler(thread_t thread)
 {
-	spl_t		s = splsched();
+    spl_t s = splsched();
 
-	thread_lock(thread);
-	install_special_handler_locked(thread);
-	thread_unlock(thread);
-	splx(s);
+    thread_lock(thread);
+    install_special_handler_locked(thread);
+    thread_unlock(thread);
+    splx(s);
 }
 
 /*
@@ -687,82 +599,77 @@ install_special_handler(
  *
  *	Called with the thread mutex and scheduling lock held.
  */
-void
-install_special_handler_locked(
-	thread_t				thread)
+void install_special_handler_locked(thread_t thread)
 {
-	ReturnHandler	**rh;
+    ReturnHandler **rh;
 
-	/* The work handler must always be the last ReturnHandler on the list,
+    /* The work handler must always be the last ReturnHandler on the list,
 	   because it can do tricky things like detach the thr_act.  */
-	for (rh = &thread->handlers; *rh; rh = &(*rh)->next)
-		continue;
+    for (rh = &thread->handlers; *rh; rh = &(*rh)->next)
+        continue;
 
-	if (rh != &thread->special_handler.next)
-		*rh = &thread->special_handler;
+    if (rh != &thread->special_handler.next)
+        *rh = &thread->special_handler;
 
-	/*
+    /*
 	 * Temporarily undepress, so target has
 	 * a chance to do locking required to
 	 * block itself in special_handler().
 	 */
-	if (thread->sched_flags & TH_SFLAG_DEPRESSED_MASK)
-		SCHED(compute_priority)(thread, TRUE);
+    if (thread->sched_flags & TH_SFLAG_DEPRESSED_MASK)
+        SCHED(compute_priority)(thread, TRUE);
 
-	thread_ast_set(thread, AST_APC);
+    thread_ast_set(thread, AST_APC);
 
-	if (thread == current_thread())
-		ast_propagate(thread->ast);
-	else {
-		processor_t		processor = thread->last_processor;
+    if (thread == current_thread())
+        ast_propagate(thread->ast);
+    else {
+        processor_t processor = thread->last_processor;
 
-		if (	processor != PROCESSOR_NULL					&&
-				processor->state == PROCESSOR_RUNNING		&&
-				processor->active_thread == thread			)
-			cause_ast_check(processor);
-	}
+        if (processor != PROCESSOR_NULL && processor->state == PROCESSOR_RUNNING &&
+            processor->active_thread == thread)
+            cause_ast_check(processor);
+    }
 }
 
 /*
  * Activation control support routines internal to this file:
  */
 
-void
-act_execute_returnhandlers(void)
+void act_execute_returnhandlers(void)
 {
-	thread_t	thread = current_thread();
+    thread_t thread = current_thread();
 
-	thread_ast_clear(thread, AST_APC);
-	spllo();
+    thread_ast_clear(thread, AST_APC);
+    spllo();
 
-	for (;;) {
-		ReturnHandler	*rh;
+    for (;;) {
+        ReturnHandler *rh;
 
-		thread_mtx_lock(thread);
+        thread_mtx_lock(thread);
 
-		(void)splsched();
-		thread_lock(thread);
+        (void)splsched();
+        thread_lock(thread);
 
-		rh = thread->handlers;
-		if (rh != NULL) {
-			thread->handlers = rh->next;
+        rh = thread->handlers;
+        if (rh != NULL) {
+            thread->handlers = rh->next;
 
-			thread_unlock(thread);
-			spllo();
+            thread_unlock(thread);
+            spllo();
 
-			thread_mtx_unlock(thread);
+            thread_mtx_unlock(thread);
 
-			/* Execute it */
-			(*rh->handler)(rh, thread);
-		}
-		else
-			break;
-	}
+            /* Execute it */
+            (*rh->handler)(rh, thread);
+        } else
+            break;
+    }
 
-	thread_unlock(thread);
-	spllo();
+    thread_unlock(thread);
+    spllo();
 
-	thread_mtx_unlock(thread);
+    thread_mtx_unlock(thread);
 }
 
 /*
@@ -774,189 +681,153 @@ act_execute_returnhandlers(void)
  * if the current depression needs to be re-instated (it may have
  * been temporarily removed in order to get to this point in a hurry).
  */
-void
-special_handler_continue(void)
+void special_handler_continue(void)
 {
-	thread_t		thread = current_thread();
+    thread_t thread = current_thread();
 
-	thread_mtx_lock(thread);
+    thread_mtx_lock(thread);
 
-	if (thread->suspend_count > 0)
-		install_special_handler(thread);
-	else {
-		spl_t			s = splsched();
+    if (thread->suspend_count > 0)
+        install_special_handler(thread);
+    else {
+        spl_t s = splsched();
 
-		thread_lock(thread);
-		if (thread->sched_flags & TH_SFLAG_DEPRESSED_MASK) {
-			processor_t		myprocessor = thread->last_processor;
+        thread_lock(thread);
+        if (thread->sched_flags & TH_SFLAG_DEPRESSED_MASK) {
+            processor_t myprocessor = thread->last_processor;
 
-			thread->sched_pri = DEPRESSPRI;
-			myprocessor->current_pri = thread->sched_pri;
-		}
-		thread_unlock(thread);
-		splx(s);
-	}
+            thread->sched_pri = DEPRESSPRI;
+            myprocessor->current_pri = thread->sched_pri;
+        }
+        thread_unlock(thread);
+        splx(s);
+    }
 
-	thread_mtx_unlock(thread);
+    thread_mtx_unlock(thread);
 
-	thread_exception_return();
-	/*NOTREACHED*/
+    thread_exception_return();
+    /*NOTREACHED*/
 }
 
 /*
  * special_handler	- handles suspension, termination.  Called
  * with nothing locked.  Returns (if it returns) the same way.
  */
-void
-special_handler(
-	__unused ReturnHandler	*rh,
-	thread_t				thread)
+void special_handler(__unused ReturnHandler *rh, thread_t thread)
 {
-	spl_t		s;
+    spl_t s;
 
-	thread_mtx_lock(thread);
+    thread_mtx_lock(thread);
 
-	s = splsched();
-	thread_lock(thread);
-	thread->sched_flags &= ~TH_SFLAG_ABORTED_MASK;
-	thread_unlock(thread);
-	splx(s);
+    s = splsched();
+    thread_lock(thread);
+    thread->sched_flags &= ~TH_SFLAG_ABORTED_MASK;
+    thread_unlock(thread);
+    splx(s);
 
-	/*
+    /*
 	 * If we're suspended, go to sleep and wait for someone to wake us up.
 	 */
-	if (thread->active) {
-		if (thread->suspend_count > 0) {
-			if (thread->handlers == NULL) {
-				assert_wait(&thread->suspend_count, THREAD_ABORTSAFE);
-				thread_mtx_unlock(thread);
-				thread_block((thread_continue_t)special_handler_continue);
-				/*NOTREACHED*/
-			}
+    if (thread->active) {
+        if (thread->suspend_count > 0) {
+            if (thread->handlers == NULL) {
+                assert_wait(&thread->suspend_count, THREAD_ABORTSAFE);
+                thread_mtx_unlock(thread);
+                thread_block((thread_continue_t)special_handler_continue);
+                /*NOTREACHED*/
+            }
 
-			thread_mtx_unlock(thread);
+            thread_mtx_unlock(thread);
 
-			special_handler_continue();
-			/*NOTREACHED*/
-		}
-	}
-	else {
-		thread_mtx_unlock(thread);
+            special_handler_continue();
+            /*NOTREACHED*/
+        }
+    } else {
+        thread_mtx_unlock(thread);
 
-		thread_terminate_self();
-		/*NOTREACHED*/
-	}
+        thread_terminate_self();
+        /*NOTREACHED*/
+    }
 
-	thread_mtx_unlock(thread);
+    thread_mtx_unlock(thread);
 }
 
 /* Prototype, see justification above */
-kern_return_t
-act_set_state(
-	thread_t				thread,
-	int						flavor,
-	thread_state_t			state,
-	mach_msg_type_number_t	count);
+kern_return_t act_set_state(thread_t thread, int flavor, thread_state_t state,
+                            mach_msg_type_number_t count);
 
-kern_return_t
-act_set_state(
-	thread_t				thread,
-	int						flavor,
-	thread_state_t			state,
-	mach_msg_type_number_t	count)
+kern_return_t act_set_state(thread_t thread, int flavor, thread_state_t state,
+                            mach_msg_type_number_t count)
 {
     if (thread == current_thread())
-	    return (KERN_INVALID_ARGUMENT);
+        return (KERN_INVALID_ARGUMENT);
 
     return (thread_set_state(thread, flavor, state, count));
-    
 }
 
-kern_return_t
-act_set_state_from_user(
-	thread_t				thread,
-	int						flavor,
-	thread_state_t			state,
-	mach_msg_type_number_t	count)
+kern_return_t act_set_state_from_user(thread_t thread, int flavor, thread_state_t state,
+                                      mach_msg_type_number_t count)
 {
     if (thread == current_thread())
-	    return (KERN_INVALID_ARGUMENT);
+        return (KERN_INVALID_ARGUMENT);
 
     return (thread_set_state_from_user(thread, flavor, state, count));
-    
 }
 
-kern_return_t
-act_get_state(
-	thread_t				thread,
-	int						flavor,
-	thread_state_t			state,
-	mach_msg_type_number_t	*count)
+kern_return_t act_get_state(thread_t thread, int flavor, thread_state_t state,
+                            mach_msg_type_number_t *count)
 {
     if (thread == current_thread())
-	    return (KERN_INVALID_ARGUMENT);
+        return (KERN_INVALID_ARGUMENT);
 
     return (thread_get_state(thread, flavor, state, count));
 }
 
-static void
-act_set_ast(
-	    thread_t	thread,
-	    ast_t ast)
+static void act_set_ast(thread_t thread, ast_t ast)
 {
-	spl_t		s = splsched();
-	
-	if (thread == current_thread()) {
-		thread_ast_set(thread, ast);
-		ast_propagate(thread->ast);
-	}
-	else {
-		processor_t		processor;
+    spl_t s = splsched();
 
-		thread_lock(thread);
-		thread_ast_set(thread, ast);
-		processor = thread->last_processor;
-		if ( processor != PROCESSOR_NULL            &&
-		     processor->state == PROCESSOR_RUNNING  &&
-		     processor->active_thread == thread	     )
-			cause_ast_check(processor);
-		thread_unlock(thread);
-	}
-	
-	splx(s);
+    if (thread == current_thread()) {
+        thread_ast_set(thread, ast);
+        ast_propagate(thread->ast);
+    } else {
+        processor_t processor;
+
+        thread_lock(thread);
+        thread_ast_set(thread, ast);
+        processor = thread->last_processor;
+        if (processor != PROCESSOR_NULL && processor->state == PROCESSOR_RUNNING &&
+            processor->active_thread == thread)
+            cause_ast_check(processor);
+        thread_unlock(thread);
+    }
+
+    splx(s);
 }
 
-void
-act_set_astbsd(
-	thread_t	thread)
+void act_set_astbsd(thread_t thread)
 {
-	act_set_ast( thread, AST_BSD );
+    act_set_ast(thread, AST_BSD);
 }
 
-void
-act_set_apc(
-	thread_t	thread)
+void act_set_apc(thread_t thread)
 {
-	act_set_ast( thread, AST_APC );
+    act_set_ast(thread, AST_APC);
 }
 
-void
-act_set_kperf(
-	thread_t	thread)
+void act_set_kperf(thread_t thread)
 {
-	/* safety check */
-	if (thread != current_thread())
-		if( !ml_get_interrupts_enabled() )
-			panic("unsafe act_set_kperf operation");
+    /* safety check */
+    if (thread != current_thread())
+        if (!ml_get_interrupts_enabled())
+            panic("unsafe act_set_kperf operation");
 
-	act_set_ast( thread, AST_KPERF );
+    act_set_ast(thread, AST_KPERF);
 }
 
 #if CONFIG_MACF
-void
-act_set_astmacf(
-	thread_t	thread)
+void act_set_astmacf(thread_t thread)
 {
-	act_set_ast( thread, AST_MACF);
+    act_set_ast(thread, AST_MACF);
 }
 #endif

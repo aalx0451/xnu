@@ -38,100 +38,98 @@
 
 #ifdef MACH_KERNEL_PRIVATE
 
-#include <ipc/ipc_kmsg.h>
-#include <kern/timer.h>
+    #include <ipc/ipc_kmsg.h>
+    #include <kern/timer.h>
 
 struct processor_sched_statistics {
-	uint32_t		csw_count;
-	uint32_t		preempt_count;
-	uint32_t		preempted_rt_count;
-	uint32_t		preempted_by_rt_count;
-	uint32_t		rt_sched_count;
-	uint32_t		interrupt_count;
-	uint32_t		ipi_count;
-	uint32_t		timer_pop_count;
-	uint32_t		idle_transitions;
-	uint32_t		quantum_timer_expirations;
+    uint32_t csw_count;
+    uint32_t preempt_count;
+    uint32_t preempted_rt_count;
+    uint32_t preempted_by_rt_count;
+    uint32_t rt_sched_count;
+    uint32_t interrupt_count;
+    uint32_t ipi_count;
+    uint32_t timer_pop_count;
+    uint32_t idle_transitions;
+    uint32_t quantum_timer_expirations;
 };
 
 struct processor_data {
-	/* Processor state statistics */
-	timer_data_t			idle_state;
-	timer_data_t			system_state;
-	timer_data_t			user_state;
+    /* Processor state statistics */
+    timer_data_t idle_state;
+    timer_data_t system_state;
+    timer_data_t user_state;
 
-	timer_t					current_state;
+    timer_t current_state;
 
-	/* Thread execution timers */
-	timer_t					thread_timer;
-	timer_t					kernel_timer;
+    /* Thread execution timers */
+    timer_t thread_timer;
+    timer_t kernel_timer;
 
-	/* Kernel stack cache */
-	struct stack_cache {
-		vm_offset_t				free;
-		unsigned int			count;
-	}						stack_cache;
+    /* Kernel stack cache */
+    struct stack_cache {
+        vm_offset_t free;
+        unsigned int count;
+    } stack_cache;
 
-	/* VM event counters */
-	vm_statistics64_data_t	vm_stat;
+    /* VM event counters */
+    vm_statistics64_data_t vm_stat;
 
-	/* IPC free message cache */
-	struct ikm_cache {
-#define IKM_STASH	16
-		ipc_kmsg_t				entries[IKM_STASH];
-		unsigned int			avail;
-	}						ikm_cache;
+    /* IPC free message cache */
+    struct ikm_cache {
+    #define IKM_STASH 16
+        ipc_kmsg_t entries[IKM_STASH];
+        unsigned int avail;
+    } ikm_cache;
 
-	unsigned long			page_grab_count;
-	int						start_color;
-	void					*free_pages;
+    unsigned long page_grab_count;
+    int start_color;
+    void *free_pages;
 
-	struct processor_sched_statistics sched_stats;
-	uint64_t        timer_call_ttd; /* current timer call time-to-deadline */
+    struct processor_sched_statistics sched_stats;
+    uint64_t timer_call_ttd; /* current timer call time-to-deadline */
 };
 
-typedef struct processor_data	processor_data_t;
+typedef struct processor_data processor_data_t;
 
-#define PROCESSOR_DATA(processor, member)	\
-					(processor)->processor_data.member
+    #define PROCESSOR_DATA(processor, member) (processor)->processor_data.member
 
-extern	void	processor_data_init(
-					processor_t		processor);
+extern void processor_data_init(processor_t processor);
 
-#define SCHED_STATS_INTERRUPT(p) 					\
-MACRO_BEGIN								\
-	if (__builtin_expect(sched_stats_active, 0)) { 		\
-		(p)->processor_data.sched_stats.interrupt_count++;	\
-	}								\
-MACRO_END	
+    #define SCHED_STATS_INTERRUPT(p)                           \
+        MACRO_BEGIN                                            \
+        if (__builtin_expect(sched_stats_active, 0)) {         \
+            (p)->processor_data.sched_stats.interrupt_count++; \
+        }                                                      \
+        MACRO_END
 
-#define SCHED_STATS_TIMER_POP(p)					\
-MACRO_BEGIN								\
-	if (__builtin_expect(sched_stats_active, 0)) { 		\
-		(p)->processor_data.sched_stats.timer_pop_count++; 	\
-	}								\
-MACRO_END
+    #define SCHED_STATS_TIMER_POP(p)                           \
+        MACRO_BEGIN                                            \
+        if (__builtin_expect(sched_stats_active, 0)) {         \
+            (p)->processor_data.sched_stats.timer_pop_count++; \
+        }                                                      \
+        MACRO_END
 
-#define SCHED_STATS_IPI(p) 						\
-MACRO_BEGIN								\
-	if (__builtin_expect(sched_stats_active, 0)) { 		\
-		(p)->processor_data.sched_stats.ipi_count++; 		\
-	}								\
-MACRO_END
+    #define SCHED_STATS_IPI(p)                           \
+        MACRO_BEGIN                                      \
+        if (__builtin_expect(sched_stats_active, 0)) {   \
+            (p)->processor_data.sched_stats.ipi_count++; \
+        }                                                \
+        MACRO_END
 
-#define SCHED_STATS_CPU_IDLE_START(p)								\
-MACRO_BEGIN											\
-	if (__builtin_expect(sched_stats_active, 0)) { 					\
-		(p)->processor_data.sched_stats.idle_transitions++;				\
-	}											\
-MACRO_END
+    #define SCHED_STATS_CPU_IDLE_START(p)                       \
+        MACRO_BEGIN                                             \
+        if (__builtin_expect(sched_stats_active, 0)) {          \
+            (p)->processor_data.sched_stats.idle_transitions++; \
+        }                                                       \
+        MACRO_END
 
-#define SCHED_STATS_QUANTUM_TIMER_EXPIRATION(p)								\
-MACRO_BEGIN											\
-	if (__builtin_expect(sched_stats_active, 0)) { 					\
-		(p)->processor_data.sched_stats.quantum_timer_expirations++;		\
-	}											\
-MACRO_END
+    #define SCHED_STATS_QUANTUM_TIMER_EXPIRATION(p)                      \
+        MACRO_BEGIN                                                      \
+        if (__builtin_expect(sched_stats_active, 0)) {                   \
+            (p)->processor_data.sched_stats.quantum_timer_expirations++; \
+        }                                                                \
+        MACRO_END
 
 #endif /* MACH_KERNEL_PRIVATE */
 

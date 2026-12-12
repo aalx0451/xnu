@@ -27,11 +27,11 @@
  */
 
 #ifndef _NET_FLOWHASH_H_
-#define	_NET_FLOWHASH_H_
+#define _NET_FLOWHASH_H_
 
 #include <sys/types.h>
 
-#ifdef  __cplusplus
+#ifdef __cplusplus
 extern "C" {
 #endif
 
@@ -39,7 +39,7 @@ extern "C" {
  * If 32-bit hash value is too large, use this macro to truncate
  * it to n-bit; masking is a faster operation than modulus.
  */
-#define	HASHMASK(n)	((1UL << (n)) - 1)
+#define HASHMASK(n) ((1UL << (n)) - 1)
 
 /*
  * Returns 32-bit hash value.  Hashes which are capable of returning
@@ -51,7 +51,7 @@ extern net_flowhash_fn_t *net_flowhash;
 extern net_flowhash_fn_t net_flowhash_mh3_x86_32;
 extern net_flowhash_fn_t net_flowhash_mh3_x64_128;
 extern net_flowhash_fn_t net_flowhash_jhash;
-#ifdef  __cplusplus
+#ifdef __cplusplus
 }
 #endif
 

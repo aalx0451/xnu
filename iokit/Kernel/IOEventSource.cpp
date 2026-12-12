@@ -50,104 +50,108 @@ OSMetaClassDefineReservedUnused(IOEventSource, 5);
 OSMetaClassDefineReservedUnused(IOEventSource, 6);
 OSMetaClassDefineReservedUnused(IOEventSource, 7);
 
-bool IOEventSource::checkForWork() { return false; }
+bool IOEventSource::checkForWork()
+{
+    return false;
+}
 
 /* inline function implementations */
 
 #if IOKITSTATS
 
-#define IOStatisticsRegisterCounter() \
-do { \
-	reserved->counter = IOStatistics::registerEventSource(inOwner); \
-} while (0)
+    #define IOStatisticsRegisterCounter()                                   \
+        do {                                                                \
+            reserved->counter = IOStatistics::registerEventSource(inOwner); \
+        } while (0)
 
-#define IOStatisticsUnregisterCounter() \
-do { \
-	if (reserved) \
-		IOStatistics::unregisterEventSource(reserved->counter); \
-} while (0)
+    #define IOStatisticsUnregisterCounter()                             \
+        do {                                                            \
+            if (reserved)                                               \
+                IOStatistics::unregisterEventSource(reserved->counter); \
+        } while (0)
 
-#define IOStatisticsOpenGate() \
-do { \
-	IOStatistics::countOpenGate(reserved->counter); \
-} while (0)
+    #define IOStatisticsOpenGate()                          \
+        do {                                                \
+            IOStatistics::countOpenGate(reserved->counter); \
+        } while (0)
 
-#define IOStatisticsCloseGate() \
-do { \
-	IOStatistics::countCloseGate(reserved->counter); \
-} while (0)
+    #define IOStatisticsCloseGate()                          \
+        do {                                                 \
+            IOStatistics::countCloseGate(reserved->counter); \
+        } while (0)
 
 #else
 
-#define IOStatisticsRegisterCounter()
-#define IOStatisticsUnregisterCounter()
-#define IOStatisticsOpenGate()
-#define IOStatisticsCloseGate()
+    #define IOStatisticsRegisterCounter()
+    #define IOStatisticsUnregisterCounter()
+    #define IOStatisticsOpenGate()
+    #define IOStatisticsCloseGate()
 
 #endif /* IOKITSTATS */
 
-void IOEventSource::signalWorkAvailable() 
-{ 
-	workLoop->signalWorkAvailable(); 
+void IOEventSource::signalWorkAvailable()
+{
+    workLoop->signalWorkAvailable();
 }
 
-void IOEventSource::openGate() 
-{ 
-	IOStatisticsOpenGate();
-	workLoop->openGate(); 
+void IOEventSource::openGate()
+{
+    IOStatisticsOpenGate();
+    workLoop->openGate();
 }
 
-void IOEventSource::closeGate()	
-{ 
-	workLoop->closeGate(); 
-	IOStatisticsCloseGate(); 
+void IOEventSource::closeGate()
+{
+    workLoop->closeGate();
+    IOStatisticsCloseGate();
 }
 
-bool IOEventSource::tryCloseGate() 
-{ 
-	bool res; 
-	if ((res = workLoop->tryCloseGate())) {
-		IOStatisticsCloseGate(); 
-	}
-	return res; 
+bool IOEventSource::tryCloseGate()
+{
+    bool res;
+    if ((res = workLoop->tryCloseGate())) {
+        IOStatisticsCloseGate();
+    }
+    return res;
 }
 
 int IOEventSource::sleepGate(void *event, UInt32 type)
-{ 
-	bool res; 
-	IOStatisticsOpenGate(); 
-	res = workLoop->sleepGate(event, type); 
-	IOStatisticsCloseGate(); 
-	return res; 
+{
+    bool res;
+    IOStatisticsOpenGate();
+    res = workLoop->sleepGate(event, type);
+    IOStatisticsCloseGate();
+    return res;
 }
 
 int IOEventSource::sleepGate(void *event, AbsoluteTime deadline, UInt32 type)
-{ 
-	bool res; 
-	IOStatisticsOpenGate(); 
-	res = workLoop->sleepGate(event, deadline, type);
-	IOStatisticsCloseGate(); 
-	return res; 
+{
+    bool res;
+    IOStatisticsOpenGate();
+    res = workLoop->sleepGate(event, deadline, type);
+    IOStatisticsCloseGate();
+    return res;
 }
-  
-void IOEventSource::wakeupGate(void *event, bool oneThread) { workLoop->wakeupGate(event, oneThread); }
 
+void IOEventSource::wakeupGate(void *event, bool oneThread)
+{
+    workLoop->wakeupGate(event, oneThread);
+}
 
-bool IOEventSource::init(OSObject *inOwner,
-                         Action inAction)
+bool IOEventSource::init(OSObject *inOwner, Action inAction)
 {
     if (!inOwner)
         return false;
 
     owner = inOwner;
 
-    if ( !super::init() )
+    if (!super::init())
         return false;
 
-    (void) setAction(inAction);
+    (void)setAction(inAction);
     enabled = true;
 
-    if(!reserved) {
+    if (!reserved) {
         reserved = IONew(ExpansionData, 1);
         if (!reserved) {
             return false;
@@ -155,28 +159,34 @@ bool IOEventSource::init(OSObject *inOwner,
     }
 
     IOStatisticsRegisterCounter();
-		
+
     return true;
 }
 
-void IOEventSource::free( void )
+void IOEventSource::free(void)
 {
     IOStatisticsUnregisterCounter();
-	
+
     if (reserved)
-		IODelete(reserved, ExpansionData, 1);
+        IODelete(reserved, ExpansionData, 1);
 
     super::free();
 }
 
-IOEventSource::Action IOEventSource::getAction () const { return action; };
+IOEventSource::Action IOEventSource::getAction() const
+{
+    return action;
+};
 
 void IOEventSource::setAction(Action inAction)
 {
     action = inAction;
 }
 
-IOEventSource *IOEventSource::getNext() const { return eventChainNext; };
+IOEventSource *IOEventSource::getNext() const
+{
+    return eventChainNext;
+};
 
 void IOEventSource::setNext(IOEventSource *inNext)
 {
@@ -202,7 +212,7 @@ bool IOEventSource::isEnabled() const
 
 void IOEventSource::setWorkLoop(IOWorkLoop *inWorkLoop)
 {
-    if ( !inWorkLoop )
+    if (!inWorkLoop)
         disable();
     workLoop = inWorkLoop;
 }

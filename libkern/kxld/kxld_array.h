@@ -32,7 +32,7 @@
 #include <sys/types.h>
 #if KERNEL
     #include <libkern/kxld_types.h>
-#else 
+#else
     #include "kxld_types.h"
 #endif
 
@@ -77,20 +77,20 @@ STAILQ_HEAD(kxld_array_head, kxld_array_pool);
 
 struct kxld_array {
     struct kxld_array_head pools;
-    size_t itemsize;            /* The size of the items that the array contains */
-    size_t pool_capacity;       /* The size of each pool's internal buffer */
-    u_int pool_maxitems;        /* The maximum number of items each pool can hold
+    size_t itemsize;      /* The size of the items that the array contains */
+    size_t pool_capacity; /* The size of each pool's internal buffer */
+    u_int pool_maxitems;  /* The maximum number of items each pool can hold
                                  * given the current size of each pool's buffer.
                                  */
-    u_int nitems;               /* The current number of items this array contains */
-    u_int maxitems;             /* The maximum number of items this array can contain */
-    u_int npools;               /* The number of pools in the pool list */
+    u_int nitems;         /* The current number of items this array contains */
+    u_int maxitems;       /* The maximum number of items this array can contain */
+    u_int npools;         /* The number of pools in the pool list */
 };
 
 struct kxld_array_pool {
     STAILQ_ENTRY(kxld_array_pool) entries;
-    u_char *buffer;             /* The internal memory buffer */
-    u_int nitems;               /* The number of items the array contains */
+    u_char *buffer; /* The internal memory buffer */
+    u_int nitems;   /* The number of items the array contains */
 };
 
 typedef struct kxld_array KXLDArray;
@@ -110,16 +110,13 @@ kern_return_t kxld_array_copy(KXLDArray *array, const KXLDArray *src)
     __attribute__((nonnull, visibility("hidden")));
 
 /* Sets the number of items in the array to 0 */
-void kxld_array_reset(KXLDArray *array)
-    __attribute__((visibility("hidden")));
+void kxld_array_reset(KXLDArray *array) __attribute__((visibility("hidden")));
 
 /* Zeroes out the array and sets nitems to 0 */
-void kxld_array_clear(KXLDArray *array)
-    __attribute__((visibility("hidden")));
+void kxld_array_clear(KXLDArray *array) __attribute__((visibility("hidden")));
 
 /* Frees the array's internal buffer */
-void kxld_array_deinit(KXLDArray *array)
-    __attribute__((visibility("hidden")));
+void kxld_array_deinit(KXLDArray *array) __attribute__((visibility("hidden")));
 
 /*******************************************************************************
 * Accessors 
@@ -134,8 +131,7 @@ void *kxld_array_get_slot(const KXLDArray *array, u_int idx)
     __attribute__((pure, nonnull, visibility("hidden")));
 
 /* Returns the index of a specified item in the array */
-kern_return_t kxld_array_get_index(const KXLDArray *array, const void *item, 
-    u_int *idx)
+kern_return_t kxld_array_get_index(const KXLDArray *array, const void *item, u_int *idx)
     __attribute__((nonnull, visibility("hidden")));
 
 /*******************************************************************************

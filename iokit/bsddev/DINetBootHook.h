@@ -53,13 +53,13 @@
 
 #include <sys/appleapiopts.h>
 
-#ifdef __APPLE_API_PRIVATE 
+#ifdef __APPLE_API_PRIVATE
 
-#ifdef __cplusplus
+    #ifdef __cplusplus
 extern "C" {
-#endif
+    #endif
 
-#include <sys/types.h>
+    #include <sys/types.h>
 
 /*
 	Name:		di_root_image
@@ -71,9 +71,9 @@ extern "C" {
 */
 int di_root_image(const char *path, char devname[], dev_t *dev_p);
 
-#ifdef __cplusplus
+    #ifdef __cplusplus
 };
-#endif
+    #endif
 
 #endif /* __APPLE_API_PRIVATE */
 

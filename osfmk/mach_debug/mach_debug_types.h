@@ -59,7 +59,7 @@
  *	Mach kernel debugging interface type declarations
  */
 
-#ifndef	_MACH_DEBUG_MACH_DEBUG_TYPES_H_
+#ifndef _MACH_DEBUG_MACH_DEBUG_TYPES_H_
 #define _MACH_DEBUG_MACH_DEBUG_TYPES_H_
 
 #include <mach_debug/ipc_info.h>
@@ -69,6 +69,6 @@
 #include <mach_debug/hash_info.h>
 #include <mach_debug/lockgroup_info.h>
 
-typedef	char	symtab_name_t[32];
+typedef char symtab_name_t[32];
 
-#endif	/* _MACH_DEBUG_MACH_DEBUG_TYPES_H_ */
+#endif /* _MACH_DEBUG_MACH_DEBUG_TYPES_H_ */

@@ -31,25 +31,24 @@
 #include <IOKit/IOMemoryDescriptor.h>
 
 enum {
-    kIOMemoryPhysicallyContiguous	= 0x00000010,
-    kIOMemoryPageable	      		= 0x00000020,
-    kIOMemoryPurgeable	      		= 0x00000040,
-    kIOMemoryHostPhysicallyContiguous  	= 0x00000080,
-    kIOMemorySharingTypeMask		= 0x000f0000,
-    kIOMemoryUnshared			= 0x00000000,
-    kIOMemoryKernelUserShared		= 0x00010000,
+    kIOMemoryPhysicallyContiguous = 0x00000010,
+    kIOMemoryPageable = 0x00000020,
+    kIOMemoryPurgeable = 0x00000040,
+    kIOMemoryHostPhysicallyContiguous = 0x00000080,
+    kIOMemorySharingTypeMask = 0x000f0000,
+    kIOMemoryUnshared = 0x00000000,
+    kIOMemoryKernelUserShared = 0x00010000,
     // shared IOMemoryDescriptor options for IOBufferMemoryDescriptor:
-    kIOBufferDescriptorMemoryFlags	= kIOMemoryDirectionMask 
+    kIOBufferDescriptorMemoryFlags = kIOMemoryDirectionMask
 #ifdef XNU_KERNEL_PRIVATE
-					| kIOMemoryAutoPrepare
+                                     | kIOMemoryAutoPrepare
 #endif
-					| kIOMemoryThreadSafe
-					| kIOMemoryClearEncrypt
-					| kIOMemoryMapperNone
+                                     | kIOMemoryThreadSafe | kIOMemoryClearEncrypt |
+                                     kIOMemoryMapperNone
 };
 
-#define _IOBUFFERMEMORYDESCRIPTOR_INTASKWITHOPTIONS_		1
-#define _IOBUFFERMEMORYDESCRIPTOR_HOSTPHYSICALLYCONTIGUOUS_	1
+#define _IOBUFFERMEMORYDESCRIPTOR_INTASKWITHOPTIONS_ 1
+#define _IOBUFFERMEMORYDESCRIPTOR_HOSTPHYSICALLYCONTIGUOUS_ 1
 /*!
     @class IOBufferMemoryDescriptor
     @abstract Provides a simple memory descriptor that allocates its own buffer memory.
@@ -59,48 +58,43 @@ class IOBufferMemoryDescriptor : public IOGeneralMemoryDescriptor
 {
     OSDeclareDefaultStructors(IOBufferMemoryDescriptor);
 
-private:
-/*! @struct ExpansionData
+  private:
+    /*! @struct ExpansionData
     @discussion This structure will be used to expand the capablilties of this class in the future.
-    */    
+    */
     struct ExpansionData {
-	IOMemoryMap *   map;
+        IOMemoryMap *map;
     };
 
-/*! @var reserved
+    /*! @var reserved
     Reserved for future use.  (Internal use only)  */
-    ExpansionData * reserved;
+    ExpansionData *reserved;
 
-protected:
-    void *               _buffer;
-    vm_size_t            _capacity;
-    vm_offset_t		 _alignment;
-    IOOptionBits	 _options;
-private:
-    uintptr_t		 _internalReserved;
-    unsigned             _internalFlags;
+  protected:
+    void *_buffer;
+    vm_size_t _capacity;
+    vm_offset_t _alignment;
+    IOOptionBits _options;
 
-private:
+  private:
+    uintptr_t _internalReserved;
+    unsigned _internalFlags;
+
+  private:
 #ifndef __LP64__
-    virtual bool initWithOptions(
-                               IOOptionBits options,
-                               vm_size_t    capacity,
-                               vm_offset_t  alignment,
-			       task_t	    inTask) APPLE_KEXT_DEPRECATED; /* use withOptions() instead */
-#endif /* !__LP64__ */
+    virtual bool
+    initWithOptions(IOOptionBits options, vm_size_t capacity, vm_offset_t alignment,
+                    task_t inTask) APPLE_KEXT_DEPRECATED; /* use withOptions() instead */
+#endif                                                    /* !__LP64__ */
 
-public:
-    virtual bool initWithPhysicalMask(
-				task_t		  inTask,
-				IOOptionBits      options,
-				mach_vm_size_t    capacity,
-				mach_vm_address_t alignment,
-				mach_vm_address_t physicalMask);
+  public:
+    virtual bool initWithPhysicalMask(task_t inTask, IOOptionBits options, mach_vm_size_t capacity,
+                                      mach_vm_address_t alignment, mach_vm_address_t physicalMask);
 
 #ifdef __LP64__
     OSMetaClassDeclareReservedUnused(IOBufferMemoryDescriptor, 0);
     OSMetaClassDeclareReservedUnused(IOBufferMemoryDescriptor, 1);
-#else /* !__LP64__ */
+#else  /* !__LP64__ */
     OSMetaClassDeclareReservedUsed(IOBufferMemoryDescriptor, 0);
     OSMetaClassDeclareReservedUsed(IOBufferMemoryDescriptor, 1);
 #endif /* !__LP64__ */
@@ -119,11 +113,10 @@ public:
     OSMetaClassDeclareReservedUnused(IOBufferMemoryDescriptor, 14);
     OSMetaClassDeclareReservedUnused(IOBufferMemoryDescriptor, 15);
 
-protected:
+  protected:
     virtual void free();
 
-public:
-
+  public:
     /*
      * withOptions:
      *
@@ -132,16 +125,14 @@ public:
      * capacity.
      */
 #ifndef __LP64__
-    virtual bool initWithOptions(   IOOptionBits options,
-                                    vm_size_t    capacity,
-                                    vm_offset_t  alignment) APPLE_KEXT_DEPRECATED; /* use withOptions() instead */
-#endif /* !__LP64__ */
+    virtual bool initWithOptions(IOOptionBits options, vm_size_t capacity, vm_offset_t alignment)
+        APPLE_KEXT_DEPRECATED; /* use withOptions() instead */
+#endif                         /* !__LP64__ */
 
-    static IOBufferMemoryDescriptor * withOptions(  IOOptionBits options,
-                                                    vm_size_t    capacity,
-                                                    vm_offset_t  alignment = 1);
+    static IOBufferMemoryDescriptor *withOptions(IOOptionBits options, vm_size_t capacity,
+                                                 vm_offset_t alignment = 1);
 
-/*! @function inTaskWithOptions
+    /*! @function inTaskWithOptions
     @abstract Creates a memory buffer with memory descriptor for that buffer. 
     @discussion Added in Mac OS X 10.2, this method allocates a memory buffer with a given size and alignment in the task's address space specified, and returns a memory descriptor instance representing the memory. It is recommended that memory allocated for I/O or sharing via mapping be created via IOBufferMemoryDescriptor. Options passed with the request specify the kind of memory to be allocated - pageablity and sharing are specified with option bits. This function may block and so should not be called from interrupt level or while a simple lock is held.
     @param inTask The task the buffer will be allocated in.
@@ -159,13 +150,11 @@ public:
     @param alignment The minimum required alignment of the buffer in bytes - 1 is the default for no required alignment. For example, pass 256 to get memory allocated at an address with bits 0-7 zero.
     @result Returns an instance of class IOBufferMemoryDescriptor to be released by the caller, which will free the memory desriptor and associated buffer. */
 
-    static IOBufferMemoryDescriptor * inTaskWithOptions(
-					    task_t       inTask,
-                                            IOOptionBits options,
-                                            vm_size_t    capacity,
-                                            vm_offset_t  alignment = 1);
+    static IOBufferMemoryDescriptor *inTaskWithOptions(task_t inTask, IOOptionBits options,
+                                                       vm_size_t capacity,
+                                                       vm_offset_t alignment = 1);
 
-/*! @function inTaskWithPhysicalMask
+    /*! @function inTaskWithPhysicalMask
     @abstract Creates a memory buffer with memory descriptor for that buffer. 
     @discussion Added in Mac OS X 10.5, this method allocates a memory buffer with a given size and alignment in the task's address space specified, and returns a memory descriptor instance representing the memory. It is recommended that memory allocated for I/O or sharing via mapping be created via IOBufferMemoryDescriptor. Options passed with the request specify the kind of memory to be allocated - pageablity and sharing are specified with option bits. This function may block and so should not be called from interrupt level or while a simple lock is held.
     @param inTask The task the buffer will be mapped in. Pass NULL to create memory unmapped in any task (eg. for use as a DMA buffer).
@@ -181,11 +170,9 @@ public:
     @param mask The buffer will be allocated with pages such that physical addresses will only have bits set present in physicalMask. For example, pass 0x00000000FFFFFFFFULL for a buffer to be accessed by hardware that has 32 address bits.
     @result Returns an instance of class IOBufferMemoryDescriptor to be released by the caller, which will free the memory desriptor and associated buffer. */
 
-    static IOBufferMemoryDescriptor * inTaskWithPhysicalMask(
-					    task_t	      inTask,
-                                            IOOptionBits      options,
-                                            mach_vm_size_t    capacity,
-                                            mach_vm_address_t physicalMask);
+    static IOBufferMemoryDescriptor *inTaskWithPhysicalMask(task_t inTask, IOOptionBits options,
+                                                            mach_vm_size_t capacity,
+                                                            mach_vm_address_t physicalMask);
 
     /*
      * withCapacity:
@@ -194,16 +181,13 @@ public:
      * hold capacity bytes.  The descriptor's length is initially set to the
      * capacity.
      */
-    static IOBufferMemoryDescriptor * withCapacity(
-                                     vm_size_t    capacity,
-                                     IODirection  withDirection,
-                                     bool         withContiguousMemory = false);
+    static IOBufferMemoryDescriptor *withCapacity(vm_size_t capacity, IODirection withDirection,
+                                                  bool withContiguousMemory = false);
 #ifndef __LP64__
-    virtual bool initWithBytes(const void * bytes,
-                               vm_size_t    withLength,
-                               IODirection  withDirection,
-                               bool         withContiguousMemory = false) APPLE_KEXT_DEPRECATED; /* use withBytes() instead */
-#endif /* !__LP64__ */
+    virtual bool initWithBytes(const void *bytes, vm_size_t withLength, IODirection withDirection,
+                               bool withContiguousMemory = false)
+        APPLE_KEXT_DEPRECATED; /* use withBytes() instead */
+#endif                         /* !__LP64__ */
 
     /*
      * withBytes:
@@ -211,11 +195,9 @@ public:
      * Returns a new IOBufferMemoryDescriptor preloaded with bytes (copied).
      * The descriptor's length and capacity are set to the input buffer's size.
      */
-    static IOBufferMemoryDescriptor * withBytes(
-                                     const void * bytes,
-                                     vm_size_t    withLength,
-                                     IODirection  withDirection,
-                                     bool         withContiguousMemory = false);
+    static IOBufferMemoryDescriptor *withBytes(const void *bytes, vm_size_t withLength,
+                                               IODirection withDirection,
+                                               bool withContiguousMemory = false);
 
     /*
      * setLength:
@@ -269,9 +251,9 @@ public:
     virtual bool appendBytes(const void *bytes, vm_size_t withLength);
 
 #ifndef __LP64__
-    virtual void * getVirtualSegment(IOByteCount offset,
-					IOByteCount * length) APPLE_KEXT_DEPRECATED; /* use getBytesNoCopy() instead */
-#endif /* !__LP64__ */
+    virtual void *getVirtualSegment(IOByteCount offset, IOByteCount *length)
+        APPLE_KEXT_DEPRECATED; /* use getBytesNoCopy() instead */
+#endif                         /* !__LP64__ */
 };
 
 #endif /* !_IOBUFFERMEMORYDESCRIPTOR_H */

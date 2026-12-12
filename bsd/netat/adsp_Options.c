@@ -68,36 +68,35 @@
  * ERRORS:
  *	errRefNum		bad connection refnum
 */
-int adspOptions(sp, pb)	/* (DSPPBPtr pb) */
-    CCBPtr		sp;
-    struct adspcmd *pb;
+int adspOptions(sp, pb) /* (DSPPBPtr pb) */
+CCBPtr sp;
+struct adspcmd *pb;
 {
     if (sp == 0) {
-	pb->ioResult = errRefNum; 
-	return EINVAL;
+        pb->ioResult = errRefNum;
+        return EINVAL;
     }
-	
+
     if (pb->u.optionParams.sendBlocking)
-	sp->sendBlocking = pb->u.optionParams.sendBlocking;
+        sp->sendBlocking = pb->u.optionParams.sendBlocking;
 
     if (pb->u.optionParams.sendTimer)
-	sp->sendInterval = pb->u.optionParams.sendTimer;
+        sp->sendInterval = pb->u.optionParams.sendTimer;
 
     /* No longer allowed to set retransmit timer as of ADSP 1.5 */
     /* Use it to specify a command blocking request specific to MacOS
      * emulation. */
     if (pb->u.optionParams.rtmtTimer)
-    	sp->delay = pb->u.optionParams.rtmtTimer;
+        sp->delay = pb->u.optionParams.rtmtTimer;
     KERNEL_DEBUG(DBG_ADSP_MISC, 0, sp, sp->delay, pb, pb->u.optionParams.rtmtTimer);
 
     if (pb->u.optionParams.badSeqMax)
-	sp->badSeqMax = pb->u.optionParams.badSeqMax;
+        sp->badSeqMax = pb->u.optionParams.badSeqMax;
 
     sp->useCheckSum = pb->u.optionParams.useCheckSum;
     if (pb->u.optionParams.newPID)
-    	sp->pid = pb->u.optionParams.newPID;
+        sp->pid = pb->u.optionParams.newPID;
     pb->ioResult = 0;
     adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref);
     return 0;
-
 }

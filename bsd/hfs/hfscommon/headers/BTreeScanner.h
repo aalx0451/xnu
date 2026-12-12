@@ -28,26 +28,25 @@
  *	@(#)BTreeScanner.h
  */
 
-#ifndef	_BTREESCANNER_H_
+#ifndef _BTREESCANNER_H_
 #define _BTREESCANNER_H_
 
 #include <sys/appleapiopts.h>
 
 #ifdef KERNEL
-#ifdef __APPLE_API_PRIVATE
-#include <sys/time.h>
+    #ifdef __APPLE_API_PRIVATE
+        #include <sys/time.h>
 
-#include "FileMgrInternal.h"
-#include "BTreesPrivate.h"
+        #include "FileMgrInternal.h"
+        #include "BTreesPrivate.h"
 
 // amount of time we are allowed to process a catalog search (in µ secs)
 // NOTE - code assumes kMaxMicroSecsInKernel is less than 1,000,000
-enum { kMaxMicroSecsInKernel = (1000 * 100) };	// 1 tenth of a second
+enum { kMaxMicroSecsInKernel = (1000 * 100) }; // 1 tenth of a second
 
 // btree node scanner buffer size.  at 32K we get 8 nodes.  this is the size used
 // in Mac OS 9
 enum { kCatSearchBufferSize = (32 * 1024) };
-
 
 /*
  * ============ W A R N I N G ! ============
@@ -56,17 +55,15 @@ enum { kCatSearchBufferSize = (32 * 1024) };
  * the opaque searchstate struct (in sys/attr.h).
  */
 /* Private description used in hfs_search */
-struct CatPosition 
-{
-  u_int32_t		writeCount;    	/* The BTree's write count (to see if the catalog writeCount */
-                              	/* changed since the last search).  If 0, the rest */
-                             	/* of the record is invalid, start from beginning. */
-  u_int32_t     nextNode;     	/* node number to resume search */
-  u_int32_t   	nextRecord;  	/* record number to resume search */
-  u_int32_t   	recordsFound; 	/* number of leaf records seen so far */
+struct CatPosition {
+    u_int32_t writeCount;   /* The BTree's write count (to see if the catalog writeCount */
+                            /* changed since the last search).  If 0, the rest */
+                            /* of the record is invalid, start from beginning. */
+    u_int32_t nextNode;     /* node number to resume search */
+    u_int32_t nextRecord;   /* record number to resume search */
+    u_int32_t recordsFound; /* number of leaf records seen so far */
 };
-typedef struct CatPosition              CatPosition;
-
+typedef struct CatPosition CatPosition;
 
 /*
 	BTScanState - This structure is used to keep track of the current state
@@ -78,45 +75,34 @@ typedef struct CatPosition              CatPosition;
 	number nodeNum.  If so, then the next attempt to get a record will move
 	to a new node number.
 */
-struct BTScanState 
-{
-	//	The following fields are set up once at initialization time.
-	//	They are not changed during a scan.
-	u_int32_t			bufferSize;
-	struct buf *		bufferPtr;
-	BTreeControlBlock *	btcb;
-	
-	//	The following fields are the dynamic state of the current scan.
-	u_int32_t			nodeNum;			// zero is first node
-	u_int32_t			recordNum;			// zero is first record
-	BTNodeDescriptor *	currentNodePtr;		// points to current node within buffer
-	u_int32_t			nodesLeftInBuffer;	// number of valid nodes still in the buffer
-	u_int32_t			recordsFound;		// number of leaf records seen so far
-	struct timeval		startTime;			// time we started catalog search
+struct BTScanState {
+    //	The following fields are set up once at initialization time.
+    //	They are not changed during a scan.
+    u_int32_t bufferSize;
+    struct buf *bufferPtr;
+    BTreeControlBlock *btcb;
+
+    //	The following fields are the dynamic state of the current scan.
+    u_int32_t nodeNum;                // zero is first node
+    u_int32_t recordNum;              // zero is first record
+    BTNodeDescriptor *currentNodePtr; // points to current node within buffer
+    u_int32_t nodesLeftInBuffer;      // number of valid nodes still in the buffer
+    u_int32_t recordsFound;           // number of leaf records seen so far
+    struct timeval startTime;         // time we started catalog search
 };
 typedef struct BTScanState BTScanState;
 
-
 /* *********************** PROTOTYPES *********************** */
 
-int	BTScanInitialize(	const FCB *		btreeFile,
-						u_int32_t		startingNode,
-						u_int32_t		startingRecord,
-						u_int32_t		recordsFound,
-						u_int32_t		bufferSize,
-						BTScanState	*	scanState     );
-							
-int BTScanNextRecord(	BTScanState *	scanState,
-						Boolean			avoidIO,
-						void * *		key,
-						void * *		data,
-						u_int32_t *		dataSize  );
+int BTScanInitialize(const FCB *btreeFile, u_int32_t startingNode, u_int32_t startingRecord,
+                     u_int32_t recordsFound, u_int32_t bufferSize, BTScanState *scanState);
 
-int	BTScanTerminate(	BTScanState *	scanState,
-						u_int32_t *		startingNode,
-						u_int32_t *		startingRecord,
-						u_int32_t *		recordsFound	);
+int BTScanNextRecord(BTScanState *scanState, Boolean avoidIO, void **key, void **data,
+                     u_int32_t *dataSize);
 
-#endif /* __APPLE_API_PRIVATE */
-#endif /* KERNEL */
-#endif /* !_BTREESCANNER_H_ */
+int BTScanTerminate(BTScanState *scanState, u_int32_t *startingNode, u_int32_t *startingRecord,
+                    u_int32_t *recordsFound);
+
+    #endif /* __APPLE_API_PRIVATE */
+#endif     /* KERNEL */
+#endif     /* !_BTREESCANNER_H_ */

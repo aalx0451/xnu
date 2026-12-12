@@ -72,20 +72,15 @@ struct sockaddr;
 		wants to attach to all the sockets already present on the
 		system. It will also receive notifications for these sockets.
 */
-enum {
-	SFLT_GLOBAL		= 0x01,
-	SFLT_PROG		= 0x02,
-	SFLT_EXTENDED		= 0x04,
-	SFLT_EXTENDED_REGISTRY	= 0x08
-};
-typedef	u_int32_t	sflt_flags;
+enum { SFLT_GLOBAL = 0x01, SFLT_PROG = 0x02, SFLT_EXTENDED = 0x04, SFLT_EXTENDED_REGISTRY = 0x08 };
+typedef u_int32_t sflt_flags;
 
 /*!
 	@typedef sflt_handle
 	@abstract A 4 byte identifier used with the SO_NKE socket option to
 		identify the socket filter to be attached.
 */
-typedef	u_int32_t	sflt_handle;
+typedef u_int32_t sflt_handle;
 
 /*!
 	@enum sflt_event_t
@@ -111,18 +106,19 @@ typedef	u_int32_t	sflt_handle;
 		bound state (only for PF_INET/PF_INET6 domain).
 */
 enum {
-	sock_evt_connecting		= 1,
-	sock_evt_connected		= 2,
-	sock_evt_disconnecting		= 3,
-	sock_evt_disconnected		= 4,
-	sock_evt_flush_read		= 5,
-	sock_evt_shutdown		= 6, /* param points to an integer specifying how (read, write, or both) see man 2 shutdown */
-	sock_evt_cantrecvmore		= 7,
-	sock_evt_cantsendmore		= 8,
-	sock_evt_closing		= 9,
-	sock_evt_bound			= 10
+    sock_evt_connecting = 1,
+    sock_evt_connected = 2,
+    sock_evt_disconnecting = 3,
+    sock_evt_disconnected = 4,
+    sock_evt_flush_read = 5,
+    sock_evt_shutdown =
+        6, /* param points to an integer specifying how (read, write, or both) see man 2 shutdown */
+    sock_evt_cantrecvmore = 7,
+    sock_evt_cantsendmore = 8,
+    sock_evt_closing = 9,
+    sock_evt_bound = 10
 };
-typedef	u_int32_t	sflt_event_t;
+typedef u_int32_t sflt_event_t;
 
 /*!
 	@enum sflt_data_flag_t
@@ -134,11 +130,8 @@ typedef	u_int32_t	sflt_event_t;
 	@constant sock_data_filt_flag_record Indicates this data is a
 		record. This flag is only ever seen on inbound data.
 */
-enum {
-	sock_data_filt_flag_oob		= 1,
-	sock_data_filt_flag_record	= 2
-};
-typedef	u_int32_t	sflt_data_flag_t;
+enum { sock_data_filt_flag_oob = 1, sock_data_filt_flag_record = 2 };
+typedef u_int32_t sflt_data_flag_t;
 
 __BEGIN_DECLS
 
@@ -152,7 +145,7 @@ __BEGIN_DECLS
 		function has been called, your kext may safely unload.
 	@param handle The socket filter handle used to identify this filter.
 */
-typedef	void (*sf_unregistered_func)(sflt_handle handle);
+typedef void (*sf_unregistered_func)(sflt_handle handle);
 
 /*!
 	@typedef sf_attach_func
@@ -170,7 +163,7 @@ typedef	void (*sf_unregistered_func)(sflt_handle handle);
 	@result If you return a non-zero value, your filter will not be
 		attached to this socket.
 */
-typedef	errno_t	(*sf_attach_func)(void	**cookie, socket_t so);
+typedef errno_t (*sf_attach_func)(void **cookie, socket_t so);
 
 /*!
 	@typedef sf_detach_func
@@ -185,7 +178,7 @@ typedef	errno_t	(*sf_attach_func)(void	**cookie, socket_t so);
 	@result If you return a non-zero value, your filter will not be
 		attached to this socket.
 */
-typedef	void (*sf_detach_func)(void *cookie, socket_t so);
+typedef void (*sf_detach_func)(void *cookie, socket_t so);
 
 /*!
 	@typedef sf_notify_func
@@ -198,8 +191,7 @@ typedef	void (*sf_detach_func)(void *cookie, socket_t so);
 	@param event The type of event that has occurred.
 	@param param Additional information about the event.
 */
-typedef	void (*sf_notify_func)(void *cookie, socket_t so, sflt_event_t event,
-    void *param);
+typedef void (*sf_notify_func)(void *cookie, socket_t so, sflt_event_t event, void *param);
 
 /*!
 	@typedef sf_getpeername_func
@@ -219,8 +211,7 @@ typedef	void (*sf_notify_func)(void *cookie, socket_t so, sflt_event_t event,
 		but a result of zero will be returned to the caller of
 		getpeername.
 */
-typedef	int (*sf_getpeername_func)(void *cookie, socket_t so,
-    struct sockaddr **sa);
+typedef int (*sf_getpeername_func)(void *cookie, socket_t so, struct sockaddr **sa);
 
 /*!
 	@typedef sf_getsockname_func
@@ -240,8 +231,7 @@ typedef	int (*sf_getpeername_func)(void *cookie, socket_t so,
 		but a result of zero will be returned to the caller of
 		getsockname.
 */
-typedef	int (*sf_getsockname_func)(void *cookie, socket_t so,
-    struct sockaddr **sa);
+typedef int (*sf_getsockname_func)(void *cookie, socket_t so, struct sockaddr **sa);
 
 /*!
 	@typedef sf_data_in_func
@@ -270,9 +260,8 @@ typedef	int (*sf_getsockname_func)(void *cookie, socket_t so,
 		Anything Else - The caller will free the data and stop
 			processing.
 */
-typedef	errno_t	(*sf_data_in_func)(void *cookie, socket_t so,
-    const struct sockaddr *from, mbuf_t *data, mbuf_t *control,
-    sflt_data_flag_t flags);
+typedef errno_t (*sf_data_in_func)(void *cookie, socket_t so, const struct sockaddr *from,
+                                   mbuf_t *data, mbuf_t *control, sflt_data_flag_t flags);
 
 /*!
 	@typedef sf_data_out_func
@@ -300,9 +289,8 @@ typedef	errno_t	(*sf_data_in_func)(void *cookie, socket_t so,
 		Anything Else - The caller will free the data and stop
 			processing.
 */
-typedef	errno_t	(*sf_data_out_func)(void *cookie, socket_t so,
-    const struct sockaddr *to, mbuf_t *data, mbuf_t *control,
-    sflt_data_flag_t flags);
+typedef errno_t (*sf_data_out_func)(void *cookie, socket_t so, const struct sockaddr *to,
+                                    mbuf_t *data, mbuf_t *control, sflt_data_flag_t flags);
 
 /*!
 	@typedef sf_connect_in_func
@@ -322,8 +310,7 @@ typedef	errno_t	(*sf_data_out_func)(void *cookie, socket_t so,
 		Anything Else - The caller will rejecting the incoming
 			connection.
 */
-typedef	errno_t	(*sf_connect_in_func)(void *cookie, socket_t so,
-    const struct sockaddr *from);
+typedef errno_t (*sf_connect_in_func)(void *cookie, socket_t so, const struct sockaddr *from);
 
 /*!
 	@typedef sf_connect_out_func
@@ -341,8 +328,7 @@ typedef	errno_t	(*sf_connect_in_func)(void *cookie, socket_t so,
 		Anything Else - The caller will rejecting the outbound
 			connection.
 */
-typedef	errno_t	(*sf_connect_out_func)(void *cookie, socket_t so,
-    const struct sockaddr *to);
+typedef errno_t (*sf_connect_out_func)(void *cookie, socket_t so, const struct sockaddr *to);
 
 /*!
 	@typedef sf_bind_func
@@ -357,8 +343,7 @@ typedef	errno_t	(*sf_connect_out_func)(void *cookie, socket_t so,
 		0 - The caller will continue with normal processing of the bind.
 		Anything Else - The caller will rejecting the bind.
 */
-typedef	errno_t	(*sf_bind_func)(void *cookie, socket_t so,
-    const struct sockaddr *to);
+typedef errno_t (*sf_bind_func)(void *cookie, socket_t so, const struct sockaddr *to);
 
 /*!
 	@typedef sf_setoption_func
@@ -375,7 +360,7 @@ typedef	errno_t	(*sf_bind_func)(void *cookie, socket_t so,
 		Anything Else - The caller will stop processing and return
 			this error.
 */
-typedef	errno_t	(*sf_setoption_func)(void *cookie, socket_t so, sockopt_t opt);
+typedef errno_t (*sf_setoption_func)(void *cookie, socket_t so, sockopt_t opt);
 
 /*!
 	@typedef sf_getoption_func
@@ -392,7 +377,7 @@ typedef	errno_t	(*sf_setoption_func)(void *cookie, socket_t so, sockopt_t opt);
 		Anything Else - The caller will stop processing and return
 			this error.
 */
-typedef	errno_t	(*sf_getoption_func)(void *cookie, socket_t so, sockopt_t opt);
+typedef errno_t (*sf_getoption_func)(void *cookie, socket_t so, sockopt_t opt);
 
 /*!
 	@typedef sf_listen_func
@@ -407,7 +392,7 @@ typedef	errno_t	(*sf_getoption_func)(void *cookie, socket_t so, sockopt_t opt);
 		Anything Else - The caller will stop processing and return
 			this error.
 */
-typedef	errno_t	(*sf_listen_func)(void *cookie, socket_t so);
+typedef errno_t (*sf_listen_func)(void *cookie, socket_t so);
 
 /*!
 	@typedef sf_ioctl_func
@@ -429,8 +414,8 @@ typedef	errno_t	(*sf_listen_func)(void *cookie, socket_t so);
 		Anything Else - The caller will stop processing and return
 			this error.
 */
-typedef	errno_t	(*sf_ioctl_func)(void *cookie, socket_t so,
-    unsigned long request, const char* argp);
+typedef errno_t (*sf_ioctl_func)(void *cookie, socket_t so, unsigned long request,
+                                 const char *argp);
 
 /*!
 	@typedef sf_accept_func
@@ -463,7 +448,7 @@ typedef	errno_t	(*sf_ioctl_func)(void *cookie, socket_t so,
 		    returned by accept and therefore risk breakage.
  */
 typedef errno_t (*sf_accept_func)(void *cookie, socket_t so_listen, socket_t so,
-    const struct sockaddr *local, const struct sockaddr *remote);
+                                  const struct sockaddr *local, const struct sockaddr *remote);
 
 /*!
 	@struct sflt_filter
@@ -506,38 +491,38 @@ typedef errno_t (*sf_accept_func)(void *cookie, socket_t so_listen, socket_t so,
 		the reserved fields with zeroes.
 */
 struct sflt_filter {
-	sflt_handle			sf_handle;
-	int				sf_flags;
-	char				*sf_name;
+    sflt_handle sf_handle;
+    int sf_flags;
+    char *sf_name;
 
-	sf_unregistered_func		sf_unregistered;
-	sf_attach_func			sf_attach;
-	sf_detach_func			sf_detach;
+    sf_unregistered_func sf_unregistered;
+    sf_attach_func sf_attach;
+    sf_detach_func sf_detach;
 
-	sf_notify_func			sf_notify;
-	sf_getpeername_func		sf_getpeername;
-	sf_getsockname_func		sf_getsockname;
-	sf_data_in_func			sf_data_in;
-	sf_data_out_func		sf_data_out;
-	sf_connect_in_func		sf_connect_in;
-	sf_connect_out_func		sf_connect_out;
-	sf_bind_func			sf_bind;
-	sf_setoption_func		sf_setoption;
-	sf_getoption_func		sf_getoption;
-	sf_listen_func			sf_listen;
-	sf_ioctl_func			sf_ioctl;
-	/*
+    sf_notify_func sf_notify;
+    sf_getpeername_func sf_getpeername;
+    sf_getsockname_func sf_getsockname;
+    sf_data_in_func sf_data_in;
+    sf_data_out_func sf_data_out;
+    sf_connect_in_func sf_connect_in;
+    sf_connect_out_func sf_connect_out;
+    sf_bind_func sf_bind;
+    sf_setoption_func sf_setoption;
+    sf_getoption_func sf_getoption;
+    sf_listen_func sf_listen;
+    sf_ioctl_func sf_ioctl;
+    /*
 	 * The following are valid only if SFLT_EXTENDED flag is set.
 	 * Initialize sf_ext_len to sizeof sflt_filter_ext structure.
 	 * Filters must also initialize reserved fields with zeroes.
 	 */
-	struct sflt_filter_ext {
-		unsigned int		sf_ext_len;
-		sf_accept_func		sf_ext_accept;
-		void			*sf_ext_rsvd[5];	/* Reserved */
-	} sf_ext;
-#define	sf_len		sf_ext.sf_ext_len
-#define	sf_accept	sf_ext.sf_ext_accept
+    struct sflt_filter_ext {
+        unsigned int sf_ext_len;
+        sf_accept_func sf_ext_accept;
+        void *sf_ext_rsvd[5]; /* Reserved */
+    } sf_ext;
+#define sf_len sf_ext.sf_ext_len
+#define sf_accept sf_ext.sf_ext_accept
 };
 
 /*!
@@ -550,8 +535,7 @@ struct sflt_filter {
 	@param protocol The protocol these filters will be attached to.
 	@result 0 on success otherwise the errno error.
  */
-extern errno_t sflt_register(const struct sflt_filter *filter, int domain,
-    int type, int protocol);
+extern errno_t sflt_register(const struct sflt_filter *filter, int domain, int type, int protocol);
 
 /*!
 	@function sflt_unregister
@@ -607,8 +591,8 @@ extern errno_t sflt_detach(socket_t so, sflt_handle);
 		returns an error, the caller is responsible for freeing the
 		mbuf.
  */
-extern errno_t sock_inject_data_in(socket_t so, const struct sockaddr *from,
-    mbuf_t data, mbuf_t control, sflt_data_flag_t flags);
+extern errno_t sock_inject_data_in(socket_t so, const struct sockaddr *from, mbuf_t data,
+                                   mbuf_t control, sflt_data_flag_t flags);
 
 /*!
 	@function sock_inject_data_out
@@ -624,18 +608,14 @@ extern errno_t sock_inject_data_in(socket_t so, const struct sockaddr *from,
 	@result 0 on success otherwise the errno error. The data and control
 		values are always freed regardless of return value.
  */
-extern errno_t sock_inject_data_out(socket_t so, const struct sockaddr *to,
-    mbuf_t data, mbuf_t control, sflt_data_flag_t flags);
-
+extern errno_t sock_inject_data_out(socket_t so, const struct sockaddr *to, mbuf_t data,
+                                    mbuf_t control, sflt_data_flag_t flags);
 
 /*
  * sockopt_t accessors
  */
 
-enum {
-	sockopt_get	= 1,
-	sockopt_set	= 2
-};
+enum { sockopt_get = 1, sockopt_set = 2 };
 typedef u_int8_t sockopt_dir;
 
 /*!

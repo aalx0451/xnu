@@ -32,11 +32,11 @@
 #include <IOKit/IOMemoryDescriptor.h>
 
 #ifdef enqueue
-#undef enqueue
+    #undef enqueue
 #endif
 
 #ifdef dequeue
-#undef dequeue
+    #undef dequeue
 #endif
 
 #define super OSObject
@@ -48,7 +48,7 @@ IODataQueue *IODataQueue::withCapacity(UInt32 size)
     IODataQueue *dataQueue = new IODataQueue;
 
     if (dataQueue) {
-        if  (!dataQueue->initWithCapacity(size)) {
+        if (!dataQueue->initWithCapacity(size)) {
             dataQueue->release();
             dataQueue = 0;
         }
@@ -90,9 +90,9 @@ Boolean IODataQueue::initWithCapacity(UInt32 size)
         return false;
     }
 
-    dataQueue->queueSize    = size;
-    dataQueue->head         = 0;
-    dataQueue->tail         = 0;
+    dataQueue->queueSize = size;
+    dataQueue->head = 0;
+    dataQueue->tail = 0;
 
     return true;
 }
@@ -113,18 +113,16 @@ void IODataQueue::free()
     return;
 }
 
-Boolean IODataQueue::enqueue(void * data, UInt32 dataSize)
+Boolean IODataQueue::enqueue(void *data, UInt32 dataSize)
 {
-    const UInt32       head      = dataQueue->head;  // volatile
-    const UInt32       tail      = dataQueue->tail;
-    const UInt32       entrySize = dataSize + DATA_QUEUE_ENTRY_HEADER_SIZE;
-    IODataQueueEntry * entry;
+    const UInt32 head = dataQueue->head; // volatile
+    const UInt32 tail = dataQueue->tail;
+    const UInt32 entrySize = dataSize + DATA_QUEUE_ENTRY_HEADER_SIZE;
+    IODataQueueEntry *entry;
 
-    if ( tail >= head )
-    {
+    if (tail >= head) {
         // Is there enough room at the end for the entry?
-        if ( (tail + entrySize) <= dataQueue->queueSize )
-        {
+        if ((tail + entrySize) <= dataQueue->queueSize) {
             entry = (IODataQueueEntry *)((UInt8 *)dataQueue->queue + tail);
 
             entry->size = dataSize;
@@ -135,8 +133,7 @@ Boolean IODataQueue::enqueue(void * data, UInt32 dataSize)
             // The tail can range from 0 to dataQueue->queueSize inclusive.
 
             dataQueue->tail += entrySize;
-        }
-        else if ( head > entrySize ) 	// Is there enough room at the beginning?
+        } else if (head > entrySize) // Is there enough room at the beginning?
         {
             // Wrap around to the beginning, but do not allow the tail to catch
             // up to the head.
@@ -147,42 +144,34 @@ Boolean IODataQueue::enqueue(void * data, UInt32 dataSize)
             // doing this. The user client checks for this and will look for the size
             // at the beginning if there isn't room for it at the end.
 
-            if ( ( dataQueue->queueSize - tail ) >= DATA_QUEUE_ENTRY_HEADER_SIZE )
-            {
+            if ((dataQueue->queueSize - tail) >= DATA_QUEUE_ENTRY_HEADER_SIZE) {
                 ((IODataQueueEntry *)((UInt8 *)dataQueue->queue + tail))->size = dataSize;
             }
 
             memcpy(&dataQueue->queue->data, data, dataSize);
             dataQueue->tail = entrySize;
+        } else {
+            return false; // queue is full
         }
-        else
-        {
-            return false;	// queue is full
-        }
-    }
-    else
-    {
+    } else {
         // Do not allow the tail to catch up to the head when the queue is full.
         // That's why the comparison uses a '>' rather than '>='.
 
-        if ( (head - tail) > entrySize )
-        {
+        if ((head - tail) > entrySize) {
             entry = (IODataQueueEntry *)((UInt8 *)dataQueue->queue + tail);
 
             entry->size = dataSize;
             memcpy(&entry->data, data, dataSize);
             dataQueue->tail += entrySize;
-        }
-        else
-        {
-            return false;	// queue is full
+        } else {
+            return false; // queue is full
         }
     }
 
     // Send notification (via mach message) that data is available.
 
-    if ( ( head == tail )                /* queue was empty prior to enqueue() */
-    ||   ( dataQueue->head == tail ) )   /* queue was emptied during enqueue() */
+    if ((head == tail)                /* queue was empty prior to enqueue() */
+        || (dataQueue->head == tail)) /* queue was emptied during enqueue() */
     {
         sendDataAvailableNotification();
     }
@@ -192,14 +181,9 @@ Boolean IODataQueue::enqueue(void * data, UInt32 dataSize)
 
 void IODataQueue::setNotificationPort(mach_port_t port)
 {
-    static struct _notifyMsg init_msg = { {
-        MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, 0),
-        sizeof (struct _notifyMsg),
-        MACH_PORT_NULL,
-        MACH_PORT_NULL,
-        0,
-        0
-    } };
+    static struct _notifyMsg init_msg = {{MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, 0),
+                                          sizeof(struct _notifyMsg), MACH_PORT_NULL, MACH_PORT_NULL,
+                                          0, 0}};
 
     if (notifyMsg == 0) {
         notifyMsg = IOMalloc(sizeof(struct _notifyMsg));
@@ -212,19 +196,20 @@ void IODataQueue::setNotificationPort(mach_port_t port)
 
 void IODataQueue::sendDataAvailableNotification()
 {
-    kern_return_t		kr;
-    mach_msg_header_t *	msgh;
+    kern_return_t kr;
+    mach_msg_header_t *msgh;
 
     msgh = (mach_msg_header_t *)notifyMsg;
     if (msgh && msgh->msgh_remote_port) {
         kr = mach_msg_send_from_kernel_proper(msgh, msgh->msgh_size);
-        switch(kr) {
-            case MACH_SEND_TIMED_OUT:	// Notification already sent
-            case MACH_MSG_SUCCESS:
-                break;
-            default:
-                IOLog("%s: dataAvailableNotification failed - msg_send returned: %d\n", /*getName()*/"IODataQueue", kr);
-                break;
+        switch (kr) {
+        case MACH_SEND_TIMED_OUT: // Notification already sent
+        case MACH_MSG_SUCCESS:
+            break;
+        default:
+            IOLog("%s: dataAvailableNotification failed - msg_send returned: %d\n",
+                  /*getName()*/ "IODataQueue", kr);
+            break;
         }
     }
 }
@@ -234,9 +219,9 @@ IOMemoryDescriptor *IODataQueue::getMemoryDescriptor()
     IOMemoryDescriptor *descriptor = 0;
 
     if (dataQueue != 0) {
-        descriptor = IOMemoryDescriptor::withAddress(dataQueue, dataQueue->queueSize + DATA_QUEUE_MEMORY_HEADER_SIZE, kIODirectionOutIn);
+        descriptor = IOMemoryDescriptor::withAddress(
+            dataQueue, dataQueue->queueSize + DATA_QUEUE_MEMORY_HEADER_SIZE, kIODirectionOutIn);
     }
 
     return descriptor;
 }
-

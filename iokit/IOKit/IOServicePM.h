@@ -47,41 +47,41 @@ class IOPMRequest;
 class IOPMRequestQueue;
 class IOPMCompletionQueue;
 
-typedef unsigned long       IOPMPowerStateIndex;
-typedef uint32_t            IOPMPowerChangeFlags;
+typedef unsigned long IOPMPowerStateIndex;
+typedef uint32_t IOPMPowerChangeFlags;
 
 struct IOPMDriverCallEntry {
-    queue_chain_t   link;
-    thread_t        thread;
-    IOService *     target;
+    queue_chain_t link;
+    thread_t thread;
+    IOService *target;
 };
 
-/* Binary compatibility with drivers that access pm_vars */
-#ifdef __LP64__
-#define PM_VARS_SUPPORT     0
-#else
-#define PM_VARS_SUPPORT     1
-#endif
+    /* Binary compatibility with drivers that access pm_vars */
+    #ifdef __LP64__
+        #define PM_VARS_SUPPORT 0
+    #else
+        #define PM_VARS_SUPPORT 1
+    #endif
 
-#if PM_VARS_SUPPORT
+    #if PM_VARS_SUPPORT
 /* Deprecated in version 10.5 */
 class IOPMprot : public OSObject
 {
     friend class IOService;
-    
+
     OSDeclareDefaultStructors(IOPMprot)
 
-public:
-    const char *            ourName;
-    IOPlatformExpert *      thePlatform;
-    unsigned long           theNumberOfPowerStates;
-    IOPMPowerState          thePowerStates[IOPMMaxPowerStates];
-    IOService *             theControllingDriver;
-    unsigned long           aggressiveness;
-    unsigned long           current_aggressiveness_values[kMaxType+1];
-    bool                    current_aggressiveness_valid[kMaxType+1];
-    unsigned long           myCurrentState;
+  public:
+    const char *ourName;
+    IOPlatformExpert *thePlatform;
+    unsigned long theNumberOfPowerStates;
+    IOPMPowerState thePowerStates[IOPMMaxPowerStates];
+    IOService *theControllingDriver;
+    unsigned long aggressiveness;
+    unsigned long current_aggressiveness_values[kMaxType + 1];
+    bool current_aggressiveness_valid[kMaxType + 1];
+    unsigned long myCurrentState;
 };
-#endif /* PM_VARS_SUPPORT */
-#endif /* XNU_KERNEL_PRIVATE */
-#endif /* !_IOKIT_IOSERVICEPM_H */
+    #endif /* PM_VARS_SUPPORT */
+#endif     /* XNU_KERNEL_PRIVATE */
+#endif     /* !_IOKIT_IOSERVICEPM_H */

@@ -43,7 +43,6 @@ class OSSerialize;
 class OSOrderedSet;
 #endif
 
-
 /*!
  * @header
  *
@@ -52,49 +51,48 @@ class OSOrderedSet;
  * which together form the basis of the Libkern and I/O Kit C++ class hierarchy
  * and run-time type information facility.
  */
- 
- 
+
 /*! @parseOnly */
 #define APPLE_KEXT_COMPATIBILITY
 
 #ifdef XNU_KERNEL_PRIVATE
 
-#ifdef CONFIG_EMBEDDED
-#define APPLE_KEXT_VTABLE_PADDING   0
-#else /* CONFIG_EMBEDDED */
-/*! @parseOnly */
-#define APPLE_KEXT_VTABLE_PADDING   1
-#endif /* CONFIG_EMBEDDED */
+    #ifdef CONFIG_EMBEDDED
+        #define APPLE_KEXT_VTABLE_PADDING 0
+    #else /* CONFIG_EMBEDDED */
+        /*! @parseOnly */
+        #define APPLE_KEXT_VTABLE_PADDING 1
+    #endif /* CONFIG_EMBEDDED */
 
 #else /* XNU_KERNEL_PRIVATE */
-#include <TargetConditionals.h>
+    #include <TargetConditionals.h>
 
-#if TARGET_OS_EMBEDDED
-#define APPLE_KEXT_VTABLE_PADDING   0
-#else /* TARGET_OS_EMBEDDED */
-/*! @parseOnly */
-#define APPLE_KEXT_VTABLE_PADDING   1
-#endif /* TARGET_OS_EMBEDDED */
+    #if TARGET_OS_EMBEDDED
+        #define APPLE_KEXT_VTABLE_PADDING 0
+    #else /* TARGET_OS_EMBEDDED */
+        /*! @parseOnly */
+        #define APPLE_KEXT_VTABLE_PADDING 1
+    #endif /* TARGET_OS_EMBEDDED */
 
 #endif /* XNU_KERNEL_PRIVATE */
 
 #if defined(__LP64__)
-/*! @parseOnly */
-#define APPLE_KEXT_LEGACY_ABI  0
+    /*! @parseOnly */
+    #define APPLE_KEXT_LEGACY_ABI 0
 #else
-#define APPLE_KEXT_LEGACY_ABI  1
+    #define APPLE_KEXT_LEGACY_ABI 1
 #endif
 
 #if defined(__LP64__)
-/*! @parseOnly */
-#define APPLE_KEXT_COMPATIBILITY_VIRTUAL
+    /*! @parseOnly */
+    #define APPLE_KEXT_COMPATIBILITY_VIRTUAL
 #else
-// private method made virtual only for binary compatibility
-#define APPLE_KEXT_COMPATIBILITY_VIRTUAL  virtual
+    // private method made virtual only for binary compatibility
+    #define APPLE_KEXT_COMPATIBILITY_VIRTUAL virtual
 #endif
 
 /*! @parseOnly */
-#define APPLE_KEXT_DEPRECATED  __attribute__((deprecated))
+#define APPLE_KEXT_DEPRECATED __attribute__((deprecated))
 
 /*!
  * @class OSMetaClassBase
@@ -151,10 +149,8 @@ class OSOrderedSet;
  */
 class OSMetaClassBase
 {
-public:
-
-
-   /*!
+  public:
+    /*!
     * @define OSTypeAlloc
     * @hidecontents
     *
@@ -181,10 +177,9 @@ public:
     * The OSTypeAlloc macro is used to avoid binary compatibility difficulties
     * presented by the C++ <code>new</code> operator.
     */
-#define OSTypeAlloc(type)   ((type *) ((type::metaClass)->alloc()))
+#define OSTypeAlloc(type) ((type *)((type::metaClass)->alloc()))
 
-
-   /*!
+    /*!
     * @define OSTypeID
     * @hidecontents
     *
@@ -204,10 +199,9 @@ public:
     * and
     * <code>@link //apple_ref/cpp/macro/OSCheckTypeInst OSCheckTypeInst@/link</code>.
     */
-#define OSTypeID(type)   (type::metaClass)
+#define OSTypeID(type) (type::metaClass)
 
-
-   /*!
+    /*!
     * @define OSTypeIDInst
     * @hidecontents
     *
@@ -226,10 +220,9 @@ public:
     * and
     * <code>@link //apple_ref/cpp/macro/OSCheckTypeInst OSCheckTypeInst@/link</code>.
     */
-#define OSTypeIDInst(typeinst)   ((typeinst)->getMetaClass())
+#define OSTypeIDInst(typeinst) ((typeinst)->getMetaClass())
 
-
-   /*!
+    /*!
     * @define OSDynamicCast
     * @hidecontents
     *
@@ -262,11 +255,9 @@ public:
     * the object does not derive from the type-cast class
     * and your code should take appropriate steps to handle the error.
     */
-#define OSDynamicCast(type, inst)   \
-    ((type *) OSMetaClassBase::safeMetaCast((inst), OSTypeID(type)))
+#define OSDynamicCast(type, inst) ((type *)OSMetaClassBase::safeMetaCast((inst), OSTypeID(type)))
 
-
-   /*!
+    /*!
     * @define OSCheckTypeInst
     * @hidecontents
     *
@@ -282,104 +273,110 @@ public:
     * and <code>inst</code> is derived from the class of <code>typeinst</code>;
     * otherwise <code>false</code>.
     */
-#define OSCheckTypeInst(typeinst, inst) \
-    OSMetaClassBase::checkTypeInst(inst, typeinst)
+#define OSCheckTypeInst(typeinst, inst) OSMetaClassBase::checkTypeInst(inst, typeinst)
 
 /*! @function OSSafeRelease
  *  @abstract Release an object if not <code>NULL</code>.
  *  @param    inst  Instance of an OSObject, may be <code>NULL</code>.
  */
-#define OSSafeRelease(inst)       do { if (inst) (inst)->release(); } while (0)
+#define OSSafeRelease(inst)    \
+    do {                       \
+        if (inst)              \
+            (inst)->release(); \
+    } while (0)
 
 /*! @function OSSafeReleaseNULL
  *  @abstract Release an object if not <code>NULL</code>, then set it to <code>NULL</code>.
  *  @param    inst  Instance of an OSObject, may be <code>NULL</code>.
  */
-#define OSSafeReleaseNULL(inst)   do { if (inst) (inst)->release(); (inst) = NULL; } while (0)
+#define OSSafeReleaseNULL(inst) \
+    do {                        \
+        if (inst)               \
+            (inst)->release();  \
+        (inst) = NULL;          \
+    } while (0)
 
-typedef void (*_ptf_t)(void);
+    typedef void (*_ptf_t)(void);
 
 #if APPLE_KEXT_LEGACY_ABI
 
-// Arcane evil code interprets a C++ pointer to function as specified in the
-// -fapple-kext ABI, i.e. the gcc-2.95 generated code.  IT DOES NOT ALLOW
-// the conversion of functions that are from MULTIPLY inherited classes.
+    // Arcane evil code interprets a C++ pointer to function as specified in the
+    // -fapple-kext ABI, i.e. the gcc-2.95 generated code.  IT DOES NOT ALLOW
+    // the conversion of functions that are from MULTIPLY inherited classes.
 
-static inline _ptf_t
-_ptmf2ptf(const OSMetaClassBase *self, void (OSMetaClassBase::*func)(void))
-{
-    union {
-        void (OSMetaClassBase::*fIn)(void);
-        struct {     // Pointer to member function 2.95
-            unsigned short fToff;
-            short  fVInd;
-            union {
-                _ptf_t fPFN;
-                short  fVOff;
-            } u;
-        } fptmf2;
-    } map;
-
-    map.fIn = func;
-    if (map.fptmf2.fToff) {
-        panic("Multiple inheritance is not supported");
-        return 0;
-    } else if (map.fptmf2.fVInd < 0) {
-        // Not virtual, i.e. plain member func
-        return map.fptmf2.u.fPFN;
-    } else {
+    static inline _ptf_t _ptmf2ptf(const OSMetaClassBase *self, void (OSMetaClassBase::*func)(void))
+    {
         union {
-            const OSMetaClassBase *fObj;
-            _ptf_t **vtablep;
-        } u;
-        u.fObj = self;
+            void (OSMetaClassBase::*fIn)(void);
+            struct { // Pointer to member function 2.95
+                unsigned short fToff;
+                short fVInd;
+                union {
+                    _ptf_t fPFN;
+                    short fVOff;
+                } u;
+            } fptmf2;
+        } map;
 
-        // Virtual member function so dereference vtable
-        return (*u.vtablep)[map.fptmf2.fVInd - 1];
+        map.fIn = func;
+        if (map.fptmf2.fToff) {
+            panic("Multiple inheritance is not supported");
+            return 0;
+        } else if (map.fptmf2.fVInd < 0) {
+            // Not virtual, i.e. plain member func
+            return map.fptmf2.u.fPFN;
+        } else {
+            union {
+                const OSMetaClassBase *fObj;
+                _ptf_t **vtablep;
+            } u;
+            u.fObj = self;
+
+            // Virtual member function so dereference vtable
+            return (*u.vtablep)[map.fptmf2.fVInd - 1];
+        }
     }
-}
 
 #else /* !APPLE_KEXT_LEGACY_ABI */
-#if   defined(__i386__) || defined(__x86_64__)
+    #if defined(__i386__) || defined(__x86_64__)
 
-// Slightly less arcane and slightly less evil code to do
-// the same for kexts compiled with the standard Itanium C++
-// ABI
+    // Slightly less arcane and slightly less evil code to do
+    // the same for kexts compiled with the standard Itanium C++
+    // ABI
 
-static inline _ptf_t
-_ptmf2ptf(const OSMetaClassBase *self, void (OSMetaClassBase::*func)(void))
-{
-    union {
-        void (OSMetaClassBase::*fIn)(void);
-        uintptr_t fVTOffset;
-        _ptf_t fPFN;
-    } map;
-
-    map.fIn = func;
-
-    if (map.fVTOffset & 1) {
-        // virtual
+    static inline _ptf_t _ptmf2ptf(const OSMetaClassBase *self, void (OSMetaClassBase::*func)(void))
+    {
         union {
-            const OSMetaClassBase *fObj;
-            _ptf_t **vtablep;
-        } u;
-        u.fObj = self;
+            void (OSMetaClassBase::*fIn)(void);
+            uintptr_t fVTOffset;
+            _ptf_t fPFN;
+        } map;
 
-        // Virtual member function so dereference vtable
-        return *(_ptf_t *)(((uintptr_t)*u.vtablep) + map.fVTOffset - 1);
-    } else {
-        // Not virtual, i.e. plain member func
-        return map.fPFN;
+        map.fIn = func;
+
+        if (map.fVTOffset & 1) {
+            // virtual
+            union {
+                const OSMetaClassBase *fObj;
+                _ptf_t **vtablep;
+            } u;
+            u.fObj = self;
+
+            // Virtual member function so dereference vtable
+            return *(_ptf_t *)(((uintptr_t)*u.vtablep) + map.fVTOffset - 1);
+        } else {
+            // Not virtual, i.e. plain member func
+            return map.fPFN;
+        }
     }
-}
 
-#else
-#error Unknown architecture.
-#endif /* __arm__ */
+    #else
+        #error Unknown architecture.
+    #endif /* __arm__ */
 
 #endif /* !APPLE_KEXT_LEGACY_ABI */
 
-   /*!
+    /*!
     * @define OSMemberFunctionCast
     * @hidecontents
     *
@@ -406,17 +403,16 @@ _ptmf2ptf(const OSMetaClassBase *self, void (OSMetaClassBase::*func)(void))
     * This function will panic if an attempt is made to call it
     * with a multiply-inheriting class.
     */
-#define OSMemberFunctionCast(cptrtype, self, func)         \
-    (cptrtype) OSMetaClassBase::                           \
-        _ptmf2ptf(self, (void (OSMetaClassBase::*)(void)) func)
+#define OSMemberFunctionCast(cptrtype, self, func) \
+    (cptrtype) OSMetaClassBase::_ptmf2ptf(self, (void (OSMetaClassBase::*)(void))func)
 
-protected:
+  protected:
     OSMetaClassBase();
     virtual ~OSMetaClassBase();
 
-private:
+  private:
     // Disable copy constructors of OSMetaClassBase based objects
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @function operator =
     *
@@ -425,9 +421,9 @@ private:
     *
     * @param src Reference to source object that isn't allowed to be copied.
     */
-    void operator =(OSMetaClassBase &src);
+    void operator=(OSMetaClassBase &src);
 
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @function OSMetaClassBase
     *
@@ -438,12 +434,11 @@ private:
     */
     OSMetaClassBase(OSMetaClassBase &src);
 
-public:
+  public:
+    // xx-review: the original comment for this makes it sound to me like we don't
+    // xx-review: catch over-releasing an object...?
 
-// xx-review: the original comment for this makes it sound to me like we don't
-// xx-review: catch over-releasing an object...?
-
-   /*!
+    /*!
     * @function release
     *
     * @abstract
@@ -460,8 +455,7 @@ public:
     */
     virtual void release(int freeWhen) const = 0;
 
-
-   /*!
+    /*!
     * @function getRetainCount
     *
     * @abstract
@@ -478,8 +472,7 @@ public:
     */
     virtual int getRetainCount() const = 0;
 
-
-   /*!
+    /*!
     * @function retain
     *
     * @abstract
@@ -496,8 +489,7 @@ public:
     */
     virtual void retain() const = 0;
 
-
-   /*!
+    /*!
     * @function release
     *
     * @abstract
@@ -514,8 +506,7 @@ public:
     */
     virtual void release() const = 0;
 
-
-   /*!
+    /*!
     * @function serialize
     *
     * @abstract
@@ -530,10 +521,9 @@ public:
     * //apple_ref/cpp/instm/OSObject/serialize/virtualbool/(OSSerialize*)
     * OSObject::serialize@/link</code>.
     */
-    virtual bool serialize(OSSerialize * serializer) const = 0;
+    virtual bool serialize(OSSerialize *serializer) const = 0;
 
-
-   /*!
+    /*!
     * @function getMetaClass
     *
     * @abstract
@@ -545,10 +535,9 @@ public:
     * to return the OSMetaClass object that represents
     * each class for run-time typing.
     */
-    virtual const OSMetaClass * getMetaClass() const = 0;
+    virtual const OSMetaClass *getMetaClass() const = 0;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -568,10 +557,9 @@ public:
     * <code>true</code> if <code>anObject</code>
     * is derived from OSString and represents the same C string.
     */
-    virtual bool isEqualTo(const OSMetaClassBase * anObject) const;
+    virtual bool isEqualTo(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function metaCast
     *
     * @abstract
@@ -589,10 +577,9 @@ public:
     * It is far more convenient to use
     * <code>@link OSDynamicCast OSDynamicCast@/link</code>.
     */
-    OSMetaClassBase * metaCast(const OSMetaClass * toMeta) const;
+    OSMetaClassBase *metaCast(const OSMetaClass *toMeta) const;
 
-
-   /*!
+    /*!
     * @function metaCast
     *
     * @abstract
@@ -609,10 +596,9 @@ public:
     * It is far more convenient to use
     * <code>@link OSDynamicCast OSDynamicCast@/link</code>.
     */
-    OSMetaClassBase * metaCast(const OSSymbol * toMeta) const;
+    OSMetaClassBase *metaCast(const OSSymbol *toMeta) const;
 
-
-   /*!
+    /*!
     * @function metaCast
     *
     * @abstract
@@ -628,10 +614,9 @@ public:
     * It is far more convenient to use
     * <code>@link OSDynamicCast OSDynamicCast@/link</code>.
     */
-    OSMetaClassBase * metaCast(const OSString * toMeta) const;
+    OSMetaClassBase *metaCast(const OSString *toMeta) const;
 
-
-   /*!
+    /*!
     * @function metaCast
     *
     * @abstract
@@ -647,10 +632,10 @@ public:
     * It is far more convenient to use
     * <code>@link OSDynamicCast OSDynamicCast@/link</code>.
     */
-    OSMetaClassBase * metaCast(const char * toMeta) const;
+    OSMetaClassBase *metaCast(const char *toMeta) const;
 
     // Helper inlines for run-time type preprocessor macros
-   /*!
+    /*!
     * @function safeMetaCast
     *
     * @abstract
@@ -669,11 +654,10 @@ public:
     * It is far more convenient to use
     * <code>@link OSDynamicCast OSDynamicCast@/link</code>.
     */
-    static OSMetaClassBase * safeMetaCast(
-        const OSMetaClassBase * anObject,
-        const OSMetaClass     * toMeta);
+    static OSMetaClassBase *safeMetaCast(const OSMetaClassBase *anObject,
+                                         const OSMetaClass *toMeta);
 
-   /*!
+    /*!
     * @function checkTypeInst
     *
     * @abstract
@@ -693,15 +677,12 @@ public:
     * It is far more convenient to use
     * <code>@link OSCheckTypeInst OSCheckTypeInst@/link</code>.
     */
-    static bool checkTypeInst(
-        const OSMetaClassBase * inst,
-        const OSMetaClassBase * typeinst);
+    static bool checkTypeInst(const OSMetaClassBase *inst, const OSMetaClassBase *typeinst);
 
     static void initialize(void);
 
-public:
-
-   /*!
+  public:
+    /*!
     * @function taggedRetain
     *
     * @abstract
@@ -717,10 +698,9 @@ public:
     * OSObject::taggedRetain(const void *)@/link</code>.
     */
     // WAS: virtual void _RESERVEDOSMetaClassBase0();
-    virtual void taggedRetain(const void * tag = 0) const = 0;
+    virtual void taggedRetain(const void *tag = 0) const = 0;
 
-
-   /*!
+    /*!
     * @function taggedRelease
     *
     * @abstract
@@ -736,10 +716,10 @@ public:
     * OSObject::taggedRelease(const void *)@/link</code>.
     */
     // WAS:  virtual void _RESERVEDOSMetaClassBase1();
-    virtual void taggedRelease(const void * tag = 0) const = 0;
+    virtual void taggedRelease(const void *tag = 0) const = 0;
 
-protected:
-   /*!
+  protected:
+    /*!
     * @function taggedRelease
     *
     * @abstract
@@ -755,11 +735,9 @@ protected:
     * OSObject::taggedRelease(const void *, const int freeWhen)@/link</code>.
     */
     // WAS:  virtual void _RESERVEDOSMetaClassBase2();
-    virtual void taggedRelease(
-        const void * tag,
-        const int    freeWhen) const = 0;
+    virtual void taggedRelease(const void *tag, const int freeWhen) const = 0;
 
-private:
+  private:
 #if APPLE_KEXT_VTABLE_PADDING
     // Virtual Padding
     virtual void _RESERVEDOSMetaClassBase3();
@@ -770,10 +748,8 @@ private:
 #endif
 } APPLE_KEXT_COMPATIBILITY;
 
-
 #ifdef XNU_KERNEL_PRIVATE
-typedef bool (*OSMetaClassInstanceApplierFunction)(const OSObject * instance,
-						   void * context);
+typedef bool (*OSMetaClassInstanceApplierFunction)(const OSObject *instance, void *context);
 #endif /* XNU_KERNEL_PRIVATE */
 
 /*!
@@ -863,32 +839,32 @@ class OSMetaClass : private OSMetaClassBase
 {
     friend class OSKext;
 #if IOKITSTATS
-	friend class IOStatistics;
+    friend class IOStatistics;
 #endif
 
-private:
+  private:
     // Can never be allocated must be created at compile time
-    static void * operator new(size_t size);
+    static void *operator new(size_t size);
 
-   /* Reserved for future use.  (Internal use only) */
+    /* Reserved for future use.  (Internal use only) */
     struct ExpansionData *reserved;
 
-   /* superClass Handle to the superclass's meta class. */
+    /* superClass Handle to the superclass's meta class. */
     const OSMetaClass *superClassLink;
 
-   /* className OSSymbol of the class' name. */
+    /* className OSSymbol of the class' name. */
     const OSSymbol *className;
 
-   /* classSize How big is a single instance of this class. */
+    /* classSize How big is a single instance of this class. */
     unsigned int classSize;
 
-   /* instanceCount Roughly number of instances of the object,
+    /* instanceCount Roughly number of instances of the object,
     * +1 for each direct subclass with a nonzero refcount.
     * Used primarily as a code-in-use flag.
     */
     mutable unsigned int instanceCount;
 
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @function OSMetaClass
     *
@@ -898,7 +874,7 @@ private:
     OSMetaClass();
 
     // Called by postModLoad
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @function logError
     *
@@ -914,9 +890,8 @@ private:
     */
     static void logError(OSReturn result);
 
-public:
-
-   /*!
+  public:
+    /*!
     * @function getMetaClassWithName
     *
     * @abstract
@@ -927,10 +902,10 @@ public:
     * @result
     * A pointer to the metaclass object if found, <code>NULL</code> otherwise.
     */
-    static const OSMetaClass * getMetaClassWithName(const OSSymbol * name);
+    static const OSMetaClass *getMetaClassWithName(const OSSymbol *name);
 
-protected:
-   /*!
+  protected:
+    /*!
     * @function retain
     *
     * @abstract
@@ -943,8 +918,7 @@ protected:
     */
     virtual void retain() const;
 
-
-   /*!
+    /*!
     * @function release
     *
     * @abstract
@@ -957,8 +931,7 @@ protected:
     */
     virtual void release() const;
 
-
-   /*!
+    /*!
     * @function release
     *
     * @abstract
@@ -974,8 +947,7 @@ protected:
     */
     virtual void release(int freeWhen) const;
 
-
-   /*!
+    /*!
     * @function taggedRetain
     *
     * @abstract
@@ -989,10 +961,9 @@ protected:
     * for as long as its kernel extension is loaded,
     * OSMetaClass does not use reference-counting.
     */
-    virtual void taggedRetain(const void * tag = 0) const;
+    virtual void taggedRetain(const void *tag = 0) const;
 
-
-   /*!
+    /*!
     * @function taggedRelease
     *
     * @abstract
@@ -1006,10 +977,9 @@ protected:
     * for as long as its kernel extension is loaded,
     * OSMetaClass does not use reference-counting.
     */
-    virtual void taggedRelease(const void * tag = 0) const;
+    virtual void taggedRelease(const void *tag = 0) const;
 
-
-   /*!
+    /*!
     * @function taggedRelease
     *
     * @abstract
@@ -1024,12 +994,9 @@ protected:
     * for as long as its kernel extension is loaded,
     * OSMetaClass does not use reference-counting.
     */
-    virtual void taggedRelease(
-        const void * tag,
-        const int    freeWhen) const;
+    virtual void taggedRelease(const void *tag, const int freeWhen) const;
 
-
-   /*!
+    /*!
     * @function getRetainCount
     *
     * @abstract
@@ -1046,8 +1013,7 @@ protected:
     */
     virtual int getRetainCount() const;
 
-
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @function getMetaClass
     *
@@ -1057,10 +1023,9 @@ protected:
     * @result
     * The metaclass of the OSMetaClass object.
     */
-    virtual const OSMetaClass * getMetaClass() const;
+    virtual const OSMetaClass *getMetaClass() const;
 
-
-   /*!
+    /*!
     * @function OSMetaClass
     *
     * @abstract
@@ -1080,12 +1045,9 @@ protected:
     * See <code>@link preModLoad preModLoad@/link</code> and
     * <code>@link postModLoad postModLoad@/link</code>.
     */
-    OSMetaClass(const char * className,
-        const OSMetaClass  * superclass,
-        unsigned int         classSize);
+    OSMetaClass(const char *className, const OSMetaClass *superclass, unsigned int classSize);
 
-
-   /*!
+    /*!
     * @function ~OSMetaClass
     *
     * @abstract
@@ -1101,12 +1063,12 @@ protected:
 
     // Needs to be overriden as NULL as all OSMetaClass objects are allocated
     // statically at compile time, don't accidently try to free them.
-    void operator delete(void *, size_t) { };
+    void operator delete(void *, size_t) {};
 
-public:
-    static const OSMetaClass * const metaClass;
+  public:
+    static const OSMetaClass *const metaClass;
 
-   /*!
+    /*!
     * @function preModLoad
     *
     * @abstract
@@ -1133,10 +1095,9 @@ public:
     * Any OSMetaClass constructed between these two function calls
     * will be associated with <code>kextID</code>.
     */
-    static void * preModLoad(const char * kextID);
+    static void *preModLoad(const char *kextID);
 
-
-   /*!
+    /*!
     * @function checkModLoad
     *
     * @abstract
@@ -1151,10 +1112,9 @@ public:
     * @discussion
     * <i>Not for use by kernel extensions.</i>
     */
-    static bool checkModLoad(void * loadHandle);
+    static bool checkModLoad(void *loadHandle);
 
-
-   /*!
+    /*!
     * @function postModLoad
     *
     * @abstract
@@ -1183,9 +1143,9 @@ public:
     * <code>postModLoad</code> releases the lock taken by
     * <code>@link preModLoad preModLoad@/link</code>.
     */
-    static OSReturn postModLoad(void * loadHandle);
+    static OSReturn postModLoad(void *loadHandle);
 
-   /*!
+    /*!
     * @function modHasInstance
     *
     * @abstract
@@ -1208,10 +1168,9 @@ public:
     * (using <code>@link reportModInstances reportModInstances@/link</code>) and
     * the kernel extension is not be unloaded.
     */
-    static bool modHasInstance(const char * kextID);
+    static bool modHasInstance(const char *kextID);
 
-
-   /*!
+    /*!
     * @function reportModInstances
     *
     * @abstract
@@ -1227,10 +1186,9 @@ public:
     * It's called by <code>@link modHasInstance modHasInstance@/link</code>
     * to help diagnose problems unloading kernel extensions.
     */
-    static void reportModInstances(const char * kextID);
+    static void reportModInstances(const char *kextID);
 
-
-   /*!
+    /*!
     * @function considerUnloads
     *
     * @abstract
@@ -1259,8 +1217,7 @@ public:
     */
     static void considerUnloads();
 
-
-   /*!
+    /*!
     * @function allocClassWithName
     *
     * @abstract
@@ -1282,10 +1239,9 @@ public:
     * If it exists, it calls the metaclass's <code>@link alloc alloc@/link</code>
     * function and returns the result.
     */
-    static OSObject * allocClassWithName(const OSSymbol * name);
+    static OSObject *allocClassWithName(const OSSymbol *name);
 
-
-   /*!
+    /*!
     * function allocClassWithName
     *
     * @abstract
@@ -1307,10 +1263,9 @@ public:
     * If it exists, it calls the metaclass's <code>@link alloc alloc@/link</code>
     * function and returns the result.
     */
-    static OSObject * allocClassWithName(const OSString * name);
+    static OSObject *allocClassWithName(const OSString *name);
 
-
-   /*!
+    /*!
     * function allocClassWithName
     *
     * @abstract
@@ -1332,10 +1287,9 @@ public:
     * If it exists, it calls the metaclass's <code>@link alloc alloc@/link</code>
     * function and returns the result.
     */
-    static OSObject * allocClassWithName(const char * name);
+    static OSObject *allocClassWithName(const char *name);
 
-
-   /*!
+    /*!
     * @function checkMetaCastWithName
     *
     * @abstract
@@ -1354,11 +1308,10 @@ public:
     * instead using <code>@link OSDynamicCast OSDynamicCast@/link</code> or
     * <code>@link OSCheckTypeInst OSCheckTypeInst@/link</code>.
     */
-    static OSMetaClassBase * checkMetaCastWithName(
-        const OSSymbol        * className,
-        const OSMetaClassBase * object);
+    static OSMetaClassBase *checkMetaCastWithName(const OSSymbol *className,
+                                                  const OSMetaClassBase *object);
 
-   /*!
+    /*!
     * @function checkMetaCastWithName
     *
     * @abstract
@@ -1376,11 +1329,10 @@ public:
     * instead using <code>@link OSDynamicCast OSDynamicCast@/link</code> or
     * <code>@link OSCheckTypeInst OSCheckTypeInst@/link</code>.
     */
-    static OSMetaClassBase * checkMetaCastWithName(
-        const OSString        * className,
-        const OSMetaClassBase * object);
+    static OSMetaClassBase *checkMetaCastWithName(const OSString *className,
+                                                  const OSMetaClassBase *object);
 
-   /*!
+    /*!
     * @function checkMetaCastWithName
     *
     * @abstract
@@ -1398,12 +1350,10 @@ public:
     * instead using <code>@link OSDynamicCast OSDynamicCast@/link</code> or
     * <code>@link OSCheckTypeInst OSCheckTypeInst@/link</code>.
     */
-    static OSMetaClassBase * checkMetaCastWithName(
-        const char            * className,
-        const OSMetaClassBase * object);
+    static OSMetaClassBase *checkMetaCastWithName(const char *className,
+                                                  const OSMetaClassBase *object);
 
-
-   /*!
+    /*!
     * @function instanceConstructed
     *
     * @abstract
@@ -1429,8 +1379,7 @@ public:
     */
     void instanceConstructed() const;
 
-
-   /*!
+    /*!
     * @function instanceDestructed
     *
     * @abstract
@@ -1452,8 +1401,7 @@ public:
     */
     void instanceDestructed() const;
 
-
-   /*!
+    /*!
     * @function checkMetaCast
     *
     * @abstract
@@ -1466,10 +1414,9 @@ public:
     * <code>object</code> if it is derived from the receiver's class,
     * <code>NULL</code> if not.
     */
-    OSMetaClassBase * checkMetaCast(const OSMetaClassBase * object) const;
+    OSMetaClassBase *checkMetaCast(const OSMetaClassBase *object) const;
 
-
-   /*!
+    /*!
     * @function getInstanceCount
     *
     * @abstract
@@ -1481,8 +1428,7 @@ public:
     */
     unsigned int getInstanceCount() const;
 
-
-   /*!
+    /*!
     * @function getSuperClass
     *
     * @abstract
@@ -1492,9 +1438,9 @@ public:
     * Returns a pointer to the super-metaclass of the receiving
     * OSMetaClass, or <code>NULL</code> for OSObject's metaclass.
     */
-    const OSMetaClass * getSuperClass() const;
+    const OSMetaClass *getSuperClass() const;
 
-   /*!
+    /*!
     * @function getKmodName
     *
     * @abstract
@@ -1507,10 +1453,9 @@ public:
     * @discussion
     * "Kmod" is an older term for kernel extension.
     */
-    const OSSymbol * getKmodName() const;
+    const OSSymbol *getKmodName() const;
 
-
-   /*!
+    /*!
     * @function getClassName
     *
     * @abstract
@@ -1519,11 +1464,10 @@ public:
     * @result
     * Returns the name of the C++ class managed by this metaclass.
     */
-    const char * getClassName() const;
-    const OSSymbol * getClassNameSymbol() const;
+    const char *getClassName() const;
+    const OSSymbol *getClassNameSymbol() const;
 
-
-   /*!
+    /*!
     * @function getClassSize
     *
     * @abstract
@@ -1534,8 +1478,7 @@ public:
     */
     unsigned int getClassSize() const;
 
-
-   /*!
+    /*!
     * @function alloc
     *
     * @abstract
@@ -1549,25 +1492,24 @@ public:
     * This function is automatically created by the metaclass-registration macros
     * to enable dynamic instance allocation.
     */
-    virtual OSObject * alloc() const = 0;
+    virtual OSObject *alloc() const = 0;
 
 #ifdef XNU_KERNEL_PRIVATE
-    void addInstance(const OSObject * instance, bool super = false) const;	
-    void removeInstance(const OSObject * instance, bool super = false) const;
-    void applyToInstances(OSMetaClassInstanceApplierFunction applier, 
-                          void * context) const;
-    static void applyToInstancesOfClassName(
-    				const OSSymbol * name,
-    				OSMetaClassInstanceApplierFunction  applier,
-                                void * context);
-private:
-    static void applyToInstances(OSOrderedSet * set,
-			         OSMetaClassInstanceApplierFunction  applier,
-                                 void * context);
-public:
+    void addInstance(const OSObject *instance, bool super = false) const;
+    void removeInstance(const OSObject *instance, bool super = false) const;
+    void applyToInstances(OSMetaClassInstanceApplierFunction applier, void *context) const;
+    static void applyToInstancesOfClassName(const OSSymbol *name,
+                                            OSMetaClassInstanceApplierFunction applier,
+                                            void *context);
+
+  private:
+    static void applyToInstances(OSOrderedSet *set, OSMetaClassInstanceApplierFunction applier,
+                                 void *context);
+
+  public:
 #endif
 
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @define OSDeclareCommonStructors
     * @hidecontents
@@ -1579,24 +1521,26 @@ public:
     * @param className The name of the C++ class, as a raw token,
     *                  <i>not</i> a string or macro.
     */
-#define OSDeclareCommonStructors(className)                     \
-    private:                                                    \
-    static const OSMetaClass * const superClass;                \
-    public:                                                     \
-    static const OSMetaClass * const metaClass;                 \
-        static class MetaClass : public OSMetaClass {           \
-        public:                                                 \
-            MetaClass();                                        \
-            virtual OSObject *alloc() const;                    \
-        } gMetaClass;                                           \
-        friend class className ::MetaClass;                     \
-        virtual const OSMetaClass * getMetaClass() const;       \
-    protected:                                                  \
-    className (const OSMetaClass *);                            \
-    virtual ~ className ()
+#define OSDeclareCommonStructors(className)          \
+  private:                                           \
+    static const OSMetaClass *const superClass;      \
+                                                     \
+  public:                                            \
+    static const OSMetaClass *const metaClass;       \
+    static class MetaClass : public OSMetaClass      \
+    {                                                \
+      public:                                        \
+        MetaClass();                                 \
+        virtual OSObject *alloc() const;             \
+    } gMetaClass;                                    \
+    friend class className ::MetaClass;              \
+    virtual const OSMetaClass *getMetaClass() const; \
+                                                     \
+  protected:                                         \
+    className(const OSMetaClass *);                  \
+    virtual ~className()
 
-
-   /*!
+    /*!
     * @define OSDeclareDefaultStructors
     * @hidecontents
     *
@@ -1612,14 +1556,15 @@ public:
     * immediately after the opening brace in a class declaration.
     * It leaves the current privacy state as <code>protected:</code>.
     */
-#define OSDeclareDefaultStructors(className)    \
-    OSDeclareCommonStructors(className);        \
-    public:                                     \
-    className ();                               \
-    protected:
+#define OSDeclareDefaultStructors(className) \
+    OSDeclareCommonStructors(className);     \
+                                             \
+  public:                                    \
+    className();                             \
+                                             \
+  protected:
 
-
-   /*!
+    /*!
     * @define OSDeclareAbstractStructors
     * @hidecontents
     *
@@ -1636,13 +1581,14 @@ public:
     * immediately after the opening brace in a class declaration.
     * It leaves the current privacy state as <code>protected:</code>.
     */
-#define OSDeclareAbstractStructors(className)                          \
-    OSDeclareCommonStructors(className);                               \
-    private:                                                           \
-    className (); /* Make primary constructor private in abstract */   \
-    protected:
+#define OSDeclareAbstractStructors(className)                       \
+    OSDeclareCommonStructors(className);                            \
+                                                                    \
+  private:                                                          \
+    className(); /* Make primary constructor private in abstract */ \
+  protected:
 
-   /*!
+    /*!
     * @define OSDeclareFinalStructors
     * @hidecontents
     *
@@ -1667,14 +1613,14 @@ public:
     * <b>Warning:</b> Changing a class from "Default" to "Final" will break
     * binary compatibility.
     */
-#define OSDeclareFinalStructors(className)                              \
-        OSDeclareDefaultStructors(className)                            \
-    private:                                                            \
-        void __OSFinalClass(void);                                      \
-    protected:
+#define OSDeclareFinalStructors(className) \
+    OSDeclareDefaultStructors(className)   \
+  private:                                 \
+    void __OSFinalClass(void);             \
+                                           \
+  protected:
 
-
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @define OSDefineMetaClassWithInit
     * @hidecontents
@@ -1691,26 +1637,23 @@ public:
     * @param init           A function to call in the constructor
     *                       of the class's OSMetaClass.
     */
-#define OSDefineMetaClassWithInit(className, superclassName, init)            \
-    /* Class global data */                                                   \
-    className ::MetaClass className ::gMetaClass;                             \
-    const OSMetaClass * const className ::metaClass =                         \
-        & className ::gMetaClass;                                             \
-    const OSMetaClass * const className ::superClass =                        \
-        & superclassName ::gMetaClass;                                        \
-    /* Class member functions */                                              \
-    className :: className(const OSMetaClass *meta)                           \
-        : superclassName (meta) { }                                           \
-    className ::~ className() { }                                             \
-    const OSMetaClass * className ::getMetaClass() const                      \
-        { return &gMetaClass; }                                               \
-    /* The ::MetaClass constructor */                                         \
-    className ::MetaClass::MetaClass()                                        \
-        : OSMetaClass(#className, className::superClass, sizeof(className))   \
-        { init; }
+#define OSDefineMetaClassWithInit(className, superclassName, init)                  \
+    /* Class global data */                                                         \
+    className ::MetaClass className ::gMetaClass;                                   \
+    const OSMetaClass *const className ::metaClass = &className ::gMetaClass;       \
+    const OSMetaClass *const className ::superClass = &superclassName ::gMetaClass; \
+    /* Class member functions */                                                    \
+    className ::className(const OSMetaClass *meta) : superclassName(meta) {}        \
+    className ::~className() {}                                                     \
+    const OSMetaClass *className ::getMetaClass() const { return &gMetaClass; }     \
+    /* The ::MetaClass constructor */                                               \
+    className ::MetaClass::MetaClass()                                              \
+        : OSMetaClass(#className, className::superClass, sizeof(className))         \
+    {                                                                               \
+        init;                                                                       \
+    }
 
-
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @define OSDefineAbstractStructors
     * @hidecontents
@@ -1725,11 +1668,10 @@ public:
     *                       as a raw token,
     *                       <i>not</i> a string or macro.
     */
-#define OSDefineAbstractStructors(className, superclassName)        \
-    OSObject * className ::MetaClass::alloc() const { return 0; }
+#define OSDefineAbstractStructors(className, superclassName) \
+    OSObject *className ::MetaClass::alloc() const { return 0; }
 
-
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @define OSDefineDefaultStructors
     * @hidecontents
@@ -1744,13 +1686,11 @@ public:
     *                       as a raw token,
     *                       <i>not</i> a string or macro.
     */
-#define OSDefineDefaultStructors(className, superclassName)     \
-    OSObject * className ::MetaClass::alloc() const             \
-    { return new className; }                                   \
-    className :: className () : superclassName (&gMetaClass)    \
-    { gMetaClass.instanceConstructed(); }
+#define OSDefineDefaultStructors(className, superclassName)                  \
+    OSObject *className ::MetaClass::alloc() const { return new className; } \
+    className ::className() : superclassName(&gMetaClass) { gMetaClass.instanceConstructed(); }
 
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @define OSDefineDefaultStructors
     * @hidecontents
@@ -1765,12 +1705,10 @@ public:
     *                       as a raw token,
     *                       <i>not</i> a string or macro.
     */
-#define OSDefineFinalStructors(className, superclassName)               \
-    OSDefineDefaultStructors(className, superclassName)                 \
-    void className ::__OSFinalClass(void) { }
+#define OSDefineFinalStructors(className, superclassName) \
+    OSDefineDefaultStructors(className, superclassName) void className ::__OSFinalClass(void) {}
 
-
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @define OSDefineMetaClassAndStructorsWithInit
     * @hidecontents
@@ -1788,11 +1726,10 @@ public:
     *                       of the class's OSMetaClass.
     */
 #define OSDefineMetaClassAndStructorsWithInit(className, superclassName, init) \
-    OSDefineMetaClassWithInit(className, superclassName, init)        \
-    OSDefineDefaultStructors(className, superclassName)
+    OSDefineMetaClassWithInit(className, superclassName, init)                 \
+        OSDefineDefaultStructors(className, superclassName)
 
-
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @define OSDefineMetaClassAndAbstractStructorsWithInit
     * @hidecontents
@@ -1810,11 +1747,10 @@ public:
     *                       of the class's OSMetaClass.
     */
 #define OSDefineMetaClassAndAbstractStructorsWithInit(className, superclassName, init) \
-    OSDefineMetaClassWithInit(className, superclassName, init)        \
-    OSDefineAbstractStructors(className, superclassName)
+    OSDefineMetaClassWithInit(className, superclassName, init)                         \
+        OSDefineAbstractStructors(className, superclassName)
 
-
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @define OSDefineMetaClassAndFinalStructorsWithInit
     * @hidecontents
@@ -1833,12 +1769,11 @@ public:
     */
 #define OSDefineMetaClassAndFinalStructorsWithInit(className, superclassName, init) \
     OSDefineMetaClassWithInit(className, superclassName, init)                      \
-    OSDefineFinalStructors(className, superclassName)
+        OSDefineFinalStructors(className, superclassName)
 
+    /* Helpers */
 
-   /* Helpers */
-
-   /* Not to be included in headerdoc.
+    /* Not to be included in headerdoc.
     *
     * @define OSDefineMetaClass
     * @hidecontents
@@ -1855,11 +1790,10 @@ public:
     * @param init           A function to call in the constructor
     *                       of the class's OSMetaClass.
     */
-#define OSDefineMetaClass(className, superclassName)            \
+#define OSDefineMetaClass(className, superclassName) \
     OSDefineMetaClassWithInit(className, superclassName, )
 
-
-   /*!
+    /*!
     * @define OSDefineMetaClassAndStructors
     * @hidecontents
     *
@@ -1878,11 +1812,10 @@ public:
     * at the beginning of their implementation files,
     * before any function implementations for the class.
     */
-#define OSDefineMetaClassAndStructors(className, superclassName)    \
+#define OSDefineMetaClassAndStructors(className, superclassName) \
     OSDefineMetaClassAndStructorsWithInit(className, superclassName, )
 
-
-   /*!
+    /*!
     * @define OSDefineMetaClassAndAbstractStructors
     * @hidecontents
     *
@@ -1903,10 +1836,9 @@ public:
     * before any function implementations for the class.
     */
 #define OSDefineMetaClassAndAbstractStructors(className, superclassName) \
-    OSDefineMetaClassAndAbstractStructorsWithInit (className, superclassName, )
+    OSDefineMetaClassAndAbstractStructorsWithInit(className, superclassName, )
 
-
-   /*!
+    /*!
     * @define OSDefineMetaClassAndFinalStructors
     * @hidecontents
     *
@@ -1935,15 +1867,13 @@ public:
     * <b>Warning:</b> Changing a class from "Default" to "Final" will break
     * binary compatibility.
     */
-#define OSDefineMetaClassAndFinalStructors(className, superclassName)   \
+#define OSDefineMetaClassAndFinalStructors(className, superclassName) \
     OSDefineMetaClassAndFinalStructorsWithInit(className, superclassName, )
-
 
     // Dynamic vtable patchup support routines and types
     void reservedCalled(int ind) const;
 
-
-   /*!
+    /*!
     * @define OSMetaClassDeclareReservedUnused
     * @hidecontents
     *
@@ -1975,15 +1905,14 @@ public:
     *       OSMetaClassDeclareReservedUsed@/link</code>.
     */
 #if APPLE_KEXT_VTABLE_PADDING
-#define OSMetaClassDeclareReservedUnused(className, index)        \
-    private:                                                      \
-    virtual void _RESERVED ## className ## index ()
+    #define OSMetaClassDeclareReservedUnused(className, index) \
+      private:                                                 \
+        virtual void _RESERVED##className##index()
 #else
-#define OSMetaClassDeclareReservedUnused(className, index)
+    #define OSMetaClassDeclareReservedUnused(className, index)
 #endif
 
-
-   /*!
+    /*!
     * @define OSMetaClassDeclareReservedUsed
     * @hidecontents
     *
@@ -2005,8 +1934,7 @@ public:
     */
 #define OSMetaClassDeclareReservedUsed(className, index)
 
-
-   /*!
+    /*!
     * @define OSMetaClassDefineReservedUnused
     * @hidecontents
     *
@@ -2041,15 +1969,16 @@ public:
     *       OSMetaClassDefineReservedUsed@/link</code>.
     */
 #if APPLE_KEXT_VTABLE_PADDING
-#define OSMetaClassDefineReservedUnused(className, index)       \
-void className ::_RESERVED ## className ## index ()             \
-	{ gMetaClass.reservedCalled(index); }
+    #define OSMetaClassDefineReservedUnused(className, index) \
+        void className ::_RESERVED##className##index()        \
+        {                                                     \
+            gMetaClass.reservedCalled(index);                 \
+        }
 #else
-#define OSMetaClassDefineReservedUnused(className, index)
+    #define OSMetaClassDefineReservedUnused(className, index)
 #endif
 
-
-   /*!
+    /*!
     * @define OSMetaClassDefineReservedUsed
     * @hidecontents
     *
@@ -2072,12 +2001,12 @@ void className ::_RESERVED ## className ## index ()             \
 
     // I/O Kit debug internal routines.
     static void printInstanceCounts();
-    static void serializeClassDictionary(OSDictionary * dict);
+    static void serializeClassDictionary(OSDictionary *dict);
 
-private:
+  private:
     // Obsolete APIs
-    static OSDictionary * getClassDictionary();
-    virtual bool serialize(OSSerialize * serializer) const;
+    static OSDictionary *getClassDictionary();
+    virtual bool serialize(OSSerialize *serializer) const;
 
     // Virtual Padding functions for MetaClass's
     OSMetaClassDeclareReservedUnused(OSMetaClass, 0);

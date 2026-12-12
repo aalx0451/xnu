@@ -1,9 +1,9 @@
-SDKROOT ?= /
-ARCHS = x86_64
-CC = xcrun -sdk $(SDKROOT) cc
-CODESIGN = xcrun -sdk $(SDKROOT) codesign
-CFLAGS = -O0 -g -isysroot $(SDKROOT) $(patsubst %, -arch %,$(ARCHS))
-LDFLAGS = -Wl,-new_linker -dead_strip \
+SDKROOT      ?= /
+ARCHS        = x86_64
+CC           = xcrun -sdk $(SDKROOT) cc
+CODESIGN     = xcrun -sdk $(SDKROOT) codesign
+CFLAGS       = -O0 -g -isysroot $(SDKROOT) $(patsubst %, -arch %,$(ARCHS))
+LDFLAGS      = -Wl,-new_linker -dead_strip \
 	-isysroot $(SDKROOT) $(patsubst %, -arch %,$(ARCHS))
 NOPIE_OPTION = -Wl,-no_pie
 
@@ -12,7 +12,7 @@ EXECUTABLES = exit.nodyld \
 	exit.nopie.dyld-and-Libsystem exit.pie.dyld-and-Libsystem \
 	exit.nopie exit.pie \
 	printexecinfo
-OBJECTS = exit-asm.o exit.o printexecinfo.o
+OBJECTS     = exit-asm.o exit.o printexecinfo.o
 
 default: $(EXECUTABLES) run
 
@@ -43,7 +43,6 @@ printexecinfo.o: printexecinfo.c
 exit.nodyld: exit-asm.o
 	$(CC) -o $@ $< $(LDFLAGS) -e mystart -nostartfiles -nodefaultlibs -static
 	$(CODESIGN) -s - $@
-
 
 exit.nopie.dyld-but-no-Libsystem: exit-asm.o
 	$(CC) -o $@ $< $(LDFLAGS) -e mystart $(NOPIE_OPTION) -nostartfiles -nodefaultlibs

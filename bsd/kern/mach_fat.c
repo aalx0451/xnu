@@ -56,49 +56,44 @@
  * Returns:	KERN_SUCCESS:	Valid architecture found.
  *		KERN_FAILURE:	No valid architecture found.
  **********************************************************************/
-static load_return_t
-fatfile_getarch2(
+static load_return_t fatfile_getarch2(
 #if 0
 	struct vnode	*vp,
 #else
-	__unused struct vnode	*vp,
+    __unused struct vnode *vp,
 #endif
-	vm_offset_t	data_ptr,
-	cpu_type_t	req_cpu_type,
-	cpu_type_t	mask_bits,
-	struct fat_arch	*archret)
+    vm_offset_t data_ptr, cpu_type_t req_cpu_type, cpu_type_t mask_bits, struct fat_arch *archret)
 {
-	/* vm_pager_t		pager; */
-	vm_offset_t		addr;
-	vm_size_t		size;
-	load_return_t		lret;
-	struct fat_arch		*arch;
-	struct fat_arch		*best_arch;
-	int			grade;
-	int			best_grade;
-	int			nfat_arch;
-	off_t			end_of_archs;
-	cpu_type_t		testtype;
-	cpu_type_t		testsubtype;
-	struct fat_header	*header;
+    /* vm_pager_t		pager; */
+    vm_offset_t addr;
+    vm_size_t size;
+    load_return_t lret;
+    struct fat_arch *arch;
+    struct fat_arch *best_arch;
+    int grade;
+    int best_grade;
+    int nfat_arch;
+    off_t end_of_archs;
+    cpu_type_t testtype;
+    cpu_type_t testsubtype;
+    struct fat_header *header;
 #if 0
 	off_t filesize;
 #endif
 
-	/*
+    /*
 	 * 	Get the pager for the file.
 	 */
 
-	header = (struct fat_header *)data_ptr;
+    header = (struct fat_header *)data_ptr;
 
-	/*
+    /*
 	 *	Map portion that must be accessible directly into
 	 *	kernel's map.
 	 */
-	nfat_arch = OSSwapBigToHostInt32(header->nfat_arch);
+    nfat_arch = OSSwapBigToHostInt32(header->nfat_arch);
 
-	end_of_archs = (off_t)nfat_arch * sizeof(struct fat_arch) +
-			sizeof(struct fat_header);
+    end_of_archs = (off_t)nfat_arch * sizeof(struct fat_arch) + sizeof(struct fat_header);
 #if 0
 	filesize = ubc_getsize(vp);
 	if (end_of_archs > (int)filesize) {
@@ -106,106 +101,92 @@ fatfile_getarch2(
 	}
 #endif
 
-	/*
+    /*
 	 * This check is limited on the top end because we are reading
 	 * only PAGE_SIZE bytes
 	 */
-	if (end_of_archs > PAGE_SIZE ||
-	    end_of_archs < (off_t)(sizeof(struct fat_header)+sizeof(struct fat_arch)))
-		return(LOAD_BADMACHO);
+    if (end_of_archs > PAGE_SIZE ||
+        end_of_archs < (off_t)(sizeof(struct fat_header) + sizeof(struct fat_arch)))
+        return (LOAD_BADMACHO);
 
-	/*
+    /*
 	 * 	Round size of fat_arch structures up to page boundry.
 	 */
-	size = round_page(end_of_archs);
-	if (size == 0)
-		return(LOAD_BADMACHO);
+    size = round_page(end_of_archs);
+    if (size == 0)
+        return (LOAD_BADMACHO);
 
-	/*
+    /*
 	 * Ignore LIB64 flag so that binary slices with the flag set
 	 * don't choke in grade_binary.
 	 */
-	mask_bits |= CPU_SUBTYPE_LIB64;
+    mask_bits |= CPU_SUBTYPE_LIB64;
 
-	/*
+    /*
 	 * Scan the fat_arch's looking for the best one.  */
-	addr = data_ptr;
-	best_arch = NULL;
-	best_grade = 0;
-	arch = (struct fat_arch *) (addr + sizeof(struct fat_header));
-	for (; nfat_arch-- > 0; arch++) {
+    addr = data_ptr;
+    best_arch = NULL;
+    best_grade = 0;
+    arch = (struct fat_arch *)(addr + sizeof(struct fat_header));
+    for (; nfat_arch-- > 0; arch++) {
 
-		/* 
+        /* 
 		 *	Collect flags from both cputype and cpusubtype 
 		 */
- 		testtype = OSSwapBigToHostInt32(arch->cputype) |
- 				(OSSwapBigToHostInt32(arch->cpusubtype) & 
- 					CPU_SUBTYPE_MASK);
- 		testsubtype = OSSwapBigToHostInt32(arch->cpusubtype) 
- 			& ~CPU_SUBTYPE_MASK;
+        testtype = OSSwapBigToHostInt32(arch->cputype) |
+                   (OSSwapBigToHostInt32(arch->cpusubtype) & CPU_SUBTYPE_MASK);
+        testsubtype = OSSwapBigToHostInt32(arch->cpusubtype) & ~CPU_SUBTYPE_MASK;
 
-		/*
+        /*
 		 *	Check to see if right cpu type.
 		 */
- 		if((testtype & ~mask_bits) != req_cpu_type) {
-			continue;
-		}
+        if ((testtype & ~mask_bits) != req_cpu_type) {
+            continue;
+        }
 
-		/*
+        /*
 		 * 	Get the grade of the cpu subtype (without feature flags)
 		 */
- 		grade = grade_binary(
-				(testtype & ~CPU_SUBTYPE_LIB64), 
-				testsubtype);
+        grade = grade_binary((testtype & ~CPU_SUBTYPE_LIB64), testsubtype);
 
-		/*
+        /*
 		 *	Remember it if it's the best we've seen.
 		 */
-		if (grade > best_grade) {
-			best_grade = grade;
-			best_arch = arch;
-		}
-	}
+        if (grade > best_grade) {
+            best_grade = grade;
+            best_arch = arch;
+        }
+    }
 
-	/*
+    /*
 	 *	Return our results.
 	 */
-	if (best_arch == NULL) {
-		lret = LOAD_BADARCH;
-	} else {
-		archret->cputype	=
-			    OSSwapBigToHostInt32(best_arch->cputype);
-		archret->cpusubtype	=
-			    OSSwapBigToHostInt32(best_arch->cpusubtype);
-		archret->offset		=
-			    OSSwapBigToHostInt32(best_arch->offset);
-		archret->size		=
-			    OSSwapBigToHostInt32(best_arch->size);
-		archret->align		=
-			    OSSwapBigToHostInt32(best_arch->align);
+    if (best_arch == NULL) {
+        lret = LOAD_BADARCH;
+    } else {
+        archret->cputype = OSSwapBigToHostInt32(best_arch->cputype);
+        archret->cpusubtype = OSSwapBigToHostInt32(best_arch->cpusubtype);
+        archret->offset = OSSwapBigToHostInt32(best_arch->offset);
+        archret->size = OSSwapBigToHostInt32(best_arch->size);
+        archret->align = OSSwapBigToHostInt32(best_arch->align);
 
-		lret = LOAD_SUCCESS;
-	}
+        lret = LOAD_SUCCESS;
+    }
 
-	/*
+    /*
 	 * Free the memory we allocated and return.
 	 */
-	return(lret);
+    return (lret);
 }
 
-load_return_t
-fatfile_getarch_affinity(
-		struct vnode		*vp,
-		vm_offset_t		data_ptr,
-		struct fat_arch	*archret,
-		int 				affinity __unused)
+load_return_t fatfile_getarch_affinity(struct vnode *vp, vm_offset_t data_ptr,
+                                       struct fat_arch *archret, int affinity __unused)
 {
-		/*
+    /*
 		 * Ignore all architectural bits when determining if an image
 		 * in a fat file should be skipped or graded.
 		 */
-		return fatfile_getarch2(vp, data_ptr, cpu_type(), 
-				CPU_ARCH_MASK, archret);
+    return fatfile_getarch2(vp, data_ptr, cpu_type(), CPU_ARCH_MASK, archret);
 }
 
 /**********************************************************************
@@ -222,14 +203,9 @@ fatfile_getarch_affinity(
  * Returns:	KERN_SUCCESS:	Valid architecture found.
  *		KERN_FAILURE:	No valid architecture found.
  **********************************************************************/
-load_return_t
-fatfile_getarch(
-	struct vnode		*vp,
-	vm_offset_t 	data_ptr,
-	struct fat_arch		*archret)
+load_return_t fatfile_getarch(struct vnode *vp, vm_offset_t data_ptr, struct fat_arch *archret)
 {
-	return fatfile_getarch2(vp, data_ptr, cpu_type(), 
-			CPU_SUBTYPE_LIB64, archret);
+    return fatfile_getarch2(vp, data_ptr, cpu_type(), CPU_SUBTYPE_LIB64, archret);
 }
 
 /**********************************************************************
@@ -247,14 +223,8 @@ fatfile_getarch(
  * Returns:	KERN_SUCCESS:	Valid architecture found.
  *		KERN_FAILURE:	No valid architecture found.
  **********************************************************************/
-load_return_t
-fatfile_getarch_with_bits(
-	struct vnode		*vp,
-	integer_t		archbits,
-	vm_offset_t 	data_ptr,
-	struct fat_arch		*archret)
+load_return_t fatfile_getarch_with_bits(struct vnode *vp, integer_t archbits, vm_offset_t data_ptr,
+                                        struct fat_arch *archret)
 {
-	return fatfile_getarch2(vp, data_ptr, archbits | cpu_type(), 
-			CPU_SUBTYPE_LIB64, archret);
+    return fatfile_getarch2(vp, data_ptr, archbits | cpu_type(), CPU_SUBTYPE_LIB64, archret);
 }
-

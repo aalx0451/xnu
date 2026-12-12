@@ -40,9 +40,9 @@
  * @field size The size of the following data region.
  * @field data Represents the beginning of the data region.  The address of the data field is a pointer to the start of the data region.
  */
-typedef struct _IODataQueueEntry{
-    UInt32  size;
-    UInt8   data[4];
+typedef struct _IODataQueueEntry {
+    UInt32 size;
+    UInt8 data[4];
 } IODataQueueEntry;
 
 /*!
@@ -55,10 +55,10 @@ typedef struct _IODataQueueEntry{
  * @field queue Represents the beginning of the queue memory region.  The size of the region pointed to by queue is stored in the queueSize field.
  */
 typedef struct _IODataQueueMemory {
-    UInt32            queueSize;
-    volatile UInt32   head;
-    volatile UInt32   tail;
-    IODataQueueEntry  queue[1];
+    UInt32 queueSize;
+    volatile UInt32 head;
+    volatile UInt32 tail;
+    IODataQueueEntry queue[1];
 } IODataQueueMemory;
 
 /*!
@@ -69,7 +69,7 @@ typedef struct _IODataQueueMemory {
  * @field msgh Mach message header containing the notification mach port associated with this queue.
  */
 typedef struct _IODataQueueAppendix {
-    UInt32            version;
+    UInt32 version;
     mach_msg_header_t msgh;
 } IODataQueueAppendix;
 
@@ -89,4 +89,3 @@ typedef struct _IODataQueueAppendix {
 #define DATA_QUEUE_MEMORY_APPENDIX_SIZE (sizeof(IODataQueueAppendix))
 
 #endif /* _IOKIT_IODATAQUEUESHARED_H */
-

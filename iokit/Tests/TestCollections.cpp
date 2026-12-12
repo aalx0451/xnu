@@ -26,19 +26,19 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 #if DEBUG
-#include "Tests.h"
+    #include "Tests.h"
 
-#include <libkern/c++/OSArray.h>
-#include <libkern/c++/OSSet.h>
-#include <libkern/c++/OSDictionary.h>
-#include <libkern/c++/OSString.h>
-#include <libkern/c++/OSSymbol.h>
-#include <libkern/c++/OSCollectionIterator.h>
+    #include <libkern/c++/OSArray.h>
+    #include <libkern/c++/OSSet.h>
+    #include <libkern/c++/OSDictionary.h>
+    #include <libkern/c++/OSString.h>
+    #include <libkern/c++/OSSymbol.h>
+    #include <libkern/c++/OSCollectionIterator.h>
 
 void testArray()
 {
     bool res = true;
-    void *spaceCheck, *spaceCheck2 , *spaceCheck3;
+    void *spaceCheck, *spaceCheck2, *spaceCheck3;
     int i, j, count, count2;
     OSObject *cache[numStrCache], *str, *sym;
     OSArray *array1, *array2;
@@ -51,7 +51,7 @@ void testArray()
 
     // Grow the symbol pool to maximum
     for (i = 0; i < numStrCache; i++)
-        cache[i] = (OSObject *) OSSymbol::withCStringNoCopy(strCache[i]);
+        cache[i] = (OSObject *)OSSymbol::withCStringNoCopy(strCache[i]);
     for (i = 0; i < numStrCache; i++)
         cache[i]->release();
 
@@ -95,10 +95,9 @@ void testArray()
     for (i = 0; i < numStrCache; i++)
         cache[i]->release();
     if (array1) {
-        TEST_ASSERT('A', "2b", numStrCache == (int) array1->getCount());
-        TEST_ASSERT('A', "2c", numStrCache == (int) array1->getCapacity());
-        TEST_ASSERT('A', "2d",
-                    numStrCache == (int) array1->getCapacityIncrement());
+        TEST_ASSERT('A', "2b", numStrCache == (int)array1->getCount());
+        TEST_ASSERT('A', "2c", numStrCache == (int)array1->getCapacity());
+        TEST_ASSERT('A', "2d", numStrCache == (int)array1->getCapacityIncrement());
 
         for (i = 0; (str = array1->getObject(i)); i++) {
             if (str != cache[i]) {
@@ -131,13 +130,13 @@ void testArray()
     }
     if (array2) {
         count = 0;
-        TEST_ASSERT('A', "3f", numStrCache == (int) array2->getCount());
-        for (i = array2->getCount(); (str = array2->__takeObject(--i)); ) {
+        TEST_ASSERT('A', "3f", numStrCache == (int)array2->getCount());
+        for (i = array2->getCount(); (str = array2->__takeObject(--i));) {
             if (str != cache[i]) {
                 verPrintf(("testArray(A) test 3g%d failed\n", i));
                 res = false;
             }
-            count += ((int) array2->getCount() == i);
+            count += ((int)array2->getCount() == i);
             str->release();
         }
         TEST_ASSERT('A', "3h", count == numStrCache);
@@ -160,7 +159,7 @@ void testArray()
     }
     if (array2) {
         count = 0;
-        TEST_ASSERT('A', "3o", numStrCache == (int) array2->getCount());
+        TEST_ASSERT('A', "3o", numStrCache == (int)array2->getCount());
         for (i = 0; (str = array2->__takeObject(0)); i++) {
             count += (str == cache[i]);
             str->release();
@@ -184,7 +183,7 @@ void testArray()
             count2 += (str == array1->lastObject());
             str->release();
         }
-        TEST_ASSERT('A', "4b", numStrCache == (int) array1->getCount());
+        TEST_ASSERT('A', "4b", numStrCache == (int)array1->getCount());
         TEST_ASSERT('A', "4c", count == numStrCache);
         TEST_ASSERT('A', "4d", count2 == numStrCache);
     }
@@ -192,15 +191,15 @@ void testArray()
     TEST_ASSERT('A', "4e", array2);
     if (array2) {
         count = count2 = 0;
-        str = (OSObject *) OSSymbol::withCStringNoCopy(strCache[0]);
+        str = (OSObject *)OSSymbol::withCStringNoCopy(strCache[0]);
         for (i = 0; i < numStrCache; i++) {
-            sym = (OSObject *) OSSymbol::withCStringNoCopy(strCache[i]);
+            sym = (OSObject *)OSSymbol::withCStringNoCopy(strCache[i]);
             count += array2->setObject(sym, 0);
             count2 += (str == array2->lastObject());
             sym->release();
         }
         str->release();
-        TEST_ASSERT('A', "4f", numStrCache == (int) array2->getCount());
+        TEST_ASSERT('A', "4f", numStrCache == (int)array2->getCount());
         TEST_ASSERT('A', "4g", count == numStrCache);
         TEST_ASSERT('A', "4h", count2 == numStrCache);
     }
@@ -209,22 +208,23 @@ void testArray()
         count = count2 = 0;
         for (i = array1->getCount() - 1; (sym = array2->__takeObject(0)); i--) {
             str = array1->replaceObject(sym, i);
-            count  += (str != 0);
+            count += (str != 0);
             count2 += (sym != str);
             if (str)
                 str->release();
             if (sym)
                 sym->release();
         }
-        TEST_ASSERT('A', "4k", numStrCache == (int) array1->getCount());
+        TEST_ASSERT('A', "4k", numStrCache == (int)array1->getCount());
         TEST_ASSERT('A', "4l", count == numStrCache);
         TEST_ASSERT('A', "4m", count2 == numStrCache);
         array1->release();
         array2->release();
-    }
-    else {
-        if (array1) array1->release();
-        if (array2) array2->release();
+    } else {
+        if (array1)
+            array1->release();
+        if (array2)
+            array2->release();
     }
     res = res && checkSpace("(A)4", spaceCheck, 0);
 
@@ -234,14 +234,14 @@ void testArray()
     TEST_ASSERT('A', "5a", array1);
     if (array1) {
         for (i = 0; i < numStrCache; i++) {
-            sym = (OSObject *) OSSymbol::withCStringNoCopy(strCache[i]);
+            sym = (OSObject *)OSSymbol::withCStringNoCopy(strCache[i]);
             count += array1->setObject(sym);
             sym->release();
         }
-        TEST_ASSERT('A', "5b", numStrCache == (int) array1->getCount());
+        TEST_ASSERT('A', "5b", numStrCache == (int)array1->getCount());
 
         // remove duplicates
-        for (i = 0; (sym = array1->getObject(i)); )
+        for (i = 0; (sym = array1->getObject(i));)
             if (sym->getRetainCount() == 1)
                 i++;
             else {
@@ -249,11 +249,11 @@ void testArray()
                 //sym->release();
                 array1->removeObject(i);
             }
-        TEST_ASSERT('A', "5c", numStrCache != (int) array1->getCount());
+        TEST_ASSERT('A', "5c", numStrCache != (int)array1->getCount());
 
         // check to see that all symbols are really there
         for (count = 0, i = 0; i < numStrCache; i++) {
-            sym = (OSObject *) OSSymbol::withCStringNoCopy(strCache[i]);
+            sym = (OSObject *)OSSymbol::withCStringNoCopy(strCache[i]);
             for (count2 = false, j = 0; (str = array1->getObject(j)); j++)
                 if (str == sym) {
                     count2 = true;
@@ -276,7 +276,7 @@ void testArray()
 void testSet()
 {
     bool res = true;
-    void *spaceCheck, *spaceCheck2 , *spaceCheck3;
+    void *spaceCheck, *spaceCheck2, *spaceCheck3;
     int i, count, count2;
     OSObject *cache[numStrCache], *str, *sym;
     OSSet *set1, *set2;
@@ -290,7 +290,7 @@ void testSet()
 
     // Grow the symbol pool to maximum
     for (i = 0; i < numStrCache; i++)
-        cache[i] = (OSObject *) OSSymbol::withCStringNoCopy(strCache[i]);
+        cache[i] = (OSObject *)OSSymbol::withCStringNoCopy(strCache[i]);
     for (i = 0; i < numStrCache; i++)
         cache[i]->release();
 
@@ -335,13 +335,12 @@ void testSet()
     for (i = 0; i < numStrCache; i++)
         cache[i]->release();
     if (set1) {
-        TEST_ASSERT('S', "2b", numStrCache == (int) set1->getCount());
-        TEST_ASSERT('S', "2c", numStrCache == (int) set1->getCapacity());
-        TEST_ASSERT('S', "2d",
-                    numStrCache == (int) set1->getCapacityIncrement());
+        TEST_ASSERT('S', "2b", numStrCache == (int)set1->getCount());
+        TEST_ASSERT('S', "2c", numStrCache == (int)set1->getCapacity());
+        TEST_ASSERT('S', "2d", numStrCache == (int)set1->getCapacityIncrement());
 
         count = 0;
-        for (i = set1->getCount(); --i >= 0; )
+        for (i = set1->getCount(); --i >= 0;)
             count += set1->member(cache[i]);
 
         TEST_ASSERT('S', "2e", numStrCache == count);
@@ -368,10 +367,10 @@ void testSet()
         TEST_ASSERT('S', "3e", set1->getCount() == set2->getCount());
     }
     if (set2) {
-        TEST_ASSERT('S', "3f", numStrCache == (int) set2->getCount());
+        TEST_ASSERT('S', "3f", numStrCache == (int)set2->getCount());
         count = count2 = 0;
-        while ( (str = set2->getAnyObject()) ) {
-            count  += set2->__takeObject(str);
+        while ((str = set2->getAnyObject())) {
+            count += set2->__takeObject(str);
             count2 += set1->member(str);
             str->release();
         }
@@ -394,10 +393,10 @@ void testSet()
         set1->release();
     }
     if (set2) {
-        TEST_ASSERT('S', "3m", numStrCache == (int) set2->getCount());
+        TEST_ASSERT('S', "3m", numStrCache == (int)set2->getCount());
         i = count = count2 = 0;
-        while ( (str = set2->getAnyObject()) ) {
-            count  += set2->__takeObject(str);
+        while ((str = set2->getAnyObject())) {
+            count += set2->__takeObject(str);
             count2 += (cache[i++] == str);
             str->release();
         }
@@ -418,21 +417,21 @@ void testSet()
     if (set1) {
         count = 0;
         for (i = 0; i < numStrCache; i++) {
-            sym = (OSObject *) OSSymbol::withCStringNoCopy(strCache[i]);
+            sym = (OSObject *)OSSymbol::withCStringNoCopy(strCache[i]);
             count += set1->setObject(sym);
             sym->release();
         }
-        TEST_ASSERT('S', "4b", numStrCache != (int) set1->getCount());
-        TEST_ASSERT('S', "4c", count == (int) set1->getCount());
+        TEST_ASSERT('S', "4b", numStrCache != (int)set1->getCount());
+        TEST_ASSERT('S', "4c", count == (int)set1->getCount());
 
         count = count2 = 0;
         for (i = 0; i < numStrCache; i++) {
-            sym = (OSObject *) OSSymbol::withCStringNoCopy(strCache[i]);
+            sym = (OSObject *)OSSymbol::withCStringNoCopy(strCache[i]);
             count += set1->member(sym);
             count2 += sym->getRetainCount();
             sym->release();
         }
-        TEST_ASSERT('S', "4d", count  == numStrCache);
+        TEST_ASSERT('S', "4d", count == numStrCache);
         TEST_ASSERT('S', "4e", count2 == numStrCache * 2);
 
         set2 = OSSet::withSet(set1, 2 * set1->getCount());
@@ -450,7 +449,7 @@ void testSet()
     spaceCheck = checkPointSpace();
     array = OSArray::withCapacity(numStrCache);
     for (i = 0; i < numStrCache; i++) {
-        sym = (OSObject *) OSSymbol::withCStringNoCopy(strCache[i]);
+        sym = (OSObject *)OSSymbol::withCStringNoCopy(strCache[i]);
         count += array->setObject(sym);
         sym->release();
     }
@@ -461,8 +460,8 @@ void testSet()
         array->release();
 
         count = count2 = set1->getCount();
-        while ( (sym = set1->getAnyObject()) ) {
-            count  -= set1->__takeObject(sym);
+        while ((sym = set1->getAnyObject())) {
+            count -= set1->__takeObject(sym);
             count2 -= sym->getRetainCount();
             sym->release();
         }
@@ -516,8 +515,8 @@ void testDictionary()
         sym = OSSymbol::withCStringNoCopy(strCache[0]);
 
         spaceCheck3 = checkPointSpace();
-        TEST_ASSERT('D', "1h", dict1->setObject((OSObject *) sym, sym));
-        TEST_ASSERT('D', "1i", (OSObject *) sym == dict1->getObject(sym));
+        TEST_ASSERT('D', "1h", dict1->setObject((OSObject *)sym, sym));
+        TEST_ASSERT('D', "1i", (OSObject *)sym == dict1->getObject(sym));
         sym->release();
         TEST_ASSERT('D', "1i", 2 == sym->getRetainCount());
         res = res && checkSpace("(D)1j", spaceCheck3, 0);
@@ -541,22 +540,20 @@ void testDictionary()
         else
             sym->release();
     }
-    dict1 = OSDictionary::withObjects(
-                    (OSObject **) symCache, symCache, numSymbols, numSymbols);
+    dict1 = OSDictionary::withObjects((OSObject **)symCache, symCache, numSymbols, numSymbols);
     TEST_ASSERT('D', "2a", dict1);
     count1 = count2 = 0;
     for (i = 0; i < numSymbols; i++)
         count1 += (symCache[i]->getRetainCount() == 3);
     TEST_ASSERT('D', "2b", count1 == numSymbols);
     if (dict1) {
-        TEST_ASSERT('D', "2c", numSymbols == (int) dict1->getCount());
-        TEST_ASSERT('D', "2d", numSymbols == (int) dict1->getCapacity());
-        TEST_ASSERT('D', "2e",
-                    numSymbols == (int) dict1->getCapacityIncrement());
+        TEST_ASSERT('D', "2c", numSymbols == (int)dict1->getCount());
+        TEST_ASSERT('D', "2d", numSymbols == (int)dict1->getCapacity());
+        TEST_ASSERT('D', "2e", numSymbols == (int)dict1->getCapacityIncrement());
 
-        for (i = dict1->getCount(); --i >= 0; ) {
-            str = (OSString *) dict1->getObject(symCache[i]);
-            if (str != (OSString *) symCache[i]) {
+        for (i = dict1->getCount(); --i >= 0;) {
+            str = (OSString *)dict1->getObject(symCache[i]);
+            if (str != (OSString *)symCache[i]) {
                 verPrintf(("testDictionary(D) test 2f%d failed\n", i));
                 res = false;
             }
@@ -580,13 +577,11 @@ void testDictionary()
             cache[numSymbols] = OSString::withCStringNoCopy(strCache[i]);
             symCache[numSymbols] = sym;
             numSymbols++;
-        }
-        else
+        } else
             sym->release();
     }
-    dict1 = OSDictionary::withObjects((OSObject **) symCache,
-                                      (OSString **) cache,
-                                      numSymbols, numSymbols);
+    dict1 = OSDictionary::withObjects((OSObject **)symCache, (OSString **)cache, numSymbols,
+                                      numSymbols);
     TEST_ASSERT('D', "3a", dict1);
     count1 = count2 = 0;
     for (i = 0; i < numSymbols; i++) {
@@ -598,8 +593,8 @@ void testDictionary()
     if (dict1) {
         count1 = count2 = 0;
         for (i = 0; i < numSymbols; i++) {
-            str = (OSString *) cache[i];
-            count1 += (symCache[i] == (const OSSymbol *) dict1->getObject(str));
+            str = (OSString *)cache[i];
+            count1 += (symCache[i] == (const OSSymbol *)dict1->getObject(str));
             count2 += (symCache[i]->getRetainCount() == 3);
         }
         TEST_ASSERT('D', "3d", count1 == numSymbols);
@@ -607,9 +602,9 @@ void testDictionary()
 
         count1 = count2 = 0;
         for (i = 0; i < numSymbols; i++) {
-            const char *cStr = ((OSString *) cache[i])->getCStringNoCopy();
+            const char *cStr = ((OSString *)cache[i])->getCStringNoCopy();
 
-            count1 += (symCache[i] == (const OSSymbol *) dict1->getObject(cStr));
+            count1 += (symCache[i] == (const OSSymbol *)dict1->getObject(cStr));
             count2 += (symCache[i]->getRetainCount() == 3);
         }
         TEST_ASSERT('D', "3f", count1 == numSymbols);
@@ -637,8 +632,7 @@ void testDictionary()
             cache[numSymbols] = OSString::withCStringNoCopy(strCache[i]);
             symCache[numSymbols] = sym;
             numSymbols++;
-        }
-        else
+        } else
             sym->release();
     }
     dict2 = 0;
@@ -648,32 +642,33 @@ void testDictionary()
         count1 = count2 = 0;
         for (i = 0; i < numSymbols; i++) {
             sym = symCache[i];
-            count1 += ((OSObject *) sym == dict1->setObject((OSObject *) sym,
-                                               sym->getCStringNoCopy()));
+            count1 +=
+                ((OSObject *)sym == dict1->setObject((OSObject *)sym, sym->getCStringNoCopy()));
             count2 += (sym->getRetainCount() == 3);
         }
-        TEST_ASSERT('D', "4b", numSymbols == (int) dict1->getCount());
+        TEST_ASSERT('D', "4b", numSymbols == (int)dict1->getCount());
         TEST_ASSERT('D', "4c", numSymbols == count1);
         TEST_ASSERT('D', "4d", numSymbols == count2);
 
-        dict2 = OSDictionary::withDictionary(dict1, numSymbols-1);
+        dict2 = OSDictionary::withDictionary(dict1, numSymbols - 1);
         TEST_ASSERT('D', "4b", !dict2);
         dict2 = OSDictionary::withDictionary(dict1, numSymbols);
     }
     TEST_ASSERT('D', "4e", dict2);
     if (dict2) {
-        dict1->release(); dict1 = 0;
+        dict1->release();
+        dict1 = 0;
 
-        TEST_ASSERT('D', "4f", numSymbols == (int) dict2->getCount());
+        TEST_ASSERT('D', "4f", numSymbols == (int)dict2->getCount());
 
         count1 = count2 = 0;
         for (i = 0; i < numSymbols; i++) {
             OSObject *replacedObject;
 
             sym = symCache[i];
-            str = (OSString *) cache[i];
+            str = (OSString *)cache[i];
             replacedObject = dict2->setObject(str, str);
-            count1 += ((OSString *) sym == replacedObject);
+            count1 += ((OSString *)sym == replacedObject);
             replacedObject->release();
             count2 += (sym->getRetainCount() == 2);
             str->release();
@@ -684,7 +679,7 @@ void testDictionary()
         count1 = count2 = 0;
         for (i = 0; i < numSymbols; i++) {
             sym = symCache[i];
-            str = (OSString *) cache[i];
+            str = (OSString *)cache[i];
             count1 += (str == dict2->__takeObject(sym));
             str->release();
             count2 += (sym->getRetainCount() == 1);
@@ -693,9 +688,9 @@ void testDictionary()
         TEST_ASSERT('D', "4i", numSymbols == count1);
         TEST_ASSERT('D', "4j", numSymbols == count2);
         TEST_ASSERT('D', "4k", !dict2->getCount());
-        dict2->release(); dict2 = 0;
-    }
-    else if (dict1)
+        dict2->release();
+        dict2 = 0;
+    } else if (dict1)
         dict1->release();
     res = res && checkSpace("(D)4", spaceCheck, 0);
 
@@ -725,8 +720,7 @@ void testIterator()
             cache[numSymbols] = OSString::withCStringNoCopy(strCache[i]);
             symCache[numSymbols] = sym;
             numSymbols++;
-        }
-        else
+        } else
             sym->release();
     }
 
@@ -737,7 +731,7 @@ void testIterator()
     TEST_ASSERT('I', "1a", array);
     if (array) {
         count1 = count2 = 0;
-        for (i = numSymbols; --i >= 0; )
+        for (i = numSymbols; --i >= 0;)
             count1 += array->setObject(cache[i], 0);
         TEST_ASSERT('I', "1b", count1 == numSymbols);
 
@@ -748,7 +742,7 @@ void testIterator()
     TEST_ASSERT('I', "1d", iter2);
     if (iter1 && iter2) {
         count1 = count2 = count3 = 0;
-        for (i = 0; (str = (IOString *) iter1->getNextObject()); i++) {
+        for (i = 0; (str = (IOString *)iter1->getNextObject()); i++) {
             bigReturn = iter2->nextEntries();
             count1 += (bigReturn->getCount() == 1);
             count2 += (cache[i] == bigReturn->getObject(0));
@@ -761,7 +755,7 @@ void testIterator()
         TEST_ASSERT('I', "1i", iter2->valid());
 
         iter1->reset();
-        str = (OSString *) array->__takeObject(0);
+        str = (OSString *)array->__takeObject(0);
         array->setObject(str, 0);
         str->release();
         TEST_ASSERT('I', "1j", !iter1->getNextObject());
@@ -769,11 +763,11 @@ void testIterator()
 
         iter1->reset();
         count1 = count2 = count3 = 0;
-        for (i = 0; ; i++) {
+        for (i = 0;; i++) {
             if (i & 1)
-                str = (OSString *) iter1->getNextObject();
-            else if ( (bigReturn = iter1->nextEntries()) )
-                str = (OSString *) bigReturn->getObject(0);
+                str = (OSString *)iter1->getNextObject();
+            else if ((bigReturn = iter1->nextEntries()))
+                str = (OSString *)bigReturn->getObject(0);
             else
                 str = 0;
 
@@ -789,8 +783,10 @@ void testIterator()
         array->release();
     }
 
-    if (iter1) iter1->release();
-    if (iter2) iter2->release();
+    if (iter1)
+        iter1->release();
+    if (iter2)
+        iter2->release();
     res = res && checkSpace("(I)1", spaceCheck, 0);
 
     // Test the set iterator
@@ -811,7 +807,7 @@ void testIterator()
     TEST_ASSERT('I', "2d", iter2);
     if (iter1 && iter2) {
         count1 = count2 = count3 = 0;
-        for (i = 0; (str = (IOString *) iter1->getNextObject()); i++) {
+        for (i = 0; (str = (IOString *)iter1->getNextObject()); i++) {
             bigReturn = iter2->nextEntries();
             count1 += (bigReturn->getCount() == 1);
             count2 += (cache[i] == bigReturn->getObject(0));
@@ -825,11 +821,11 @@ void testIterator()
 
         iter1->reset();
         count1 = count2 = count3 = 0;
-        for (i = 0; ; i++) {
+        for (i = 0;; i++) {
             if (i & 1)
-                str = (OSString *) iter1->getNextObject();
-            else if ( (bigReturn = iter1->nextEntries()) )
-                str = (OSString *) bigReturn->getObject(0);
+                str = (OSString *)iter1->getNextObject();
+            else if ((bigReturn = iter1->nextEntries()))
+                str = (OSString *)bigReturn->getObject(0);
             else
                 str = 0;
 
@@ -842,8 +838,8 @@ void testIterator()
         TEST_ASSERT('I', "2n", iter1->valid());
 
         iter1->reset();
-        str = (OSString *) set->getAnyObject();
-        (void) set->__takeObject(str);
+        str = (OSString *)set->getAnyObject();
+        (void)set->__takeObject(str);
         set->setObject(str);
         str->release();
         TEST_ASSERT('I', "2j", !iter1->getNextObject());
@@ -853,8 +849,10 @@ void testIterator()
         set->release();
     }
 
-    if (iter1) iter1->release();
-    if (iter2) iter2->release();
+    if (iter1)
+        iter1->release();
+    if (iter2)
+        iter2->release();
     res = res && checkSpace("(I)2", spaceCheck, 0);
 
     // Test the dictionary iterator
@@ -875,7 +873,7 @@ void testIterator()
     TEST_ASSERT('I', "3d", iter2);
     if (iter1 && iter2) {
         count1 = count2 = count3 = 0;
-        for (i = 0; (sym = (const IOSymbol *) iter1->getNextObject()); i++) {
+        for (i = 0; (sym = (const IOSymbol *)iter1->getNextObject()); i++) {
             bigReturn = iter2->nextEntries();
             count1 += (bigReturn->getCount() == 2);
             count2 += (cache[i] == bigReturn->getObject(1));
@@ -890,16 +888,14 @@ void testIterator()
         iter1->reset();
         count1 = count2 = count3 = 0;
         i = 0;
-        for (i = 0; ; i++) {
+        for (i = 0;; i++) {
             if (i & 1) {
-                sym = (const OSSymbol *) iter1->getNextObject();
+                sym = (const OSSymbol *)iter1->getNextObject();
                 str = 0;
-            }
-            else if ( (bigReturn = iter1->nextEntries()) ) {
-                sym = (const OSSymbol *) bigReturn->getObject(0);
-                str = (OSString *) bigReturn->getObject(1);
-            }
-            else
+            } else if ((bigReturn = iter1->nextEntries())) {
+                sym = (const OSSymbol *)bigReturn->getObject(0);
+                str = (OSString *)bigReturn->getObject(1);
+            } else
                 sym = 0;
 
             if (!sym)
@@ -914,8 +910,8 @@ void testIterator()
         TEST_ASSERT('I', "3o", iter1->valid());
 
         iter1->reset();
-        str = (OSString *) dict->__takeObject(symCache[numSymbols-1]);
-        dict->setObject(str, symCache[numSymbols-1]);
+        str = (OSString *)dict->__takeObject(symCache[numSymbols - 1]);
+        dict->setObject(str, symCache[numSymbols - 1]);
         str->release();
         TEST_ASSERT('I', "3j", !iter1->getNextObject());
         TEST_ASSERT('I', "3k", !iter1->valid());
@@ -924,8 +920,10 @@ void testIterator()
         dict->release();
     }
 
-    if (iter1) iter1->release();
-    if (iter2) iter2->release();
+    if (iter1)
+        iter1->release();
+    if (iter2)
+        iter2->release();
     res = res && checkSpace("(I)3", spaceCheck, 0);
 
     count1 = count2 = count3 = 0;

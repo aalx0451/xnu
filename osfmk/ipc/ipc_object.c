@@ -104,11 +104,9 @@ zone_t ipc_object_zones[IOT_NUMBER];
  *		Take a reference to an object.
  */
 
-void
-ipc_object_reference(
-	ipc_object_t	object)
+void ipc_object_reference(ipc_object_t object)
 {
-	io_reference(object);
+    io_reference(object);
 }
 
 /*
@@ -117,11 +115,9 @@ ipc_object_reference(
  *		Release a reference to an object.
  */
 
-void
-ipc_object_release(
-	ipc_object_t	object)
+void ipc_object_release(ipc_object_t object)
 {
-	io_release(object);
+    io_release(object);
 }
 
 /*
@@ -138,35 +134,31 @@ ipc_object_release(
  *		KERN_INVALID_RIGHT	Name doesn't denote the correct right.
  */
 
-kern_return_t
-ipc_object_translate(
-	ipc_space_t		space,
-	mach_port_name_t	name,
-	mach_port_right_t	right,
-	ipc_object_t		*objectp)
+kern_return_t ipc_object_translate(ipc_space_t space, mach_port_name_t name,
+                                   mach_port_right_t right, ipc_object_t *objectp)
 {
-	ipc_entry_t entry;
-	ipc_object_t object;
-	kern_return_t kr;
+    ipc_entry_t entry;
+    ipc_object_t object;
+    kern_return_t kr;
 
-	kr = ipc_right_lookup_read(space, name, &entry);
-	if (kr != KERN_SUCCESS)
-		return kr;
-	/* space is read-locked and active */
+    kr = ipc_right_lookup_read(space, name, &entry);
+    if (kr != KERN_SUCCESS)
+        return kr;
+    /* space is read-locked and active */
 
-	if ((entry->ie_bits & MACH_PORT_TYPE(right)) == MACH_PORT_TYPE_NONE) {
-		is_read_unlock(space);
-		return KERN_INVALID_RIGHT;
-	}
+    if ((entry->ie_bits & MACH_PORT_TYPE(right)) == MACH_PORT_TYPE_NONE) {
+        is_read_unlock(space);
+        return KERN_INVALID_RIGHT;
+    }
 
-	object = entry->ie_object;
-	assert(object != IO_NULL);
+    object = entry->ie_object;
+    assert(object != IO_NULL);
 
-	io_lock(object);
-	is_read_unlock(space);
+    io_lock(object);
+    is_read_unlock(space);
 
-	*objectp = object;
-	return KERN_SUCCESS;
+    *objectp = object;
+    return KERN_SUCCESS;
 }
 
 /*
@@ -183,48 +175,43 @@ ipc_object_translate(
  *		KERN_INVALID_RIGHT	A name doesn't denote the correct right.
  */
 
-kern_return_t
-ipc_object_translate_two(
-	ipc_space_t		space,
-	mach_port_name_t	name1,
-	mach_port_right_t	right1,
-	ipc_object_t		*objectp1,
-	mach_port_name_t	name2,
-	mach_port_right_t	right2,
-	ipc_object_t		*objectp2)
+kern_return_t ipc_object_translate_two(ipc_space_t space, mach_port_name_t name1,
+                                       mach_port_right_t right1, ipc_object_t *objectp1,
+                                       mach_port_name_t name2, mach_port_right_t right2,
+                                       ipc_object_t *objectp2)
 {
-	ipc_entry_t entry1;
-	ipc_entry_t entry2;
-	ipc_object_t object;
-	kern_return_t kr;
+    ipc_entry_t entry1;
+    ipc_entry_t entry2;
+    ipc_object_t object;
+    kern_return_t kr;
 
-	kr = ipc_right_lookup_two_read(space, name1, &entry1, name2, &entry2);
-	if (kr != KERN_SUCCESS)
-		return kr;
-	/* space is read-locked and active */
+    kr = ipc_right_lookup_two_read(space, name1, &entry1, name2, &entry2);
+    if (kr != KERN_SUCCESS)
+        return kr;
+    /* space is read-locked and active */
 
-	if ((entry1->ie_bits & MACH_PORT_TYPE(right1)) == MACH_PORT_TYPE_NONE) {
-		is_read_unlock(space);
-		return KERN_INVALID_RIGHT;
-	}
+    if ((entry1->ie_bits & MACH_PORT_TYPE(right1)) == MACH_PORT_TYPE_NONE) {
+        is_read_unlock(space);
+        return KERN_INVALID_RIGHT;
+    }
 
-	if ((entry2->ie_bits & MACH_PORT_TYPE(right2)) == MACH_PORT_TYPE_NONE) {
-		is_read_unlock(space);
-		return KERN_INVALID_RIGHT;
-	}
+    if ((entry2->ie_bits & MACH_PORT_TYPE(right2)) == MACH_PORT_TYPE_NONE) {
+        is_read_unlock(space);
+        return KERN_INVALID_RIGHT;
+    }
 
-	object = entry1->ie_object;
-	assert(object != IO_NULL);
-	io_lock(object);
-	*objectp1 = object;
+    object = entry1->ie_object;
+    assert(object != IO_NULL);
+    io_lock(object);
+    *objectp1 = object;
 
-	object = entry2->ie_object;
-	assert(object != IO_NULL);
-	io_lock(object);
-	*objectp2 = object;
+    object = entry2->ie_object;
+    assert(object != IO_NULL);
+    io_lock(object);
+    *objectp2 = object;
 
-	is_read_unlock(space);
-	return KERN_SUCCESS;
+    is_read_unlock(space);
+    return KERN_SUCCESS;
 }
 
 /*
@@ -240,26 +227,23 @@ ipc_object_translate_two(
  *		KERN_RESOURCE_SHORTAGE	Couldn't allocate memory.
  */
 
-kern_return_t
-ipc_object_alloc_dead(
-	ipc_space_t		space,
-	mach_port_name_t	*namep)
+kern_return_t ipc_object_alloc_dead(ipc_space_t space, mach_port_name_t *namep)
 {
-	ipc_entry_t entry;
-	kern_return_t kr;
+    ipc_entry_t entry;
+    kern_return_t kr;
 
-	kr = ipc_entry_alloc(space, namep, &entry);
-	if (kr != KERN_SUCCESS)
-		return kr;
-	/* space is write-locked */
+    kr = ipc_entry_alloc(space, namep, &entry);
+    if (kr != KERN_SUCCESS)
+        return kr;
+    /* space is write-locked */
 
-	/* null object, MACH_PORT_TYPE_DEAD_NAME, 1 uref */
+    /* null object, MACH_PORT_TYPE_DEAD_NAME, 1 uref */
 
-	assert(entry->ie_object == IO_NULL);
-	entry->ie_bits |= MACH_PORT_TYPE_DEAD_NAME | 1;
-	ipc_entry_modified(space, *namep, entry);
-	is_write_unlock(space);
-	return KERN_SUCCESS;
+    assert(entry->ie_object == IO_NULL);
+    entry->ie_bits |= MACH_PORT_TYPE_DEAD_NAME | 1;
+    ipc_entry_modified(space, *namep, entry);
+    is_write_unlock(space);
+    return KERN_SUCCESS;
 }
 
 /*
@@ -275,29 +259,26 @@ ipc_object_alloc_dead(
  *		KERN_RESOURCE_SHORTAGE	Couldn't allocate memory.
  */
 
-kern_return_t
-ipc_object_alloc_dead_name(
-	ipc_space_t		space,
-	mach_port_name_t	name)
+kern_return_t ipc_object_alloc_dead_name(ipc_space_t space, mach_port_name_t name)
 {
-	ipc_entry_t entry;
-	kern_return_t kr;
+    ipc_entry_t entry;
+    kern_return_t kr;
 
-	kr = ipc_entry_alloc_name(space, name, &entry);
-	if (kr != KERN_SUCCESS)
-		return kr;
-	/* space is write-locked */
+    kr = ipc_entry_alloc_name(space, name, &entry);
+    if (kr != KERN_SUCCESS)
+        return kr;
+    /* space is write-locked */
 
-	if (ipc_right_inuse(space, name, entry))
-		return KERN_NAME_EXISTS;
+    if (ipc_right_inuse(space, name, entry))
+        return KERN_NAME_EXISTS;
 
-	/* null object, MACH_PORT_TYPE_DEAD_NAME, 1 uref */
+    /* null object, MACH_PORT_TYPE_DEAD_NAME, 1 uref */
 
-	assert(entry->ie_object == IO_NULL);
-	entry->ie_bits |= MACH_PORT_TYPE_DEAD_NAME | 1;
-	ipc_entry_modified(space, name, entry);
-	is_write_unlock(space);
-	return KERN_SUCCESS;
+    assert(entry->ie_object == IO_NULL);
+    entry->ie_bits |= MACH_PORT_TYPE_DEAD_NAME | 1;
+    ipc_entry_modified(space, name, entry);
+    is_write_unlock(space);
+    return KERN_SUCCESS;
 }
 
 /*
@@ -315,61 +296,56 @@ ipc_object_alloc_dead_name(
  *		KERN_RESOURCE_SHORTAGE	Couldn't allocate memory.
  */
 
-kern_return_t
-ipc_object_alloc(
-	ipc_space_t		space,
-	ipc_object_type_t	otype,
-	mach_port_type_t	type,
-	mach_port_urefs_t	urefs,
-	mach_port_name_t	*namep,
-	ipc_object_t		*objectp)
+kern_return_t ipc_object_alloc(ipc_space_t space, ipc_object_type_t otype, mach_port_type_t type,
+                               mach_port_urefs_t urefs, mach_port_name_t *namep,
+                               ipc_object_t *objectp)
 {
-	ipc_object_t object;
-	ipc_entry_t entry;
-	kern_return_t kr;
+    ipc_object_t object;
+    ipc_entry_t entry;
+    kern_return_t kr;
 
-	assert(otype < IOT_NUMBER);
-	assert((type & MACH_PORT_TYPE_ALL_RIGHTS) == type);
-	assert(type != MACH_PORT_TYPE_NONE);
-	assert(urefs <= MACH_PORT_UREFS_MAX);
+    assert(otype < IOT_NUMBER);
+    assert((type & MACH_PORT_TYPE_ALL_RIGHTS) == type);
+    assert(type != MACH_PORT_TYPE_NONE);
+    assert(urefs <= MACH_PORT_UREFS_MAX);
 
-	object = io_alloc(otype);
-	if (object == IO_NULL)
-		return KERN_RESOURCE_SHORTAGE;
+    object = io_alloc(otype);
+    if (object == IO_NULL)
+        return KERN_RESOURCE_SHORTAGE;
 
-	if (otype == IOT_PORT) {
-		ipc_port_t port = (ipc_port_t)object;
+    if (otype == IOT_PORT) {
+        ipc_port_t port = (ipc_port_t)object;
 
-		bzero((char *)port, sizeof(*port));
+        bzero((char *)port, sizeof(*port));
 #if CONFIG_MACF_MACH
-		mac_port_label_init(&port->ip_label);
+        mac_port_label_init(&port->ip_label);
 #endif
-	} else if (otype == IOT_PORT_SET) {
-		ipc_pset_t pset = (ipc_pset_t)object;
+    } else if (otype == IOT_PORT_SET) {
+        ipc_pset_t pset = (ipc_pset_t)object;
 
-		bzero((char *)pset, sizeof(*pset));
-	}
+        bzero((char *)pset, sizeof(*pset));
+    }
 
-	io_lock_init(object);
-	*namep = CAST_MACH_PORT_TO_NAME(object);
-	kr = ipc_entry_alloc(space, namep, &entry);
-	if (kr != KERN_SUCCESS) {
-		io_free(otype, object);
-		return kr;
-	}
-	/* space is write-locked */
+    io_lock_init(object);
+    *namep = CAST_MACH_PORT_TO_NAME(object);
+    kr = ipc_entry_alloc(space, namep, &entry);
+    if (kr != KERN_SUCCESS) {
+        io_free(otype, object);
+        return kr;
+    }
+    /* space is write-locked */
 
-	entry->ie_bits |= type | urefs;
-	entry->ie_object = object;
-	ipc_entry_modified(space, *namep, entry);
+    entry->ie_bits |= type | urefs;
+    entry->ie_object = object;
+    ipc_entry_modified(space, *namep, entry);
 
-	io_lock(object);
+    io_lock(object);
 
-	object->io_references = 1; /* for entry, not caller */
-	object->io_bits = io_makebits(TRUE, otype, 0);
+    object->io_references = 1; /* for entry, not caller */
+    object->io_bits = io_makebits(TRUE, otype, 0);
 
-	*objectp = object;
-	return KERN_SUCCESS;
+    *objectp = object;
+    return KERN_SUCCESS;
 }
 
 /*
@@ -386,66 +362,61 @@ ipc_object_alloc(
  *		KERN_RESOURCE_SHORTAGE	Couldn't allocate memory.
  */
 
-kern_return_t
-ipc_object_alloc_name(
-	ipc_space_t		space,
-	ipc_object_type_t	otype,
-	mach_port_type_t	type,
-	mach_port_urefs_t	urefs,
-	mach_port_name_t	name,
-	ipc_object_t		*objectp)
+kern_return_t ipc_object_alloc_name(ipc_space_t space, ipc_object_type_t otype,
+                                    mach_port_type_t type, mach_port_urefs_t urefs,
+                                    mach_port_name_t name, ipc_object_t *objectp)
 {
-	ipc_object_t object;
-	ipc_entry_t entry;
-	kern_return_t kr;
+    ipc_object_t object;
+    ipc_entry_t entry;
+    kern_return_t kr;
 
-	assert(otype < IOT_NUMBER);
-	assert((type & MACH_PORT_TYPE_ALL_RIGHTS) == type);
-	assert(type != MACH_PORT_TYPE_NONE);
-	assert(urefs <= MACH_PORT_UREFS_MAX);
+    assert(otype < IOT_NUMBER);
+    assert((type & MACH_PORT_TYPE_ALL_RIGHTS) == type);
+    assert(type != MACH_PORT_TYPE_NONE);
+    assert(urefs <= MACH_PORT_UREFS_MAX);
 
-	object = io_alloc(otype);
-	if (object == IO_NULL)
-		return KERN_RESOURCE_SHORTAGE;
+    object = io_alloc(otype);
+    if (object == IO_NULL)
+        return KERN_RESOURCE_SHORTAGE;
 
-	if (otype == IOT_PORT) {
-		ipc_port_t port = (ipc_port_t)object;
+    if (otype == IOT_PORT) {
+        ipc_port_t port = (ipc_port_t)object;
 
-		bzero((char *)port, sizeof(*port));
+        bzero((char *)port, sizeof(*port));
 #if CONFIG_MACF_MACH
-		mac_port_label_init(&port->ip_label);
+        mac_port_label_init(&port->ip_label);
 #endif
-	} else if (otype == IOT_PORT_SET) {
-		ipc_pset_t pset = (ipc_pset_t)object;
+    } else if (otype == IOT_PORT_SET) {
+        ipc_pset_t pset = (ipc_pset_t)object;
 
-		bzero((char *)pset, sizeof(*pset));
-	}
+        bzero((char *)pset, sizeof(*pset));
+    }
 
-	io_lock_init(object);
-	kr = ipc_entry_alloc_name(space, name, &entry);
-	if (kr != KERN_SUCCESS) {
-		io_free(otype, object);
-		return kr;
-	}
-	/* space is write-locked */
+    io_lock_init(object);
+    kr = ipc_entry_alloc_name(space, name, &entry);
+    if (kr != KERN_SUCCESS) {
+        io_free(otype, object);
+        return kr;
+    }
+    /* space is write-locked */
 
-	if (ipc_right_inuse(space, name, entry)) {
-		io_free(otype, object);
-		return KERN_NAME_EXISTS;
-	}
+    if (ipc_right_inuse(space, name, entry)) {
+        io_free(otype, object);
+        return KERN_NAME_EXISTS;
+    }
 
-	entry->ie_bits |= type | urefs;
-	entry->ie_object = object;
-	ipc_entry_modified(space, name, entry);
+    entry->ie_bits |= type | urefs;
+    entry->ie_object = object;
+    ipc_entry_modified(space, name, entry);
 
-	io_lock(object);
-	is_write_unlock(space);
+    io_lock(object);
+    is_write_unlock(space);
 
-	object->io_references = 1; /* for entry, not caller */
-	object->io_bits = io_makebits(TRUE, otype, 0);
+    object->io_references = 1; /* for entry, not caller */
+    object->io_bits = io_makebits(TRUE, otype, 0);
 
-	*objectp = object;
-	return KERN_SUCCESS;
+    *objectp = object;
+    return KERN_SUCCESS;
 }
 
 /*
@@ -454,28 +425,26 @@ ipc_object_alloc_name(
  *		Convert a send type name to a received type name.
  */
 
-mach_msg_type_name_t
-ipc_object_copyin_type(
-	mach_msg_type_name_t	msgt_name)
+mach_msg_type_name_t ipc_object_copyin_type(mach_msg_type_name_t msgt_name)
 {
-	switch (msgt_name) {
+    switch (msgt_name) {
 
-	    case MACH_MSG_TYPE_MOVE_RECEIVE:
-	    case MACH_MSG_TYPE_COPY_RECEIVE:
-		return MACH_MSG_TYPE_PORT_RECEIVE;
+    case MACH_MSG_TYPE_MOVE_RECEIVE:
+    case MACH_MSG_TYPE_COPY_RECEIVE:
+        return MACH_MSG_TYPE_PORT_RECEIVE;
 
-	    case MACH_MSG_TYPE_MOVE_SEND_ONCE:
-	    case MACH_MSG_TYPE_MAKE_SEND_ONCE:
-		return MACH_MSG_TYPE_PORT_SEND_ONCE;
+    case MACH_MSG_TYPE_MOVE_SEND_ONCE:
+    case MACH_MSG_TYPE_MAKE_SEND_ONCE:
+        return MACH_MSG_TYPE_PORT_SEND_ONCE;
 
-	    case MACH_MSG_TYPE_MOVE_SEND:
-	    case MACH_MSG_TYPE_MAKE_SEND:
-	    case MACH_MSG_TYPE_COPY_SEND:
-		return MACH_MSG_TYPE_PORT_SEND;
+    case MACH_MSG_TYPE_MOVE_SEND:
+    case MACH_MSG_TYPE_MAKE_SEND:
+    case MACH_MSG_TYPE_COPY_SEND:
+        return MACH_MSG_TYPE_PORT_SEND;
 
-	    default:
-		return MACH_MSG_TYPE_PORT_NONE;
-	}
+    default:
+        return MACH_MSG_TYPE_PORT_NONE;
+    }
 }
 
 /*
@@ -493,56 +462,49 @@ ipc_object_copyin_type(
  *		KERN_INVALID_RIGHT	Name doesn't denote correct right.
  */
 
-kern_return_t
-ipc_object_copyin(
-	ipc_space_t		space,
-	mach_port_name_t	name,
-	mach_msg_type_name_t	msgt_name,
-	ipc_object_t		*objectp)
+kern_return_t ipc_object_copyin(ipc_space_t space, mach_port_name_t name,
+                                mach_msg_type_name_t msgt_name, ipc_object_t *objectp)
 {
-	ipc_entry_t entry;
-	ipc_port_t soright;
-	ipc_port_t release_port;
-	kern_return_t kr;
-	queue_head_t links_data;
-	queue_t links = &links_data;
-	wait_queue_link_t wql;
+    ipc_entry_t entry;
+    ipc_port_t soright;
+    ipc_port_t release_port;
+    kern_return_t kr;
+    queue_head_t links_data;
+    queue_t links = &links_data;
+    wait_queue_link_t wql;
 
-	queue_init(links);
+    queue_init(links);
 
-	/*
+    /*
 	 *	Could first try a read lock when doing
 	 *	MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_MAKE_SEND,
 	 *	and MACH_MSG_TYPE_MAKE_SEND_ONCE.
 	 */
 
-	kr = ipc_right_lookup_write(space, name, &entry);
-	if (kr != KERN_SUCCESS)
-		return kr;
-	/* space is write-locked and active */
+    kr = ipc_right_lookup_write(space, name, &entry);
+    if (kr != KERN_SUCCESS)
+        return kr;
+    /* space is write-locked and active */
 
-	release_port = IP_NULL;
-	kr = ipc_right_copyin(space, name, entry,
-			      msgt_name, TRUE,
-			      objectp, &soright,
-			      &release_port,
-			      links);
-	if (IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_NONE)
-		ipc_entry_dealloc(space, name, entry);
-	is_write_unlock(space);
+    release_port = IP_NULL;
+    kr = ipc_right_copyin(space, name, entry, msgt_name, TRUE, objectp, &soright, &release_port,
+                          links);
+    if (IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_NONE)
+        ipc_entry_dealloc(space, name, entry);
+    is_write_unlock(space);
 
-	while(!queue_empty(links)) {
-		wql = (wait_queue_link_t) dequeue(links);
-		wait_queue_link_free(wql);
-	}
+    while (!queue_empty(links)) {
+        wql = (wait_queue_link_t)dequeue(links);
+        wait_queue_link_free(wql);
+    }
 
-	if (release_port != IP_NULL)
-		ip_release(release_port);
+    if (release_port != IP_NULL)
+        ip_release(release_port);
 
-	if ((kr == KERN_SUCCESS) && (soright != IP_NULL))
-		ipc_notify_port_deleted(soright, name);
+    if ((kr == KERN_SUCCESS) && (soright != IP_NULL))
+        ipc_notify_port_deleted(soright, name);
 
-	return kr;
+    return kr;
 }
 
 /*
@@ -573,88 +535,85 @@ ipc_object_copyin(
  *		Nothing locked.
  */
 
-void
-ipc_object_copyin_from_kernel(
-	ipc_object_t		object,
-	mach_msg_type_name_t	msgt_name)
+void ipc_object_copyin_from_kernel(ipc_object_t object, mach_msg_type_name_t msgt_name)
 {
-	assert(IO_VALID(object));
+    assert(IO_VALID(object));
 
-	switch (msgt_name) {
-	    case MACH_MSG_TYPE_MOVE_RECEIVE: {
-		ipc_port_t port = (ipc_port_t) object;
+    switch (msgt_name) {
+    case MACH_MSG_TYPE_MOVE_RECEIVE: {
+        ipc_port_t port = (ipc_port_t)object;
 
-		ip_lock(port);
-		assert(ip_active(port));
-		if (port->ip_destination != IP_NULL) {
-			assert(port->ip_receiver == ipc_space_kernel);
+        ip_lock(port);
+        assert(ip_active(port));
+        if (port->ip_destination != IP_NULL) {
+            assert(port->ip_receiver == ipc_space_kernel);
 
-			/* relevant part of ipc_port_clear_receiver */
-			ipc_port_set_mscount(port, 0);
+            /* relevant part of ipc_port_clear_receiver */
+            ipc_port_set_mscount(port, 0);
 
-			port->ip_receiver_name = MACH_PORT_NULL;
-			port->ip_destination = IP_NULL;
-		}
-		ip_unlock(port);
-		break;
-	    }
+            port->ip_receiver_name = MACH_PORT_NULL;
+            port->ip_destination = IP_NULL;
+        }
+        ip_unlock(port);
+        break;
+    }
 
-	    case MACH_MSG_TYPE_COPY_SEND: {
-		ipc_port_t port = (ipc_port_t) object;
+    case MACH_MSG_TYPE_COPY_SEND: {
+        ipc_port_t port = (ipc_port_t)object;
 
-		ip_lock(port);
-		if (ip_active(port)) {
-			assert(port->ip_srights > 0);
-			port->ip_srights++;
-		}
-		ip_reference(port);
-		ip_unlock(port);
-		break;
-	    }
+        ip_lock(port);
+        if (ip_active(port)) {
+            assert(port->ip_srights > 0);
+            port->ip_srights++;
+        }
+        ip_reference(port);
+        ip_unlock(port);
+        break;
+    }
 
-	    case MACH_MSG_TYPE_MAKE_SEND: {
-		ipc_port_t port = (ipc_port_t) object;
+    case MACH_MSG_TYPE_MAKE_SEND: {
+        ipc_port_t port = (ipc_port_t)object;
 
-		ip_lock(port);
-		assert(ip_active(port));
-		assert(port->ip_receiver_name != MACH_PORT_NULL);
-		assert(port->ip_receiver == ipc_space_kernel);
+        ip_lock(port);
+        assert(ip_active(port));
+        assert(port->ip_receiver_name != MACH_PORT_NULL);
+        assert(port->ip_receiver == ipc_space_kernel);
 
-		ip_reference(port);
-		port->ip_mscount++;
-		port->ip_srights++;
-		ip_unlock(port);
-		break;
-	    }
+        ip_reference(port);
+        port->ip_mscount++;
+        port->ip_srights++;
+        ip_unlock(port);
+        break;
+    }
 
-	    case MACH_MSG_TYPE_MOVE_SEND: {
-		/* move naked send right into the message */
-		assert(((ipc_port_t)object)->ip_srights);
-		break;
-	    }
+    case MACH_MSG_TYPE_MOVE_SEND: {
+        /* move naked send right into the message */
+        assert(((ipc_port_t)object)->ip_srights);
+        break;
+    }
 
-	    case MACH_MSG_TYPE_MAKE_SEND_ONCE: {
-		ipc_port_t port = (ipc_port_t) object;
+    case MACH_MSG_TYPE_MAKE_SEND_ONCE: {
+        ipc_port_t port = (ipc_port_t)object;
 
-		ip_lock(port);
-		assert(ip_active(port));
-		assert(port->ip_receiver_name != MACH_PORT_NULL);
+        ip_lock(port);
+        assert(ip_active(port));
+        assert(port->ip_receiver_name != MACH_PORT_NULL);
 
-		ip_reference(port);
-		port->ip_sorights++;
-		ip_unlock(port);
-		break;
-	    }
+        ip_reference(port);
+        port->ip_sorights++;
+        ip_unlock(port);
+        break;
+    }
 
-	    case MACH_MSG_TYPE_MOVE_SEND_ONCE: {
-		/* move naked send-once right into the message */
-	    	assert(((ipc_port_t)object)->ip_sorights);
-		break;
-	    }
+    case MACH_MSG_TYPE_MOVE_SEND_ONCE: {
+        /* move naked send-once right into the message */
+        assert(((ipc_port_t)object)->ip_sorights);
+        break;
+    }
 
-	    default:
-		panic("ipc_object_copyin_from_kernel: strange rights");
-	}
+    default:
+        panic("ipc_object_copyin_from_kernel: strange rights");
+    }
 }
 
 /*
@@ -668,30 +627,27 @@ ipc_object_copyin_from_kernel(
  *		Nothing locked.
  */
 
-void
-ipc_object_destroy(
-	ipc_object_t		object,
-	mach_msg_type_name_t	msgt_name)
+void ipc_object_destroy(ipc_object_t object, mach_msg_type_name_t msgt_name)
 {
-	assert(IO_VALID(object));
-	assert(io_otype(object) == IOT_PORT);
+    assert(IO_VALID(object));
+    assert(io_otype(object) == IOT_PORT);
 
-	switch (msgt_name) {
-	    case MACH_MSG_TYPE_PORT_SEND:
-		ipc_port_release_send((ipc_port_t) object);
-		break;
+    switch (msgt_name) {
+    case MACH_MSG_TYPE_PORT_SEND:
+        ipc_port_release_send((ipc_port_t)object);
+        break;
 
-	    case MACH_MSG_TYPE_PORT_SEND_ONCE:
-		ipc_notify_send_once((ipc_port_t) object);
-		break;
+    case MACH_MSG_TYPE_PORT_SEND_ONCE:
+        ipc_notify_send_once((ipc_port_t)object);
+        break;
 
-	    case MACH_MSG_TYPE_PORT_RECEIVE:
-		ipc_port_release_receive((ipc_port_t) object);
-		break;
+    case MACH_MSG_TYPE_PORT_RECEIVE:
+        ipc_port_release_receive((ipc_port_t)object);
+        break;
 
-	    default:
-		panic("ipc_object_destroy: strange rights");
-	}
+    default:
+        panic("ipc_object_destroy: strange rights");
+    }
 }
 
 /*
@@ -704,30 +660,26 @@ ipc_object_destroy(
  *		Nothing locked.
  */
 
-void
-ipc_object_destroy_dest(
-	ipc_object_t		object,
-	mach_msg_type_name_t	msgt_name)
+void ipc_object_destroy_dest(ipc_object_t object, mach_msg_type_name_t msgt_name)
 {
-	assert(IO_VALID(object));
-	assert(io_otype(object) == IOT_PORT);
+    assert(IO_VALID(object));
+    assert(io_otype(object) == IOT_PORT);
 
-	switch (msgt_name) {
-	    case MACH_MSG_TYPE_PORT_SEND:
-		ipc_port_release_send((ipc_port_t) object);
-		break;
+    switch (msgt_name) {
+    case MACH_MSG_TYPE_PORT_SEND:
+        ipc_port_release_send((ipc_port_t)object);
+        break;
 
-	    case MACH_MSG_TYPE_PORT_SEND_ONCE:
-		if (io_active(object) && 
-		    !ip_full_kernel((ipc_port_t) object))
-			ipc_notify_send_once((ipc_port_t) object);
-		else
-			ipc_port_release_sonce((ipc_port_t) object);
-		break;
+    case MACH_MSG_TYPE_PORT_SEND_ONCE:
+        if (io_active(object) && !ip_full_kernel((ipc_port_t)object))
+            ipc_notify_send_once((ipc_port_t)object);
+        else
+            ipc_port_release_sonce((ipc_port_t)object);
+        break;
 
-	    default:
-		panic("ipc_object_destroy_dest: strange rights");
-	}
+    default:
+        panic("ipc_object_destroy_dest: strange rights");
+    }
 }
 
 /*
@@ -747,74 +699,69 @@ ipc_object_destroy_dest(
  *			and overflow wasn't specified.
  */
 
-kern_return_t
-ipc_object_copyout(
-	ipc_space_t		space,
-	ipc_object_t		object,
-	mach_msg_type_name_t	msgt_name,
-	boolean_t		overflow,
-	mach_port_name_t	*namep)
+kern_return_t ipc_object_copyout(ipc_space_t space, ipc_object_t object,
+                                 mach_msg_type_name_t msgt_name, boolean_t overflow,
+                                 mach_port_name_t *namep)
 {
-	mach_port_name_t name;
-	ipc_entry_t entry;
-	kern_return_t kr;
+    mach_port_name_t name;
+    ipc_entry_t entry;
+    kern_return_t kr;
 
-	assert(IO_VALID(object));
-	assert(io_otype(object) == IOT_PORT);
+    assert(IO_VALID(object));
+    assert(io_otype(object) == IOT_PORT);
 
-	is_write_lock(space);
+    is_write_lock(space);
 
-	for (;;) {
-		if (!is_active(space)) {
-			is_write_unlock(space);
-			return KERN_INVALID_TASK;
-		}
+    for (;;) {
+        if (!is_active(space)) {
+            is_write_unlock(space);
+            return KERN_INVALID_TASK;
+        }
 
-		if ((msgt_name != MACH_MSG_TYPE_PORT_SEND_ONCE) &&
-		    ipc_right_reverse(space, object, &name, &entry)) { 
-			/* object is locked and active */
+        if ((msgt_name != MACH_MSG_TYPE_PORT_SEND_ONCE) &&
+            ipc_right_reverse(space, object, &name, &entry)) {
+            /* object is locked and active */
 
-			assert(entry->ie_bits & MACH_PORT_TYPE_SEND_RECEIVE);
-			break;
-		}
+            assert(entry->ie_bits & MACH_PORT_TYPE_SEND_RECEIVE);
+            break;
+        }
 
-		name = CAST_MACH_PORT_TO_NAME(object);
-		kr = ipc_entry_get(space, &name, &entry);
-		if (kr != KERN_SUCCESS) {
-			/* unlocks/locks space, so must start again */
+        name = CAST_MACH_PORT_TO_NAME(object);
+        kr = ipc_entry_get(space, &name, &entry);
+        if (kr != KERN_SUCCESS) {
+            /* unlocks/locks space, so must start again */
 
-			kr = ipc_entry_grow_table(space, ITS_SIZE_NONE);
-			if (kr != KERN_SUCCESS)
-				return kr; /* space is unlocked */
+            kr = ipc_entry_grow_table(space, ITS_SIZE_NONE);
+            if (kr != KERN_SUCCESS)
+                return kr; /* space is unlocked */
 
-			continue;
-		}
+            continue;
+        }
 
-		assert(IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_NONE);
-		assert(entry->ie_object == IO_NULL);
+        assert(IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_NONE);
+        assert(entry->ie_object == IO_NULL);
 
-		io_lock(object);
-		if (!io_active(object)) {
-			io_unlock(object);
-			ipc_entry_dealloc(space, name, entry);
-			is_write_unlock(space);
-			return KERN_INVALID_CAPABILITY;
-		}
+        io_lock(object);
+        if (!io_active(object)) {
+            io_unlock(object);
+            ipc_entry_dealloc(space, name, entry);
+            is_write_unlock(space);
+            return KERN_INVALID_CAPABILITY;
+        }
 
-		entry->ie_object = object;
-		break;
-	}
+        entry->ie_object = object;
+        break;
+    }
 
-	/* space is write-locked and active, object is locked and active */
+    /* space is write-locked and active, object is locked and active */
 
-	kr = ipc_right_copyout(space, name, entry,
-			       msgt_name, overflow, object);
-	/* object is unlocked */
-	is_write_unlock(space);
+    kr = ipc_right_copyout(space, name, entry, msgt_name, overflow, object);
+    /* object is unlocked */
+    is_write_unlock(space);
 
-	if (kr == KERN_SUCCESS)
-		*namep = name;
-	return kr;
+    if (kr == KERN_SUCCESS)
+        *namep = name;
+    return kr;
 }
 
 /*
@@ -836,68 +783,63 @@ ipc_object_copyout(
  *		KERN_NAME_EXISTS	Name is already used.
  */
 
-kern_return_t
-ipc_object_copyout_name(
-	ipc_space_t		space,
-	ipc_object_t		object,
-	mach_msg_type_name_t	msgt_name,
-	boolean_t		overflow,
-	mach_port_name_t	name)
+kern_return_t ipc_object_copyout_name(ipc_space_t space, ipc_object_t object,
+                                      mach_msg_type_name_t msgt_name, boolean_t overflow,
+                                      mach_port_name_t name)
 {
-	mach_port_name_t oname;
-	ipc_entry_t oentry;
-	ipc_entry_t entry;
-	kern_return_t kr;
+    mach_port_name_t oname;
+    ipc_entry_t oentry;
+    ipc_entry_t entry;
+    kern_return_t kr;
 
-	assert(IO_VALID(object));
-	assert(io_otype(object) == IOT_PORT);
+    assert(IO_VALID(object));
+    assert(io_otype(object) == IOT_PORT);
 
-	kr = ipc_entry_alloc_name(space, name, &entry);
-	if (kr != KERN_SUCCESS)
-		return kr;
-	/* space is write-locked and active */
+    kr = ipc_entry_alloc_name(space, name, &entry);
+    if (kr != KERN_SUCCESS)
+        return kr;
+    /* space is write-locked and active */
 
-	if ((msgt_name != MACH_MSG_TYPE_PORT_SEND_ONCE) &&
-	    ipc_right_reverse(space, object, &oname, &oentry)) {
-		/* object is locked and active */
+    if ((msgt_name != MACH_MSG_TYPE_PORT_SEND_ONCE) &&
+        ipc_right_reverse(space, object, &oname, &oentry)) {
+        /* object is locked and active */
 
-		if (name != oname) {
-			io_unlock(object);
+        if (name != oname) {
+            io_unlock(object);
 
-			if (IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_NONE)
-				ipc_entry_dealloc(space, name, entry);
+            if (IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_NONE)
+                ipc_entry_dealloc(space, name, entry);
 
-			is_write_unlock(space);
-			return KERN_RIGHT_EXISTS;
-		}
+            is_write_unlock(space);
+            return KERN_RIGHT_EXISTS;
+        }
 
-		assert(entry == oentry);
-		assert(entry->ie_bits & MACH_PORT_TYPE_SEND_RECEIVE);
-	} else {
-		if (ipc_right_inuse(space, name, entry))
-			return KERN_NAME_EXISTS;
+        assert(entry == oentry);
+        assert(entry->ie_bits & MACH_PORT_TYPE_SEND_RECEIVE);
+    } else {
+        if (ipc_right_inuse(space, name, entry))
+            return KERN_NAME_EXISTS;
 
-		assert(IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_NONE);
-		assert(entry->ie_object == IO_NULL);
+        assert(IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_NONE);
+        assert(entry->ie_object == IO_NULL);
 
-		io_lock(object);
-		if (!io_active(object)) {
-			io_unlock(object);
-			ipc_entry_dealloc(space, name, entry);
-			is_write_unlock(space);
-			return KERN_INVALID_CAPABILITY;
-		}
+        io_lock(object);
+        if (!io_active(object)) {
+            io_unlock(object);
+            ipc_entry_dealloc(space, name, entry);
+            is_write_unlock(space);
+            return KERN_INVALID_CAPABILITY;
+        }
 
-		entry->ie_object = object;
-	}
+        entry->ie_object = object;
+    }
 
-	/* space is write-locked and active, object is locked and active */
+    /* space is write-locked and active, object is locked and active */
 
-	kr = ipc_right_copyout(space, name, entry,
-			       msgt_name, overflow, object);
-	/* object is unlocked */
-	is_write_unlock(space);
-	return kr;
+    kr = ipc_right_copyout(space, name, entry, msgt_name, overflow, object);
+    /* object is unlocked */
+    is_write_unlock(space);
+    return kr;
 }
 
 /*
@@ -913,64 +855,59 @@ ipc_object_copyout_name(
  *		The object is unlocked and loses a reference.
  */
 
-void
-ipc_object_copyout_dest(
-	ipc_space_t		space,
-	ipc_object_t		object,
-	mach_msg_type_name_t	msgt_name,
-	mach_port_name_t	*namep)
+void ipc_object_copyout_dest(ipc_space_t space, ipc_object_t object, mach_msg_type_name_t msgt_name,
+                             mach_port_name_t *namep)
 {
-	mach_port_name_t name;
+    mach_port_name_t name;
 
-	assert(IO_VALID(object));
-	assert(io_active(object));
+    assert(IO_VALID(object));
+    assert(io_active(object));
 
-	io_release(object);
+    io_release(object);
 
-	/*
+    /*
 	 *	If the space is the receiver/owner of the object,
 	 *	then we quietly consume the right and return
 	 *	the space's name for the object.  Otherwise
 	 *	we destroy the right and return MACH_PORT_NULL.
 	 */
 
-	switch (msgt_name) {
-	    case MACH_MSG_TYPE_PORT_SEND: {
-		ipc_port_t port = (ipc_port_t) object;
-		ipc_port_t nsrequest = IP_NULL;
-		mach_port_mscount_t mscount;
+    switch (msgt_name) {
+    case MACH_MSG_TYPE_PORT_SEND: {
+        ipc_port_t port = (ipc_port_t)object;
+        ipc_port_t nsrequest = IP_NULL;
+        mach_port_mscount_t mscount;
 
-		if (port->ip_receiver == space)
-			name = port->ip_receiver_name;
-		else
-			name = MACH_PORT_NULL;
+        if (port->ip_receiver == space)
+            name = port->ip_receiver_name;
+        else
+            name = MACH_PORT_NULL;
 
-		assert(port->ip_srights > 0);
-		if (--port->ip_srights == 0 &&
-		    port->ip_nsrequest != IP_NULL) {
-			nsrequest = port->ip_nsrequest;
-			port->ip_nsrequest = IP_NULL;
-			mscount = port->ip_mscount;
-			ip_unlock(port);
-			ipc_notify_no_senders(nsrequest, mscount);
-		} else
-			ip_unlock(port);
-		break;
-	    }
+        assert(port->ip_srights > 0);
+        if (--port->ip_srights == 0 && port->ip_nsrequest != IP_NULL) {
+            nsrequest = port->ip_nsrequest;
+            port->ip_nsrequest = IP_NULL;
+            mscount = port->ip_mscount;
+            ip_unlock(port);
+            ipc_notify_no_senders(nsrequest, mscount);
+        } else
+            ip_unlock(port);
+        break;
+    }
 
-	    case MACH_MSG_TYPE_PORT_SEND_ONCE: {
-		ipc_port_t port = (ipc_port_t) object;
+    case MACH_MSG_TYPE_PORT_SEND_ONCE: {
+        ipc_port_t port = (ipc_port_t)object;
 
-		assert(port->ip_sorights > 0);
+        assert(port->ip_sorights > 0);
 
-		if (port->ip_receiver == space) {
-			/* quietly consume the send-once right */
+        if (port->ip_receiver == space) {
+            /* quietly consume the send-once right */
 
-			port->ip_sorights--;
-			name = port->ip_receiver_name;
-			ip_unlock(port);
-		} else {
-			/*
+            port->ip_sorights--;
+            name = port->ip_receiver_name;
+            ip_unlock(port);
+        } else {
+            /*
 			 *	A very bizarre case.  The message
 			 *	was received, but before this copyout
 			 *	happened the space lost receive rights.
@@ -979,22 +916,22 @@ ipc_object_copyout_dest(
 			 *	so generate a send-once notification.
 			 */
 
-			ip_reference(port); /* restore ref */
-			ip_unlock(port);
+            ip_reference(port); /* restore ref */
+            ip_unlock(port);
 
-			ipc_notify_send_once(port);
-			name = MACH_PORT_NULL;
-		}
+            ipc_notify_send_once(port);
+            name = MACH_PORT_NULL;
+        }
 
-		break;
-	    }
+        break;
+    }
 
-	    default:
-		panic("ipc_object_copyout_dest: strange rights");
-		name = MACH_PORT_DEAD;
-	}
+    default:
+        panic("ipc_object_copyout_dest: strange rights");
+        name = MACH_PORT_DEAD;
+    }
 
-	*namep = name;
+    *namep = name;
 }
 
 /*
@@ -1011,38 +948,33 @@ ipc_object_copyout_dest(
  *		KERN_RESOURCE_SHORTAGE	Couldn't allocate new entry.
  */
 
-kern_return_t
-ipc_object_rename(
-	ipc_space_t		space,
-	mach_port_name_t	oname,
-	mach_port_name_t	nname)
+kern_return_t ipc_object_rename(ipc_space_t space, mach_port_name_t oname, mach_port_name_t nname)
 {
-	ipc_entry_t oentry, nentry;
-	kern_return_t kr;
-	
-	kr = ipc_entry_alloc_name(space, nname, &nentry);
-	if (kr != KERN_SUCCESS)
-		return kr;
+    ipc_entry_t oentry, nentry;
+    kern_return_t kr;
 
-	/* space is write-locked and active */
+    kr = ipc_entry_alloc_name(space, nname, &nentry);
+    if (kr != KERN_SUCCESS)
+        return kr;
 
-	if (ipc_right_inuse(space, nname, nentry)) {
-		/* space is unlocked */
-		return KERN_NAME_EXISTS;
-	}
+    /* space is write-locked and active */
 
-	/* don't let ipc_entry_lookup see the uninitialized new entry */
+    if (ipc_right_inuse(space, nname, nentry)) {
+        /* space is unlocked */
+        return KERN_NAME_EXISTS;
+    }
 
-	if ((oname == nname) ||
-	    ((oentry = ipc_entry_lookup(space, oname)) == IE_NULL)) {
-		ipc_entry_dealloc(space, nname, nentry);
-		is_write_unlock(space);
-		return KERN_INVALID_NAME;
-	}
+    /* don't let ipc_entry_lookup see the uninitialized new entry */
 
-	kr = ipc_right_rename(space, oname, oentry, nname, nentry);
-	/* space is unlocked */
-	return kr;
+    if ((oname == nname) || ((oentry = ipc_entry_lookup(space, oname)) == IE_NULL)) {
+        ipc_entry_dealloc(space, nname, nentry);
+        is_write_unlock(space);
+        return KERN_INVALID_NAME;
+    }
+
+    kr = ipc_right_rename(space, oname, oentry, nname, nentry);
+    /* space is unlocked */
+    return kr;
 }
 
 /*
@@ -1057,16 +989,16 @@ ipc_object_rename(
  * User allocated label handles can never be modified.
  */
 #if CONFIG_MACF_MACH
-struct label *io_getlabel (ipc_object_t objp)
+struct label *io_getlabel(ipc_object_t objp)
 {
-	ipc_port_t port = (ipc_port_t)objp;
+    ipc_port_t port = (ipc_port_t)objp;
 
-	assert(io_otype(objp) == IOT_PORT);
+    assert(io_otype(objp) == IOT_PORT);
 
-	if (ip_kotype(port) == IKOT_LABELH)
-		return &((ipc_labelh_t) port->ip_kobject)->lh_label;
-	else
-		return &port->ip_label;
+    if (ip_kotype(port) == IKOT_LABELH)
+        return &((ipc_labelh_t)port->ip_kobject)->lh_label;
+    else
+        return &port->ip_label;
 }
 #endif
 
@@ -1074,17 +1006,14 @@ struct label *io_getlabel (ipc_object_t objp)
  *	Check whether the object is a port if so, free it.  But
  *	keep track of that fact.
  */
-void
-io_free(
-	unsigned int	otype,
-	ipc_object_t	object)
+void io_free(unsigned int otype, ipc_object_t object)
 {
-	ipc_port_t	port;
+    ipc_port_t port;
 
-	if (otype == IOT_PORT) {
-		port = (ipc_port_t) object;
-		ipc_port_finalize(port);
-	}
-	io_lock_destroy(object);
-	zfree(ipc_object_zones[otype], object);
+    if (otype == IOT_PORT) {
+        port = (ipc_port_t)object;
+        ipc_port_finalize(port);
+    }
+    io_lock_destroy(object);
+    zfree(ipc_object_zones[otype], object);
 }

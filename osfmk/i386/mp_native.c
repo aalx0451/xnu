@@ -36,77 +36,72 @@
 
 /* PAL-related routines */
 void i386_cpu_IPI(int cpu);
-boolean_t i386_smp_init(int nmi_vector, i386_intr_func_t nmi_handler, 
-		int ipi_vector, i386_intr_func_t ipi_handler);
+boolean_t i386_smp_init(int nmi_vector, i386_intr_func_t nmi_handler, int ipi_vector,
+                        i386_intr_func_t ipi_handler);
 void i386_start_cpu(int lapic_id, int cpu_num);
 void i386_send_NMI(int cpu);
 void handle_pending_TLB_flushes(void);
 
-extern void	slave_pstart(void);
+extern void slave_pstart(void);
 
-#ifdef	MP_DEBUG
-int	trappedalready = 0;	/* (BRINGUP) */
-#endif	/* MP_DEBUG */
+#ifdef MP_DEBUG
+int trappedalready = 0; /* (BRINGUP) */
+#endif                  /* MP_DEBUG */
 
-boolean_t
-i386_smp_init(int nmi_vector, i386_intr_func_t nmi_handler, int ipi_vector, i386_intr_func_t ipi_handler)
+boolean_t i386_smp_init(int nmi_vector, i386_intr_func_t nmi_handler, int ipi_vector,
+                        i386_intr_func_t ipi_handler)
 {
-	/* Local APIC? */
-	if (!lapic_probe())
-		return FALSE;
+    /* Local APIC? */
+    if (!lapic_probe())
+        return FALSE;
 
-	lapic_init();
-	lapic_configure();
-	lapic_set_intr_func(nmi_vector,  nmi_handler);
-	lapic_set_intr_func(ipi_vector, ipi_handler);
+    lapic_init();
+    lapic_configure();
+    lapic_set_intr_func(nmi_vector, nmi_handler);
+    lapic_set_intr_func(ipi_vector, ipi_handler);
 
-	install_real_mode_bootstrap(slave_pstart);
+    install_real_mode_bootstrap(slave_pstart);
 
-	return TRUE;
+    return TRUE;
 }
 
-void
-i386_start_cpu(int lapic_id, __unused int cpu_num )
+void i386_start_cpu(int lapic_id, __unused int cpu_num)
 {
-	LAPIC_WRITE_ICR(lapic_id, LAPIC_ICR_DM_INIT);
-	delay(100);
-	LAPIC_WRITE_ICR(lapic_id,
-			LAPIC_ICR_DM_STARTUP|(REAL_MODE_BOOTSTRAP_OFFSET>>12));
+    LAPIC_WRITE_ICR(lapic_id, LAPIC_ICR_DM_INIT);
+    delay(100);
+    LAPIC_WRITE_ICR(lapic_id, LAPIC_ICR_DM_STARTUP | (REAL_MODE_BOOTSTRAP_OFFSET >> 12));
 }
 
-void
-i386_send_NMI(int cpu)
+void i386_send_NMI(int cpu)
 {
-	boolean_t state = ml_set_interrupts_enabled(FALSE);
-	/* Program the interrupt command register */
-	/* The vector is ignored in this case--the target CPU will enter on the
+    boolean_t state = ml_set_interrupts_enabled(FALSE);
+    /* Program the interrupt command register */
+    /* The vector is ignored in this case--the target CPU will enter on the
 	 * NMI vector.
 	 */
-	LAPIC_WRITE_ICR(cpu_to_lapic[cpu],
-			LAPIC_VECTOR(INTERPROCESSOR)|LAPIC_ICR_DM_NMI);
-	(void) ml_set_interrupts_enabled(state);
+    LAPIC_WRITE_ICR(cpu_to_lapic[cpu], LAPIC_VECTOR(INTERPROCESSOR) | LAPIC_ICR_DM_NMI);
+    (void)ml_set_interrupts_enabled(state);
 }
 
-void
-handle_pending_TLB_flushes(void)
+void handle_pending_TLB_flushes(void)
 {
-	volatile int	*my_word = &current_cpu_datap()->cpu_signals;
+    volatile int *my_word = &current_cpu_datap()->cpu_signals;
 
-	if (i_bit(MP_TLB_FLUSH, my_word)  && (pmap_tlb_flush_timeout == FALSE)) {
-		DBGLOG(cpu_handle, cpu_number(), MP_TLB_FLUSH);
-		i_bit_clear(MP_TLB_FLUSH, my_word);
-		pmap_update_interrupt();
-	}
+    if (i_bit(MP_TLB_FLUSH, my_word) && (pmap_tlb_flush_timeout == FALSE)) {
+        DBGLOG(cpu_handle, cpu_number(), MP_TLB_FLUSH);
+        i_bit_clear(MP_TLB_FLUSH, my_word);
+        pmap_update_interrupt();
+    }
 }
 
-void
-i386_cpu_IPI(int cpu)
+void i386_cpu_IPI(int cpu)
 {
-#ifdef	MP_DEBUG
-	if(cpu_datap(cpu)->cpu_signals & 6) {	/* (BRINGUP) */
-		kprintf("i386_cpu_IPI: sending enter debugger signal (%08X) to cpu %d\n", cpu_datap(cpu)->cpu_signals, cpu);
-	}
-#endif	/* MP_DEBUG */
+#ifdef MP_DEBUG
+    if (cpu_datap(cpu)->cpu_signals & 6) { /* (BRINGUP) */
+        kprintf("i386_cpu_IPI: sending enter debugger signal (%08X) to cpu %d\n",
+                cpu_datap(cpu)->cpu_signals, cpu);
+    }
+#endif /* MP_DEBUG */
 
-	lapic_send_ipi(cpu, LAPIC_VECTOR(INTERPROCESSOR));
+    lapic_send_ipi(cpu, LAPIC_VECTOR(INTERPROCESSOR));
 }

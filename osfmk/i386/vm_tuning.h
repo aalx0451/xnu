@@ -61,7 +61,7 @@
  *	VM tuning parameters for the i386 (without reference bits).
  */
 
-#ifndef	_I386_VM_TUNING_H_
-#define	_I386_VM_TUNING_H_
+#ifndef _I386_VM_TUNING_H_
+#define _I386_VM_TUNING_H_
 
-#endif	/* _I386_VM_TUNING_H_ */
+#endif /* _I386_VM_TUNING_H_ */

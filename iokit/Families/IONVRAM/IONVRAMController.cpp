@@ -33,18 +33,18 @@
 OSDefineMetaClass(IONVRAMController, IOService);
 OSDefineAbstractStructors(IONVRAMController, IOService);
 
-
 // ****************************************************************************
 // init
 //
 // ****************************************************************************
 bool IONVRAMController::start(IOService *provider)
 {
-  if(!super::start(provider)) return false;
-  
-  getPlatform()->registerNVRAMController(this);
-  
-  return true;
+    if (!super::start(provider))
+        return false;
+
+    getPlatform()->registerNVRAMController(this);
+
+    return true;
 }
 
 // ****************************************************************************
@@ -52,6 +52,4 @@ bool IONVRAMController::start(IOService *provider)
 //
 //
 // ****************************************************************************
-void IONVRAMController::sync(void)
-{
-}
+void IONVRAMController::sync(void) {}

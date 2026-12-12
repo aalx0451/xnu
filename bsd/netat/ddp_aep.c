@@ -48,7 +48,7 @@
 
 #include <net/if.h>
 
-#include <netat/sysglue.h> 
+#include <netat/sysglue.h>
 #include <netat/appletalk.h>
 #include <netat/ep.h>
 #include <netat/ddp.h>
@@ -67,52 +67,48 @@ extern snmpStats_t snmpStats;
 /*								*/
 /****************************************************************/
 
-void ep_input (mp, ifID)
-     gbuf_t	*mp;
-     register at_ifaddr_t *ifID;
+void ep_input(mp, ifID) gbuf_t *mp;
+register at_ifaddr_t *ifID;
 {
-	register at_ddp_t	*ddp;
+    register at_ddp_t *ddp;
 
-	snmpStats.ec_echoReq++;
-	ddp = (at_ddp_t *)gbuf_rptr(mp);
+    snmpStats.ec_echoReq++;
+    ddp = (at_ddp_t *)gbuf_rptr(mp);
 
-	/* ep packets that have a source broadcast can cause
+    /* ep packets that have a source broadcast can cause
          * possible broadcast storms, prevent that here
          */
-	if ( NET_VALUE(ddp->src_net) == 0 || ddp->src_node == 255) {
-		gbuf_freem(mp);
-		return;
-	}
-	
-	/*
+    if (NET_VALUE(ddp->src_net) == 0 || ddp->src_node == 255) {
+        gbuf_freem(mp);
+        return;
+    }
+
+    /*
 	 * Check if this AEP message is for us or need to be forwarded
 	 */
-	if (!ROUTING_MODE || 
-	    ((ifID->ifThisNode.s_net == NET_VALUE(ddp->dst_net))
-	    && (ifID->ifThisNode.s_node == ddp->dst_node))) {
+    if (!ROUTING_MODE || ((ifID->ifThisNode.s_net == NET_VALUE(ddp->dst_net)) &&
+                          (ifID->ifThisNode.s_node == ddp->dst_node))) {
 
-		dPrintf(D_M_AEP, D_L_INFO, ("aep_input: received for this port from %d:%d\n",
-			NET_VALUE(ddp->src_net), ddp->src_node));
+        dPrintf(D_M_AEP, D_L_INFO,
+                ("aep_input: received for this port from %d:%d\n", NET_VALUE(ddp->src_net),
+                 ddp->src_node));
 
-		if (ddp->type == DDP_ECHO && 
-		    ddp->data[0] == EP_REQUEST) {
-			ddp->data[0] = EP_REPLY;
-			NET_NET(ddp->dst_net, ddp->src_net);
-			ddp->dst_node = ddp->src_node;
-			ddp->dst_socket = ddp->src_socket;
-			/* send the packet out.... */
-			snmpStats.ec_echoReply++;
-			(void)ddp_output(&mp, (at_socket)EP_SOCKET, FALSE);
-		} else
-			gbuf_freem(mp);
-	}
-	else {
-		dPrintf(D_M_AEP, D_L_INFO,
-			 ("aep_input: calling routing needed  from %d:%d to %d:%d\n",
-			NET_VALUE(ddp->src_net), ddp->src_node, NET_VALUE(ddp->dst_net),
-			ddp->dst_node));
-		routing_needed(mp, ifID, TRUE);
-	}
+        if (ddp->type == DDP_ECHO && ddp->data[0] == EP_REQUEST) {
+            ddp->data[0] = EP_REPLY;
+            NET_NET(ddp->dst_net, ddp->src_net);
+            ddp->dst_node = ddp->src_node;
+            ddp->dst_socket = ddp->src_socket;
+            /* send the packet out.... */
+            snmpStats.ec_echoReply++;
+            (void)ddp_output(&mp, (at_socket)EP_SOCKET, FALSE);
+        } else
+            gbuf_freem(mp);
+    } else {
+        dPrintf(D_M_AEP, D_L_INFO,
+                ("aep_input: calling routing needed  from %d:%d to %d:%d\n",
+                 NET_VALUE(ddp->src_net), ddp->src_node, NET_VALUE(ddp->dst_net), ddp->dst_node));
+        routing_needed(mp, ifID, TRUE);
+    }
 
-	return;
+    return;
 }

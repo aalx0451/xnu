@@ -48,7 +48,7 @@
 #include <kern/assert.h>
 #include <mach/policy.h>
 
-#include <ipc/ipc_port.h>	/* We use something from in here */
+#include <ipc/ipc_port.h> /* We use something from in here */
 
 /*
  *	task_swappable:	[exported]
@@ -56,20 +56,16 @@
  *	Make a task swappable or non-swappable. If made non-swappable,
  *	it will be swapped in.
  */
-kern_return_t
-task_swappable(
-	host_priv_t host_priv,
-	task_t task,
-	__unused boolean_t make_swappable)
+kern_return_t task_swappable(host_priv_t host_priv, task_t task, __unused boolean_t make_swappable)
 {
-	if (host_priv == HOST_PRIV_NULL)
-		return (KERN_INVALID_ARGUMENT);
+    if (host_priv == HOST_PRIV_NULL)
+        return (KERN_INVALID_ARGUMENT);
 
-	if (task == TASK_NULL)
-		return (KERN_INVALID_ARGUMENT);
+    if (task == TASK_NULL)
+        return (KERN_INVALID_ARGUMENT);
 
-	/*
+    /*
 	 * We don't support swapping, this call is purely advisory.
 	 */
-	return (KERN_SUCCESS);
+    return (KERN_SUCCESS);
 }

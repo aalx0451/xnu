@@ -41,38 +41,42 @@ Purpose: Common header file containing handy macros and definitions used
 
 //////////////////////////// Assert/Verify Macros /////////////////////////////
 
-#if		defined(macintosh) || defined(__APPLE__)
-/* TBD */
-#define chFAIL(szMSG)                                          
-#define chASSERTFAIL(file,line,expr) 
+#if defined(macintosh) || defined(__APPLE__)
+    /* TBD */
+    #define chFAIL(szMSG)
+    #define chASSERTFAIL(file, line, expr)
 #else
-#define chFAIL(szMSG) {                                                   \
-      MessageBox(GetActiveWindow(), szMSG,                                \
-         __TEXT("Assertion Failed"), MB_OK | MB_ICONERROR);               \
-      DebugBreak();                                                       \
-   }
+    #define chFAIL(szMSG)                                                    \
+        {                                                                    \
+            MessageBox(GetActiveWindow(), szMSG, __TEXT("Assertion Failed"), \
+                       MB_OK | MB_ICONERROR);                                \
+            DebugBreak();                                                    \
+        }
 
-/* Put up an assertion failure message box. */
-#define chASSERTFAIL(file,line,expr) {                                    \
-      TCHAR sz[128];                                                      \
-      wsprintf(sz, __TEXT("File %hs, line %d : %hs"), file, line, expr);  \
-      chFAIL(sz);                                                         \
-   }
+    /* Put up an assertion failure message box. */
+    #define chASSERTFAIL(file, line, expr)                                     \
+        {                                                                      \
+            TCHAR sz[128];                                                     \
+            wsprintf(sz, __TEXT("File %hs, line %d : %hs"), file, line, expr); \
+            chFAIL(sz);                                                        \
+        }
 
-#endif	/* macintosh */
+#endif /* macintosh */
 
 /* Put up a message box if an assertion fails in a debug build. */
 #ifdef _DEBUG
-#define chASSERT(x) if (!(x)) chASSERTFAIL(__FILE__, __LINE__, #x)
+    #define chASSERT(x) \
+        if (!(x))       \
+        chASSERTFAIL(__FILE__, __LINE__, #x)
 #else
-#define chASSERT(x)
+    #define chASSERT(x)
 #endif
 
 /* Assert in debug builds, but don't remove the code in retail builds. */
 #ifdef _DEBUG
-#define chVERIFY(x) chASSERT(x)
+    #define chVERIFY(x) chASSERT(x)
 #else
-#define chVERIFY(x) (x)
+    #define chVERIFY(x) (x)
 #endif
 
-#endif	/* ASSERT_VERIFY_H */
+#endif /* ASSERT_VERIFY_H */

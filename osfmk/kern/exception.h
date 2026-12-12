@@ -42,23 +42,22 @@
  * There are arrays of these maintained at the activation, task, and host.
  */
 struct exception_action {
-	struct ipc_port		*port;		/* exception port */
-	thread_state_flavor_t	flavor;		/* state flavor to send */
-	exception_behavior_t	behavior;	/* exception type to raise */
-	boolean_t		privileged;	/* survives ipc_task_reset */
+    struct ipc_port *port;         /* exception port */
+    thread_state_flavor_t flavor;  /* state flavor to send */
+    exception_behavior_t behavior; /* exception type to raise */
+    boolean_t privileged;          /* survives ipc_task_reset */
 };
 
 /* Make an up-call to a thread's exception server */
-extern void exception_triage(
-	exception_type_t	exception,
-	mach_exception_data_t	code,
-	mach_msg_type_number_t	codeCnt);
+extern void exception_triage(exception_type_t exception, mach_exception_data_t code,
+                             mach_msg_type_number_t codeCnt);
 
 /* Notify system performance monitor */
 extern kern_return_t sys_perf_notify(thread_t thread, int pid);
 
 /* Notify crash reporter */
 extern kern_return_t task_exception_notify(exception_type_t exception,
-	mach_exception_data_type_t code, mach_exception_data_type_t subcode);
+                                           mach_exception_data_type_t code,
+                                           mach_exception_data_type_t subcode);
 
-#endif	/* _KERN_EXCEPTION_H_ */
+#endif /* _KERN_EXCEPTION_H_ */

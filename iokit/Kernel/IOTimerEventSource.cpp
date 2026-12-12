@@ -43,7 +43,7 @@ __END_DECLS
 #include <IOKit/IOKitDebug.h>
 
 #if CONFIG_DTRACE
-#include <mach/sdt.h>
+    #include <mach/sdt.h>
 #endif
 
 #define super IOEventSource
@@ -59,38 +59,39 @@ OSMetaClassDefineReservedUnused(IOTimerEventSource, 7);
 
 #if IOKITSTATS
 
-#define IOStatisticsInitializeCounter() \
-do { \
-	IOStatistics::setCounterType(IOEventSource::reserved->counter, kIOStatisticsTimerEventSourceCounter); \
-} while (0)
+    #define IOStatisticsInitializeCounter()                                     \
+        do {                                                                    \
+            IOStatistics::setCounterType(IOEventSource::reserved->counter,      \
+                                         kIOStatisticsTimerEventSourceCounter); \
+        } while (0)
 
-#define IOStatisticsOpenGate() \
-do { \
-	IOStatistics::countOpenGate(me->IOEventSource::reserved->counter); \
-} while (0)
+    #define IOStatisticsOpenGate()                                             \
+        do {                                                                   \
+            IOStatistics::countOpenGate(me->IOEventSource::reserved->counter); \
+        } while (0)
 
-#define IOStatisticsCloseGate() \
-do { \
-	IOStatistics::countCloseGate(me->IOEventSource::reserved->counter); \
-} while (0)
+    #define IOStatisticsCloseGate()                                             \
+        do {                                                                    \
+            IOStatistics::countCloseGate(me->IOEventSource::reserved->counter); \
+        } while (0)
 
-#define IOStatisticsTimeout() \
-do { \
-	IOStatistics::countTimerTimeout(me->IOEventSource::reserved->counter); \
-} while (0)
+    #define IOStatisticsTimeout()                                                  \
+        do {                                                                       \
+            IOStatistics::countTimerTimeout(me->IOEventSource::reserved->counter); \
+        } while (0)
 
 #else
 
-#define IOStatisticsInitializeCounter()
-#define IOStatisticsOpenGate()
-#define IOStatisticsCloseGate()
-#define IOStatisticsTimeout()
+    #define IOStatisticsInitializeCounter()
+    #define IOStatisticsOpenGate()
+    #define IOStatisticsCloseGate()
+    #define IOStatisticsTimeout()
 
 #endif /* IOKITSTATS */
 
-// 
+//
 // reserved != 0 means IOTimerEventSource::timeoutAndRelease is being used,
-// not a subclassed implementation. 
+// not a subclassed implementation.
 //
 
 // Timeout handler function. This function is called by the kernel when
@@ -98,36 +99,33 @@ do { \
 //
 void IOTimerEventSource::timeout(void *self)
 {
-    IOTimerEventSource *me = (IOTimerEventSource *) self;
+    IOTimerEventSource *me = (IOTimerEventSource *)self;
 
     IOStatisticsTimeout();
 
-    if (me->enabled && me->action)
-    {
-        IOWorkLoop *
-        wl = me->workLoop;
-        if (wl)
-        {
+    if (me->enabled && me->action) {
+        IOWorkLoop *wl = me->workLoop;
+        if (wl) {
             Action doit;
             wl->closeGate();
             IOStatisticsCloseGate();
-            doit = (Action) me->action;
-            if (doit && me->enabled && AbsoluteTime_to_scalar(&me->abstime))
-            {
-            	bool    trace = (gIOKitTrace & kIOTraceTimers) ? true : false;
-            	
-            	if (trace)
-                	IOTimeStampStartConstant(IODBG_TIMES(IOTIMES_ACTION),
-											 (uintptr_t) doit, (uintptr_t) me->owner);
-				
+            doit = (Action)me->action;
+            if (doit && me->enabled && AbsoluteTime_to_scalar(&me->abstime)) {
+                bool trace = (gIOKitTrace & kIOTraceTimers) ? true : false;
+
+                if (trace)
+                    IOTimeStampStartConstant(IODBG_TIMES(IOTIMES_ACTION), (uintptr_t)doit,
+                                             (uintptr_t)me->owner);
+
                 (*doit)(me->owner, me);
 #if CONFIG_DTRACE
-		DTRACE_TMR3(iotescallout__expire, Action, doit, OSObject, me->owner, void, me->workLoop);
+                DTRACE_TMR3(iotescallout__expire, Action, doit, OSObject, me->owner, void,
+                            me->workLoop);
 #endif
-                
-				if (trace)
-                	IOTimeStampEndConstant(IODBG_TIMES(IOTIMES_ACTION),
-										   (uintptr_t) doit, (uintptr_t) me->owner);
+
+                if (trace)
+                    IOTimeStampEndConstant(IODBG_TIMES(IOTIMES_ACTION), (uintptr_t)doit,
+                                           (uintptr_t)me->owner);
             }
             IOStatisticsOpenGate();
             wl->openGate();
@@ -135,41 +133,38 @@ void IOTimerEventSource::timeout(void *self)
     }
 }
 
-void IOTimerEventSource::timeoutAndRelease(void * self, void * c)
+void IOTimerEventSource::timeoutAndRelease(void *self, void *c)
 {
-    IOTimerEventSource *me = (IOTimerEventSource *) self;
-	/* The second parameter (a pointer) gets abused to carry an SInt32, so on LP64, "count"
+    IOTimerEventSource *me = (IOTimerEventSource *)self;
+    /* The second parameter (a pointer) gets abused to carry an SInt32, so on LP64, "count"
 	   must be cast to "long" before, in order to tell GCC we're not truncating a pointer. */
-	SInt32 count = (SInt32) (long) c;
+    SInt32 count = (SInt32)(long)c;
 
     IOStatisticsTimeout();
-	
-    if (me->enabled && me->action)
-    {
-        IOWorkLoop *
-        wl = me->reserved->workLoop;
-        if (wl)
-        {
+
+    if (me->enabled && me->action) {
+        IOWorkLoop *wl = me->reserved->workLoop;
+        if (wl) {
             Action doit;
             wl->closeGate();
             IOStatisticsCloseGate();
-            doit = (Action) me->action;
-            if (doit && (me->reserved->calloutGeneration == count))
-            {
-            	bool    trace = (gIOKitTrace & kIOTraceTimers) ? true : false;
-            	
-            	if (trace)
-                	IOTimeStampStartConstant(IODBG_TIMES(IOTIMES_ACTION),
-											 (uintptr_t) doit, (uintptr_t) me->owner);
-				
+            doit = (Action)me->action;
+            if (doit && (me->reserved->calloutGeneration == count)) {
+                bool trace = (gIOKitTrace & kIOTraceTimers) ? true : false;
+
+                if (trace)
+                    IOTimeStampStartConstant(IODBG_TIMES(IOTIMES_ACTION), (uintptr_t)doit,
+                                             (uintptr_t)me->owner);
+
                 (*doit)(me->owner, me);
 #if CONFIG_DTRACE
-		DTRACE_TMR3(iotescallout__expire, Action, doit, OSObject, me->owner, void, me->workLoop);
+                DTRACE_TMR3(iotescallout__expire, Action, doit, OSObject, me->owner, void,
+                            me->workLoop);
 #endif
-                
-				if (trace)
-                	IOTimeStampEndConstant(IODBG_TIMES(IOTIMES_ACTION),
-										   (uintptr_t) doit, (uintptr_t) me->owner);
+
+                if (trace)
+                    IOTimeStampEndConstant(IODBG_TIMES(IOTIMES_ACTION), (uintptr_t)doit,
+                                           (uintptr_t)me->owner);
             }
             IOStatisticsOpenGate();
             wl->openGate();
@@ -185,13 +180,13 @@ void IOTimerEventSource::setTimeoutFunc()
     // reserved != 0 means IOTimerEventSource::timeoutAndRelease is being used,
     // not a subclassed implementation
     reserved = IONew(ExpansionData, 1);
-    calloutEntry = (void *) thread_call_allocate((thread_call_func_t) &IOTimerEventSource::timeoutAndRelease,
-                                                 (thread_call_param_t) this);
+    calloutEntry = (void *)thread_call_allocate(
+        (thread_call_func_t)&IOTimerEventSource::timeoutAndRelease, (thread_call_param_t)this);
 }
 
 bool IOTimerEventSource::init(OSObject *inOwner, Action inAction)
 {
-    if (!super::init(inOwner, (IOEventSource::Action) inAction) )
+    if (!super::init(inOwner, (IOEventSource::Action)inAction))
         return false;
 
     setTimeoutFunc();
@@ -203,8 +198,7 @@ bool IOTimerEventSource::init(OSObject *inOwner, Action inAction)
     return true;
 }
 
-IOTimerEventSource *
-IOTimerEventSource::timerEventSource(OSObject *inOwner, Action inAction)
+IOTimerEventSource *IOTimerEventSource::timerEventSource(OSObject *inOwner, Action inAction)
 {
     IOTimerEventSource *me = new IOTimerEventSource;
 
@@ -220,7 +214,7 @@ void IOTimerEventSource::free()
 {
     if (calloutEntry) {
         cancelTimeout();
-        thread_call_free((thread_call_t) calloutEntry);    
+        thread_call_free((thread_call_t)calloutEntry);
     }
 
     if (reserved)
@@ -233,10 +227,9 @@ void IOTimerEventSource::cancelTimeout()
 {
     if (reserved)
         reserved->calloutGeneration++;
-    bool active = thread_call_cancel((thread_call_t) calloutEntry);
+    bool active = thread_call_cancel((thread_call_t)calloutEntry);
     AbsoluteTime_to_scalar(&abstime) = 0;
-    if (active && reserved)
-    {
+    if (active && reserved) {
         release();
         workLoop->release();
     }
@@ -253,10 +246,9 @@ void IOTimerEventSource::disable()
 {
     if (reserved)
         reserved->calloutGeneration++;
-    bool active = thread_call_cancel((thread_call_t) calloutEntry);
+    bool active = thread_call_cancel((thread_call_t)calloutEntry);
     super::disable();
-    if (active && reserved)
-    {
+    if (active && reserved) {
         release();
         workLoop->release();
     }
@@ -290,10 +282,8 @@ IOReturn IOTimerEventSource::setTimeout(mach_timespec_t interval)
 {
     AbsoluteTime end, nsecs;
 
-    clock_interval_to_absolutetime_interval
-        (interval.tv_nsec, kNanosecondScale, &nsecs);
-    clock_interval_to_deadline
-        (interval.tv_sec, NSEC_PER_SEC, &end);
+    clock_interval_to_absolutetime_interval(interval.tv_nsec, kNanosecondScale, &nsecs);
+    clock_interval_to_deadline(interval.tv_sec, NSEC_PER_SEC, &end);
     ADD_ABSOLUTETIME(&end, &nsecs);
 
     return wakeAtTime(end);
@@ -338,10 +328,8 @@ IOReturn IOTimerEventSource::wakeAtTime(mach_timespec_t inAbstime)
 {
     AbsoluteTime end, nsecs;
 
-    clock_interval_to_absolutetime_interval
-        (inAbstime.tv_nsec, kNanosecondScale, &nsecs);
-    clock_interval_to_absolutetime_interval
-        (inAbstime.tv_sec, kSecondScale, &end);
+    clock_interval_to_absolutetime_interval(inAbstime.tv_nsec, kNanosecondScale, &nsecs);
+    clock_interval_to_absolutetime_interval(inAbstime.tv_sec, kSecondScale, &end);
     ADD_ABSOLUTETIME(&end, &nsecs);
 
     return wakeAtTime(end);
@@ -351,7 +339,7 @@ IOReturn IOTimerEventSource::wakeAtTime(mach_timespec_t inAbstime)
 void IOTimerEventSource::setWorkLoop(IOWorkLoop *inWorkLoop)
 {
     super::setWorkLoop(inWorkLoop);
-    if ( enabled && AbsoluteTime_to_scalar(&abstime) && workLoop )
+    if (enabled && AbsoluteTime_to_scalar(&abstime) && workLoop)
         wakeAtTime(abstime);
 }
 
@@ -361,23 +349,20 @@ IOReturn IOTimerEventSource::wakeAtTime(AbsoluteTime inAbstime)
         return kIOReturnNoResources;
 
     abstime = inAbstime;
-    if ( enabled && AbsoluteTime_to_scalar(&inAbstime) && AbsoluteTime_to_scalar(&abstime) && workLoop )
-    {
-        if (reserved)
-        {
+    if (enabled && AbsoluteTime_to_scalar(&inAbstime) && AbsoluteTime_to_scalar(&abstime) &&
+        workLoop) {
+        if (reserved) {
             retain();
             workLoop->retain();
             reserved->workLoop = workLoop;
             reserved->calloutGeneration++;
-            if (thread_call_enter1_delayed((thread_call_t) calloutEntry, 
-                    (void *) reserved->calloutGeneration, inAbstime))
-            {
+            if (thread_call_enter1_delayed((thread_call_t)calloutEntry,
+                                           (void *)reserved->calloutGeneration, inAbstime)) {
                 release();
                 workLoop->release();
             }
-        }
-        else
-            thread_call_enter_delayed((thread_call_t) calloutEntry, inAbstime);
+        } else
+            thread_call_enter_delayed((thread_call_t)calloutEntry, inAbstime);
     }
 
     return kIOReturnSuccess;

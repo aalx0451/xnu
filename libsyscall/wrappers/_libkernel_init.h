@@ -32,20 +32,20 @@
 #include <mach/mach.h>
 
 typedef struct _libkernel_functions {
-	/* for mach dependencies on libc */
-	mach_port_t (*get_reply_port)(void);
-	void (*set_reply_port)(mach_port_t);
-	
-	/* dlsym() for looking up catch_exception_raise */
-	void* (*dlsym)(void*, const char*);
+    /* for mach dependencies on libc */
+    mach_port_t (*get_reply_port)(void);
+    void (*set_reply_port)(mach_port_t);
 
-	/* placeholders for struct layout compatibility with Libsystem */
-	void *_placeholder_1;
-	void *_placeholder_2;
-	
-	/* for setting errno in libc */
-	void (*set_errno)(int);
-	int* (*get_errno)(void);
+    /* dlsym() for looking up catch_exception_raise */
+    void *(*dlsym)(void *, const char *);
+
+    /* placeholders for struct layout compatibility with Libsystem */
+    void *_placeholder_1;
+    void *_placeholder_2;
+
+    /* for setting errno in libc */
+    void (*set_errno)(int);
+    int *(*get_errno)(void);
 
 } _libkernel_functions_t;
 

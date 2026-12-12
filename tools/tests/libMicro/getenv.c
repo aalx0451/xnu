@@ -40,87 +40,83 @@
 
 #include "libmicro.h"
 
-#define	DEFS			100
+#define DEFS 100
 
-static int			opts = DEFS;
+static int opts = DEFS;
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	(void) sprintf(lm_optstr, "s:");
+    (void)sprintf(lm_optstr, "s:");
 
-	lm_tsdsize = 0;
+    lm_tsdsize = 0;
 
-	(void) sprintf(lm_usage,
-	    "       [-s search-size (default = %d)]\n"
-	    "notes: measures time to search env for missing string\n",
-	    DEFS);
+    (void)sprintf(lm_usage,
+                  "       [-s search-size (default = %d)]\n"
+                  "notes: measures time to search env for missing string\n",
+                  DEFS);
 
-	lm_nsecs_per_op = 200;
+    lm_nsecs_per_op = 200;
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	switch (opt) {
-	case 's':
-		opts = atoi(optarg);
-		break;
-	default:
-		return (-1);
-	}
-	return (0);
+    switch (opt) {
+    case 's':
+        opts = atoi(optarg);
+        break;
+    default:
+        return (-1);
+    }
+    return (0);
 }
 
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
-	extern char **		environ;
-	int			i, j;
+    extern char **environ;
+    int i, j;
 
-	/* count environment strings */
+    /* count environment strings */
 
-	for (i = 0; environ[i++]; )
-		;
+    for (i = 0; environ[i++];)
+        ;
 
-	/*
+    /*
 	 * pad to desired count
 	 */
 
-	if (opts < i)
-		opts = i;
+    if (opts < i)
+        opts = i;
 
-	for (j = i; j < opts; j++) {
-		char buf[80];
-		(void) sprintf(buf, "VAR_%d=%d", j, j);
-		(void) putenv(strdup(buf));
-	}
+    for (j = i; j < opts; j++) {
+        char buf[80];
+        (void)sprintf(buf, "VAR_%d=%d", j, j);
+        (void)putenv(strdup(buf));
+    }
 
-	return (0);
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int			i;
-	char 			*search = "RUMPLSTILTSKIN";
+    int i;
+    char *search = "RUMPLSTILTSKIN";
 
-	for (i = 0; i < lm_optB; i += 10) {
-		(void) getenv(search);
-		(void) getenv(search);
-		(void) getenv(search);
-		(void) getenv(search);
-		(void) getenv(search);
-		(void) getenv(search);
-		(void) getenv(search);
-		(void) getenv(search);
-		(void) getenv(search);
-		(void) getenv(search);
-	}
-	res->re_count = i;
+    for (i = 0; i < lm_optB; i += 10) {
+        (void)getenv(search);
+        (void)getenv(search);
+        (void)getenv(search);
+        (void)getenv(search);
+        (void)getenv(search);
+        (void)getenv(search);
+        (void)getenv(search);
+        (void)getenv(search);
+        (void)getenv(search);
+        (void)getenv(search);
+    }
+    res->re_count = i;
 
-	return (0);
+    return (0);
 }

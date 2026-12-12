@@ -56,16 +56,17 @@
 
 int mac_task_check_service(task_t self, task_t obj, const char *perm);
 void mac_task_label_update_internal(struct label *pl, struct task *t);
-int mac_port_label_compute(struct label *subj, struct label *obj,
-    const char *serv, struct label *out);
+int mac_port_label_compute(struct label *subj, struct label *obj, const char *serv,
+                           struct label *out);
 int mac_port_check_method(task_t task, struct label *sub, struct label *obj, int msgid);
 
 /* mac_do_machexc() flags */
-#define	MAC_DOEXCF_TRACED	0x01	/* Only do mach exeception if
+#define MAC_DOEXCF_TRACED \
+    0x01 /* Only do mach exeception if
 					   being ptrace()'ed */
 struct uthread;
-int	mac_do_machexc(int64_t code, int64_t subcode, uint32_t flags __unused);
-int	mac_schedule_userret(void);
+int mac_do_machexc(int64_t code, int64_t subcode, uint32_t flags __unused);
+int mac_schedule_userret(void);
 struct label *mac_thread_get_threadlabel(struct thread *thread);
 struct label *mac_thread_get_uthreadlabel(struct uthread *uthread);
 
@@ -77,11 +78,10 @@ void mac_policy_initmach(void);
 void mac_task_label_init(struct label *);
 void mac_task_label_copy(struct label *src, struct label *dest);
 void mac_task_label_destroy(struct label *);
-void mac_task_label_associate(struct task *, struct task *, struct label *,
-    struct label *, struct label *);
+void mac_task_label_associate(struct task *, struct task *, struct label *, struct label *,
+                              struct label *);
 void mac_task_label_associate_kernel(struct task *, struct label *, struct label *);
-void mac_task_label_modify( struct task *pt, void *arg,
-    void (*f)(struct label *l, void *arg));
+void mac_task_label_modify(struct task *pt, void *arg, void (*f)(struct label *l, void *arg));
 struct label *mac_task_get_label(struct task *task);
 
 /* ports */
@@ -112,13 +112,13 @@ int mac_task_label_internalize(struct label *label, char *string);
 int mac_port_label_externalize(struct label *, char *e, char *out, size_t olen, int flags);
 int mac_port_label_internalize(struct label *label, char *string);
 
-void	mac_task_label_update(struct label *cred, struct label *task);
-int	mac_port_check_service(struct label *subj, struct label *obj,
-	    const char *serv, const char *perm);
+void mac_task_label_update(struct label *cred, struct label *task);
+int mac_port_check_service(struct label *subj, struct label *obj, const char *serv,
+                           const char *perm);
 
 /* threads */
-void	act_set_astmacf(struct thread *);
-void	mac_thread_userret(struct thread *);
+void act_set_astmacf(struct thread *);
+void mac_thread_userret(struct thread *);
 #endif /* MAC */
 
-#endif	/* !_SECURITY_MAC_MACH_INTERNAL_H_ */
+#endif /* !_SECURITY_MAC_MACH_INTERNAL_H_ */

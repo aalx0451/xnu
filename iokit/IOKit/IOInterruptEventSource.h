@@ -60,8 +60,8 @@ class IOInterruptEventSource : public IOEventSource
 {
     OSDeclareDefaultStructors(IOInterruptEventSource)
 
-public:
-/*! @typedef Action
+  public:
+    /*! @typedef Action
     @discussion 'C' pointer prototype of functions that are called in a single threaded context when an interrupt occurs.
     @param owner Pointer to client instance.
     @param sender Pointer to generation interrupt event source.
@@ -72,66 +72,63 @@ public:
     @discussion Backward compatibilty define for the old non-class scoped type definition.  See $link IOInterruptEventSource::Action */
 #define IOInterruptEventAction IOInterruptEventSource::Action
 
-protected:
-/*! @var provider IOService that provides interrupts for delivery. */
+  protected:
+    /*! @var provider IOService that provides interrupts for delivery. */
     IOService *provider;
 
-/*! @var intIndex */
+    /*! @var intIndex */
     int intIndex;
 
-/*! @var producerCount
+    /*! @var producerCount
     Current count of produced interrupts that have been received. */
     volatile unsigned int producerCount;
 
-/*! @var consumerCount
+    /*! @var consumerCount
     Current count of produced interrupts that the owner has been informed of. */
     unsigned int consumerCount;
 
-/*! @var autoDisable Do we need to automatically disable the interrupt source when we take an interrupt, i.e. we are level triggered. */
+    /*! @var autoDisable Do we need to automatically disable the interrupt source when we take an interrupt, i.e. we are level triggered. */
     bool autoDisable;
 
-/*! @var explicitDisable Has the user expicitly disabled this event source, if so then do not overide their request when returning from the callout */
+    /*! @var explicitDisable Has the user expicitly disabled this event source, if so then do not overide their request when returning from the callout */
     bool explicitDisable;
 
-/*! @struct ExpansionData
+    /*! @struct ExpansionData
     @discussion This structure will be used to expand the capablilties of the IOWorkLoop in the future.
-    */    
-    struct ExpansionData { };
+    */
+    struct ExpansionData {
+    };
 
-/*! @var reserved
+    /*! @var reserved
     Reserved for future use.  (Internal use only)  */
     ExpansionData *reserved;
 
-/*! @function free
+    /*! @function free
     @abstract Sub-class implementation of free method, disconnects from the interrupt source. */
     virtual void free();
 
-/*! @function checkForWork
+    /*! @function checkForWork
     @abstract Pure Virtual member function used by IOWorkLoop for issueing a client calls.
     @discussion This function called when the work-loop is ready to check for any work to do and then to call out the owner/action.
     @result Return true if this function needs to be called again before all its outstanding events have been processed. */
     virtual bool checkForWork();
 
-/*! @function setWorkLoop
+    /*! @function setWorkLoop
     @abstract Sub-class implementation of setWorkLoop method. */
     virtual void setWorkLoop(IOWorkLoop *inWorkLoop);
 
-public:
-
-/*! @function interruptEventSource
+  public:
+    /*! @function interruptEventSource
     @abstract Factory function for IOInterruptEventSources creation and initialisation.
     @param owner Owning client of the new event source.
     @param action 'C' Function to call when something happens.
     @param provider IOService that represents the interrupt source.  Defaults to 0.  When no provider is defined the event source assumes that the client will in some manner call the interruptOccured method explicitly.  This will start the ball rolling for safe delivery of asynchronous event's into the driver.
     @param intIndex The index of the interrupt within the provider's interrupt sources.  Defaults to 0, i.e. the first interrupt in the provider.
     @result A new interrupt event source if successfully created and initialised, 0 otherwise.  */
-    static IOInterruptEventSource *
-	interruptEventSource(OSObject *owner,
-			     Action action,
-			     IOService *provider = 0,
-			     int intIndex = 0);
+    static IOInterruptEventSource *interruptEventSource(OSObject *owner, Action action,
+                                                        IOService *provider = 0, int intIndex = 0);
 
-/*! @function init
+    /*! @function init
     @abstract Primary initialiser for the IOInterruptEventSource class.
     @param owner Owning client of the new event source.
     @param action 'C' Function to call when something happens.
@@ -139,58 +136,55 @@ public:
     @param intIndex The index of the interrupt within the provider's interrupt sources.  Defaults to 0, i.e. the first interrupt in the provider.
     @result true if the inherited classes and this instance initialise
 successfully.  */
-    virtual bool init(OSObject *owner,
-                      Action action,
-		      IOService *provider = 0,
-		      int intIndex = 0);
+    virtual bool init(OSObject *owner, Action action, IOService *provider = 0, int intIndex = 0);
 
-/*! @function enable
+    /*! @function enable
     @abstract Enable event source.
     @discussion A subclass implementation is expected to respect the enabled
 state when checkForWork is called.  Calling this function will cause the
 work-loop to be signalled so that a checkForWork is performed. */
     virtual void enable();
 
-/*! @function disable
+    /*! @function disable
     @abstract Disable event source.
     @discussion A subclass implementation is expected to respect the enabled
 state when checkForWork is called. */
     virtual void disable();
 
-/*! @function getProvider
+    /*! @function getProvider
     @abstract Get'ter for $link provider variable.
     @result value of provider. */
     virtual const IOService *getProvider() const;
 
-/*! @function getIntIndex
+    /*! @function getIntIndex
     @abstract Get'ter for $link intIndex interrupt index variable.
     @result value of intIndex. */
     virtual int getIntIndex() const;
 
-/*! @function getAutoDisable
+    /*! @function getAutoDisable
     @abstract Get'ter for $link autoDisable variable.
     @result value of autoDisable. */
     virtual bool getAutoDisable() const;
 
-/*! @function interruptOccurred
+    /*! @function interruptOccurred
     @abstract Functions that get called by the interrupt controller. See $link IOService::registerInterrupt
     @param nub Where did the interrupt originate from
     @param ind What is this interrupts index within 'nub'. */
     virtual void interruptOccurred(void *, IOService *nub, int ind);
 
-/*! @function normalInterruptOccurred
+    /*! @function normalInterruptOccurred
     @abstract Functions that get called by the interrupt controller.See $link IOService::registerInterrupt
     @param nub Where did the interrupt originate from
     @param ind What is this interrupts index within 'nub'. */
     virtual void normalInterruptOccurred(void *, IOService *nub, int ind);
 
-/*! @function disableInterruptOccurred
+    /*! @function disableInterruptOccurred
     @abstract Functions that get called by the interrupt controller.See $link IOService::registerInterrupt
     @param nub Where did the interrupt originate from
     @param ind What is this interrupts index within 'nub'. */
     virtual void disableInterruptOccurred(void *, IOService *nub, int ind);
-    
-/*! @function warmCPU
+
+    /*! @function warmCPU
     @abstract Tries to reduce latency for an interrupt which will be received near a specified time.
     @discussion Warms up a CPU in advance of an interrupt so that the interrupt may be serviced with predictable latency.  
     The warm-up is not periodic; callers should call warmCPU once in advance of each interrupt.  It is recommended that
@@ -201,10 +195,10 @@ state when checkForWork is called. */
     @param abstime Time at which interrupt is expected. */
     IOReturn warmCPU(uint64_t abstime);
 
-private:
+  private:
     IOReturn registerInterruptHandler(IOService *inProvider, int inIntIndex);
 
-private:
+  private:
     OSMetaClassDeclareReservedUnused(IOInterruptEventSource, 0);
     OSMetaClassDeclareReservedUnused(IOInterruptEventSource, 1);
     OSMetaClassDeclareReservedUnused(IOInterruptEventSource, 2);

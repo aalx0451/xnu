@@ -40,7 +40,6 @@ class OSCollection;
  * @abstract
  * This header declares the OSCollectionIterator collection class.
  */
- 
 
 /*!
  * @class OSCollectionIterator
@@ -92,15 +91,15 @@ class OSCollectionIterator : public OSIterator
 {
     OSDeclareDefaultStructors(OSCollectionIterator)
 
-protected:
-// xx-review: Do we want to document these?
-    const OSCollection * collection;
-    void               * collIterator;
-    unsigned int         initialUpdateStamp;
-    bool                 valid;
+  protected:
+    // xx-review: Do we want to document these?
+    const OSCollection *collection;
+    void *collIterator;
+    unsigned int initialUpdateStamp;
+    bool valid;
 
-public:
-   /*!
+  public:
+    /*!
     * @function withCollection
     *
     * @abstract
@@ -112,10 +111,9 @@ public:
     * @result
     * A new instance of OSCollectionIterator, or <code>NULL</code> on failure.
     */
-    static OSCollectionIterator * withCollection(const OSCollection * inColl);
+    static OSCollectionIterator *withCollection(const OSCollection *inColl);
 
-
-   /*!
+    /*!
     * @function initWithCollection
     *
     * @abstract
@@ -131,10 +129,9 @@ public:
     * Not for general use. Use the static instance creation method
     * <code>@link withCollection withCollection@/link</code> instead.
     */
-    virtual bool initWithCollection(const OSCollection * inColl);
+    virtual bool initWithCollection(const OSCollection *inColl);
 
-
-   /*!
+    /*!
     * @function free
     *
     * @abstract
@@ -151,8 +148,7 @@ public:
     */
     virtual void free();
 
-
-   /*!
+    /*!
     * @function reset
     *
     * @abstract
@@ -161,8 +157,7 @@ public:
     */
     virtual void reset();
 
-
-   /*!
+    /*!
     * @function isValid
     *
     * @abstract
@@ -175,8 +170,7 @@ public:
     */
     virtual bool isValid();
 
-
-   /*!
+    /*!
     * @function getNextObject
     *
     * @abstract
@@ -202,7 +196,7 @@ public:
     * and then to advance the iteration context to the next object (if any)
     * and return that next object, or <code>NULL</code> if there is none.
     */
-    virtual OSObject * getNextObject();
+    virtual OSObject *getNextObject();
 };
 
 #endif /* !_OS_OSCOLLECTIONITERATOR_H */

@@ -37,12 +37,11 @@ HISTORY
 #include <libkern/c++/OSMetaClass.h>
 
 #if defined(__clang__)
-#pragma clang diagnostic ignored "-Woverloaded-virtual"
+    #pragma clang diagnostic ignored "-Woverloaded-virtual"
 #endif
 
 class OSSymbol;
 class OSString;
-
 
 /*!
  * @header
@@ -51,7 +50,6 @@ class OSString;
  * This header declares the OSObject class,
  * which is the concrete root of the Libkern C++ class hierarchy.
  */
- 
 
 /*!
  * @class OSObject
@@ -169,21 +167,20 @@ class OSObject : public OSMetaClassBase
 {
     OSDeclareAbstractStructors(OSObject)
 #if IOKITSTATS
-	friend class IOStatistics;
+    friend class IOStatistics;
 #endif
 
-private:
-   /* Not to be included in headerdoc.
+  private:
+    /* Not to be included in headerdoc.
     *
     * @var retainCount Number of references held on this instance.
     */
     mutable int retainCount;
 
-protected:
+  protected:
+    // xx-review: seems not to be used, should we deprecate?
 
-// xx-review: seems not to be used, should we deprecate?
-
-   /*!
+    /*!
     * @function release
     *
     * @abstract
@@ -205,7 +202,7 @@ protected:
     */
     virtual void release(int freeWhen) const;
 
-   /*!
+    /*!
     * @function taggedRelease
     *
     * @abstract
@@ -230,10 +227,9 @@ protected:
     * can be used to break certain retain cycles in object graphs.
     * In general, however, it should be avoided.
     */
-    virtual void taggedRelease(const void * tag, const int freeWhen) const;
+    virtual void taggedRelease(const void *tag, const int freeWhen) const;
 
-
-   /*!
+    /*!
     * @function init
     *
     * @abstract
@@ -253,8 +249,7 @@ protected:
     */
     virtual bool init();
 
-
-   /*!
+    /*!
     * @function free
     *
     * @abstract
@@ -279,8 +274,7 @@ protected:
     */
     virtual void free();
 
-
-   /*!
+    /*!
     * @function operator delete
     *
     * @abstract
@@ -297,11 +291,10 @@ protected:
     * release@/link</code>
     * instead.
     */
-    static void operator delete(void * mem, size_t size);
+    static void operator delete(void *mem, size_t size);
 
-public:
-
-   /*!
+  public:
+    /*!
     * @function operator new
     *
     * @abstract
@@ -312,10 +305,9 @@ public:
     * @result
     * A pointer to block of memory if available, <code>NULL</code> otherwise.
     */
-    static void * operator new(size_t size);
+    static void *operator new(size_t size);
 
-
-   /*!
+    /*!
     * @function getRetainCount
     *
     * @abstract
@@ -326,8 +318,7 @@ public:
     */
     virtual int getRetainCount() const;
 
-
-   /*!
+    /*!
     * @function retain
     *
     * @abstract
@@ -341,8 +332,7 @@ public:
     */
     virtual void retain() const;
 
-
-   /*!
+    /*!
     * @function release
     *
     * @abstract
@@ -359,8 +349,7 @@ public:
     */
     virtual void release() const;
 
-
-   /*!
+    /*!
     * @function taggedRetain
     *
     * @abstract
@@ -378,10 +367,9 @@ public:
     * outside the context in which you received it,
     * you should always retain it immediately.
     */
-    virtual void taggedRetain(const void * tag = 0) const;
+    virtual void taggedRetain(const void *tag = 0) const;
 
-
-   /*!
+    /*!
     * @function taggedRelease
     *
     * @abstract
@@ -396,11 +384,10 @@ public:
     * It is for use by OSCollection and subclasses to track
     * inclusion in collections.
     */
-    virtual void taggedRelease(const void * tag = 0) const;
+    virtual void taggedRelease(const void *tag = 0) const;
     // xx-review: used to say, "Remove a reference on this object with this tag, if an attempt is made to remove a reference that isn't associated with this tag the kernel will panic immediately", but I don't see that in the implementation
 
-
-   /*!
+    /*!
     * @function serialize
     *
     * @abstract
@@ -422,26 +409,25 @@ public:
     * @link //apple_ref/doc/class/OSSerialize OSSerialize@/link
     * for more information.
     */
-    virtual bool serialize(OSSerialize * serializer) const;
+    virtual bool serialize(OSSerialize *serializer) const;
 
     // Unused Padding
-    OSMetaClassDeclareReservedUnused(OSObject,  0);
-    OSMetaClassDeclareReservedUnused(OSObject,  1);
-    OSMetaClassDeclareReservedUnused(OSObject,  2);
-    OSMetaClassDeclareReservedUnused(OSObject,  3);
-    OSMetaClassDeclareReservedUnused(OSObject,  4);
-    OSMetaClassDeclareReservedUnused(OSObject,  5);
-    OSMetaClassDeclareReservedUnused(OSObject,  6);
-    OSMetaClassDeclareReservedUnused(OSObject,  7);
-    OSMetaClassDeclareReservedUnused(OSObject,  8);
-    OSMetaClassDeclareReservedUnused(OSObject,  9);
+    OSMetaClassDeclareReservedUnused(OSObject, 0);
+    OSMetaClassDeclareReservedUnused(OSObject, 1);
+    OSMetaClassDeclareReservedUnused(OSObject, 2);
+    OSMetaClassDeclareReservedUnused(OSObject, 3);
+    OSMetaClassDeclareReservedUnused(OSObject, 4);
+    OSMetaClassDeclareReservedUnused(OSObject, 5);
+    OSMetaClassDeclareReservedUnused(OSObject, 6);
+    OSMetaClassDeclareReservedUnused(OSObject, 7);
+    OSMetaClassDeclareReservedUnused(OSObject, 8);
+    OSMetaClassDeclareReservedUnused(OSObject, 9);
     OSMetaClassDeclareReservedUnused(OSObject, 10);
     OSMetaClassDeclareReservedUnused(OSObject, 11);
     OSMetaClassDeclareReservedUnused(OSObject, 12);
     OSMetaClassDeclareReservedUnused(OSObject, 13);
     OSMetaClassDeclareReservedUnused(OSObject, 14);
     OSMetaClassDeclareReservedUnused(OSObject, 15);
-
 };
 
 #endif /* !_LIBKERN_OSOBJECT_H */

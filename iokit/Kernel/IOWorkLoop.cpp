@@ -58,87 +58,98 @@ OSMetaClassDefineReservedUnused(IOWorkLoop, 7);
 
 enum IOWorkLoopState { kLoopRestart = 0x1, kLoopTerminate = 0x2 };
 static inline void SETP(void *addr, unsigned int flag)
-    { unsigned char *num = (unsigned char *) addr; *num |= flag; }
+{
+    unsigned char *num = (unsigned char *)addr;
+    *num |= flag;
+}
 static inline void CLRP(void *addr, unsigned int flag)
-    { unsigned char *num = (unsigned char *) addr; *num &= ~flag; }
+{
+    unsigned char *num = (unsigned char *)addr;
+    *num &= ~flag;
+}
 static inline bool ISSETP(void *addr, unsigned int flag)
-    { unsigned char *num = (unsigned char *) addr; return (*num & flag) != 0; }
+{
+    unsigned char *num = (unsigned char *)addr;
+    return (*num & flag) != 0;
+}
 
 #define fFlags loopRestart
 
-#define passiveEventChain	reserved->passiveEventChain
+#define passiveEventChain reserved->passiveEventChain
 
 #if IOKITSTATS
 
-#define IOStatisticsRegisterCounter() \
-do { \
-	reserved->counter = IOStatistics::registerWorkLoop(this); \
-} while(0)
+    #define IOStatisticsRegisterCounter()                             \
+        do {                                                          \
+            reserved->counter = IOStatistics::registerWorkLoop(this); \
+        } while (0)
 
-#define IOStatisticsUnregisterCounter() \
-do { \
-	if (reserved) \
-		IOStatistics::unregisterWorkLoop(reserved->counter); \
-} while(0)
+    #define IOStatisticsUnregisterCounter()                          \
+        do {                                                         \
+            if (reserved)                                            \
+                IOStatistics::unregisterWorkLoop(reserved->counter); \
+        } while (0)
 
-#define IOStatisticsOpenGate() \
-do { \
-	IOStatistics::countWorkLoopOpenGate(reserved->counter); \
-} while(0)
+    #define IOStatisticsOpenGate()                                  \
+        do {                                                        \
+            IOStatistics::countWorkLoopOpenGate(reserved->counter); \
+        } while (0)
 
-#define IOStatisticsCloseGate() \
-do { \
-	IOStatistics::countWorkLoopCloseGate(reserved->counter); \
-} while(0)
+    #define IOStatisticsCloseGate()                                  \
+        do {                                                         \
+            IOStatistics::countWorkLoopCloseGate(reserved->counter); \
+        } while (0)
 
-#define IOStatisticsAttachEventSource() \
-do { \
-	IOStatistics::attachWorkLoopEventSource(reserved->counter, inEvent->reserved->counter); \
-} while(0)
+    #define IOStatisticsAttachEventSource()                                      \
+        do {                                                                     \
+            IOStatistics::attachWorkLoopEventSource(reserved->counter,           \
+                                                    inEvent->reserved->counter); \
+        } while (0)
 
-#define IOStatisticsDetachEventSource() \
-do { \
-	IOStatistics::detachWorkLoopEventSource(reserved->counter, inEvent->reserved->counter); \
-} while(0)
+    #define IOStatisticsDetachEventSource()                                      \
+        do {                                                                     \
+            IOStatistics::detachWorkLoopEventSource(reserved->counter,           \
+                                                    inEvent->reserved->counter); \
+        } while (0)
 
 #else
 
-#define IOStatisticsRegisterCounter()
-#define IOStatisticsUnregisterCounter()
-#define IOStatisticsOpenGate()
-#define IOStatisticsCloseGate()
-#define IOStatisticsAttachEventSource()
-#define IOStatisticsDetachEventSource()
+    #define IOStatisticsRegisterCounter()
+    #define IOStatisticsUnregisterCounter()
+    #define IOStatisticsOpenGate()
+    #define IOStatisticsCloseGate()
+    #define IOStatisticsAttachEventSource()
+    #define IOStatisticsDetachEventSource()
 
 #endif /* IOKITSTATS */
 
 bool IOWorkLoop::init()
 {
     // The super init and gateLock allocation MUST be done first.
-    if ( !super::init() )
+    if (!super::init())
         return false;
-	
-	// Allocate our ExpansionData if it hasn't been allocated already.
-	if ( !reserved )
-	{
-		reserved = IONew(ExpansionData,1);
-		if ( !reserved )
-			return false;
-		
-		bzero(reserved,sizeof(ExpansionData));
-	}
-	
+
+    // Allocate our ExpansionData if it hasn't been allocated already.
+    if (!reserved) {
+        reserved = IONew(ExpansionData, 1);
+        if (!reserved)
+            return false;
+
+        bzero(reserved, sizeof(ExpansionData));
+    }
+
 #if DEBUG
-	OSBacktrace ( reserved->allocationBacktrace, sizeof ( reserved->allocationBacktrace ) / sizeof ( reserved->allocationBacktrace[0] ) );
+    OSBacktrace(reserved->allocationBacktrace,
+                sizeof(reserved->allocationBacktrace) / sizeof(reserved->allocationBacktrace[0]));
 #endif
-	
-    if ( gateLock == NULL ) {
-        if ( !( gateLock = IORecursiveLockAlloc()) )
+
+    if (gateLock == NULL) {
+        if (!(gateLock = IORecursiveLockAlloc()))
             return false;
     }
-	
-    if ( workToDoLock == NULL ) {
-        if ( !(workToDoLock = IOSimpleLockAlloc()) )
+
+    if (workToDoLock == NULL) {
+        if (!(workToDoLock = IOSimpleLockAlloc()))
             return false;
         IOSimpleLockInit(workToDoLock);
         workToDo = false;
@@ -148,18 +159,14 @@ bool IOWorkLoop::init()
         reserved = IONew(ExpansionData, 1);
         reserved->options = 0;
     }
-	
+
     IOStatisticsRegisterCounter();
 
-    if ( controlG == NULL ) {
+    if (controlG == NULL) {
         controlG = IOCommandGate::commandGate(
-            this,
-            OSMemberFunctionCast(
-                IOCommandGate::Action,
-                this,
-                &IOWorkLoop::_maintRequest));
+            this, OSMemberFunctionCast(IOCommandGate::Action, this, &IOWorkLoop::_maintRequest));
 
-        if ( !controlG )
+        if (!controlG)
             return false;
         // Point the controlGate at the workLoop.  Usually addEventSource
         // does this automatically.  The problem is in this case addEventSource
@@ -169,46 +176,42 @@ bool IOWorkLoop::init()
             return false;
     }
 
-    if ( workThread == NULL ) {
-        thread_continue_t cptr = OSMemberFunctionCast(
-            thread_continue_t,
-            this,
-            &IOWorkLoop::threadMain);
+    if (workThread == NULL) {
+        thread_continue_t cptr =
+            OSMemberFunctionCast(thread_continue_t, this, &IOWorkLoop::threadMain);
         if (KERN_SUCCESS != kernel_thread_start(cptr, this, &workThread))
             return false;
     }
 
-    (void) thread_set_tag(workThread, THREAD_TAG_IOWORKLOOP);
+    (void)thread_set_tag(workThread, THREAD_TAG_IOWORKLOOP);
     return true;
 }
 
-IOWorkLoop *
-IOWorkLoop::workLoop()
+IOWorkLoop *IOWorkLoop::workLoop()
 {
     return IOWorkLoop::workLoopWithOptions(0);
 }
 
-IOWorkLoop *
-IOWorkLoop::workLoopWithOptions(IOOptionBits options)
+IOWorkLoop *IOWorkLoop::workLoopWithOptions(IOOptionBits options)
 {
-	IOWorkLoop *me = new IOWorkLoop;
-	
-	if (me && options) {
-		me->reserved = IONew(ExpansionData,1);
-		if (!me->reserved) {
-			me->release();
-			return 0;
-		}
-		bzero(me->reserved,sizeof(ExpansionData));
-		me->reserved->options = options;
-	}
-	
-	if (me && !me->init()) {
-		me->release();
-		return 0;
-	}
-	
-	return me;
+    IOWorkLoop *me = new IOWorkLoop;
+
+    if (me && options) {
+        me->reserved = IONew(ExpansionData, 1);
+        if (!me->reserved) {
+            me->release();
+            return 0;
+        }
+        bzero(me->reserved, sizeof(ExpansionData));
+        me->reserved->options = options;
+    }
+
+    if (me && !me->init()) {
+        me->release();
+        return 0;
+    }
+
+    return me;
 }
 
 // Free is called twice:
@@ -218,25 +221,24 @@ IOWorkLoop::workLoopWithOptions(IOOptionBits options)
 void IOWorkLoop::free()
 {
     if (workThread) {
-	IOInterruptState is;
+        IOInterruptState is;
 
-	// If we are here then we must be trying to shut down this work loop
-	// in this case disable all of the event source, mark the loop
-	// as terminating and wakeup the work thread itself and return
-	// Note: we hold the gate across the entire operation mainly for the 
-	// benefit of our event sources so we can disable them cleanly.
-	closeGate();
+        // If we are here then we must be trying to shut down this work loop
+        // in this case disable all of the event source, mark the loop
+        // as terminating and wakeup the work thread itself and return
+        // Note: we hold the gate across the entire operation mainly for the
+        // benefit of our event sources so we can disable them cleanly.
+        closeGate();
 
-	disableAllEventSources();
+        disableAllEventSources();
 
         is = IOSimpleLockLockDisableInterrupt(workToDoLock);
-	SETP(&fFlags, kLoopTerminate);
-        thread_wakeup_one((void *) &workToDo);
+        SETP(&fFlags, kLoopTerminate);
+        thread_wakeup_one((void *)&workToDo);
         IOSimpleLockUnlockEnableInterrupt(workToDoLock, is);
 
-	openGate();
-    }
-    else /* !workThread */ {
+        openGate();
+    } else /* !workThread */ {
         IOEventSource *event, *next;
 
         for (event = eventChain; event; event = next) {
@@ -255,44 +257,44 @@ void IOWorkLoop::free()
         }
         passiveEventChain = 0;
 
-	// Either we have a partial initialization to clean up
-	// or the workThread itself is performing hari-kari.
-	// Either way clean up all of our resources and return.
-	
-	if (controlG) {
-	    controlG->release();
-	    controlG = 0;
-	}
+        // Either we have a partial initialization to clean up
+        // or the workThread itself is performing hari-kari.
+        // Either way clean up all of our resources and return.
 
-	if (workToDoLock) {
-	    IOSimpleLockFree(workToDoLock);
-	    workToDoLock = 0;
-	}
+        if (controlG) {
+            controlG->release();
+            controlG = 0;
+        }
 
-	if (gateLock) {
-	    IORecursiveLockFree(gateLock);
-	    gateLock = 0;
-	}
-	
-	IOStatisticsUnregisterCounter();
-	
-	if (reserved) {
-	    IODelete(reserved, ExpansionData, 1);
-	    reserved = 0;
-	}
+        if (workToDoLock) {
+            IOSimpleLockFree(workToDoLock);
+            workToDoLock = 0;
+        }
 
-	super::free();
+        if (gateLock) {
+            IORecursiveLockFree(gateLock);
+            gateLock = 0;
+        }
+
+        IOStatisticsUnregisterCounter();
+
+        if (reserved) {
+            IODelete(reserved, ExpansionData, 1);
+            reserved = 0;
+        }
+
+        super::free();
     }
 }
 
 IOReturn IOWorkLoop::addEventSource(IOEventSource *newEvent)
 {
-    return controlG->runCommand((void *) mAddEvent, (void *) newEvent);
+    return controlG->runCommand((void *)mAddEvent, (void *)newEvent);
 }
-    
+
 IOReturn IOWorkLoop::removeEventSource(IOEventSource *toRemove)
 {
-    return controlG->runCommand((void *) mRemoveEvent, (void *) toRemove);
+    return controlG->runCommand((void *)mRemoveEvent, (void *)toRemove);
 }
 
 void IOWorkLoop::enableAllEventSources() const
@@ -311,18 +313,18 @@ void IOWorkLoop::disableAllEventSources() const
     IOEventSource *event;
 
     for (event = eventChain; event; event = event->getNext())
-		event->disable();
-	
-	/* NOTE: controlG is in passiveEventChain since it's an IOCommandGate */
+        event->disable();
+
+    /* NOTE: controlG is in passiveEventChain since it's an IOCommandGate */
     for (event = passiveEventChain; event; event = event->getNext())
-        if (event != controlG)	// Don't disable the control gate
+        if (event != controlG) // Don't disable the control gate
             event->disable();
 }
 
 void IOWorkLoop::enableAllInterrupts() const
 {
     IOEventSource *event;
-	
+
     for (event = eventChain; event; event = event->getNext())
         if (OSDynamicCast(IOInterruptEventSource, event))
             event->enable();
@@ -331,58 +333,59 @@ void IOWorkLoop::enableAllInterrupts() const
 void IOWorkLoop::disableAllInterrupts() const
 {
     IOEventSource *event;
-	
+
     for (event = eventChain; event; event = event->getNext())
         if (OSDynamicCast(IOInterruptEventSource, event))
             event->disable();
 }
-
 
 /* virtual */ bool IOWorkLoop::runEventSources()
 {
     bool res = false;
     bool traceWL = (gIOKitTrace & kIOTraceWorkLoops) ? true : false;
     bool traceES = (gIOKitTrace & kIOTraceEventSources) ? true : false;
-    
+
     closeGate();
     if (ISSETP(&fFlags, kLoopTerminate))
-		goto abort;
-	
+        goto abort;
+
     if (traceWL)
-    	IOTimeStampStartConstant(IODBG_WORKLOOP(IOWL_WORK), (uintptr_t) this);
-	
+        IOTimeStampStartConstant(IODBG_WORKLOOP(IOWL_WORK), (uintptr_t)this);
+
     bool more;
     do {
-		CLRP(&fFlags, kLoopRestart);
-		more = false;
-		IOInterruptState is = IOSimpleLockLockDisableInterrupt(workToDoLock);
-		workToDo = false;
-		IOSimpleLockUnlockEnableInterrupt(workToDoLock, is);
-		/* NOTE: only loop over event sources in eventChain. Bypass "passive" event sources for performance */
-		for (IOEventSource *evnt = eventChain; evnt; evnt = evnt->getNext()) {
-			
-			if (traceES)
-				IOTimeStampStartConstant(IODBG_WORKLOOP(IOWL_CLIENT), (uintptr_t) this, (uintptr_t) evnt);
-			
-			more |= evnt->checkForWork();
-			
-			if (traceES)
-				IOTimeStampEndConstant(IODBG_WORKLOOP(IOWL_CLIENT), (uintptr_t) this, (uintptr_t) evnt);
-			
-			if (ISSETP(&fFlags, kLoopTerminate))
-				goto abort;
-			else if (fFlags & kLoopRestart) {
-				more = true;
-				break;
-			}
-		}
+        CLRP(&fFlags, kLoopRestart);
+        more = false;
+        IOInterruptState is = IOSimpleLockLockDisableInterrupt(workToDoLock);
+        workToDo = false;
+        IOSimpleLockUnlockEnableInterrupt(workToDoLock, is);
+        /* NOTE: only loop over event sources in eventChain. Bypass "passive" event sources for performance */
+        for (IOEventSource *evnt = eventChain; evnt; evnt = evnt->getNext()) {
+
+            if (traceES)
+                IOTimeStampStartConstant(IODBG_WORKLOOP(IOWL_CLIENT), (uintptr_t)this,
+                                         (uintptr_t)evnt);
+
+            more |= evnt->checkForWork();
+
+            if (traceES)
+                IOTimeStampEndConstant(IODBG_WORKLOOP(IOWL_CLIENT), (uintptr_t)this,
+                                       (uintptr_t)evnt);
+
+            if (ISSETP(&fFlags, kLoopTerminate))
+                goto abort;
+            else if (fFlags & kLoopRestart) {
+                more = true;
+                break;
+            }
+        }
     } while (more);
-	
+
     res = true;
-	
+
     if (traceWL)
-    	IOTimeStampEndConstant(IODBG_WORKLOOP(IOWL_WORK), (uintptr_t) this);
-	
+        IOTimeStampEndConstant(IODBG_WORKLOOP(IOWL_WORK), (uintptr_t)this);
+
 abort:
     openGate();
     return res;
@@ -392,35 +395,34 @@ abort:
 {
 restartThread:
     do {
-	if ( !runEventSources() )
-	    goto exitThread;
+        if (!runEventSources())
+            goto exitThread;
 
-	IOInterruptState is = IOSimpleLockLockDisableInterrupt(workToDoLock);
-        if ( !ISSETP(&fFlags, kLoopTerminate) && !workToDo) {
-	    assert_wait((void *) &workToDo, false);
-	    IOSimpleLockUnlockEnableInterrupt(workToDoLock, is);
-	    thread_continue_t cptr = NULL;
-	    if (!reserved || !(kPreciousStack & reserved->options))
-		cptr = OSMemberFunctionCast(
-			thread_continue_t, this, &IOWorkLoop::threadMain);
-	    thread_block_parameter(cptr, this);
-	    goto restartThread;
-	    /* NOTREACHED */
-	}
+        IOInterruptState is = IOSimpleLockLockDisableInterrupt(workToDoLock);
+        if (!ISSETP(&fFlags, kLoopTerminate) && !workToDo) {
+            assert_wait((void *)&workToDo, false);
+            IOSimpleLockUnlockEnableInterrupt(workToDoLock, is);
+            thread_continue_t cptr = NULL;
+            if (!reserved || !(kPreciousStack & reserved->options))
+                cptr = OSMemberFunctionCast(thread_continue_t, this, &IOWorkLoop::threadMain);
+            thread_block_parameter(cptr, this);
+            goto restartThread;
+            /* NOTREACHED */
+        }
 
-	// At this point we either have work to do or we need
-	// to commit suicide.  But no matter 
-	// Clear the simple lock and retore the interrupt state
-	IOSimpleLockUnlockEnableInterrupt(workToDoLock, is);
-    } while(workToDo);
+        // At this point we either have work to do or we need
+        // to commit suicide.  But no matter
+        // Clear the simple lock and retore the interrupt state
+        IOSimpleLockUnlockEnableInterrupt(workToDoLock, is);
+    } while (workToDo);
 
 exitThread:
-	thread_t thread = workThread;
-    workThread = 0;	// Say we don't have a loop and free ourselves
+    thread_t thread = workThread;
+    workThread = 0; // Say we don't have a loop and free ourselves
     free();
 
-	thread_deallocate(thread);
-    (void) thread_terminate(thread);
+    thread_deallocate(thread);
+    (void)thread_terminate(thread);
 }
 
 IOThread IOWorkLoop::getThread() const
@@ -444,7 +446,7 @@ void IOWorkLoop::signalWorkAvailable()
     if (workToDoLock) {
         IOInterruptState is = IOSimpleLockLockDisableInterrupt(workToDoLock);
         workToDo = true;
-        thread_wakeup_one((void *) &workToDo);
+        thread_wakeup_one((void *)&workToDo);
         IOSimpleLockUnlockEnableInterrupt(workToDoLock, is);
     }
 }
@@ -472,7 +474,7 @@ bool IOWorkLoop::tryCloseGate()
 
 int IOWorkLoop::sleepGate(void *event, UInt32 interuptibleType)
 {
-    int res; 
+    int res;
     IOStatisticsOpenGate();
     res = IORecursiveLockSleep(gateLock, event, interuptibleType);
     IOStatisticsCloseGate();
@@ -481,7 +483,7 @@ int IOWorkLoop::sleepGate(void *event, UInt32 interuptibleType)
 
 int IOWorkLoop::sleepGate(void *event, AbsoluteTime deadline, UInt32 interuptibleType)
 {
-    int res; 
+    int res;
     IOStatisticsOpenGate();
     res = IORecursiveLockSleepDeadline(gateLock, event, deadline, interuptibleType);
     IOStatisticsCloseGate();
@@ -493,9 +495,8 @@ void IOWorkLoop::wakeupGate(void *event, bool oneThread)
     IORecursiveLockWakeup(gateLock, event, oneThread);
 }
 
-IOReturn IOWorkLoop::runAction(Action inAction, OSObject *target,
-                                  void *arg0, void *arg1,
-                                  void *arg2, void *arg3)
+IOReturn IOWorkLoop::runAction(Action inAction, OSObject *target, void *arg0, void *arg1,
+                               void *arg2, void *arg3)
 {
     IOReturn res;
 
@@ -509,12 +510,11 @@ IOReturn IOWorkLoop::runAction(Action inAction, OSObject *target,
 
 IOReturn IOWorkLoop::_maintRequest(void *inC, void *inD, void *, void *)
 {
-    maintCommandEnum command = (maintCommandEnum) (uintptr_t) inC;
-    IOEventSource *inEvent = (IOEventSource *) inD;
+    maintCommandEnum command = (maintCommandEnum)(uintptr_t)inC;
+    IOEventSource *inEvent = (IOEventSource *)inD;
     IOReturn res = kIOReturnSuccess;
 
-    switch (command)
-    {
+    switch (command) {
     case mAddEvent:
         if (!inEvent->getWorkLoop()) {
             SETP(&fFlags, kLoopRestart);
@@ -523,34 +523,30 @@ IOReturn IOWorkLoop::_maintRequest(void *inC, void *inD, void *, void *)
             inEvent->setWorkLoop(this);
             inEvent->setNext(0);
 
-    		/* Check if this is a passive or active event source being added */
-    		if (eventSourcePerformsWork(inEvent)) {
-    		
-	            if (!eventChain)
-    	            eventChain = inEvent;
-        	    else {
-            	    IOEventSource *event, *next;
-    
-                	for (event = eventChain; (next = event->getNext()); event = next)
-                    	;
-                	event->setNext(inEvent);
-                	
-            	}
-            	
-            }
-            else {
-    		
-	            if (!passiveEventChain)
-    	            passiveEventChain = inEvent;
-        	    else {
-            	    IOEventSource *event, *next;
-    
-                	for (event = passiveEventChain; (next = event->getNext()); event = next)
-                    	;
-                	event->setNext(inEvent);
-                	
-            	}
-            	
+            /* Check if this is a passive or active event source being added */
+            if (eventSourcePerformsWork(inEvent)) {
+
+                if (!eventChain)
+                    eventChain = inEvent;
+                else {
+                    IOEventSource *event, *next;
+
+                    for (event = eventChain; (next = event->getNext()); event = next)
+                        ;
+                    event->setNext(inEvent);
+                }
+
+            } else {
+
+                if (!passiveEventChain)
+                    passiveEventChain = inEvent;
+                else {
+                    IOEventSource *event, *next;
+
+                    for (event = passiveEventChain; (next = event->getNext()); event = next)
+                        ;
+                    event->setNext(inEvent);
+                }
             }
             IOStatisticsAttachEventSource();
         }
@@ -558,43 +554,42 @@ IOReturn IOWorkLoop::_maintRequest(void *inC, void *inD, void *, void *)
 
     case mRemoveEvent:
         if (inEvent->getWorkLoop()) {
-        	IOStatisticsDetachEventSource();
-    		
-        	if (eventSourcePerformsWork(inEvent)) {
-				if (eventChain == inEvent)
-					eventChain = inEvent->getNext();
-				else {
-					IOEventSource *event, *next;
-		
-					event = eventChain;
-					while ((next = event->getNext()) && next != inEvent)
-						event = next;
-		
-					if (!next) {
-						res = kIOReturnBadArgument;
-						break;
-					}
-					event->setNext(inEvent->getNext());
-				}
-    		}
-    		else {
-				if (passiveEventChain == inEvent)
-					passiveEventChain = inEvent->getNext();
-				else {
-					IOEventSource *event, *next;
-		
-					event = passiveEventChain;
-					while ((next = event->getNext()) && next != inEvent)
-						event = next;
-		
-					if (!next) {
-						res = kIOReturnBadArgument;
-						break;
-					}
-					event->setNext(inEvent->getNext());
-				}
-    		}
-    		
+            IOStatisticsDetachEventSource();
+
+            if (eventSourcePerformsWork(inEvent)) {
+                if (eventChain == inEvent)
+                    eventChain = inEvent->getNext();
+                else {
+                    IOEventSource *event, *next;
+
+                    event = eventChain;
+                    while ((next = event->getNext()) && next != inEvent)
+                        event = next;
+
+                    if (!next) {
+                        res = kIOReturnBadArgument;
+                        break;
+                    }
+                    event->setNext(inEvent->getNext());
+                }
+            } else {
+                if (passiveEventChain == inEvent)
+                    passiveEventChain = inEvent->getNext();
+                else {
+                    IOEventSource *event, *next;
+
+                    event = passiveEventChain;
+                    while ((next = event->getNext()) && next != inEvent)
+                        event = next;
+
+                    if (!next) {
+                        res = kIOReturnBadArgument;
+                        break;
+                    }
+                    event->setNext(inEvent->getNext());
+                }
+            }
+
             inEvent->setWorkLoop(0);
             inEvent->setNext(0);
             inEvent->release();
@@ -609,12 +604,11 @@ IOReturn IOWorkLoop::_maintRequest(void *inC, void *inD, void *, void *)
     return res;
 }
 
-bool
-IOWorkLoop::eventSourcePerformsWork(IOEventSource *inEventSource)
+bool IOWorkLoop::eventSourcePerformsWork(IOEventSource *inEventSource)
 {
-	bool	result = true;
+    bool result = true;
 
-	/*
+    /*
 	 * The idea here is to see if the subclass of IOEventSource has overridden checkForWork().
 	 * The assumption is that if you override checkForWork(), you need to be
 	 * active and not passive.
@@ -632,16 +626,16 @@ IOWorkLoop::eventSourcePerformsWork(IOEventSource *inEventSource)
 	 * checkForWork() here. We're just testing to see if it's the same or not.
 	 *
 	 */
-	if (controlG) {
-		void *	ptr1;
-		void *	ptr2;
-		
-		ptr1 = OSMemberFunctionCast(void*, inEventSource, &IOEventSource::checkForWork);
-		ptr2 = OSMemberFunctionCast(void*, controlG, &IOEventSource::checkForWork);
-		
-		if (ptr1 == ptr2)
-			result = false;
-	}
-	
+    if (controlG) {
+        void *ptr1;
+        void *ptr2;
+
+        ptr1 = OSMemberFunctionCast(void *, inEventSource, &IOEventSource::checkForWork);
+        ptr2 = OSMemberFunctionCast(void *, controlG, &IOEventSource::checkForWork);
+
+        if (ptr1 == ptr2)
+            result = false;
+    }
+
     return result;
 }

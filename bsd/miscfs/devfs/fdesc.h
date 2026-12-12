@@ -68,34 +68,34 @@
 #ifndef __FDESC_FDESC_H__
 #define __FDESC_FDESC_H__
 
-#include  <sys/appleapiopts.h>
+#include <sys/appleapiopts.h>
 
 #ifdef __APPLE_API_PRIVATE
-#ifdef KERNEL
+    #ifdef KERNEL
 
-#define FD_ROOT		2
-#define FD_DEVFD	3
-#define FD_STDIN	4
-#define FD_STDOUT	5
-#define FD_STDERR	6
-#define FD_DESC		8
-#define FD_MAX		12
+        #define FD_ROOT 2
+        #define FD_DEVFD 3
+        #define FD_STDIN 4
+        #define FD_STDOUT 5
+        #define FD_STDERR 6
+        #define FD_DESC 8
+        #define FD_MAX 12
 
 typedef enum {
-	Fdesc,
+    Fdesc,
 } fdntype;
 
 struct fdescnode {
-	LIST_ENTRY(fdescnode)	fd_hash;	/* Hash list */
-	struct vnode		*fd_vnode;	/* Back ptr to vnode */
-	fdntype			fd_type;	/* Type of this node */
-	long			fd_fd;		/* Fd to be dup'ed */
-	const char		*fd_link;	/* Link to fd/n */
-	int			fd_ix;		/* filesystem index */
+    LIST_ENTRY(fdescnode) fd_hash; /* Hash list */
+    struct vnode *fd_vnode;        /* Back ptr to vnode */
+    fdntype fd_type;               /* Type of this node */
+    long fd_fd;                    /* Fd to be dup'ed */
+    const char *fd_link;           /* Link to fd/n */
+    int fd_ix;                     /* filesystem index */
 };
 
-#define VFSTOFDESC(mp)	((struct fdescmount *)((mp)->mnt_data))
-#define	VTOFDESC(vp) ((struct fdescnode *)(vp)->v_data)
+        #define VFSTOFDESC(mp) ((struct fdescmount *)((mp)->mnt_data))
+        #define VTOFDESC(vp) ((struct fdescnode *)(vp)->v_data)
 
 __BEGIN_DECLS
 extern int fdesc_allocvp(fdntype, int, struct mount *, struct vnode **, enum vtype, int);
@@ -119,10 +119,10 @@ extern int fdesc_setattr(struct vnop_setattr_args *ap);
 extern int fdesc_write(struct vnop_write_args *ap);
 
 extern int (**fdesc_vnodeop_p)(void *);
-extern int (**devfs_devfd_vnodeop_p)(void*);
+extern int (**devfs_devfd_vnodeop_p)(void *);
 extern struct vfsops fdesc_vfsops;
 __END_DECLS
 
-#endif /* KERNEL */
-#endif /* __APPLE_API_PRIVATE */
-#endif /* __FDESC_FDESC_H__ */
+    #endif /* KERNEL */
+#endif     /* __APPLE_API_PRIVATE */
+#endif     /* __FDESC_FDESC_H__ */

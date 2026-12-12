@@ -65,55 +65,54 @@
 #include <sys/kauth.h>
 
 #if CONFIG_MACF
-#include <security/mac_framework.h>
+    #include <security/mac_framework.h>
 #endif
 
 /*
  * Check a credential for privilege.  Lots of good reasons to deny privilege;
  * only a few to grant it.
  */
-int
-priv_check_cred(kauth_cred_t cred, int priv, __unused int flags)
+int priv_check_cred(kauth_cred_t cred, int priv, __unused int flags)
 {
-	int error;
+    int error;
 
-	/*
+    /*
 	 * We first evaluate policies that may deny the granting of
 	 * privilege unilaterally.
 	 */
 #if CONFIG_MACF
-	error = mac_priv_check(cred, priv);
-	if (error)
-		goto out;
+    error = mac_priv_check(cred, priv);
+    if (error)
+        goto out;
 #endif
 
-	/*
+    /*
 	 * Having determined if privilege is restricted by various policies,
 	 * now determine if privilege is granted.  At this point, any policy
 	 * may grant privilege.  For now, we allow short-circuit boolean
 	 * evaluation, so may not call all policies.  Perhaps we should.
 	 */
-	if (kauth_cred_getuid(cred) == 0) {
-		error = 0;
-		goto out;
-	}
+    if (kauth_cred_getuid(cred) == 0) {
+        error = 0;
+        goto out;
+    }
 
-	/*
+    /*
 	 * Now check with MAC, if enabled, to see if a policy module grants
 	 * privilege.
 	 */
 #if CONFIG_MACF
-	if (mac_priv_grant(cred, priv) == 0) {
-		error = 0;
-		goto out;
-	}
+    if (mac_priv_grant(cred, priv) == 0) {
+        error = 0;
+        goto out;
+    }
 #endif
 
-	/*
+    /*
 	 * The default is deny, so if no policies have granted it, reject
 	 * with a privilege error here.
 	 */
-	error = EPERM;
+    error = EPERM;
 out:
-	return (error);
+    return (error);
 }

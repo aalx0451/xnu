@@ -27,4 +27,3 @@
  */
 
 /* arch-dependent wrapper for kperf */
-

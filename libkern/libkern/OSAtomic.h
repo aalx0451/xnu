@@ -42,7 +42,7 @@ extern "C" {
 #endif
 
 #ifdef XNU_KERNEL_PRIVATE
-/*
+    /*
  * The macro SAFE_CAST_PTR() casts one type of pointer to another type, making sure
  * the data the pointer is referencing is the same size. If it is not, it will cause
  * a division by zero compiler warning. This is to work around "SInt32" being defined
@@ -52,9 +52,10 @@ extern "C" {
  * -- var is used, but sizeof does not evaluate the
  *    argument, i.e. we're safe against "++" etc. in var --
  */
-#define __SAFE_CAST_PTR(type, var) (((type)(var))+(0/(sizeof(*var) == sizeof(*(type)0) ? 1 : 0)))
+    #define __SAFE_CAST_PTR(type, var) \
+        (((type)(var)) + (0 / (sizeof(*var) == sizeof(*(type)0) ? 1 : 0)))
 #else
-#define __SAFE_CAST_PTR(type, var) ((type)(var))
+    #define __SAFE_CAST_PTR(type, var) ((type)(var))
 #endif
 
 /*!
@@ -64,7 +65,7 @@ extern "C" {
  * This header declares the OSAtomic group of functions for atomic
  * reading and updating of values.
  */
- 
+
 #if defined(__i386__) || defined(__x86_64__) || defined(__arm__)
 
 /*!
@@ -76,12 +77,9 @@ extern "C" {
  * @discussion
  * See OSCompareAndSwap.
  */
-extern Boolean OSCompareAndSwap64(
-    UInt64            oldValue,
-    UInt64            newValue,
-    volatile UInt64 * address);
-#define OSCompareAndSwap64(a, b, c) \
-	(OSCompareAndSwap64(a, b, __SAFE_CAST_PTR(volatile UInt64*,c)))
+extern Boolean OSCompareAndSwap64(UInt64 oldValue, UInt64 newValue, volatile UInt64 *address);
+    #define OSCompareAndSwap64(a, b, c) \
+        (OSCompareAndSwap64(a, b, __SAFE_CAST_PTR(volatile UInt64 *, c)))
 
 #endif /* defined(__i386__) || defined(__x86_64__) */
 
@@ -94,11 +92,8 @@ extern Boolean OSCompareAndSwap64(
  * @discussion
  * See OSAddAtomic.
  */
-extern SInt64 OSAddAtomic64(
-    SInt64            theAmount,
-    volatile SInt64 * address);
-#define OSAddAtomic64(a, b) \
-	(OSAddAtomic64(a, __SAFE_CAST_PTR(volatile SInt64*,b)))
+extern SInt64 OSAddAtomic64(SInt64 theAmount, volatile SInt64 *address);
+#define OSAddAtomic64(a, b) (OSAddAtomic64(a, __SAFE_CAST_PTR(volatile SInt64 *, b)))
 
 /*!
  * @function OSIncrementAtomic64
@@ -109,7 +104,7 @@ extern SInt64 OSAddAtomic64(
  * @discussion
  * See OSIncrementAtomic.
 */
-inline static SInt64 OSIncrementAtomic64(volatile SInt64 * address)
+inline static SInt64 OSIncrementAtomic64(volatile SInt64 *address)
 {
     return OSAddAtomic64(1LL, address);
 }
@@ -123,7 +118,7 @@ inline static SInt64 OSIncrementAtomic64(volatile SInt64 * address)
  * @discussion
  * See OSDecrementAtomic.
 */
-inline static SInt64 OSDecrementAtomic64(volatile SInt64 * address)
+inline static SInt64 OSDecrementAtomic64(volatile SInt64 *address)
 {
     return OSAddAtomic64(-1LL, address);
 }
@@ -139,11 +134,8 @@ inline static SInt64 OSDecrementAtomic64(volatile SInt64 * address)
  * @discussion
  * See OSAddAtomic.
  */
-extern long OSAddAtomicLong(
-    long            theAmount,
-    volatile long * address);
-#define OSAddAtomicLong(a, b) \
-	(OSAddAtomicLong(a, __SAFE_CAST_PTR(volatile long*,b)))
+extern long OSAddAtomicLong(long theAmount, volatile long *address);
+    #define OSAddAtomicLong(a, b) (OSAddAtomicLong(a, __SAFE_CAST_PTR(volatile long *, b)))
 
 /* Not to be included in headerdoc.
  *
@@ -155,7 +147,7 @@ extern long OSAddAtomicLong(
  * @discussion
  * See OSIncrementAtomic.
 */
-inline static long OSIncrementAtomicLong(volatile long * address)
+inline static long OSIncrementAtomicLong(volatile long *address)
 {
     return OSAddAtomicLong(1L, address);
 }
@@ -168,7 +160,7 @@ inline static long OSIncrementAtomicLong(volatile long * address)
  * 32/64-bit decrement, depending on sizeof(long)
  *@discussion See OSDecrementAtomic.
  */
-inline static long OSDecrementAtomicLong(volatile long * address)
+inline static long OSDecrementAtomicLong(volatile long *address)
 {
     return OSAddAtomicLong(-1L, address);
 }
@@ -190,12 +182,8 @@ inline static long OSDecrementAtomicLong(volatile long * address)
  * @param address The 4-byte aligned address of the data to update atomically.
  * @result true if newValue was written to the address.
  */
-extern Boolean OSCompareAndSwap(
-    UInt32            oldValue,
-    UInt32            newValue,
-    volatile UInt32 * address);
-#define OSCompareAndSwap(a, b, c) \
-	(OSCompareAndSwap(a, b, __SAFE_CAST_PTR(volatile UInt32*,c)))
+extern Boolean OSCompareAndSwap(UInt32 oldValue, UInt32 newValue, volatile UInt32 *address);
+#define OSCompareAndSwap(a, b, c) (OSCompareAndSwap(a, b, __SAFE_CAST_PTR(volatile UInt32 *, c)))
 
 /*!
  * @function OSCompareAndSwapPtr
@@ -212,12 +200,9 @@ extern Boolean OSCompareAndSwap(
  * @param address The pointer-size aligned address of the data to update atomically.
  * @result true if newValue was written to the address.
  */
-extern Boolean OSCompareAndSwapPtr(
-    void            * oldValue,
-    void            * newValue,
-    void * volatile * address);
+extern Boolean OSCompareAndSwapPtr(void *oldValue, void *newValue, void *volatile *address);
 #define OSCompareAndSwapPtr(a, b, c) \
-	(OSCompareAndSwapPtr(a, b, __SAFE_CAST_PTR(void * volatile *,c)))
+    (OSCompareAndSwapPtr(a, b, __SAFE_CAST_PTR(void *volatile *, c)))
 
 /*!
  * @function OSAddAtomic
@@ -233,11 +218,8 @@ extern Boolean OSCompareAndSwapPtr(
  * @param address The 4-byte aligned address of the value to update atomically.
  * @result The value before the addition
  */
-extern SInt32 OSAddAtomic(
-    SInt32            amount,
-    volatile SInt32 * address);
-#define OSAddAtomic(a, b) \
-	(OSAddAtomic(a, __SAFE_CAST_PTR(volatile SInt32*,b)))
+extern SInt32 OSAddAtomic(SInt32 amount, volatile SInt32 *address);
+#define OSAddAtomic(a, b) (OSAddAtomic(a, __SAFE_CAST_PTR(volatile SInt32 *, b)))
 
 /*!
  * @function OSAddAtomic16
@@ -253,9 +235,7 @@ extern SInt32 OSAddAtomic(
  * @param address The 2-byte aligned address of the value to update atomically.
  * @result The value before the addition
  */
-extern SInt16 OSAddAtomic16(
-    SInt32            amount,
-    volatile SInt16 * address);
+extern SInt16 OSAddAtomic16(SInt32 amount, volatile SInt16 *address);
 
 /*!
  * @function OSAddAtomic8
@@ -271,9 +251,7 @@ extern SInt16 OSAddAtomic16(
  * @param address The address of the value to update atomically.
  * @result The value before the addition.
  */
-extern SInt8 OSAddAtomic8(
-    SInt32           amount,
-    volatile SInt8 * address);
+extern SInt8 OSAddAtomic8(SInt32 amount, volatile SInt8 *address);
 
 /*!
  * @function OSIncrementAtomic
@@ -288,9 +266,8 @@ extern SInt8 OSAddAtomic8(
  * @param address The 4-byte aligned address of the value to update atomically.
  * @result The value before the increment.
  */
-extern SInt32 OSIncrementAtomic(volatile SInt32 * address);
-#define OSIncrementAtomic(a) \
-	(OSIncrementAtomic(__SAFE_CAST_PTR(volatile SInt32*,a)))
+extern SInt32 OSIncrementAtomic(volatile SInt32 *address);
+#define OSIncrementAtomic(a) (OSIncrementAtomic(__SAFE_CAST_PTR(volatile SInt32 *, a)))
 
 /*!
  * @function OSIncrementAtomic16
@@ -305,7 +282,7 @@ extern SInt32 OSIncrementAtomic(volatile SInt32 * address);
  * @param address The 2-byte aligned address of the value to update atomically.
  * @result The value before the increment.
  */
-extern SInt16 OSIncrementAtomic16(volatile SInt16 * address);
+extern SInt16 OSIncrementAtomic16(volatile SInt16 *address);
 
 /*!
  * @function OSIncrementAtomic8
@@ -320,7 +297,7 @@ extern SInt16 OSIncrementAtomic16(volatile SInt16 * address);
  * @param address The address of the value to update atomically.
  * @result The value before the increment.
  */
-extern SInt8 OSIncrementAtomic8(volatile SInt8 * address);
+extern SInt8 OSIncrementAtomic8(volatile SInt8 *address);
 
 /*!
  * @function OSDecrementAtomic
@@ -335,9 +312,8 @@ extern SInt8 OSIncrementAtomic8(volatile SInt8 * address);
  * @param address The 4-byte aligned address of the value to update atomically.
  * @result The value before the decrement.
  */
-extern SInt32 OSDecrementAtomic(volatile SInt32 * address);
-#define OSDecrementAtomic(a) \
-	(OSDecrementAtomic(__SAFE_CAST_PTR(volatile SInt32*,a)))
+extern SInt32 OSDecrementAtomic(volatile SInt32 *address);
+#define OSDecrementAtomic(a) (OSDecrementAtomic(__SAFE_CAST_PTR(volatile SInt32 *, a)))
 
 /*!
  * @function OSDecrementAtomic16
@@ -352,7 +328,7 @@ extern SInt32 OSDecrementAtomic(volatile SInt32 * address);
  * @param address The 2-byte aligned address of the value to update atomically.
  * @result The value before the decrement.
  */
-extern SInt16 OSDecrementAtomic16(volatile SInt16 * address);
+extern SInt16 OSDecrementAtomic16(volatile SInt16 *address);
 
 /*!
  * @function OSDecrementAtomic8
@@ -367,7 +343,7 @@ extern SInt16 OSDecrementAtomic16(volatile SInt16 * address);
  * @param address The address of the value to update atomically.
  * @result The value before the decrement.
  */
-extern SInt8 OSDecrementAtomic8(volatile SInt8 * address);
+extern SInt8 OSDecrementAtomic8(volatile SInt8 *address);
 
 /*!
  * @function OSBitAndAtomic
@@ -383,11 +359,8 @@ extern SInt8 OSDecrementAtomic8(volatile SInt8 * address);
  * @param address The 4-byte aligned address of the value to update atomically.
  * @result The value before the bitwise operation
  */
-extern UInt32 OSBitAndAtomic(
-    UInt32            mask,
-    volatile UInt32 * address);
-#define OSBitAndAtomic(a, b) \
-	(OSBitAndAtomic(a, __SAFE_CAST_PTR(volatile UInt32*,b)))
+extern UInt32 OSBitAndAtomic(UInt32 mask, volatile UInt32 *address);
+#define OSBitAndAtomic(a, b) (OSBitAndAtomic(a, __SAFE_CAST_PTR(volatile UInt32 *, b)))
 
 /*!
  * @function OSBitAndAtomic16
@@ -403,9 +376,7 @@ extern UInt32 OSBitAndAtomic(
  * @param address The 2-byte aligned address of the value to update atomically.
  * @result The value before the bitwise operation.
  */
-extern UInt16 OSBitAndAtomic16(
-    UInt32            mask,
-    volatile UInt16 * address);
+extern UInt16 OSBitAndAtomic16(UInt32 mask, volatile UInt16 *address);
 
 /*!
  * @function OSBitAndAtomic8
@@ -421,9 +392,7 @@ extern UInt16 OSBitAndAtomic16(
  * @param address The address of the value to update atomically.
  * @result The value before the bitwise operation.
  */
-extern UInt8 OSBitAndAtomic8(
-    UInt32           mask,
-    volatile UInt8 * address);
+extern UInt8 OSBitAndAtomic8(UInt32 mask, volatile UInt8 *address);
 
 /*!
  * @function OSBitOrAtomic
@@ -439,11 +408,8 @@ extern UInt8 OSBitAndAtomic8(
  * @param address The 4-byte aligned address of the value to update atomically.
  * @result The value before the bitwise operation.
  */
-extern UInt32 OSBitOrAtomic(
-    UInt32            mask,
-    volatile UInt32 * address);
-#define OSBitOrAtomic(a, b) \
-	(OSBitOrAtomic(a, __SAFE_CAST_PTR(volatile UInt32*,b)))
+extern UInt32 OSBitOrAtomic(UInt32 mask, volatile UInt32 *address);
+#define OSBitOrAtomic(a, b) (OSBitOrAtomic(a, __SAFE_CAST_PTR(volatile UInt32 *, b)))
 
 /*!
  * @function OSBitOrAtomic16
@@ -459,9 +425,7 @@ extern UInt32 OSBitOrAtomic(
  * @param address The 2-byte aligned address of the value to update atomically.
  * @result The value before the bitwise operation.
  */
-extern UInt16 OSBitOrAtomic16(
-    UInt32            mask,
-    volatile UInt16 * address);
+extern UInt16 OSBitOrAtomic16(UInt32 mask, volatile UInt16 *address);
 
 /*!
  * @function OSBitOrAtomic8
@@ -477,9 +441,7 @@ extern UInt16 OSBitOrAtomic16(
  * @param address The address of the value to update atomically.
  * @result The value before the bitwise operation.
  */
-extern UInt8 OSBitOrAtomic8(
-    UInt32           mask,
-    volatile UInt8 * address);
+extern UInt8 OSBitOrAtomic8(UInt32 mask, volatile UInt8 *address);
 
 /*!
  * @function OSBitXorAtomic
@@ -495,11 +457,8 @@ extern UInt8 OSBitOrAtomic8(
  * @param address The 4-byte aligned address of the value to update atomically.
  * @result The value before the bitwise operation.
  */
-extern UInt32 OSBitXorAtomic(
-    UInt32            mask,
-    volatile UInt32 * address);
-#define OSBitXorAtomic(a, b) \
-	(OSBitXorAtomic(a, __SAFE_CAST_PTR(volatile UInt32*,b)))
+extern UInt32 OSBitXorAtomic(UInt32 mask, volatile UInt32 *address);
+#define OSBitXorAtomic(a, b) (OSBitXorAtomic(a, __SAFE_CAST_PTR(volatile UInt32 *, b)))
 
 /*!
  * @function OSBitXorAtomic16
@@ -515,9 +474,7 @@ extern UInt32 OSBitXorAtomic(
  * @param address The 2-byte aligned address of the value to update atomically.
  * @result The value before the bitwise operation.
  */
-extern UInt16 OSBitXorAtomic16(
-    UInt32            mask,
-    volatile UInt16 * address);
+extern UInt16 OSBitXorAtomic16(UInt32 mask, volatile UInt16 *address);
 
 /*!
  * @function OSBitXorAtomic8
@@ -533,9 +490,7 @@ extern UInt16 OSBitXorAtomic16(
  * @param address The address of the value to update atomically.
  * @result The value before the bitwise operation.
  */
-extern UInt8 OSBitXorAtomic8(
-    UInt32           mask,
-    volatile UInt8 * address);
+extern UInt8 OSBitXorAtomic8(UInt32 mask, volatile UInt8 *address);
 
 /*!
  * @function OSTestAndSet
@@ -551,9 +506,7 @@ extern UInt8 OSBitXorAtomic8(
  * @param startAddress The address of the byte to update atomically.
  * @result true if the bit was already set, false otherwise.
  */
-extern Boolean OSTestAndSet(
-    UInt32           bit,
-    volatile UInt8 * startAddress);
+extern Boolean OSTestAndSet(UInt32 bit, volatile UInt8 *startAddress);
 
 /*!
  * @function OSTestAndClear
@@ -569,9 +522,7 @@ extern Boolean OSTestAndSet(
  * @param startAddress The address of the byte to update atomically.
  * @result true if the bit was already clear, false otherwise.
  */
-extern Boolean OSTestAndClear(
-    UInt32           bit,
-    volatile UInt8 * startAddress);
+extern Boolean OSTestAndClear(UInt32 bit, volatile UInt8 *startAddress);
 
 /*!
  * @defined OS_SPINLOCK_INIT
@@ -582,7 +533,7 @@ extern Boolean OSTestAndClear(
  * @discussion
  * The convention is that unlocked is zero, locked is nonzero.
  */
-#define	OS_SPINLOCK_INIT 0
+#define OS_SPINLOCK_INIT 0
 
 /*! 
  * @typedef OSSpinLock
@@ -608,7 +559,7 @@ typedef SInt32 OSSpinLock;
  * @result
  * Returns false if the lock was already held by another thread, true if it took the lock successfully. 
  */
-extern Boolean OSSpinLockTry(volatile OSSpinLock * lock);
+extern Boolean OSSpinLockTry(volatile OSSpinLock *lock);
 
 /*!
  * @function OSSpinLockUnlock
@@ -619,7 +570,7 @@ extern Boolean OSSpinLockTry(volatile OSSpinLock * lock);
  * @discussion
  * Unlocks a spinlock.
  */
-extern void OSSpinLockUnlock(volatile OSSpinLock * lock);
+extern void OSSpinLockUnlock(volatile OSSpinLock *lock);
 #endif /* PRIVATE */
 
 /*!
@@ -631,15 +582,14 @@ extern void OSSpinLockUnlock(volatile OSSpinLock * lock);
  * @discussion
  * The OSSynchronizeIO routine ensures orderly load and store operations to noncached memory mapped I/O devices. It executes the eieio instruction on PowerPC processors.
  */
-static __inline__ void OSSynchronizeIO(void)
+static __inline__ void OSSynchronizeIO(void) {}
+#if defined(XNU_KERNEL_PRIVATE)
+    #if defined(__i386__) || defined(__x86_64__)
+static inline void OSMemoryBarrier(void)
 {
+    __asm__ volatile("mfence" ::: "memory");
 }
-#if	defined(XNU_KERNEL_PRIVATE)
-#if   defined(__i386__) || defined(__x86_64__)
-static inline void OSMemoryBarrier(void) {
-	__asm__ volatile("mfence" ::: "memory");
-}
-#endif
+    #endif
 #endif /*XNU_KERNEL_PRIVATE */
 #if defined(__cplusplus)
 }

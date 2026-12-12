@@ -62,39 +62,35 @@
 #include <pexpert/pexpert.h>
 
 //#include <libkern/libkern.h>
-extern struct filedesc 	filedesc0;
+extern struct filedesc filedesc0;
 
-extern int 	nfs_mountroot(void); 	/* nfs_vfsops.c */
+extern int nfs_mountroot(void); /* nfs_vfsops.c */
 extern int (*mountroot)(void);
 
-extern unsigned char 	rootdevice[];
+extern unsigned char rootdevice[];
 
-static int 			S_netboot = 0;
-static struct netboot_info *	S_netboot_info_p;
+static int S_netboot = 0;
+static struct netboot_info *S_netboot_info_p;
 
-void *
-IOBSDRegistryEntryForDeviceTree(const char * path);
+void *IOBSDRegistryEntryForDeviceTree(const char *path);
 
-void
-IOBSDRegistryEntryRelease(void * entry);
+void IOBSDRegistryEntryRelease(void *entry);
 
-const void *
-IOBSDRegistryEntryGetData(void * entry, const char * property_name, 
-			  int * packet_length);
+const void *IOBSDRegistryEntryGetData(void *entry, const char *property_name, int *packet_length);
 
-#define BOOTP_RESPONSE	"bootp-response"
-#define BSDP_RESPONSE	"bsdp-response"
-#define DHCP_RESPONSE	"dhcp-response"
+#define BOOTP_RESPONSE "bootp-response"
+#define BSDP_RESPONSE "bsdp-response"
+#define DHCP_RESPONSE "dhcp-response"
 
 /* forward declarations */
-int	inet_aton(char * cp, struct in_addr * pin);
+int inet_aton(char *cp, struct in_addr *pin);
 
-#define IP_FORMAT	"%d.%d.%d.%d"
-#define IP_CH(ip)	((u_char *)ip)
-#define IP_LIST(ip)	IP_CH(ip)[0],IP_CH(ip)[1],IP_CH(ip)[2],IP_CH(ip)[3]
+#define IP_FORMAT "%d.%d.%d.%d"
+#define IP_CH(ip) ((u_char *)ip)
+#define IP_LIST(ip) IP_CH(ip)[0], IP_CH(ip)[1], IP_CH(ip)[2], IP_CH(ip)[3]
 
-#define kNetBootRootPathPrefixNFS	"nfs:"
-#define kNetBootRootPathPrefixHTTP	"http:"
+#define kNetBootRootPathPrefixNFS "nfs:"
+#define kNetBootRootPathPrefixHTTP "http:"
 
 typedef enum {
     kNetBootImageTypeUnknown = 0,
@@ -103,17 +99,17 @@ typedef enum {
 } NetBootImageType;
 
 struct netboot_info {
-    struct in_addr	client_ip;
-    struct in_addr	server_ip;
-    char *		server_name;
-    int			server_name_length;
-    char *		mount_point;
-    int			mount_point_length;
-    char *		image_path;
-    int			image_path_length;
-    NetBootImageType	image_type;
-    char *		second_image_path;
-    int			second_image_path_length;
+    struct in_addr client_ip;
+    struct in_addr server_ip;
+    char *server_name;
+    int server_name_length;
+    char *mount_point;
+    int mount_point_length;
+    char *image_path;
+    int image_path_length;
+    NetBootImageType image_type;
+    char *second_image_path;
+    int second_image_path_length;
 };
 
 /*
@@ -128,29 +124,29 @@ struct netboot_info {
  * Example: 
  *   "17.202.16.17:seaport:/release/.images/Image9/CurrentHera"
  */
-static __inline__ boolean_t
-parse_booter_path(char * path, struct in_addr * iaddr_p, char const * * host,
-		  char * * mount_dir, char * * image_path)
+static __inline__ boolean_t parse_booter_path(char *path, struct in_addr *iaddr_p,
+                                              char const **host, char **mount_dir,
+                                              char **image_path)
 {
-    char *	start;
-    char *	colon;
+    char *start;
+    char *colon;
 
     /* IP address */
     start = path;
     colon = strchr(start, ':');
     if (colon == NULL) {
-	return (FALSE);
+        return (FALSE);
     }
     *colon = '\0';
     if (inet_aton(start, iaddr_p) != 1) {
-	return (FALSE);
+        return (FALSE);
     }
 
     /* host */
     start = colon + 1;
     colon = strchr(start, ':');
     if (colon == NULL) {
-	return (FALSE);
+        return (FALSE);
     }
     *colon = '\0';
     *host = start;
@@ -160,13 +156,12 @@ parse_booter_path(char * path, struct in_addr * iaddr_p, char const * * host,
     colon = strchr(start, ':');
     *mount_dir = start;
     if (colon == NULL) {
-	*image_path = NULL;
-    }
-    else {
-	/* image path */
-	*colon = '\0';
-	start = colon + 1;
-	*image_path = start;
+        *image_path = NULL;
+    } else {
+        /* image path */
+        *colon = '\0';
+        start = colon + 1;
+        *image_path = start;
     }
     return (TRUE);
 }
@@ -178,25 +173,24 @@ parse_booter_path(char * path, struct in_addr * iaddr_p, char const * * host,
  *   If a colon is escaped (preceded by a backslash '\' character),
  *   shift the string over by one character to overwrite the backslash.
  */
-static __inline__ char *
-find_colon(char * str)
+static __inline__ char *find_colon(char *str)
 {
-    char * start = str;
-    char * colon;
-    
-    while ((colon = strchr(start, ':')) != NULL) {
-	char * dst;
-	char * src;
+    char *start = str;
+    char *colon;
 
-	if (colon == start) {
-	    break;
-	}
-	if (colon[-1] != '\\')
-	    break;
-	for (dst = colon - 1, src = colon; *dst != '\0'; dst++, src++) {
-	    *dst = *src;
-	}
-	start = colon;
+    while ((colon = strchr(start, ':')) != NULL) {
+        char *dst;
+        char *src;
+
+        if (colon == start) {
+            break;
+        }
+        if (colon[-1] != '\\')
+            break;
+        for (dst = colon - 1, src = colon; *dst != '\0'; dst++, src++) {
+            *dst = *src;
+        }
+        start = colon;
     }
     return (colon);
 }
@@ -215,28 +209,27 @@ find_colon(char * str)
  * nfs:17.202.42.112:/Library/NetBoot/NetBootSP0:Jaguar/Jaguar.dmg
  * nfs:17.202.42.112:/Volumes/Foo\:/Library/NetBoot/NetBootSP0:Jaguar/Jaguar.dmg
  */
-static __inline__ boolean_t
-parse_netboot_path(char * path, struct in_addr * iaddr_p, char const * * host,
-		   char * * mount_dir, char * * image_path)
+static __inline__ boolean_t parse_netboot_path(char *path, struct in_addr *iaddr_p,
+                                               char const **host, char **mount_dir,
+                                               char **image_path)
 {
-    static char	tmp[MAX_IPv4_STR_LEN];	/* Danger - not thread safe */
-    char *	start;
-    char *	colon;
+    static char tmp[MAX_IPv4_STR_LEN]; /* Danger - not thread safe */
+    char *start;
+    char *colon;
 
-    if (strncmp(path, kNetBootRootPathPrefixNFS, 
-		strlen(kNetBootRootPathPrefixNFS)) != 0) {
-	return (FALSE);
+    if (strncmp(path, kNetBootRootPathPrefixNFS, strlen(kNetBootRootPathPrefixNFS)) != 0) {
+        return (FALSE);
     }
 
     /* IP address */
     start = path + strlen(kNetBootRootPathPrefixNFS);
     colon = strchr(start, ':');
     if (colon == NULL) {
-	return (FALSE);
+        return (FALSE);
     }
     *colon = '\0';
     if (inet_aton(start, iaddr_p) != 1) {
-	return (FALSE);
+        return (FALSE);
     }
 
     /* mount point */
@@ -244,78 +237,68 @@ parse_netboot_path(char * path, struct in_addr * iaddr_p, char const * * host,
     colon = find_colon(start);
     *mount_dir = start;
     if (colon == NULL) {
-	*image_path = NULL;
-    }
-    else {
-	/* image path */
-	*colon = '\0';
-	start = colon + 1;
-	(void)find_colon(start);
-	*image_path = start;
+        *image_path = NULL;
+    } else {
+        /* image path */
+        *colon = '\0';
+        start = colon + 1;
+        (void)find_colon(start);
+        *image_path = start;
     }
     *host = inet_ntop(AF_INET, iaddr_p, tmp, sizeof(tmp));
     return (TRUE);
 }
 
-static boolean_t
-parse_image_path(char * path, struct in_addr * iaddr_p, char const * * host,
-		 char * * mount_dir, char * * image_path)
+static boolean_t parse_image_path(char *path, struct in_addr *iaddr_p, char const **host,
+                                  char **mount_dir, char **image_path)
 {
     if (path[0] >= '0' && path[0] <= '9') {
-	return (parse_booter_path(path, iaddr_p, host, mount_dir,
-				  image_path));
+        return (parse_booter_path(path, iaddr_p, host, mount_dir, image_path));
     }
-    return (parse_netboot_path(path, iaddr_p, host, mount_dir,
-			       image_path));
+    return (parse_netboot_path(path, iaddr_p, host, mount_dir, image_path));
 }
 
-static boolean_t
-get_root_path(char * root_path)
+static boolean_t get_root_path(char *root_path)
 {
-    void *		entry;
-    boolean_t		found = FALSE;
-    const void *	pkt;
-    int			pkt_len;
-    
+    void *entry;
+    boolean_t found = FALSE;
+    const void *pkt;
+    int pkt_len;
+
     entry = IOBSDRegistryEntryForDeviceTree("/chosen");
     if (entry == NULL) {
-	return (FALSE);
+        return (FALSE);
     }
     pkt = IOBSDRegistryEntryGetData(entry, BSDP_RESPONSE, &pkt_len);
     if (pkt != NULL && pkt_len >= (int)sizeof(struct dhcp)) {
-	printf("netboot: retrieving root path from BSDP response\n");
-    }
-    else {
-	pkt = IOBSDRegistryEntryGetData(entry, BOOTP_RESPONSE, 
-					&pkt_len);
-	if (pkt != NULL && pkt_len >= (int)sizeof(struct dhcp)) {
-	    printf("netboot: retrieving root path from BOOTP response\n");
-	}
+        printf("netboot: retrieving root path from BSDP response\n");
+    } else {
+        pkt = IOBSDRegistryEntryGetData(entry, BOOTP_RESPONSE, &pkt_len);
+        if (pkt != NULL && pkt_len >= (int)sizeof(struct dhcp)) {
+            printf("netboot: retrieving root path from BOOTP response\n");
+        }
     }
     if (pkt != NULL) {
-	int			len;
-	dhcpol_t 		options;
-	const char *		path;
-	const struct dhcp *	reply;
+        int len;
+        dhcpol_t options;
+        const char *path;
+        const struct dhcp *reply;
 
-	reply = (const struct dhcp *)pkt;
-	(void)dhcpol_parse_packet(&options, reply, pkt_len);
+        reply = (const struct dhcp *)pkt;
+        (void)dhcpol_parse_packet(&options, reply, pkt_len);
 
-	path = (const char *)dhcpol_find(&options, 
-					 dhcptag_root_path_e, &len, NULL);
-	if (path) {
-	    memcpy(root_path, path, len);
-	    root_path[len] = '\0';
-	    found = TRUE;
-	}
+        path = (const char *)dhcpol_find(&options, dhcptag_root_path_e, &len, NULL);
+        if (path) {
+            memcpy(root_path, path, len);
+            root_path[len] = '\0';
+            found = TRUE;
+        }
     }
     IOBSDRegistryEntryRelease(entry);
     return (found);
-
 }
 
-static void
-save_path(char * * str_p, int * length_p, char * path)
+static void save_path(char **str_p, int *length_p, char *path)
 {
     *length_p = strlen(path) + 1;
     *str_p = (char *)kalloc(*length_p);
@@ -323,12 +306,11 @@ save_path(char * * str_p, int * length_p, char * path)
     return;
 }
 
-static struct netboot_info *
-netboot_info_init(struct in_addr iaddr)
+static struct netboot_info *netboot_info_init(struct in_addr iaddr)
 {
-    boolean_t			have_root_path = FALSE;
-    struct netboot_info *	info = NULL;
-    char * 			root_path = NULL;
+    boolean_t have_root_path = FALSE;
+    struct netboot_info *info = NULL;
+    char *root_path = NULL;
 
     info = (struct netboot_info *)kalloc(sizeof(*info));
     bzero(info, sizeof(*info));
@@ -337,142 +319,129 @@ netboot_info_init(struct in_addr iaddr)
 
     /* check for a booter-specified path then a NetBoot path */
     MALLOC_ZONE(root_path, caddr_t, MAXPATHLEN, M_NAMEI, M_WAITOK);
-    if (root_path  == NULL)
-    	panic("netboot_info_init: M_NAMEI zone exhausted");
-    if (PE_parse_boot_argn("rp0", root_path, MAXPATHLEN) == TRUE
-	|| PE_parse_boot_argn("rp", root_path, MAXPATHLEN) == TRUE
-	|| PE_parse_boot_argn("rootpath", root_path, MAXPATHLEN) == TRUE) {
-	if (imageboot_format_is_valid(root_path)) {
-	    printf("netboot_info_init: rp0='%s' isn't a network path,"
-		   " ignoring\n", root_path);
-	}
-	else {
-	    have_root_path = TRUE;
-	}
+    if (root_path == NULL)
+        panic("netboot_info_init: M_NAMEI zone exhausted");
+    if (PE_parse_boot_argn("rp0", root_path, MAXPATHLEN) == TRUE ||
+        PE_parse_boot_argn("rp", root_path, MAXPATHLEN) == TRUE ||
+        PE_parse_boot_argn("rootpath", root_path, MAXPATHLEN) == TRUE) {
+        if (imageboot_format_is_valid(root_path)) {
+            printf("netboot_info_init: rp0='%s' isn't a network path,"
+                   " ignoring\n",
+                   root_path);
+        } else {
+            have_root_path = TRUE;
+        }
     }
     if (have_root_path == FALSE) {
-	have_root_path = get_root_path(root_path);
+        have_root_path = get_root_path(root_path);
     }
     if (have_root_path) {
-	const char * server_name = NULL;
-	char * mount_point = NULL;
-	char * image_path = NULL;
-	struct in_addr 	server_ip;
+        const char *server_name = NULL;
+        char *mount_point = NULL;
+        char *image_path = NULL;
+        struct in_addr server_ip;
 
-	if (parse_image_path(root_path, &server_ip, &server_name, 
-			     &mount_point, &image_path)) {
-	    info->image_type = kNetBootImageTypeNFS;
-	    info->server_ip = server_ip;
-	    info->server_name_length = strlen(server_name) + 1;
-	    info->server_name = (char *)kalloc(info->server_name_length);
-	    info->mount_point_length = strlen(mount_point) + 1;
-	    info->mount_point = (char *)kalloc(info->mount_point_length);
-	    strlcpy(info->server_name, server_name, info->server_name_length);
-	    strlcpy(info->mount_point, mount_point, info->mount_point_length);
-	    
-	    printf("netboot: NFS Server %s Mount %s", 
-		   server_name, info->mount_point);
-	    if (image_path != NULL) {
-		boolean_t 	needs_slash = FALSE;
-		
-		info->image_path_length = strlen(image_path) + 1;
-		if (image_path[0] != '/') {
-		    needs_slash = TRUE;
-		    info->image_path_length++;
-		}
-		info->image_path = (char *)kalloc(info->image_path_length);
-		if (needs_slash) {
-			info->image_path[0] = '/';
-			strlcpy(info->image_path + 1, image_path,
-					info->image_path_length - 1);
-		} else {
-			strlcpy(info->image_path, image_path,
-					info->image_path_length);
-		}
-		printf(" Image %s", info->image_path);
-	    }
-	    printf("\n");
-	}
-	else if (strncmp(root_path, kNetBootRootPathPrefixHTTP, 
-			 strlen(kNetBootRootPathPrefixHTTP)) == 0) {
-	    info->image_type = kNetBootImageTypeHTTP;
-	    save_path(&info->image_path, &info->image_path_length,
-		      root_path);
-	    printf("netboot: HTTP URL %s\n",  info->image_path);
-	}	    
-	else {
-	    printf("netboot: root path uses unrecognized format\n");
-	}
+        if (parse_image_path(root_path, &server_ip, &server_name, &mount_point, &image_path)) {
+            info->image_type = kNetBootImageTypeNFS;
+            info->server_ip = server_ip;
+            info->server_name_length = strlen(server_name) + 1;
+            info->server_name = (char *)kalloc(info->server_name_length);
+            info->mount_point_length = strlen(mount_point) + 1;
+            info->mount_point = (char *)kalloc(info->mount_point_length);
+            strlcpy(info->server_name, server_name, info->server_name_length);
+            strlcpy(info->mount_point, mount_point, info->mount_point_length);
 
-	/* check for image-within-image */
-	if (info->image_path != NULL) {
-		if (PE_parse_boot_argn(IMAGEBOOT_ROOT_ARG, root_path, MAXPATHLEN)
-			|| PE_parse_boot_argn("rp1", root_path, MAXPATHLEN)) {
-			/* rp1/root-dmg is the second-level image */
-			save_path(&info->second_image_path, &info->second_image_path_length, 
-					root_path);
-		}
-	}
-	if (info->second_image_path != NULL) {
-		printf("netboot: nested image %s\n", info->second_image_path);
-	}
+            printf("netboot: NFS Server %s Mount %s", server_name, info->mount_point);
+            if (image_path != NULL) {
+                boolean_t needs_slash = FALSE;
+
+                info->image_path_length = strlen(image_path) + 1;
+                if (image_path[0] != '/') {
+                    needs_slash = TRUE;
+                    info->image_path_length++;
+                }
+                info->image_path = (char *)kalloc(info->image_path_length);
+                if (needs_slash) {
+                    info->image_path[0] = '/';
+                    strlcpy(info->image_path + 1, image_path, info->image_path_length - 1);
+                } else {
+                    strlcpy(info->image_path, image_path, info->image_path_length);
+                }
+                printf(" Image %s", info->image_path);
+            }
+            printf("\n");
+        } else if (strncmp(root_path, kNetBootRootPathPrefixHTTP,
+                           strlen(kNetBootRootPathPrefixHTTP)) == 0) {
+            info->image_type = kNetBootImageTypeHTTP;
+            save_path(&info->image_path, &info->image_path_length, root_path);
+            printf("netboot: HTTP URL %s\n", info->image_path);
+        } else {
+            printf("netboot: root path uses unrecognized format\n");
+        }
+
+        /* check for image-within-image */
+        if (info->image_path != NULL) {
+            if (PE_parse_boot_argn(IMAGEBOOT_ROOT_ARG, root_path, MAXPATHLEN) ||
+                PE_parse_boot_argn("rp1", root_path, MAXPATHLEN)) {
+                /* rp1/root-dmg is the second-level image */
+                save_path(&info->second_image_path, &info->second_image_path_length, root_path);
+            }
+        }
+        if (info->second_image_path != NULL) {
+            printf("netboot: nested image %s\n", info->second_image_path);
+        }
     }
     FREE_ZONE(root_path, MAXPATHLEN, M_NAMEI);
     return (info);
 }
 
-static void 
-netboot_info_free(struct netboot_info * * info_p)
+static void netboot_info_free(struct netboot_info **info_p)
 {
-    struct netboot_info * info = *info_p;
+    struct netboot_info *info = *info_p;
 
     if (info) {
-	if (info->mount_point) {
-	    kfree(info->mount_point, info->mount_point_length);
-	}
-	if (info->server_name) {
-	    kfree(info->server_name, info->server_name_length);
-	}
-	if (info->image_path) {
-	    kfree(info->image_path, info->image_path_length);
-	}
-	if (info->second_image_path) {
-	    kfree(info->second_image_path, info->second_image_path_length);
-	}
-	kfree(info, sizeof(*info));
+        if (info->mount_point) {
+            kfree(info->mount_point, info->mount_point_length);
+        }
+        if (info->server_name) {
+            kfree(info->server_name, info->server_name_length);
+        }
+        if (info->image_path) {
+            kfree(info->image_path, info->image_path_length);
+        }
+        if (info->second_image_path) {
+            kfree(info->second_image_path, info->second_image_path_length);
+        }
+        kfree(info, sizeof(*info));
     }
     *info_p = NULL;
     return;
 }
 
-boolean_t
-netboot_iaddr(struct in_addr * iaddr_p)
+boolean_t netboot_iaddr(struct in_addr *iaddr_p)
 {
     if (S_netboot_info_p == NULL)
-	return (FALSE);
+        return (FALSE);
 
     *iaddr_p = S_netboot_info_p->client_ip;
     return (TRUE);
 }
 
-boolean_t
-netboot_rootpath(struct in_addr * server_ip,
-		 char * name, int name_len, 
-		 char * path, int path_len)
+boolean_t netboot_rootpath(struct in_addr *server_ip, char *name, int name_len, char *path,
+                           int path_len)
 {
     if (S_netboot_info_p == NULL)
-	return (FALSE);
+        return (FALSE);
 
     name[0] = '\0';
     path[0] = '\0';
 
     if (S_netboot_info_p->mount_point_length == 0) {
-	return (FALSE);
+        return (FALSE);
     }
     if (path_len < S_netboot_info_p->mount_point_length) {
-	printf("netboot: path too small %d < %d\n",
-	       path_len, S_netboot_info_p->mount_point_length);
-	return (FALSE);
+        printf("netboot: path too small %d < %d\n", path_len, S_netboot_info_p->mount_point_length);
+        return (FALSE);
     }
     strlcpy(path, S_netboot_info_p->mount_point, path_len);
     strlcpy(name, S_netboot_info_p->server_name, name_len);
@@ -480,65 +449,57 @@ netboot_rootpath(struct in_addr * server_ip,
     return (TRUE);
 }
 
-
-static boolean_t
-get_ip_parameters(struct in_addr * iaddr_p, struct in_addr * netmask_p, 
-		   struct in_addr * router_p)
+static boolean_t get_ip_parameters(struct in_addr *iaddr_p, struct in_addr *netmask_p,
+                                   struct in_addr *router_p)
 {
-    void *		entry;
-    const void *	pkt;
-    int			pkt_len;
-
+    void *entry;
+    const void *pkt;
+    int pkt_len;
 
     entry = IOBSDRegistryEntryForDeviceTree("/chosen");
     if (entry == NULL) {
-	return (FALSE);
+        return (FALSE);
     }
     pkt = IOBSDRegistryEntryGetData(entry, DHCP_RESPONSE, &pkt_len);
     if (pkt != NULL && pkt_len >= (int)sizeof(struct dhcp)) {
-	printf("netboot: retrieving IP information from DHCP response\n");
-    }
-    else {
-	pkt = IOBSDRegistryEntryGetData(entry, BOOTP_RESPONSE, &pkt_len);
-	if (pkt != NULL && pkt_len >= (int)sizeof(struct dhcp)) {
-	    printf("netboot: retrieving IP information from BOOTP response\n");
-	}
+        printf("netboot: retrieving IP information from DHCP response\n");
+    } else {
+        pkt = IOBSDRegistryEntryGetData(entry, BOOTP_RESPONSE, &pkt_len);
+        if (pkt != NULL && pkt_len >= (int)sizeof(struct dhcp)) {
+            printf("netboot: retrieving IP information from BOOTP response\n");
+        }
     }
     if (pkt != NULL) {
-	const struct in_addr *	ip;
-	int			len;
-	dhcpol_t 		options;
-	const struct dhcp *	reply;
+        const struct in_addr *ip;
+        int len;
+        dhcpol_t options;
+        const struct dhcp *reply;
 
-	reply = (const struct dhcp *)pkt;
-	(void)dhcpol_parse_packet(&options, reply, pkt_len);
-	*iaddr_p = reply->dp_yiaddr;
-	ip = (const struct in_addr *)
-	    dhcpol_find(&options, 
-			dhcptag_subnet_mask_e, &len, NULL);
-	if (ip) {
-	    *netmask_p = *ip;
-	}
-	ip = (const struct in_addr *)
-	    dhcpol_find(&options, dhcptag_router_e, &len, NULL);
-	if (ip) {
-	    *router_p = *ip;
-	}
+        reply = (const struct dhcp *)pkt;
+        (void)dhcpol_parse_packet(&options, reply, pkt_len);
+        *iaddr_p = reply->dp_yiaddr;
+        ip = (const struct in_addr *)dhcpol_find(&options, dhcptag_subnet_mask_e, &len, NULL);
+        if (ip) {
+            *netmask_p = *ip;
+        }
+        ip = (const struct in_addr *)dhcpol_find(&options, dhcptag_router_e, &len, NULL);
+        if (ip) {
+            *router_p = *ip;
+        }
     }
     IOBSDRegistryEntryRelease(entry);
     return (pkt != NULL);
 }
 
-static int
-route_cmd(int cmd, struct in_addr d, struct in_addr g, 
-	  struct in_addr m, uint32_t more_flags, unsigned int ifscope)
+static int route_cmd(int cmd, struct in_addr d, struct in_addr g, struct in_addr m,
+                     uint32_t more_flags, unsigned int ifscope)
 {
-    struct sockaddr_in 		dst;
-    int				error;
-    uint32_t			flags = RTF_UP | RTF_STATIC;
-    struct sockaddr_in		gw;
-    struct sockaddr_in		mask;
-    
+    struct sockaddr_in dst;
+    int error;
+    uint32_t flags = RTF_UP | RTF_STATIC;
+    struct sockaddr_in gw;
+    struct sockaddr_in mask;
+
     flags |= more_flags;
 
     /* destination */
@@ -559,122 +520,115 @@ route_cmd(int cmd, struct in_addr d, struct in_addr g,
     mask.sin_family = AF_INET;
     mask.sin_addr = m;
 
-    error = rtrequest_scoped(cmd, (struct sockaddr *)&dst,
-        (struct sockaddr *)&gw, (struct sockaddr *)&mask, flags, NULL, ifscope);
+    error = rtrequest_scoped(cmd, (struct sockaddr *)&dst, (struct sockaddr *)&gw,
+                             (struct sockaddr *)&mask, flags, NULL, ifscope);
 
     return (error);
-
 }
 
-static int
-default_route_add(struct in_addr router, boolean_t proxy_arp)
+static int default_route_add(struct in_addr router, boolean_t proxy_arp)
 {
-    uint32_t			flags = 0;
-    struct in_addr		zeroes = { 0 };
-    
+    uint32_t flags = 0;
+    struct in_addr zeroes = {0};
+
     if (proxy_arp == FALSE) {
-	flags |= RTF_GATEWAY;
+        flags |= RTF_GATEWAY;
     }
     return (route_cmd(RTM_ADD, zeroes, router, zeroes, flags, IFSCOPE_NONE));
 }
 
-static int
-host_route_delete(struct in_addr host, unsigned int ifscope)
+static int host_route_delete(struct in_addr host, unsigned int ifscope)
 {
-    struct in_addr		zeroes = { 0 };
-    
+    struct in_addr zeroes = {0};
+
     return (route_cmd(RTM_DELETE, host, zeroes, zeroes, RTF_HOST, ifscope));
 }
 
-static struct ifnet *
-find_interface(void)
+static struct ifnet *find_interface(void)
 {
-    struct ifnet *		ifp = NULL;
+    struct ifnet *ifp = NULL;
 
     dlil_if_lock();
     if (rootdevice[0]) {
-		ifp = ifunit((char *)rootdevice);
+        ifp = ifunit((char *)rootdevice);
     }
     if (ifp == NULL) {
-		ifnet_head_lock_shared();
-		TAILQ_FOREACH(ifp, &ifnet_head, if_link)
-			if ((ifp->if_flags & (IFF_LOOPBACK|IFF_POINTOPOINT)) == 0)
-				break;
-		ifnet_head_done();
+        ifnet_head_lock_shared();
+        TAILQ_FOREACH (ifp, &ifnet_head, if_link)
+            if ((ifp->if_flags & (IFF_LOOPBACK | IFF_POINTOPOINT)) == 0)
+                break;
+        ifnet_head_done();
     }
     dlil_if_unlock();
     return (ifp);
 }
 
-int
-netboot_mountroot(void)
+int netboot_mountroot(void)
 {
-    int 			error = 0;
-    struct in_addr 		iaddr = { 0 };
-    struct ifreq 		ifr;
-    struct ifnet *		ifp;
-    struct in_addr		netmask = { 0 };
-    proc_t			procp = current_proc();
-    struct in_addr		router = { 0 };
-    struct socket *		so = NULL;
-    unsigned int		try;
+    int error = 0;
+    struct in_addr iaddr = {0};
+    struct ifreq ifr;
+    struct ifnet *ifp;
+    struct in_addr netmask = {0};
+    proc_t procp = current_proc();
+    struct in_addr router = {0};
+    struct socket *so = NULL;
+    unsigned int try;
 
     bzero(&ifr, sizeof(ifr));
 
     /* find the interface */
     ifp = find_interface();
     if (ifp == NULL) {
-	printf("netboot: no suitable interface\n");
-	error = ENXIO;
-	goto failed;
+        printf("netboot: no suitable interface\n");
+        error = ENXIO;
+        goto failed;
     }
-    snprintf(ifr.ifr_name, sizeof(ifr.ifr_name), "%s%d", ifp->if_name,
-	     ifp->if_unit);
+    snprintf(ifr.ifr_name, sizeof(ifr.ifr_name), "%s%d", ifp->if_name, ifp->if_unit);
     printf("netboot: using network interface '%s'\n", ifr.ifr_name);
 
     /* bring it up */
     if ((error = socreate(AF_INET, &so, SOCK_DGRAM, 0)) != 0) {
-	printf("netboot: socreate, error=%d\n", error);
-	goto failed;
+        printf("netboot: socreate, error=%d\n", error);
+        goto failed;
     }
     ifr.ifr_flags = ifp->if_flags | IFF_UP;
     error = ifioctl(so, SIOCSIFFLAGS, (caddr_t)&ifr, procp);
     if (error) {
-	printf("netboot: SIFFLAGS, error=%d\n", error);
-	goto failed;
+        printf("netboot: SIFFLAGS, error=%d\n", error);
+        goto failed;
     }
 
     /* grab information from the registry */
     if (get_ip_parameters(&iaddr, &netmask, &router) == FALSE) {
-	/* use DHCP to retrieve IP address, netmask and router */
-	error = dhcp(ifp, &iaddr, 64, &netmask, &router, procp);
-	if (error) {
-	    printf("netboot: DHCP failed %d\n", error);
-	    goto failed;
-	}
+        /* use DHCP to retrieve IP address, netmask and router */
+        error = dhcp(ifp, &iaddr, 64, &netmask, &router, procp);
+        if (error) {
+            printf("netboot: DHCP failed %d\n", error);
+            goto failed;
+        }
     }
     printf("netboot: IP address " IP_FORMAT, IP_LIST(&iaddr));
     if (netmask.s_addr) {
-	printf(" netmask " IP_FORMAT, IP_LIST(&netmask));
+        printf(" netmask " IP_FORMAT, IP_LIST(&netmask));
     }
     if (router.s_addr) {
-	printf(" router " IP_FORMAT, IP_LIST(&router));
+        printf(" router " IP_FORMAT, IP_LIST(&router));
     }
     printf("\n");
     error = inet_aifaddr(so, ifr.ifr_name, &iaddr, &netmask, NULL);
     if (error) {
-	printf("netboot: inet_aifaddr failed, %d\n", error);
-	goto failed;
+        printf("netboot: inet_aifaddr failed, %d\n", error);
+        goto failed;
     }
     if (router.s_addr == 0) {
-	/* enable proxy arp if we don't have a router */
-	router.s_addr = iaddr.s_addr;
+        /* enable proxy arp if we don't have a router */
+        router.s_addr = iaddr.s_addr;
     }
-    printf("netboot: adding default route " IP_FORMAT "\n", 
-	   IP_LIST(&router));
+    printf("netboot: adding default route " IP_FORMAT "\n", IP_LIST(&router));
     error = default_route_add(router, router.s_addr == iaddr.s_addr);
     if (error) {
-	printf("netboot: default_route_add failed %d\n", error);
+        printf("netboot: default_route_add failed %d\n", error);
     }
 
     soclose(so);
@@ -683,14 +637,15 @@ netboot_mountroot(void)
     switch (S_netboot_info_p->image_type) {
     default:
     case kNetBootImageTypeNFS:
-	for (try = 1; TRUE; try++) {
-	    error = nfs_mountroot();
-	    if (error == 0) {
-		break;
-	    }
-	    printf("netboot: nfs_mountroot() attempt %u failed; "
-		   "clearing ARP entry and trying again\n", try);
-	    /* 
+        for (try = 1; TRUE; try++) {
+            error = nfs_mountroot();
+            if (error == 0) {
+                break;
+            }
+            printf("netboot: nfs_mountroot() attempt %u failed; "
+                   "clearing ARP entry and trying again\n",
+                   try);
+            /* 
 	     * error is either EHOSTDOWN or EHOSTUNREACH, which likely means
 	     * that the port we're plugged into has spanning tree enabled,
 	     * and either the router or the server can't answer our ARP
@@ -699,75 +654,68 @@ netboot_mountroot(void)
 	     *     EHOSTDOWN		NFS server's route
 	     *     EHOSTUNREACH		router's route
 	     */
-	    switch (error) {
-	    default:
-		/* NOT REACHED */
-	    case EHOSTDOWN:
-		/* remove the server's arp entry */
-		error = host_route_delete(S_netboot_info_p->server_ip,
-					  ifp->if_index);
-		if (error) {
-		    printf("netboot: host_route_delete(" IP_FORMAT
-			   ") failed %d\n", 
-			   IP_LIST(&S_netboot_info_p->server_ip), error);
-		}
-		break;
-	    case EHOSTUNREACH:
-		error = host_route_delete(router, ifp->if_index);
-		if (error) {
-		    printf("netboot: host_route_delete(" IP_FORMAT
-			   ") failed %d\n", IP_LIST(&router), error);
-		}
-		break;
-	    }
-	}
-	break;
+            switch (error) {
+            default:
+            /* NOT REACHED */
+            case EHOSTDOWN:
+                /* remove the server's arp entry */
+                error = host_route_delete(S_netboot_info_p->server_ip, ifp->if_index);
+                if (error) {
+                    printf("netboot: host_route_delete(" IP_FORMAT ") failed %d\n",
+                           IP_LIST(&S_netboot_info_p->server_ip), error);
+                }
+                break;
+            case EHOSTUNREACH:
+                error = host_route_delete(router, ifp->if_index);
+                if (error) {
+                    printf("netboot: host_route_delete(" IP_FORMAT ") failed %d\n",
+                           IP_LIST(&router), error);
+                }
+                break;
+            }
+        }
+        break;
     case kNetBootImageTypeHTTP:
-	error = netboot_setup();
-	break;
+        error = netboot_setup();
+        break;
     }
     if (error == 0) {
-	S_netboot = 1;
-    }
-    else {
-	S_netboot = 0;
+        S_netboot = 1;
+    } else {
+        S_netboot = 0;
     }
     return (error);
 failed:
     if (so != NULL) {
-	soclose(so);
+        soclose(so);
     }
     return (error);
 }
 
-int
-netboot_setup()
+int netboot_setup()
 {
-    int 	error = 0;
+    int error = 0;
 
-    if (S_netboot_info_p == NULL
-	|| S_netboot_info_p->image_path == NULL) {
-	goto done;
+    if (S_netboot_info_p == NULL || S_netboot_info_p->image_path == NULL) {
+        goto done;
     }
     printf("netboot_setup: calling imageboot_mount_image\n");
     error = imageboot_mount_image(S_netboot_info_p->image_path, -1);
     if (error != 0) {
-	printf("netboot: failed to mount root image, %d\n", error);
-    }
-    else if (S_netboot_info_p->second_image_path != NULL) {
-	error = imageboot_mount_image(S_netboot_info_p->second_image_path, 0);
-	if (error != 0) {
-	    printf("netboot: failed to mount second root image, %d\n", error);
-	}
+        printf("netboot: failed to mount root image, %d\n", error);
+    } else if (S_netboot_info_p->second_image_path != NULL) {
+        error = imageboot_mount_image(S_netboot_info_p->second_image_path, 0);
+        if (error != 0) {
+            printf("netboot: failed to mount second root image, %d\n", error);
+        }
     }
 
- done:
+done:
     netboot_info_free(&S_netboot_info_p);
     return (error);
 }
 
-int
-netboot_root(void)
+int netboot_root(void)
 {
     return (S_netboot);
 }

@@ -126,9 +126,9 @@
 #include <netinet6/mld6_var.h>
 
 /* Lock group and attribute for mld_mtx */
-static lck_attr_t       *mld_mtx_attr;
-static lck_grp_t        *mld_mtx_grp;
-static lck_grp_attr_t   *mld_mtx_grp_attr;
+static lck_attr_t *mld_mtx_attr;
+static lck_grp_t *mld_mtx_grp;
+static lck_grp_attr_t *mld_mtx_grp_attr;
 
 /*
  * Locking and reference counting:
@@ -164,50 +164,42 @@ static decl_lck_mtx_data(, mld_mtx);
 
 SLIST_HEAD(mld_in6m_relhead, in6_multi);
 
-static void	mli_initvar(struct mld_ifinfo *, struct ifnet *, int);
+static void mli_initvar(struct mld_ifinfo *, struct ifnet *, int);
 static struct mld_ifinfo *mli_alloc(int);
-static void	mli_free(struct mld_ifinfo *);
-static void	mli_delete(const struct ifnet *, struct mld_in6m_relhead *);
-static void	mld_dispatch_packet(struct mbuf *);
-static void	mld_final_leave(struct in6_multi *, struct mld_ifinfo *);
-static int	mld_handle_state_change(struct in6_multi *,
-		    struct mld_ifinfo *);
-static int	mld_initial_join(struct in6_multi *, struct mld_ifinfo *,
-		    const int);
+static void mli_free(struct mld_ifinfo *);
+static void mli_delete(const struct ifnet *, struct mld_in6m_relhead *);
+static void mld_dispatch_packet(struct mbuf *);
+static void mld_final_leave(struct in6_multi *, struct mld_ifinfo *);
+static int mld_handle_state_change(struct in6_multi *, struct mld_ifinfo *);
+static int mld_initial_join(struct in6_multi *, struct mld_ifinfo *, const int);
 #ifdef MLD_DEBUG
-static const char *	mld_rec_type_to_str(const int);
+static const char *mld_rec_type_to_str(const int);
 #endif
-static void	mld_set_version(struct mld_ifinfo *, const int);
-static void	mld_flush_relq(struct mld_ifinfo *, struct mld_in6m_relhead *);
-static void	mld_dispatch_queue(struct mld_ifinfo *, struct ifqueue *, int);
-static int	mld_v1_input_query(struct ifnet *, const struct ip6_hdr *,
-		    /*const*/ struct mld_hdr *);
-static int	mld_v1_input_report(struct ifnet *, const struct ip6_hdr *,
-		    /*const*/ struct mld_hdr *);
-static void	mld_v1_process_group_timer(struct in6_multi *, const int);
-static void	mld_v1_process_querier_timers(struct mld_ifinfo *);
-static int	mld_v1_transmit_report(struct in6_multi *, const int);
-static void	mld_v1_update_group(struct in6_multi *, const int);
-static void	mld_v2_cancel_link_timers(struct mld_ifinfo *);
-static void	mld_v2_dispatch_general_query(struct mld_ifinfo *);
-static struct mbuf *
-		mld_v2_encap_report(struct ifnet *, struct mbuf *);
-static int	mld_v2_enqueue_filter_change(struct ifqueue *,
-		    struct in6_multi *);
-static int	mld_v2_enqueue_group_record(struct ifqueue *,
-		    struct in6_multi *, const int, const int, const int,
-		    const int);
-static int	mld_v2_input_query(struct ifnet *, const struct ip6_hdr *,
-		    struct mbuf *, const int, const int);
-static int	mld_v2_merge_state_changes(struct in6_multi *,
-		    struct ifqueue *);
-static void	mld_v2_process_group_timers(struct mld_ifinfo *,
-		    struct ifqueue *, struct ifqueue *,
-		    struct in6_multi *, const int);
-static int	mld_v2_process_group_query(struct in6_multi *,
-		    int, struct mbuf *, const int);
-static int	sysctl_mld_gsr SYSCTL_HANDLER_ARGS;
-static int	sysctl_mld_ifinfo SYSCTL_HANDLER_ARGS;
+static void mld_set_version(struct mld_ifinfo *, const int);
+static void mld_flush_relq(struct mld_ifinfo *, struct mld_in6m_relhead *);
+static void mld_dispatch_queue(struct mld_ifinfo *, struct ifqueue *, int);
+static int mld_v1_input_query(struct ifnet *, const struct ip6_hdr *,
+                              /*const*/ struct mld_hdr *);
+static int mld_v1_input_report(struct ifnet *, const struct ip6_hdr *,
+                               /*const*/ struct mld_hdr *);
+static void mld_v1_process_group_timer(struct in6_multi *, const int);
+static void mld_v1_process_querier_timers(struct mld_ifinfo *);
+static int mld_v1_transmit_report(struct in6_multi *, const int);
+static void mld_v1_update_group(struct in6_multi *, const int);
+static void mld_v2_cancel_link_timers(struct mld_ifinfo *);
+static void mld_v2_dispatch_general_query(struct mld_ifinfo *);
+static struct mbuf *mld_v2_encap_report(struct ifnet *, struct mbuf *);
+static int mld_v2_enqueue_filter_change(struct ifqueue *, struct in6_multi *);
+static int mld_v2_enqueue_group_record(struct ifqueue *, struct in6_multi *, const int, const int,
+                                       const int, const int);
+static int mld_v2_input_query(struct ifnet *, const struct ip6_hdr *, struct mbuf *, const int,
+                              const int);
+static int mld_v2_merge_state_changes(struct in6_multi *, struct ifqueue *);
+static void mld_v2_process_group_timers(struct mld_ifinfo *, struct ifqueue *, struct ifqueue *,
+                                        struct in6_multi *, const int);
+static int mld_v2_process_group_query(struct in6_multi *, int, struct mbuf *, const int);
+static int sysctl_mld_gsr SYSCTL_HANDLER_ARGS;
+static int sysctl_mld_ifinfo SYSCTL_HANDLER_ARGS;
 
 /*
  * Normative references: RFC 2710, RFC 3590, RFC 3810.
@@ -226,8 +218,7 @@ static int	sysctl_mld_ifinfo SYSCTL_HANDLER_ARGS;
  *  when MLDv2 is in use.
  */
 
-#define	MLD_EMBEDSCOPE(pin6, zoneid) \
-	(pin6)->s6_addr16[1] = htons((zoneid) & 0xFFFF)
+#define MLD_EMBEDSCOPE(pin6, zoneid) (pin6)->s6_addr16[1] = htons((zoneid) & 0xFFFF)
 
 static struct timeval mld_gsrdelay = {10, 0};
 static LIST_HEAD(, mld_ifinfo) mli_head;
@@ -236,179 +227,170 @@ static int interface_timers_running6;
 static int state_change_timers_running6;
 static int current_state_timers_running6;
 
-#define	MLD_LOCK()			\
-	lck_mtx_lock(&mld_mtx)
-#define	MLD_LOCK_ASSERT_HELD()		\
-	lck_mtx_assert(&mld_mtx, LCK_MTX_ASSERT_OWNED)
-#define	MLD_LOCK_ASSERT_NOTHELD()	\
-	lck_mtx_assert(&mld_mtx, LCK_MTX_ASSERT_NOTOWNED)
-#define	MLD_UNLOCK()			\
-	lck_mtx_unlock(&mld_mtx)
+#define MLD_LOCK() lck_mtx_lock(&mld_mtx)
+#define MLD_LOCK_ASSERT_HELD() lck_mtx_assert(&mld_mtx, LCK_MTX_ASSERT_OWNED)
+#define MLD_LOCK_ASSERT_NOTHELD() lck_mtx_assert(&mld_mtx, LCK_MTX_ASSERT_NOTOWNED)
+#define MLD_UNLOCK() lck_mtx_unlock(&mld_mtx)
 
-#define	MLD_ADD_DETACHED_IN6M(_head, _in6m) {				\
-	SLIST_INSERT_HEAD(_head, _in6m, in6m_dtle);			\
-}
+#define MLD_ADD_DETACHED_IN6M(_head, _in6m)         \
+    {                                               \
+        SLIST_INSERT_HEAD(_head, _in6m, in6m_dtle); \
+    }
 
-#define	MLD_REMOVE_DETACHED_IN6M(_head) {				\
-	struct in6_multi *_in6m, *_inm_tmp;				\
-	SLIST_FOREACH_SAFE(_in6m, _head, in6m_dtle, _inm_tmp) {		\
-		SLIST_REMOVE(_head, _in6m, in6_multi, in6m_dtle);	\
-		IN6M_REMREF(_in6m);					\
-	}								\
-	VERIFY(SLIST_EMPTY(_head));					\
-}
+#define MLD_REMOVE_DETACHED_IN6M(_head)                       \
+    {                                                         \
+        struct in6_multi *_in6m, *_inm_tmp;                   \
+        SLIST_FOREACH_SAFE(_in6m, _head, in6m_dtle, _inm_tmp) \
+        {                                                     \
+            SLIST_REMOVE(_head, _in6m, in6_multi, in6m_dtle); \
+            IN6M_REMREF(_in6m);                               \
+        }                                                     \
+        VERIFY(SLIST_EMPTY(_head));                           \
+    }
 
-#define	MLI_ZONE_MAX		64		/* maximum elements in zone */
-#define	MLI_ZONE_NAME		"mld_ifinfo"	/* zone name */
+#define MLI_ZONE_MAX 64            /* maximum elements in zone */
+#define MLI_ZONE_NAME "mld_ifinfo" /* zone name */
 
-static unsigned int mli_size;			/* size of zone element */
-static struct zone *mli_zone;			/* zone for mld_ifinfo */
+static unsigned int mli_size; /* size of zone element */
+static struct zone *mli_zone; /* zone for mld_ifinfo */
 
-SYSCTL_DECL(_net_inet6);	/* Note: Not in any common header. */
+SYSCTL_DECL(_net_inet6); /* Note: Not in any common header. */
 
 SYSCTL_NODE(_net_inet6, OID_AUTO, mld, CTLFLAG_RW | CTLFLAG_LOCKED, 0,
-    "IPv6 Multicast Listener Discovery");
-SYSCTL_PROC(_net_inet6_mld, OID_AUTO, gsrdelay,
-    CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_LOCKED,
-    &mld_gsrdelay.tv_sec, 0, sysctl_mld_gsr, "I",
-    "Rate limit for MLDv2 Group-and-Source queries in seconds");
+            "IPv6 Multicast Listener Discovery");
+SYSCTL_PROC(_net_inet6_mld, OID_AUTO, gsrdelay, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_LOCKED,
+            &mld_gsrdelay.tv_sec, 0, sysctl_mld_gsr, "I",
+            "Rate limit for MLDv2 Group-and-Source queries in seconds");
 
-SYSCTL_NODE(_net_inet6_mld, OID_AUTO, ifinfo, CTLFLAG_RD | CTLFLAG_LOCKED,
-   sysctl_mld_ifinfo, "Per-interface MLDv2 state");
+SYSCTL_NODE(_net_inet6_mld, OID_AUTO, ifinfo, CTLFLAG_RD | CTLFLAG_LOCKED, sysctl_mld_ifinfo,
+            "Per-interface MLDv2 state");
 
-static int	mld_v1enable = 1;
-SYSCTL_INT(_net_inet6_mld, OID_AUTO, v1enable, CTLFLAG_RW | CTLFLAG_LOCKED,
-    &mld_v1enable, 0, "Enable fallback to MLDv1");
+static int mld_v1enable = 1;
+SYSCTL_INT(_net_inet6_mld, OID_AUTO, v1enable, CTLFLAG_RW | CTLFLAG_LOCKED, &mld_v1enable, 0,
+           "Enable fallback to MLDv1");
 
-static int	mld_use_allow = 1;
-SYSCTL_INT(_net_inet6_mld, OID_AUTO, use_allow, CTLFLAG_RW | CTLFLAG_LOCKED,
-    &mld_use_allow, 0, "Use ALLOW/BLOCK for RFC 4604 SSM joins/leaves");
+static int mld_use_allow = 1;
+SYSCTL_INT(_net_inet6_mld, OID_AUTO, use_allow, CTLFLAG_RW | CTLFLAG_LOCKED, &mld_use_allow, 0,
+           "Use ALLOW/BLOCK for RFC 4604 SSM joins/leaves");
 
 #ifdef MLD_DEBUG
 int mld_debug = 0;
-SYSCTL_INT(_net_inet6_mld, OID_AUTO,
-	debug, CTLFLAG_RW | CTLFLAG_LOCKED,	&mld_debug, 0, "");
+SYSCTL_INT(_net_inet6_mld, OID_AUTO, debug, CTLFLAG_RW | CTLFLAG_LOCKED, &mld_debug, 0, "");
 #endif
 /*
  * Packed Router Alert option structure declaration.
  */
 struct mld_raopt {
-	struct ip6_hbh		hbh;
-	struct ip6_opt		pad;
-	struct ip6_opt_router	ra;
+    struct ip6_hbh hbh;
+    struct ip6_opt pad;
+    struct ip6_opt_router ra;
 } __packed;
 
 /*
  * Router Alert hop-by-hop option header.
  */
 static struct mld_raopt mld_ra = {
-	.hbh = { 0, 0 },
-	.pad = { .ip6o_type = IP6OPT_PADN, 0 },
-	.ra = {
-	    .ip6or_type = (u_int8_t)IP6OPT_ROUTER_ALERT,
-	    .ip6or_len = (u_int8_t)(IP6OPT_RTALERT_LEN - 2),
-	    .ip6or_value =  {((IP6OPT_RTALERT_MLD >> 8) & 0xFF),
-	        (IP6OPT_RTALERT_MLD & 0xFF) }
-	}
-};
+    .hbh = {0, 0},
+    .pad = {.ip6o_type = IP6OPT_PADN, 0},
+    .ra = {.ip6or_type = (u_int8_t)IP6OPT_ROUTER_ALERT,
+           .ip6or_len = (u_int8_t)(IP6OPT_RTALERT_LEN - 2),
+           .ip6or_value = {((IP6OPT_RTALERT_MLD >> 8) & 0xFF), (IP6OPT_RTALERT_MLD & 0xFF)}}};
 static struct ip6_pktopts mld_po;
 
 /*
  * Retrieve or set threshold between group-source queries in seconds.
  */
-static int
-sysctl_mld_gsr SYSCTL_HANDLER_ARGS
+static int sysctl_mld_gsr SYSCTL_HANDLER_ARGS
 {
 #pragma unused(arg1, arg2)
-	int error;
-	int i;
+    int error;
+    int i;
 
-	MLD_LOCK();
+    MLD_LOCK();
 
-	i = mld_gsrdelay.tv_sec;
+    i = mld_gsrdelay.tv_sec;
 
-	error = sysctl_handle_int(oidp, &i, 0, req);
-	if (error || !req->newptr)
-		goto out_locked;
+    error = sysctl_handle_int(oidp, &i, 0, req);
+    if (error || !req->newptr)
+        goto out_locked;
 
-	if (i < -1 || i >= 60) {
-		error = EINVAL;
-		goto out_locked;
-	}
+    if (i < -1 || i >= 60) {
+        error = EINVAL;
+        goto out_locked;
+    }
 
-	mld_gsrdelay.tv_sec = i;
+    mld_gsrdelay.tv_sec = i;
 
 out_locked:
-	MLD_UNLOCK();
-	return (error);
+    MLD_UNLOCK();
+    return (error);
 }
 /*
  * Expose struct mld_ifinfo to userland, keyed by ifindex.
  * For use by ifmcstat(8).
  *
  */
-static int
-sysctl_mld_ifinfo SYSCTL_HANDLER_ARGS
+static int sysctl_mld_ifinfo SYSCTL_HANDLER_ARGS
 {
 #pragma unused(oidp)
-	int			*name;
-	int			 error;
-	u_int			 namelen;
-	struct ifnet		*ifp;
-	struct mld_ifinfo	*mli;
-	struct mld_ifinfo_u	mli_u;
+    int *name;
+    int error;
+    u_int namelen;
+    struct ifnet *ifp;
+    struct mld_ifinfo *mli;
+    struct mld_ifinfo_u mli_u;
 
-	name = (int *)arg1;
-	namelen = arg2;
+    name = (int *)arg1;
+    namelen = arg2;
 
-	if (req->newptr != USER_ADDR_NULL)
-		return (EPERM);
+    if (req->newptr != USER_ADDR_NULL)
+        return (EPERM);
 
-	if (namelen != 1)
-		return (EINVAL);
+    if (namelen != 1)
+        return (EINVAL);
 
-	MLD_LOCK();
+    MLD_LOCK();
 
-	if (name[0] <= 0 || name[0] > (u_int)if_index) {
-		error = ENOENT;
-		goto out_locked;
-	}
+    if (name[0] <= 0 || name[0] > (u_int)if_index) {
+        error = ENOENT;
+        goto out_locked;
+    }
 
-	error = ENOENT;
+    error = ENOENT;
 
-	ifnet_head_lock_shared();
-	ifp = ifindex2ifnet[name[0]];
-	ifnet_head_done();
-	if (ifp == NULL)
-		goto out_locked;
+    ifnet_head_lock_shared();
+    ifp = ifindex2ifnet[name[0]];
+    ifnet_head_done();
+    if (ifp == NULL)
+        goto out_locked;
 
-	bzero(&mli_u, sizeof (mli_u));
+    bzero(&mli_u, sizeof(mli_u));
 
-	LIST_FOREACH(mli, &mli_head, mli_link) {
-		MLI_LOCK(mli);
-		if (ifp != mli->mli_ifp) {
-			MLI_UNLOCK(mli);
-			continue;
-		}
+    LIST_FOREACH (mli, &mli_head, mli_link) {
+        MLI_LOCK(mli);
+        if (ifp != mli->mli_ifp) {
+            MLI_UNLOCK(mli);
+            continue;
+        }
 
-		mli_u.mli_ifindex = mli->mli_ifp->if_index;
-		mli_u.mli_version = mli->mli_version;
-		mli_u.mli_v1_timer = mli->mli_v1_timer;
-		mli_u.mli_v2_timer = mli->mli_v2_timer;
-		mli_u.mli_flags = mli->mli_flags;
-		mli_u.mli_rv = mli->mli_rv;
-		mli_u.mli_qi = mli->mli_qi;
-		mli_u.mli_qri = mli->mli_qri;
-		mli_u.mli_uri = mli->mli_uri;
-		MLI_UNLOCK(mli);
+        mli_u.mli_ifindex = mli->mli_ifp->if_index;
+        mli_u.mli_version = mli->mli_version;
+        mli_u.mli_v1_timer = mli->mli_v1_timer;
+        mli_u.mli_v2_timer = mli->mli_v2_timer;
+        mli_u.mli_flags = mli->mli_flags;
+        mli_u.mli_rv = mli->mli_rv;
+        mli_u.mli_qi = mli->mli_qi;
+        mli_u.mli_qri = mli->mli_qri;
+        mli_u.mli_uri = mli->mli_uri;
+        MLI_UNLOCK(mli);
 
-		error = SYSCTL_OUT(req, &mli_u, sizeof (mli_u));
-		break;
-	}
+        error = SYSCTL_OUT(req, &mli_u, sizeof(mli_u));
+        break;
+    }
 
 out_locked:
-	MLD_UNLOCK();
-	return (error);
+    MLD_UNLOCK();
+    return (error);
 }
 
 /*
@@ -416,30 +398,29 @@ out_locked:
  *
  * Must not be called with in6m_lock held.
  */
-static void
-mld_dispatch_queue(struct mld_ifinfo *mli, struct ifqueue *ifq, int limit)
+static void mld_dispatch_queue(struct mld_ifinfo *mli, struct ifqueue *ifq, int limit)
 {
-	struct mbuf *m;
+    struct mbuf *m;
 
-	if (mli != NULL)
-		MLI_LOCK_ASSERT_HELD(mli);
+    if (mli != NULL)
+        MLI_LOCK_ASSERT_HELD(mli);
 
-	for (;;) {
-		IF_DEQUEUE(ifq, m);
-		if (m == NULL)
-			break;
-		MLD_PRINTF(("%s: dispatch %p from %p\n", __func__, ifq, m));
-		if (mli != NULL)
-			MLI_UNLOCK(mli);
-		mld_dispatch_packet(m);
-		if (mli != NULL)
-			MLI_LOCK(mli);
-		if (--limit == 0)
-			break;
-	}
+    for (;;) {
+        IF_DEQUEUE(ifq, m);
+        if (m == NULL)
+            break;
+        MLD_PRINTF(("%s: dispatch %p from %p\n", __func__, ifq, m));
+        if (mli != NULL)
+            MLI_UNLOCK(mli);
+        mld_dispatch_packet(m);
+        if (mli != NULL)
+            MLI_LOCK(mli);
+        if (--limit == 0)
+            break;
+    }
 
-	if (mli != NULL)
-		MLI_LOCK_ASSERT_HELD(mli);
+    if (mli != NULL)
+        MLI_LOCK_ASSERT_HELD(mli);
 }
 
 /*
@@ -454,112 +435,104 @@ mld_dispatch_queue(struct mld_ifinfo *mli, struct ifqueue *ifq, int limit)
  * Return zero if the given group is one for which MLD reports
  * should be suppressed, or non-zero if reports should be issued.
  */
-static __inline__ int
-mld_is_addr_reported(const struct in6_addr *addr)
+static __inline__ int mld_is_addr_reported(const struct in6_addr *addr)
 {
 
-	VERIFY(IN6_IS_ADDR_MULTICAST(addr));
+    VERIFY(IN6_IS_ADDR_MULTICAST(addr));
 
-	if (IPV6_ADDR_MC_SCOPE(addr) == IPV6_ADDR_SCOPE_NODELOCAL)
-		return (0);
+    if (IPV6_ADDR_MC_SCOPE(addr) == IPV6_ADDR_SCOPE_NODELOCAL)
+        return (0);
 
-	if (IPV6_ADDR_MC_SCOPE(addr) == IPV6_ADDR_SCOPE_LINKLOCAL) {
-		struct in6_addr tmp = *addr;
-		in6_clearscope(&tmp);
-		if (IN6_ARE_ADDR_EQUAL(&tmp, &in6addr_linklocal_allnodes))
-			return (0);
-	}
+    if (IPV6_ADDR_MC_SCOPE(addr) == IPV6_ADDR_SCOPE_LINKLOCAL) {
+        struct in6_addr tmp = *addr;
+        in6_clearscope(&tmp);
+        if (IN6_ARE_ADDR_EQUAL(&tmp, &in6addr_linklocal_allnodes))
+            return (0);
+    }
 
-	return (1);
+    return (1);
 }
 
 /*
  * Attach MLD when PF_INET6 is attached to an interface.
  */
-struct mld_ifinfo *
-mld_domifattach(struct ifnet *ifp, int how)
+struct mld_ifinfo *mld_domifattach(struct ifnet *ifp, int how)
 {
-	struct mld_ifinfo *mli;
+    struct mld_ifinfo *mli;
 
-	MLD_PRINTF(("%s: called for ifp %p(%s%d)\n",
-	    __func__, ifp, ifp->if_name, ifp->if_unit));
+    MLD_PRINTF(("%s: called for ifp %p(%s%d)\n", __func__, ifp, ifp->if_name, ifp->if_unit));
 
-	mli = mli_alloc(how);
-	if (mli == NULL)
-		return (NULL);
+    mli = mli_alloc(how);
+    if (mli == NULL)
+        return (NULL);
 
-	MLD_LOCK();
+    MLD_LOCK();
 
-	MLI_LOCK(mli);
-	mli_initvar(mli, ifp, 0);
-	mli->mli_debug |= IFD_ATTACHED;
-	MLI_ADDREF_LOCKED(mli); /* hold a reference for mli_head */
-	MLI_ADDREF_LOCKED(mli); /* hold a reference for caller */
-	MLI_UNLOCK(mli);
-	ifnet_lock_shared(ifp);
-	mld6_initsilent(ifp, mli);
-	ifnet_lock_done(ifp);
+    MLI_LOCK(mli);
+    mli_initvar(mli, ifp, 0);
+    mli->mli_debug |= IFD_ATTACHED;
+    MLI_ADDREF_LOCKED(mli); /* hold a reference for mli_head */
+    MLI_ADDREF_LOCKED(mli); /* hold a reference for caller */
+    MLI_UNLOCK(mli);
+    ifnet_lock_shared(ifp);
+    mld6_initsilent(ifp, mli);
+    ifnet_lock_done(ifp);
 
-	LIST_INSERT_HEAD(&mli_head, mli, mli_link);
+    LIST_INSERT_HEAD(&mli_head, mli, mli_link);
 
-	MLD_UNLOCK();
+    MLD_UNLOCK();
 
-	MLD_PRINTF(("allocate mld_ifinfo for ifp %p(%s%d)\n",
-	     ifp, ifp->if_name, ifp->if_unit));
+    MLD_PRINTF(("allocate mld_ifinfo for ifp %p(%s%d)\n", ifp, ifp->if_name, ifp->if_unit));
 
-	return (mli);
+    return (mli);
 }
 
 /*
  * Attach MLD when PF_INET6 is reattached to an interface.  Caller is
  * expected to have an outstanding reference to the mli.
  */
-void
-mld_domifreattach(struct mld_ifinfo *mli)
+void mld_domifreattach(struct mld_ifinfo *mli)
 {
-	struct ifnet *ifp;
+    struct ifnet *ifp;
 
-	MLD_LOCK();
+    MLD_LOCK();
 
-	MLI_LOCK(mli);
-	VERIFY(!(mli->mli_debug & IFD_ATTACHED));
-	ifp = mli->mli_ifp;
-	VERIFY(ifp != NULL);
-	mli_initvar(mli, ifp, 1);
-	mli->mli_debug |= IFD_ATTACHED;
-	MLI_ADDREF_LOCKED(mli); /* hold a reference for mli_head */
-	MLI_UNLOCK(mli);
-	ifnet_lock_shared(ifp);
-	mld6_initsilent(ifp, mli);
-	ifnet_lock_done(ifp);
+    MLI_LOCK(mli);
+    VERIFY(!(mli->mli_debug & IFD_ATTACHED));
+    ifp = mli->mli_ifp;
+    VERIFY(ifp != NULL);
+    mli_initvar(mli, ifp, 1);
+    mli->mli_debug |= IFD_ATTACHED;
+    MLI_ADDREF_LOCKED(mli); /* hold a reference for mli_head */
+    MLI_UNLOCK(mli);
+    ifnet_lock_shared(ifp);
+    mld6_initsilent(ifp, mli);
+    ifnet_lock_done(ifp);
 
-	LIST_INSERT_HEAD(&mli_head, mli, mli_link);
+    LIST_INSERT_HEAD(&mli_head, mli, mli_link);
 
-	MLD_UNLOCK();
+    MLD_UNLOCK();
 
-	MLD_PRINTF(("reattached mld_ifinfo for ifp %p(%s%d)\n",
-	     ifp, ifp->if_name, ifp->if_unit));
+    MLD_PRINTF(("reattached mld_ifinfo for ifp %p(%s%d)\n", ifp, ifp->if_name, ifp->if_unit));
 }
 
 /*
  * Hook for domifdetach.
  */
-void
-mld_domifdetach(struct ifnet *ifp)
+void mld_domifdetach(struct ifnet *ifp)
 {
-	SLIST_HEAD(, in6_multi)	in6m_dthead;
+    SLIST_HEAD(, in6_multi) in6m_dthead;
 
-	SLIST_INIT(&in6m_dthead);
+    SLIST_INIT(&in6m_dthead);
 
-	MLD_PRINTF(("%s: called for ifp %p(%s%d)\n",
-	    __func__, ifp, ifp->if_name, ifp->if_unit));
+    MLD_PRINTF(("%s: called for ifp %p(%s%d)\n", __func__, ifp, ifp->if_name, ifp->if_unit));
 
-	MLD_LOCK();
-	mli_delete(ifp, (struct mld_in6m_relhead *)&in6m_dthead);
-	MLD_UNLOCK();
+    MLD_LOCK();
+    mli_delete(ifp, (struct mld_in6m_relhead *)&in6m_dthead);
+    MLD_UNLOCK();
 
-	/* Now that we're dropped all locks, release detached records */
-	MLD_REMOVE_DETACHED_IN6M(&in6m_dthead);
+    /* Now that we're dropped all locks, release detached records */
+    MLD_REMOVE_DETACHED_IN6M(&in6m_dthead);
 }
 
 /*
@@ -568,164 +541,158 @@ mld_domifdetach(struct ifnet *ifp)
  * entries related to this interface are left intact, in order to handle
  * the reattach case.
  */
-static void
-mli_delete(const struct ifnet *ifp, struct mld_in6m_relhead *in6m_dthead)
+static void mli_delete(const struct ifnet *ifp, struct mld_in6m_relhead *in6m_dthead)
 {
-	struct mld_ifinfo *mli, *tmli;
+    struct mld_ifinfo *mli, *tmli;
 
-	MLD_LOCK_ASSERT_HELD();
+    MLD_LOCK_ASSERT_HELD();
 
-	LIST_FOREACH_SAFE(mli, &mli_head, mli_link, tmli) {
-		MLI_LOCK(mli);
-		if (mli->mli_ifp == ifp) {
-			/*
+    LIST_FOREACH_SAFE(mli, &mli_head, mli_link, tmli)
+    {
+        MLI_LOCK(mli);
+        if (mli->mli_ifp == ifp) {
+            /*
 			 * Free deferred General Query responses.
 			 */
-			IF_DRAIN(&mli->mli_gq);
-			IF_DRAIN(&mli->mli_v1q);
-			mld_flush_relq(mli, in6m_dthead);
-			VERIFY(SLIST_EMPTY(&mli->mli_relinmhead));
-			mli->mli_debug &= ~IFD_ATTACHED;
-			MLI_UNLOCK(mli);
+            IF_DRAIN(&mli->mli_gq);
+            IF_DRAIN(&mli->mli_v1q);
+            mld_flush_relq(mli, in6m_dthead);
+            VERIFY(SLIST_EMPTY(&mli->mli_relinmhead));
+            mli->mli_debug &= ~IFD_ATTACHED;
+            MLI_UNLOCK(mli);
 
-			LIST_REMOVE(mli, mli_link);
-			MLI_REMREF(mli); /* release mli_head reference */
-			return;
-		}
-		MLI_UNLOCK(mli);
-	}
-	panic("%s: mld_ifinfo not found for ifp %p\n", __func__,  ifp);
+            LIST_REMOVE(mli, mli_link);
+            MLI_REMREF(mli); /* release mli_head reference */
+            return;
+        }
+        MLI_UNLOCK(mli);
+    }
+    panic("%s: mld_ifinfo not found for ifp %p\n", __func__, ifp);
 }
 
-__private_extern__ void
-mld6_initsilent(struct ifnet *ifp, struct mld_ifinfo *mli)
+__private_extern__ void mld6_initsilent(struct ifnet *ifp, struct mld_ifinfo *mli)
 {
-	ifnet_lock_assert(ifp, IFNET_LCK_ASSERT_OWNED);
+    ifnet_lock_assert(ifp, IFNET_LCK_ASSERT_OWNED);
 
-	MLI_LOCK_ASSERT_NOTHELD(mli);
-	MLI_LOCK(mli);
-	if (!(ifp->if_flags & IFF_MULTICAST) &&
-	    (ifp->if_eflags & (IFEF_IPV6_ND6ALT|IFEF_LOCALNET_PRIVATE)))
-		mli->mli_flags |= MLIF_SILENT;
-	else
-		mli->mli_flags &= ~MLIF_SILENT;
-	MLI_UNLOCK(mli);
+    MLI_LOCK_ASSERT_NOTHELD(mli);
+    MLI_LOCK(mli);
+    if (!(ifp->if_flags & IFF_MULTICAST) &&
+        (ifp->if_eflags & (IFEF_IPV6_ND6ALT | IFEF_LOCALNET_PRIVATE)))
+        mli->mli_flags |= MLIF_SILENT;
+    else
+        mli->mli_flags &= ~MLIF_SILENT;
+    MLI_UNLOCK(mli);
 }
 
-static void
-mli_initvar(struct mld_ifinfo *mli, struct ifnet *ifp, int reattach)
+static void mli_initvar(struct mld_ifinfo *mli, struct ifnet *ifp, int reattach)
 {
-	MLI_LOCK_ASSERT_HELD(mli);
+    MLI_LOCK_ASSERT_HELD(mli);
 
-	mli->mli_ifp = ifp;
-	mli->mli_version = MLD_VERSION_2;
-	mli->mli_flags = 0;
-	mli->mli_rv = MLD_RV_INIT;
-	mli->mli_qi = MLD_QI_INIT;
-	mli->mli_qri = MLD_QRI_INIT;
-	mli->mli_uri = MLD_URI_INIT;
+    mli->mli_ifp = ifp;
+    mli->mli_version = MLD_VERSION_2;
+    mli->mli_flags = 0;
+    mli->mli_rv = MLD_RV_INIT;
+    mli->mli_qi = MLD_QI_INIT;
+    mli->mli_qri = MLD_QRI_INIT;
+    mli->mli_uri = MLD_URI_INIT;
 
-	if (mld_use_allow)
-		mli->mli_flags |= MLIF_USEALLOW;
-	if (!reattach)
-		SLIST_INIT(&mli->mli_relinmhead);
+    if (mld_use_allow)
+        mli->mli_flags |= MLIF_USEALLOW;
+    if (!reattach)
+        SLIST_INIT(&mli->mli_relinmhead);
 
-	/*
+    /*
 	 * Responses to general queries are subject to bounds.
 	 */
-	mli->mli_gq.ifq_maxlen = MLD_MAX_RESPONSE_PACKETS;
-	mli->mli_v1q.ifq_maxlen = MLD_MAX_RESPONSE_PACKETS;
+    mli->mli_gq.ifq_maxlen = MLD_MAX_RESPONSE_PACKETS;
+    mli->mli_v1q.ifq_maxlen = MLD_MAX_RESPONSE_PACKETS;
 }
 
-static struct mld_ifinfo *
-mli_alloc(int how)
+static struct mld_ifinfo *mli_alloc(int how)
 {
-	struct mld_ifinfo *mli;
+    struct mld_ifinfo *mli;
 
-	mli = (how == M_WAITOK) ? zalloc(mli_zone) : zalloc_noblock(mli_zone);
-	if (mli != NULL) {
-		bzero(mli, mli_size);
-		lck_mtx_init(&mli->mli_lock, mld_mtx_grp, mld_mtx_attr);
-		mli->mli_debug |= IFD_ALLOC;
-	}
-	return (mli);
+    mli = (how == M_WAITOK) ? zalloc(mli_zone) : zalloc_noblock(mli_zone);
+    if (mli != NULL) {
+        bzero(mli, mli_size);
+        lck_mtx_init(&mli->mli_lock, mld_mtx_grp, mld_mtx_attr);
+        mli->mli_debug |= IFD_ALLOC;
+    }
+    return (mli);
 }
 
-static void
-mli_free(struct mld_ifinfo *mli)
+static void mli_free(struct mld_ifinfo *mli)
 {
-	MLI_LOCK(mli);
-	if (mli->mli_debug & IFD_ATTACHED) {
-		panic("%s: attached mli=%p is being freed", __func__, mli);
-		/* NOTREACHED */
-	} else if (mli->mli_ifp != NULL) {
-		panic("%s: ifp not NULL for mli=%p", __func__, mli);
-		/* NOTREACHED */
-	} else if (!(mli->mli_debug & IFD_ALLOC)) {
-		panic("%s: mli %p cannot be freed", __func__, mli);
-		/* NOTREACHED */
-	} else if (mli->mli_refcnt != 0) {
-		panic("%s: non-zero refcnt mli=%p", __func__, mli);
-		/* NOTREACHED */
-	}
-	mli->mli_debug &= ~IFD_ALLOC;
-	MLI_UNLOCK(mli);
+    MLI_LOCK(mli);
+    if (mli->mli_debug & IFD_ATTACHED) {
+        panic("%s: attached mli=%p is being freed", __func__, mli);
+        /* NOTREACHED */
+    } else if (mli->mli_ifp != NULL) {
+        panic("%s: ifp not NULL for mli=%p", __func__, mli);
+        /* NOTREACHED */
+    } else if (!(mli->mli_debug & IFD_ALLOC)) {
+        panic("%s: mli %p cannot be freed", __func__, mli);
+        /* NOTREACHED */
+    } else if (mli->mli_refcnt != 0) {
+        panic("%s: non-zero refcnt mli=%p", __func__, mli);
+        /* NOTREACHED */
+    }
+    mli->mli_debug &= ~IFD_ALLOC;
+    MLI_UNLOCK(mli);
 
-	lck_mtx_destroy(&mli->mli_lock, mld_mtx_grp);
-	zfree(mli_zone, mli);
+    lck_mtx_destroy(&mli->mli_lock, mld_mtx_grp);
+    zfree(mli_zone, mli);
 }
 
-void
-mli_addref(struct mld_ifinfo *mli, int locked)
+void mli_addref(struct mld_ifinfo *mli, int locked)
 {
-	if (!locked)
-		MLI_LOCK_SPIN(mli);
-	else
-		MLI_LOCK_ASSERT_HELD(mli);
+    if (!locked)
+        MLI_LOCK_SPIN(mli);
+    else
+        MLI_LOCK_ASSERT_HELD(mli);
 
-	if (++mli->mli_refcnt == 0) {
-		panic("%s: mli=%p wraparound refcnt", __func__, mli);
-		/* NOTREACHED */
-	}
-	if (!locked)
-		MLI_UNLOCK(mli);
+    if (++mli->mli_refcnt == 0) {
+        panic("%s: mli=%p wraparound refcnt", __func__, mli);
+        /* NOTREACHED */
+    }
+    if (!locked)
+        MLI_UNLOCK(mli);
 }
 
-void
-mli_remref(struct mld_ifinfo *mli)
+void mli_remref(struct mld_ifinfo *mli)
 {
-	SLIST_HEAD(, in6_multi)	in6m_dthead;
-	struct ifnet *ifp;
+    SLIST_HEAD(, in6_multi) in6m_dthead;
+    struct ifnet *ifp;
 
-	MLI_LOCK_SPIN(mli);
+    MLI_LOCK_SPIN(mli);
 
-	if (mli->mli_refcnt == 0) {
-		panic("%s: mli=%p negative refcnt", __func__, mli);
-		/* NOTREACHED */
-	}
+    if (mli->mli_refcnt == 0) {
+        panic("%s: mli=%p negative refcnt", __func__, mli);
+        /* NOTREACHED */
+    }
 
-	--mli->mli_refcnt;
-	if (mli->mli_refcnt > 0) {
-		MLI_UNLOCK(mli);
-		return;
-	}
+    --mli->mli_refcnt;
+    if (mli->mli_refcnt > 0) {
+        MLI_UNLOCK(mli);
+        return;
+    }
 
-	ifp = mli->mli_ifp;
-	mli->mli_ifp = NULL;
-	IF_DRAIN(&mli->mli_gq);
-	IF_DRAIN(&mli->mli_v1q);
-	SLIST_INIT(&in6m_dthead);
-	mld_flush_relq(mli, (struct mld_in6m_relhead *)&in6m_dthead);
-	VERIFY(SLIST_EMPTY(&mli->mli_relinmhead));
-	MLI_UNLOCK(mli);
+    ifp = mli->mli_ifp;
+    mli->mli_ifp = NULL;
+    IF_DRAIN(&mli->mli_gq);
+    IF_DRAIN(&mli->mli_v1q);
+    SLIST_INIT(&in6m_dthead);
+    mld_flush_relq(mli, (struct mld_in6m_relhead *)&in6m_dthead);
+    VERIFY(SLIST_EMPTY(&mli->mli_relinmhead));
+    MLI_UNLOCK(mli);
 
-	/* Now that we're dropped all locks, release detached records */
-	MLD_REMOVE_DETACHED_IN6M(&in6m_dthead);
+    /* Now that we're dropped all locks, release detached records */
+    MLD_REMOVE_DETACHED_IN6M(&in6m_dthead);
 
-	MLD_PRINTF(("%s: freeing mld_ifinfo for ifp %p(%s%d)\n",
-	    __func__, ifp, ifp->if_name, ifp->if_unit));
+    MLD_PRINTF(
+        ("%s: freeing mld_ifinfo for ifp %p(%s%d)\n", __func__, ifp, ifp->if_name, ifp->if_unit));
 
-	mli_free(mli);
+    mli_free(mli);
 }
 
 /*
@@ -735,116 +702,111 @@ mli_remref(struct mld_ifinfo *mli)
  * NOTE: Can't be fully const correct as we temporarily embed scope ID in
  * mld_addr. This is OK as we own the mbuf chain.
  */
-static int
-mld_v1_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6,
-    /*const*/ struct mld_hdr *mld)
+static int mld_v1_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6,
+                              /*const*/ struct mld_hdr *mld)
 {
-	struct mld_ifinfo	*mli;
-	struct in6_multi	*inm;
-	int			 is_general_query;
-	uint16_t		 timer;
+    struct mld_ifinfo *mli;
+    struct in6_multi *inm;
+    int is_general_query;
+    uint16_t timer;
 
-	is_general_query = 0;
+    is_general_query = 0;
 
-	if (!mld_v1enable) {
-		MLD_PRINTF(("ignore v1 query %s on ifp %p(%s%d)\n",
-		    ip6_sprintf(&mld->mld_addr),
-		    ifp, ifp->if_name, ifp->if_unit));
-		return (0);
-	}
+    if (!mld_v1enable) {
+        MLD_PRINTF(("ignore v1 query %s on ifp %p(%s%d)\n", ip6_sprintf(&mld->mld_addr), ifp,
+                    ifp->if_name, ifp->if_unit));
+        return (0);
+    }
 
-	/*
+    /*
 	 * RFC3810 Section 6.2: MLD queries must originate from
 	 * a router's link-local address.
 	 */
-	if (!IN6_IS_SCOPE_LINKLOCAL(&ip6->ip6_src)) {
-		MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n",
-		    ip6_sprintf(&ip6->ip6_src),
-		    ifp, ifp->if_name, ifp->if_unit));
-		return (0);
-	}
+    if (!IN6_IS_SCOPE_LINKLOCAL(&ip6->ip6_src)) {
+        MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n", ip6_sprintf(&ip6->ip6_src), ifp,
+                    ifp->if_name, ifp->if_unit));
+        return (0);
+    }
 
-	/*
+    /*
 	 * Do address field validation upfront before we accept
 	 * the query.
 	 */
-	if (IN6_IS_ADDR_UNSPECIFIED(&mld->mld_addr)) {
-		/*
+    if (IN6_IS_ADDR_UNSPECIFIED(&mld->mld_addr)) {
+        /*
 		 * MLDv1 General Query.
 		 * If this was not sent to the all-nodes group, ignore it.
 		 */
-		struct in6_addr		 dst;
+        struct in6_addr dst;
 
-		dst = ip6->ip6_dst;
-		in6_clearscope(&dst);
-		if (!IN6_ARE_ADDR_EQUAL(&dst, &in6addr_linklocal_allnodes))
-			return (EINVAL);
-		is_general_query = 1;
-	} else {
-		/*
+        dst = ip6->ip6_dst;
+        in6_clearscope(&dst);
+        if (!IN6_ARE_ADDR_EQUAL(&dst, &in6addr_linklocal_allnodes))
+            return (EINVAL);
+        is_general_query = 1;
+    } else {
+        /*
 		 * Embed scope ID of receiving interface in MLD query for
 		 * lookup whilst we don't hold other locks.
 		 */
-		in6_setscope(&mld->mld_addr, ifp, NULL);
-	}
+        in6_setscope(&mld->mld_addr, ifp, NULL);
+    }
 
-	/*
+    /*
 	 * Switch to MLDv1 host compatibility mode.
 	 */
-	mli = MLD_IFINFO(ifp);
-	VERIFY(mli != NULL);
+    mli = MLD_IFINFO(ifp);
+    VERIFY(mli != NULL);
 
-	MLI_LOCK(mli);
-	mld_set_version(mli, MLD_VERSION_1);
-	MLI_UNLOCK(mli);
+    MLI_LOCK(mli);
+    mld_set_version(mli, MLD_VERSION_1);
+    MLI_UNLOCK(mli);
 
-	timer = (ntohs(mld->mld_maxdelay) * PR_SLOWHZ) / MLD_TIMER_SCALE;
-	if (timer == 0)
-		timer = 1;
+    timer = (ntohs(mld->mld_maxdelay) * PR_SLOWHZ) / MLD_TIMER_SCALE;
+    if (timer == 0)
+        timer = 1;
 
-	if (is_general_query) {
-		struct in6_multistep step;
+    if (is_general_query) {
+        struct in6_multistep step;
 
-		MLD_PRINTF(("process v1 general query on ifp %p(%s%d)\n",
-		    ifp, ifp->if_name, ifp->if_unit));
-		/*
+        MLD_PRINTF(("process v1 general query on ifp %p(%s%d)\n", ifp, ifp->if_name, ifp->if_unit));
+        /*
 		 * For each reporting group joined on this
 		 * interface, kick the report timer.
 		 */
-		in6_multihead_lock_shared();
-		IN6_FIRST_MULTI(step, inm);
-		while (inm != NULL) {
-			IN6M_LOCK(inm);
-			if (inm->in6m_ifp == ifp)
-				mld_v1_update_group(inm, timer);
-			IN6M_UNLOCK(inm);
-			IN6_NEXT_MULTI(step, inm);
-		}
-		in6_multihead_lock_done();
-	} else {
-		/*
+        in6_multihead_lock_shared();
+        IN6_FIRST_MULTI(step, inm);
+        while (inm != NULL) {
+            IN6M_LOCK(inm);
+            if (inm->in6m_ifp == ifp)
+                mld_v1_update_group(inm, timer);
+            IN6M_UNLOCK(inm);
+            IN6_NEXT_MULTI(step, inm);
+        }
+        in6_multihead_lock_done();
+    } else {
+        /*
 		 * MLDv1 Group-Specific Query.
 		 * If this is a group-specific MLDv1 query, we need only
 		 * look up the single group to process it.
 		 */
-		in6_multihead_lock_shared();
-		IN6_LOOKUP_MULTI(&mld->mld_addr, ifp, inm);
-		in6_multihead_lock_done();
+        in6_multihead_lock_shared();
+        IN6_LOOKUP_MULTI(&mld->mld_addr, ifp, inm);
+        in6_multihead_lock_done();
 
-		if (inm != NULL) {
-			IN6M_LOCK(inm);
-			MLD_PRINTF(("process v1 query %s on ifp %p(%s%d)\n",
-			    ip6_sprintf(&mld->mld_addr),
-			    ifp, ifp->if_name, ifp->if_unit));
-			mld_v1_update_group(inm, timer);
-			IN6M_UNLOCK(inm);
-			IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
-		}
-		/* XXX Clear embedded scope ID as userland won't expect it. */
-		in6_clearscope(&mld->mld_addr);
-	}
+        if (inm != NULL) {
+            IN6M_LOCK(inm);
+            MLD_PRINTF(("process v1 query %s on ifp %p(%s%d)\n", ip6_sprintf(&mld->mld_addr), ifp,
+                        ifp->if_name, ifp->if_unit));
+            mld_v1_update_group(inm, timer);
+            IN6M_UNLOCK(inm);
+            IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
+        }
+        /* XXX Clear embedded scope ID as userland won't expect it. */
+        in6_clearscope(&mld->mld_addr);
+    }
 
-	return (0);
+    return (0);
 }
 
 /*
@@ -862,44 +824,42 @@ mld_v1_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6,
  * Unlike MLDv2, the delay per group should be jittered
  * to avoid bursts of MLDv1 reports.
  */
-static void
-mld_v1_update_group(struct in6_multi *inm, const int timer)
+static void mld_v1_update_group(struct in6_multi *inm, const int timer)
 {
-	IN6M_LOCK_ASSERT_HELD(inm);
+    IN6M_LOCK_ASSERT_HELD(inm);
 
-	MLD_PRINTF(("%s: %s/%s%d timer=%d\n", __func__,
-	    ip6_sprintf(&inm->in6m_addr),
-	    inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit, timer));
+    MLD_PRINTF(("%s: %s/%s%d timer=%d\n", __func__, ip6_sprintf(&inm->in6m_addr),
+                inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit, timer));
 
-	switch (inm->in6m_state) {
-	case MLD_NOT_MEMBER:
-	case MLD_SILENT_MEMBER:
-		break;
-	case MLD_REPORTING_MEMBER:
-		if (inm->in6m_timer != 0 &&
-		    inm->in6m_timer <= timer) {
-			MLD_PRINTF(("%s: REPORTING and timer running, "
-			    "skipping.\n", __func__));
-			break;
-		}
-		/* FALLTHROUGH */
-	case MLD_SG_QUERY_PENDING_MEMBER:
-	case MLD_G_QUERY_PENDING_MEMBER:
-	case MLD_IDLE_MEMBER:
-	case MLD_LAZY_MEMBER:
-	case MLD_AWAKENING_MEMBER:
-		MLD_PRINTF(("%s: ->REPORTING\n", __func__));
-		inm->in6m_state = MLD_REPORTING_MEMBER;
-		inm->in6m_timer = MLD_RANDOM_DELAY(timer);
-		current_state_timers_running6 = 1;
-		break;
-	case MLD_SLEEPING_MEMBER:
-		MLD_PRINTF(("%s: ->AWAKENING\n", __func__));
-		inm->in6m_state = MLD_AWAKENING_MEMBER;
-		break;
-	case MLD_LEAVING_MEMBER:
-		break;
-	}
+    switch (inm->in6m_state) {
+    case MLD_NOT_MEMBER:
+    case MLD_SILENT_MEMBER:
+        break;
+    case MLD_REPORTING_MEMBER:
+        if (inm->in6m_timer != 0 && inm->in6m_timer <= timer) {
+            MLD_PRINTF(("%s: REPORTING and timer running, "
+                        "skipping.\n",
+                        __func__));
+            break;
+        }
+        /* FALLTHROUGH */
+    case MLD_SG_QUERY_PENDING_MEMBER:
+    case MLD_G_QUERY_PENDING_MEMBER:
+    case MLD_IDLE_MEMBER:
+    case MLD_LAZY_MEMBER:
+    case MLD_AWAKENING_MEMBER:
+        MLD_PRINTF(("%s: ->REPORTING\n", __func__));
+        inm->in6m_state = MLD_REPORTING_MEMBER;
+        inm->in6m_timer = MLD_RANDOM_DELAY(timer);
+        current_state_timers_running6 = 1;
+        break;
+    case MLD_SLEEPING_MEMBER:
+        MLD_PRINTF(("%s: ->AWAKENING\n", __func__));
+        inm->in6m_state = MLD_AWAKENING_MEMBER;
+        break;
+    case MLD_LEAVING_MEMBER:
+        break;
+    }
 }
 
 /*
@@ -910,116 +870,107 @@ mld_v1_update_group(struct in6_multi *inm, const int timer)
  *
  * Return 0 if successful, otherwise an appropriate error code is returned.
  */
-static int
-mld_v2_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6,
-    struct mbuf *m, const int off, const int icmp6len)
+static int mld_v2_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6, struct mbuf *m,
+                              const int off, const int icmp6len)
 {
-	struct mld_ifinfo	*mli;
-	struct mldv2_query	*mld;
-	struct in6_multi	*inm;
-	uint32_t		 maxdelay, nsrc, qqi;
-	int			 is_general_query;
-	uint16_t		 timer;
-	uint8_t			 qrv;
+    struct mld_ifinfo *mli;
+    struct mldv2_query *mld;
+    struct in6_multi *inm;
+    uint32_t maxdelay, nsrc, qqi;
+    int is_general_query;
+    uint16_t timer;
+    uint8_t qrv;
 
-	is_general_query = 0;
+    is_general_query = 0;
 
-	/*
+    /*
 	 * RFC3810 Section 6.2: MLD queries must originate from
 	 * a router's link-local address.
 	 */
-	if (!IN6_IS_SCOPE_LINKLOCAL(&ip6->ip6_src)) {
-		MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n",
-		    ip6_sprintf(&ip6->ip6_src),
-		    ifp, ifp->if_name, ifp->if_unit));
-		return (0);
-	}
+    if (!IN6_IS_SCOPE_LINKLOCAL(&ip6->ip6_src)) {
+        MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n", ip6_sprintf(&ip6->ip6_src), ifp,
+                    ifp->if_name, ifp->if_unit));
+        return (0);
+    }
 
-	MLD_PRINTF(("input v2 query on ifp %p(%s%d)\n", ifp, ifp->if_name,
-	    ifp->if_unit));
+    MLD_PRINTF(("input v2 query on ifp %p(%s%d)\n", ifp, ifp->if_name, ifp->if_unit));
 
-	mld = (struct mldv2_query *)(mtod(m, uint8_t *) + off);
+    mld = (struct mldv2_query *)(mtod(m, uint8_t *) + off);
 
-	maxdelay = ntohs(mld->mld_maxdelay);	/* in 1/10ths of a second */
-	if (maxdelay >= 32678) {
-		maxdelay = (MLD_MRC_MANT(maxdelay) | 0x1000) <<
-			   (MLD_MRC_EXP(maxdelay) + 3);
-	}
-	timer = (maxdelay * PR_SLOWHZ) / MLD_TIMER_SCALE;
-	if (timer == 0)
-		timer = 1;
+    maxdelay = ntohs(mld->mld_maxdelay); /* in 1/10ths of a second */
+    if (maxdelay >= 32678) {
+        maxdelay = (MLD_MRC_MANT(maxdelay) | 0x1000) << (MLD_MRC_EXP(maxdelay) + 3);
+    }
+    timer = (maxdelay * PR_SLOWHZ) / MLD_TIMER_SCALE;
+    if (timer == 0)
+        timer = 1;
 
-	qrv = MLD_QRV(mld->mld_misc);
-	if (qrv < 2) {
-		MLD_PRINTF(("%s: clamping qrv %d to %d\n", __func__,
-		    qrv, MLD_RV_INIT));
-		qrv = MLD_RV_INIT;
-	}
+    qrv = MLD_QRV(mld->mld_misc);
+    if (qrv < 2) {
+        MLD_PRINTF(("%s: clamping qrv %d to %d\n", __func__, qrv, MLD_RV_INIT));
+        qrv = MLD_RV_INIT;
+    }
 
-	qqi = mld->mld_qqi;
-	if (qqi >= 128) {
-		qqi = MLD_QQIC_MANT(mld->mld_qqi) <<
-		     (MLD_QQIC_EXP(mld->mld_qqi) + 3);
-	}
+    qqi = mld->mld_qqi;
+    if (qqi >= 128) {
+        qqi = MLD_QQIC_MANT(mld->mld_qqi) << (MLD_QQIC_EXP(mld->mld_qqi) + 3);
+    }
 
-	nsrc = ntohs(mld->mld_numsrc);
-	if (nsrc > MLD_MAX_GS_SOURCES)
-		return (EMSGSIZE);
-	if (icmp6len < sizeof(struct mldv2_query) +
-	    (nsrc * sizeof(struct in6_addr)))
-		return (EMSGSIZE);
+    nsrc = ntohs(mld->mld_numsrc);
+    if (nsrc > MLD_MAX_GS_SOURCES)
+        return (EMSGSIZE);
+    if (icmp6len < sizeof(struct mldv2_query) + (nsrc * sizeof(struct in6_addr)))
+        return (EMSGSIZE);
 
-	/*
+    /*
 	 * Do further input validation upfront to avoid resetting timers
 	 * should we need to discard this query.
 	 */
-	if (IN6_IS_ADDR_UNSPECIFIED(&mld->mld_addr)) {
-		/*
+    if (IN6_IS_ADDR_UNSPECIFIED(&mld->mld_addr)) {
+        /*
 		 * General Queries SHOULD be directed to ff02::1.
 		 * A general query with a source list has undefined
 		 * behaviour; discard it.
 		 */
-		struct in6_addr		 dst;
+        struct in6_addr dst;
 
-		dst = ip6->ip6_dst;
-		in6_clearscope(&dst);
-		if (!IN6_ARE_ADDR_EQUAL(&dst, &in6addr_linklocal_allnodes) ||
-		    nsrc > 0)
-			return (EINVAL);
-		is_general_query = 1;
-	} else {
-		/*
+        dst = ip6->ip6_dst;
+        in6_clearscope(&dst);
+        if (!IN6_ARE_ADDR_EQUAL(&dst, &in6addr_linklocal_allnodes) || nsrc > 0)
+            return (EINVAL);
+        is_general_query = 1;
+    } else {
+        /*
 		 * Embed scope ID of receiving interface in MLD query for
 		 * lookup whilst we don't hold other locks (due to KAME
 		 * locking lameness). We own this mbuf chain just now.
 		 */
-		in6_setscope(&mld->mld_addr, ifp, NULL);
-	}
+        in6_setscope(&mld->mld_addr, ifp, NULL);
+    }
 
-	mli = MLD_IFINFO(ifp);
-	VERIFY(mli != NULL);
+    mli = MLD_IFINFO(ifp);
+    VERIFY(mli != NULL);
 
-	MLI_LOCK(mli);
-	/*
+    MLI_LOCK(mli);
+    /*
 	 * Discard the v2 query if we're in Compatibility Mode.
 	 * The RFC is pretty clear that hosts need to stay in MLDv1 mode
 	 * until the Old Version Querier Present timer expires.
 	 */
-	if (mli->mli_version != MLD_VERSION_2) {
-		MLI_UNLOCK(mli);
-		return (0);
-	}
+    if (mli->mli_version != MLD_VERSION_2) {
+        MLI_UNLOCK(mli);
+        return (0);
+    }
 
-	mld_set_version(mli, MLD_VERSION_2);
-	mli->mli_rv = qrv;
-	mli->mli_qi = qqi;
-	mli->mli_qri = maxdelay;
+    mld_set_version(mli, MLD_VERSION_2);
+    mli->mli_rv = qrv;
+    mli->mli_qi = qqi;
+    mli->mli_qri = maxdelay;
 
-	MLD_PRINTF(("%s: qrv %d qi %d maxdelay %d\n", __func__, qrv, qqi,
-	    maxdelay));
+    MLD_PRINTF(("%s: qrv %d qi %d maxdelay %d\n", __func__, qrv, qqi, maxdelay));
 
-	if (is_general_query) {
-		/*
+    if (is_general_query) {
+        /*
 		 * MLDv2 General Query.
 		 *
 		 * Schedule a current-state report on this ifp for
@@ -1030,16 +981,15 @@ mld_v2_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6,
 		 * not schedule any other reports.
 		 * Otherwise, reset the interface timer.
 		 */
-		MLD_PRINTF(("process v2 general query on ifp %p(%s%d)\n",
-		    ifp, ifp->if_name, ifp->if_unit));
-		if (mli->mli_v2_timer == 0 || mli->mli_v2_timer >= timer) {
-			mli->mli_v2_timer = MLD_RANDOM_DELAY(timer);
-			interface_timers_running6 = 1;
-		}
-		MLI_UNLOCK(mli);
-	} else {
-		MLI_UNLOCK(mli);
-		/*
+        MLD_PRINTF(("process v2 general query on ifp %p(%s%d)\n", ifp, ifp->if_name, ifp->if_unit));
+        if (mli->mli_v2_timer == 0 || mli->mli_v2_timer >= timer) {
+            mli->mli_v2_timer = MLD_RANDOM_DELAY(timer);
+            interface_timers_running6 = 1;
+        }
+        MLI_UNLOCK(mli);
+    } else {
+        MLI_UNLOCK(mli);
+        /*
 		 * MLDv2 Group-specific or Group-and-source-specific Query.
 		 *
 		 * Group-source-specific queries are throttled on
@@ -1047,49 +997,46 @@ mld_v2_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6,
 		 * Queries for groups we are not a member of on this
 		 * link are simply ignored.
 		 */
-		in6_multihead_lock_shared();
-		IN6_LOOKUP_MULTI(&mld->mld_addr, ifp, inm);
-		in6_multihead_lock_done();
-		if (inm == NULL)
-			return (0);
+        in6_multihead_lock_shared();
+        IN6_LOOKUP_MULTI(&mld->mld_addr, ifp, inm);
+        in6_multihead_lock_done();
+        if (inm == NULL)
+            return (0);
 
-		IN6M_LOCK(inm);
+        IN6M_LOCK(inm);
 #ifndef __APPLE__
-		/* TODO: need ratecheck equivalent */
-		if (nsrc > 0) {
-			if (!ratecheck(&inm->in6m_lastgsrtv,
-			    &mld_gsrdelay)) {
-				MLD_PRINTF(("%s: GS query throttled.\n",
-				    __func__));
-				IN6M_UNLOCK(inm);
-				IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
-				return (0);
-			}
-		}
+        /* TODO: need ratecheck equivalent */
+        if (nsrc > 0) {
+            if (!ratecheck(&inm->in6m_lastgsrtv, &mld_gsrdelay)) {
+                MLD_PRINTF(("%s: GS query throttled.\n", __func__));
+                IN6M_UNLOCK(inm);
+                IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
+                return (0);
+            }
+        }
 #endif
-		MLD_PRINTF(("process v2 group query on ifp %p(%s%d)\n",
-		     ifp, ifp->if_name, ifp->if_unit));
-		/*
+        MLD_PRINTF(("process v2 group query on ifp %p(%s%d)\n", ifp, ifp->if_name, ifp->if_unit));
+        /*
 		 * If there is a pending General Query response
 		 * scheduled sooner than the selected delay, no
 		 * further report need be scheduled.
 		 * Otherwise, prepare to respond to the
 		 * group-specific or group-and-source query.
 		 */
-		MLI_LOCK(mli);
-		if (mli->mli_v2_timer == 0 || mli->mli_v2_timer >= timer) {
-			MLI_UNLOCK(mli);
-			mld_v2_process_group_query(inm, timer, m, off);
-		} else {
-			MLI_UNLOCK(mli);
-		}
-		IN6M_UNLOCK(inm);
-		IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
-		/* XXX Clear embedded scope ID as userland won't expect it. */
-		in6_clearscope(&mld->mld_addr);
-	}
+        MLI_LOCK(mli);
+        if (mli->mli_v2_timer == 0 || mli->mli_v2_timer >= timer) {
+            MLI_UNLOCK(mli);
+            mld_v2_process_group_query(inm, timer, m, off);
+        } else {
+            MLI_UNLOCK(mli);
+        }
+        IN6M_UNLOCK(inm);
+        IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
+        /* XXX Clear embedded scope ID as userland won't expect it. */
+        in6_clearscope(&mld->mld_addr);
+    }
 
-	return (0);
+    return (0);
 }
 
 /*
@@ -1097,67 +1044,66 @@ mld_v2_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6,
  * query.
  * Return <0 if any error occured. Currently this is ignored.
  */
-static int
-mld_v2_process_group_query(struct in6_multi *inm, int timer, struct mbuf *m0,
-    const int off)
+static int mld_v2_process_group_query(struct in6_multi *inm, int timer, struct mbuf *m0,
+                                      const int off)
 {
-	struct mldv2_query	*mld;
-	int			 retval;
-	uint16_t		 nsrc;
+    struct mldv2_query *mld;
+    int retval;
+    uint16_t nsrc;
 
-	IN6M_LOCK_ASSERT_HELD(inm);
+    IN6M_LOCK_ASSERT_HELD(inm);
 
-	retval = 0;
-	mld = (struct mldv2_query *)(mtod(m0, uint8_t *) + off);
+    retval = 0;
+    mld = (struct mldv2_query *)(mtod(m0, uint8_t *) + off);
 
-	switch (inm->in6m_state) {
-	case MLD_NOT_MEMBER:
-	case MLD_SILENT_MEMBER:
-	case MLD_SLEEPING_MEMBER:
-	case MLD_LAZY_MEMBER:
-	case MLD_AWAKENING_MEMBER:
-	case MLD_IDLE_MEMBER:
-	case MLD_LEAVING_MEMBER:
-		return (retval);
-		break;
-	case MLD_REPORTING_MEMBER:
-	case MLD_G_QUERY_PENDING_MEMBER:
-	case MLD_SG_QUERY_PENDING_MEMBER:
-		break;
-	}
+    switch (inm->in6m_state) {
+    case MLD_NOT_MEMBER:
+    case MLD_SILENT_MEMBER:
+    case MLD_SLEEPING_MEMBER:
+    case MLD_LAZY_MEMBER:
+    case MLD_AWAKENING_MEMBER:
+    case MLD_IDLE_MEMBER:
+    case MLD_LEAVING_MEMBER:
+        return (retval);
+        break;
+    case MLD_REPORTING_MEMBER:
+    case MLD_G_QUERY_PENDING_MEMBER:
+    case MLD_SG_QUERY_PENDING_MEMBER:
+        break;
+    }
 
-	nsrc = ntohs(mld->mld_numsrc);
+    nsrc = ntohs(mld->mld_numsrc);
 
-	/*
+    /*
 	 * Deal with group-specific queries upfront.
 	 * If any group query is already pending, purge any recorded
 	 * source-list state if it exists, and schedule a query response
 	 * for this group-specific query.
 	 */
-	if (nsrc == 0) {
-		if (inm->in6m_state == MLD_G_QUERY_PENDING_MEMBER ||
-		    inm->in6m_state == MLD_SG_QUERY_PENDING_MEMBER) {
-			in6m_clear_recorded(inm);
-			timer = min(inm->in6m_timer, timer);
-		}
-		inm->in6m_state = MLD_G_QUERY_PENDING_MEMBER;
-		inm->in6m_timer = MLD_RANDOM_DELAY(timer);
-		current_state_timers_running6 = 1;
-		return (retval);
-	}
+    if (nsrc == 0) {
+        if (inm->in6m_state == MLD_G_QUERY_PENDING_MEMBER ||
+            inm->in6m_state == MLD_SG_QUERY_PENDING_MEMBER) {
+            in6m_clear_recorded(inm);
+            timer = min(inm->in6m_timer, timer);
+        }
+        inm->in6m_state = MLD_G_QUERY_PENDING_MEMBER;
+        inm->in6m_timer = MLD_RANDOM_DELAY(timer);
+        current_state_timers_running6 = 1;
+        return (retval);
+    }
 
-	/*
+    /*
 	 * Deal with the case where a group-and-source-specific query has
 	 * been received but a group-specific query is already pending.
 	 */
-	if (inm->in6m_state == MLD_G_QUERY_PENDING_MEMBER) {
-		timer = min(inm->in6m_timer, timer);
-		inm->in6m_timer = MLD_RANDOM_DELAY(timer);
-		current_state_timers_running6 = 1;
-		return (retval);
-	}
+    if (inm->in6m_state == MLD_G_QUERY_PENDING_MEMBER) {
+        timer = min(inm->in6m_timer, timer);
+        inm->in6m_timer = MLD_RANDOM_DELAY(timer);
+        current_state_timers_running6 = 1;
+        return (retval);
+    }
 
-	/*
+    /*
 	 * Finally, deal with the case where a group-and-source-specific
 	 * query has been received, where a response to a previous g-s-r
 	 * query exists, or none exists.
@@ -1168,40 +1114,38 @@ mld_v2_process_group_query(struct in6_multi *inm, int timer, struct mbuf *m0,
 	 * If we do, we must record them and schedule a current-state
 	 * report for those sources.
 	 */
-	if (inm->in6m_nsrc > 0) {
-		struct mbuf		*m;
-		uint8_t			*sp;
-		int			 i, nrecorded;
-		int			 soff;
+    if (inm->in6m_nsrc > 0) {
+        struct mbuf *m;
+        uint8_t *sp;
+        int i, nrecorded;
+        int soff;
 
-		m = m0;
-		soff = off + sizeof(struct mldv2_query);
-		nrecorded = 0;
-		for (i = 0; i < nsrc; i++) {
-			sp = mtod(m, uint8_t *) + soff;
-			retval = in6m_record_source(inm,
-			    (const struct in6_addr *)(void *)sp);
-			if (retval < 0)
-				break;
-			nrecorded += retval;
-			soff += sizeof(struct in6_addr);
-			if (soff >= m->m_len) {
-				soff = soff - m->m_len;
-				m = m->m_next;
-				if (m == NULL)
-					break;
-			}
-		}
-		if (nrecorded > 0) {
-			MLD_PRINTF(( "%s: schedule response to SG query\n",
-			    __func__));
-			inm->in6m_state = MLD_SG_QUERY_PENDING_MEMBER;
-			inm->in6m_timer = MLD_RANDOM_DELAY(timer);
-			current_state_timers_running6 = 1;
-		}
-	}
+        m = m0;
+        soff = off + sizeof(struct mldv2_query);
+        nrecorded = 0;
+        for (i = 0; i < nsrc; i++) {
+            sp = mtod(m, uint8_t *) + soff;
+            retval = in6m_record_source(inm, (const struct in6_addr *)(void *)sp);
+            if (retval < 0)
+                break;
+            nrecorded += retval;
+            soff += sizeof(struct in6_addr);
+            if (soff >= m->m_len) {
+                soff = soff - m->m_len;
+                m = m->m_next;
+                if (m == NULL)
+                    break;
+            }
+        }
+        if (nrecorded > 0) {
+            MLD_PRINTF(("%s: schedule response to SG query\n", __func__));
+            inm->in6m_state = MLD_SG_QUERY_PENDING_MEMBER;
+            inm->in6m_timer = MLD_RANDOM_DELAY(timer);
+            current_state_timers_running6 = 1;
+        }
+    }
 
-	return (retval);
+    return (retval);
 }
 
 /*
@@ -1211,52 +1155,47 @@ mld_v2_process_group_query(struct in6_multi *inm, int timer, struct mbuf *m0,
  * NOTE: Can't be fully const correct as we temporarily embed scope ID in
  * mld_addr. This is OK as we own the mbuf chain.
  */
-static int
-mld_v1_input_report(struct ifnet *ifp, const struct ip6_hdr *ip6,
-    /*const*/ struct mld_hdr *mld)
+static int mld_v1_input_report(struct ifnet *ifp, const struct ip6_hdr *ip6,
+                               /*const*/ struct mld_hdr *mld)
 {
-	struct in6_addr		 src, dst;
-	struct in6_ifaddr	*ia;
-	struct in6_multi	*inm;
+    struct in6_addr src, dst;
+    struct in6_ifaddr *ia;
+    struct in6_multi *inm;
 
-	if (!mld_v1enable) {
-		MLD_PRINTF(("ignore v1 report %s on ifp %p(%s%d)\n",
-		    ip6_sprintf(&mld->mld_addr),
-		    ifp, ifp->if_name, ifp->if_unit));
-		return (0);
-	}
+    if (!mld_v1enable) {
+        MLD_PRINTF(("ignore v1 report %s on ifp %p(%s%d)\n", ip6_sprintf(&mld->mld_addr), ifp,
+                    ifp->if_name, ifp->if_unit));
+        return (0);
+    }
 
-	if (ifp->if_flags & IFF_LOOPBACK)
-		return (0);
+    if (ifp->if_flags & IFF_LOOPBACK)
+        return (0);
 
-	/*
+    /*
 	 * MLDv1 reports must originate from a host's link-local address,
 	 * or the unspecified address (when booting).
 	 */
-	src = ip6->ip6_src;
-	in6_clearscope(&src);
-	if (!IN6_IS_SCOPE_LINKLOCAL(&src) && !IN6_IS_ADDR_UNSPECIFIED(&src)) {
-		MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n",
-		    ip6_sprintf(&ip6->ip6_src),
-		    ifp, ifp->if_name, ifp->if_unit));
-		return (EINVAL);
-	}
+    src = ip6->ip6_src;
+    in6_clearscope(&src);
+    if (!IN6_IS_SCOPE_LINKLOCAL(&src) && !IN6_IS_ADDR_UNSPECIFIED(&src)) {
+        MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n", ip6_sprintf(&ip6->ip6_src), ifp,
+                    ifp->if_name, ifp->if_unit));
+        return (EINVAL);
+    }
 
-	/*
+    /*
 	 * RFC2710 Section 4: MLDv1 reports must pertain to a multicast
 	 * group, and must be directed to the group itself.
 	 */
-	dst = ip6->ip6_dst;
-	in6_clearscope(&dst);
-	if (!IN6_IS_ADDR_MULTICAST(&mld->mld_addr) ||
-	    !IN6_ARE_ADDR_EQUAL(&mld->mld_addr, &dst)) {
-		MLD_PRINTF(("ignore v1 query dst %s on ifp %p(%s%d)\n",
-		    ip6_sprintf(&ip6->ip6_dst),
-		    ifp, ifp->if_name, ifp->if_unit));
-		return (EINVAL);
-	}
+    dst = ip6->ip6_dst;
+    in6_clearscope(&dst);
+    if (!IN6_IS_ADDR_MULTICAST(&mld->mld_addr) || !IN6_ARE_ADDR_EQUAL(&mld->mld_addr, &dst)) {
+        MLD_PRINTF(("ignore v1 query dst %s on ifp %p(%s%d)\n", ip6_sprintf(&ip6->ip6_dst), ifp,
+                    ifp->if_name, ifp->if_unit));
+        return (EINVAL);
+    }
 
-	/*
+    /*
 	 * Make sure we don't hear our own membership report, as fast
 	 * leave requires knowing that we are the only member of a
 	 * group. Assume we used the link-local address if available,
@@ -1266,90 +1205,89 @@ mld_v1_input_report(struct ifnet *ifp, const struct ip6_hdr *ip6,
 	 * returned by in6ifa_ifpforlinklocal(), but SHOULD NOT be
 	 * performed for the on-wire address.
 	 */
-	ia = in6ifa_ifpforlinklocal(ifp, IN6_IFF_NOTREADY|IN6_IFF_ANYCAST);
-	if (ia != NULL) {
-		IFA_LOCK(&ia->ia_ifa);
-		if ((IN6_ARE_ADDR_EQUAL(&ip6->ip6_src, IA6_IN6(ia)))){
-			IFA_UNLOCK(&ia->ia_ifa);
-			IFA_REMREF(&ia->ia_ifa);
-			return (0);
-		}
-		IFA_UNLOCK(&ia->ia_ifa);
-		IFA_REMREF(&ia->ia_ifa);
-	} else if (IN6_IS_ADDR_UNSPECIFIED(&src)) {
-		return (0);
-	}
+    ia = in6ifa_ifpforlinklocal(ifp, IN6_IFF_NOTREADY | IN6_IFF_ANYCAST);
+    if (ia != NULL) {
+        IFA_LOCK(&ia->ia_ifa);
+        if ((IN6_ARE_ADDR_EQUAL(&ip6->ip6_src, IA6_IN6(ia)))) {
+            IFA_UNLOCK(&ia->ia_ifa);
+            IFA_REMREF(&ia->ia_ifa);
+            return (0);
+        }
+        IFA_UNLOCK(&ia->ia_ifa);
+        IFA_REMREF(&ia->ia_ifa);
+    } else if (IN6_IS_ADDR_UNSPECIFIED(&src)) {
+        return (0);
+    }
 
-	MLD_PRINTF(("process v1 report %s on ifp %p(%s%d)\n",
-	    ip6_sprintf(&mld->mld_addr), ifp, ifp->if_name, ifp->if_unit));
+    MLD_PRINTF(("process v1 report %s on ifp %p(%s%d)\n", ip6_sprintf(&mld->mld_addr), ifp,
+                ifp->if_name, ifp->if_unit));
 
-	/*
+    /*
 	 * Embed scope ID of receiving interface in MLD query for lookup
 	 * whilst we don't hold other locks (due to KAME locking lameness).
 	 */
-	if (!IN6_IS_ADDR_UNSPECIFIED(&mld->mld_addr))
-		in6_setscope(&mld->mld_addr, ifp, NULL);
+    if (!IN6_IS_ADDR_UNSPECIFIED(&mld->mld_addr))
+        in6_setscope(&mld->mld_addr, ifp, NULL);
 
-	/*
+    /*
 	 * MLDv1 report suppression.
 	 * If we are a member of this group, and our membership should be
 	 * reported, and our group timer is pending or about to be reset,
 	 * stop our group timer by transitioning to the 'lazy' state.
 	 */
-	in6_multihead_lock_shared();
-	IN6_LOOKUP_MULTI(&mld->mld_addr, ifp, inm);
-	in6_multihead_lock_done();
+    in6_multihead_lock_shared();
+    IN6_LOOKUP_MULTI(&mld->mld_addr, ifp, inm);
+    in6_multihead_lock_done();
 
-	if (inm != NULL) {
-		struct mld_ifinfo *mli;
+    if (inm != NULL) {
+        struct mld_ifinfo *mli;
 
-		IN6M_LOCK(inm);
-		mli = inm->in6m_mli;
-		VERIFY(mli != NULL);
+        IN6M_LOCK(inm);
+        mli = inm->in6m_mli;
+        VERIFY(mli != NULL);
 
-		MLI_LOCK(mli);
-		/*
+        MLI_LOCK(mli);
+        /*
 		 * If we are in MLDv2 host mode, do not allow the
 		 * other host's MLDv1 report to suppress our reports.
 		 */
-		if (mli->mli_version == MLD_VERSION_2) {
-			MLI_UNLOCK(mli);
-			IN6M_UNLOCK(inm);
-			IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
-			goto out;
-		}
-		MLI_UNLOCK(mli);
+        if (mli->mli_version == MLD_VERSION_2) {
+            MLI_UNLOCK(mli);
+            IN6M_UNLOCK(inm);
+            IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
+            goto out;
+        }
+        MLI_UNLOCK(mli);
 
-		inm->in6m_timer = 0;
+        inm->in6m_timer = 0;
 
-		switch (inm->in6m_state) {
-		case MLD_NOT_MEMBER:
-		case MLD_SILENT_MEMBER:
-		case MLD_SLEEPING_MEMBER:
-			break;
-		case MLD_REPORTING_MEMBER:
-		case MLD_IDLE_MEMBER:
-		case MLD_AWAKENING_MEMBER:
-			MLD_PRINTF(("report suppressed for %s on ifp %p(%s%d)\n",
-			    ip6_sprintf(&mld->mld_addr),
-			    ifp, ifp->if_name, ifp->if_unit));
-		case MLD_LAZY_MEMBER:
-			inm->in6m_state = MLD_LAZY_MEMBER;
-			break;
-		case MLD_G_QUERY_PENDING_MEMBER:
-		case MLD_SG_QUERY_PENDING_MEMBER:
-		case MLD_LEAVING_MEMBER:
-			break;
-		}
-		IN6M_UNLOCK(inm);
-		IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
-	}
+        switch (inm->in6m_state) {
+        case MLD_NOT_MEMBER:
+        case MLD_SILENT_MEMBER:
+        case MLD_SLEEPING_MEMBER:
+            break;
+        case MLD_REPORTING_MEMBER:
+        case MLD_IDLE_MEMBER:
+        case MLD_AWAKENING_MEMBER:
+            MLD_PRINTF(("report suppressed for %s on ifp %p(%s%d)\n", ip6_sprintf(&mld->mld_addr),
+                        ifp, ifp->if_name, ifp->if_unit));
+        case MLD_LAZY_MEMBER:
+            inm->in6m_state = MLD_LAZY_MEMBER;
+            break;
+        case MLD_G_QUERY_PENDING_MEMBER:
+        case MLD_SG_QUERY_PENDING_MEMBER:
+        case MLD_LEAVING_MEMBER:
+            break;
+        }
+        IN6M_UNLOCK(inm);
+        IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
+    }
 
 out:
-	/* XXX Clear embedded scope ID as userland won't expect it. */
-	in6_clearscope(&mld->mld_addr);
+    /* XXX Clear embedded scope ID as userland won't expect it. */
+    in6_clearscope(&mld->mld_addr);
 
-	return (0);
+    return (0);
 }
 
 /*
@@ -1363,66 +1301,63 @@ out:
  *
  * Return IPPROTO_DONE if we freed m. Otherwise, return 0.
  */
-int
-mld_input(struct mbuf *m, int off, int icmp6len)
+int mld_input(struct mbuf *m, int off, int icmp6len)
 {
-	struct ifnet	*ifp;
-	struct ip6_hdr	*ip6;
-	struct mld_hdr	*mld;
-	int		 mldlen;
+    struct ifnet *ifp;
+    struct ip6_hdr *ip6;
+    struct mld_hdr *mld;
+    int mldlen;
 
-	MLD_PRINTF(("%s: called w/mbuf (%p,%d)\n", __func__, m, off));
+    MLD_PRINTF(("%s: called w/mbuf (%p,%d)\n", __func__, m, off));
 
-	ifp = m->m_pkthdr.rcvif;
+    ifp = m->m_pkthdr.rcvif;
 
-	ip6 = mtod(m, struct ip6_hdr *);
+    ip6 = mtod(m, struct ip6_hdr *);
 
-	/* Pullup to appropriate size. */
-	mld = (struct mld_hdr *)(mtod(m, uint8_t *) + off);
-	if (mld->mld_type == MLD_LISTENER_QUERY &&
-	    icmp6len >= sizeof(struct mldv2_query)) {
-		mldlen = sizeof(struct mldv2_query);
-	} else {
-		mldlen = sizeof(struct mld_hdr);
-	}
-	IP6_EXTHDR_GET(mld, struct mld_hdr *, m, off, mldlen);
-	if (mld == NULL) {
-		icmp6stat.icp6s_badlen++;
-		return (IPPROTO_DONE);
-	}
+    /* Pullup to appropriate size. */
+    mld = (struct mld_hdr *)(mtod(m, uint8_t *) + off);
+    if (mld->mld_type == MLD_LISTENER_QUERY && icmp6len >= sizeof(struct mldv2_query)) {
+        mldlen = sizeof(struct mldv2_query);
+    } else {
+        mldlen = sizeof(struct mld_hdr);
+    }
+    IP6_EXTHDR_GET(mld, struct mld_hdr *, m, off, mldlen);
+    if (mld == NULL) {
+        icmp6stat.icp6s_badlen++;
+        return (IPPROTO_DONE);
+    }
 
-	/*
+    /*
 	 * Userland needs to see all of this traffic for implementing
 	 * the endpoint discovery portion of multicast routing.
 	 */
-	switch (mld->mld_type) {
-	case MLD_LISTENER_QUERY:
-		icmp6_ifstat_inc(ifp, ifs6_in_mldquery);
-		if (icmp6len == sizeof(struct mld_hdr)) {
-			if (mld_v1_input_query(ifp, ip6, mld) != 0)
-				return (0);
-		} else if (icmp6len >= sizeof(struct mldv2_query)) {
-			if (mld_v2_input_query(ifp, ip6, m, off,
-			    icmp6len) != 0)
-				return (0);
-		}
-		break;
-	case MLD_LISTENER_REPORT:
-		icmp6_ifstat_inc(ifp, ifs6_in_mldreport);
-		if (mld_v1_input_report(ifp, ip6, mld) != 0)
-			return (0);
-		break;
-	case MLDV2_LISTENER_REPORT:
-		icmp6_ifstat_inc(ifp, ifs6_in_mldreport);
-		break;
-	case MLD_LISTENER_DONE:
-		icmp6_ifstat_inc(ifp, ifs6_in_mlddone);
-		break;
-	default:
-		break;
-	}
+    switch (mld->mld_type) {
+    case MLD_LISTENER_QUERY:
+        icmp6_ifstat_inc(ifp, ifs6_in_mldquery);
+        if (icmp6len == sizeof(struct mld_hdr)) {
+            if (mld_v1_input_query(ifp, ip6, mld) != 0)
+                return (0);
+        } else if (icmp6len >= sizeof(struct mldv2_query)) {
+            if (mld_v2_input_query(ifp, ip6, m, off, icmp6len) != 0)
+                return (0);
+        }
+        break;
+    case MLD_LISTENER_REPORT:
+        icmp6_ifstat_inc(ifp, ifs6_in_mldreport);
+        if (mld_v1_input_report(ifp, ip6, mld) != 0)
+            return (0);
+        break;
+    case MLDV2_LISTENER_REPORT:
+        icmp6_ifstat_inc(ifp, ifs6_in_mldreport);
+        break;
+    case MLD_LISTENER_DONE:
+        icmp6_ifstat_inc(ifp, ifs6_in_mlddone);
+        break;
+    default:
+        break;
+    }
 
-	return (0);
+    return (0);
 }
 
 /*
@@ -1430,147 +1365,142 @@ mld_input(struct mbuf *m, int off, int icmp6len)
  * Combiles both the slow and fast timer into one. We loose some responsivness but
  * allows the system to avoid having a pr_fasttimo, thus allowing for power savings.
  */
-void
-mld_slowtimo(void)
+void mld_slowtimo(void)
 {
-	struct ifqueue		 scq;	/* State-change packets */
-	struct ifqueue		 qrq;	/* Query response packets */
-	struct ifnet		*ifp;
-	struct mld_ifinfo	*mli;
-	struct in6_multi	*inm;
-	int			 uri_fasthz = 0;
-	SLIST_HEAD(, in6_multi)	in6m_dthead;
+    struct ifqueue scq; /* State-change packets */
+    struct ifqueue qrq; /* Query response packets */
+    struct ifnet *ifp;
+    struct mld_ifinfo *mli;
+    struct in6_multi *inm;
+    int uri_fasthz = 0;
+    SLIST_HEAD(, in6_multi) in6m_dthead;
 
-	SLIST_INIT(&in6m_dthead);
+    SLIST_INIT(&in6m_dthead);
 
-	MLD_LOCK();
+    MLD_LOCK();
 
-	LIST_FOREACH(mli, &mli_head, mli_link) {
-		MLI_LOCK(mli);
-		mld_v1_process_querier_timers(mli);
-		MLI_UNLOCK(mli);
-	}
+    LIST_FOREACH (mli, &mli_head, mli_link) {
+        MLI_LOCK(mli);
+        mld_v1_process_querier_timers(mli);
+        MLI_UNLOCK(mli);
+    }
 
-	/*
+    /*
 	 * Quick check to see if any work needs to be done, in order to
 	 * minimize the overhead of fasttimo processing.
 	 */
-	if (!current_state_timers_running6 &&
-	    !interface_timers_running6 &&
-	    !state_change_timers_running6) {
-		MLD_UNLOCK();
-		return;
-	}
+    if (!current_state_timers_running6 && !interface_timers_running6 &&
+        !state_change_timers_running6) {
+        MLD_UNLOCK();
+        return;
+    }
 
-	/*
+    /*
 	 * MLDv2 General Query response timer processing.
 	 */
-	if (interface_timers_running6) {
+    if (interface_timers_running6) {
 #if 0
 		MLD_PRINTF(("%s: interface timers running\n", __func__));
 #endif
-		interface_timers_running6 = 0;
-		LIST_FOREACH(mli, &mli_head, mli_link) {
-			MLI_LOCK(mli);
-			if (mli->mli_v2_timer == 0) {
-				/* Do nothing. */
-			} else if (--mli->mli_v2_timer == 0) {
-				mld_v2_dispatch_general_query(mli);
-			} else {
-				interface_timers_running6 = 1;
-			}
-			MLI_UNLOCK(mli);
-		}
-	}
+        interface_timers_running6 = 0;
+        LIST_FOREACH (mli, &mli_head, mli_link) {
+            MLI_LOCK(mli);
+            if (mli->mli_v2_timer == 0) {
+                /* Do nothing. */
+            } else if (--mli->mli_v2_timer == 0) {
+                mld_v2_dispatch_general_query(mli);
+            } else {
+                interface_timers_running6 = 1;
+            }
+            MLI_UNLOCK(mli);
+        }
+    }
 
-	if (!current_state_timers_running6 &&
-	    !state_change_timers_running6)
-		goto out_locked;
+    if (!current_state_timers_running6 && !state_change_timers_running6)
+        goto out_locked;
 
-	current_state_timers_running6 = 0;
-	state_change_timers_running6 = 0;
+    current_state_timers_running6 = 0;
+    state_change_timers_running6 = 0;
 #if 0
 	MLD_PRINTF(("%s: state change timers running\n", __func__));
 #endif
 
-	memset(&qrq, 0, sizeof(struct ifqueue));
-	qrq.ifq_maxlen = MLD_MAX_G_GS_PACKETS;
+    memset(&qrq, 0, sizeof(struct ifqueue));
+    qrq.ifq_maxlen = MLD_MAX_G_GS_PACKETS;
 
-	memset(&scq, 0, sizeof(struct ifqueue));
-	scq.ifq_maxlen = MLD_MAX_STATE_CHANGE_PACKETS;
+    memset(&scq, 0, sizeof(struct ifqueue));
+    scq.ifq_maxlen = MLD_MAX_STATE_CHANGE_PACKETS;
 
-	/*
+    /*
 	 * MLD host report and state-change timer processing.
 	 * Note: Processing a v2 group timer may remove a node.
 	 */
-	LIST_FOREACH(mli, &mli_head, mli_link) {
-		struct in6_multistep step;
+    LIST_FOREACH (mli, &mli_head, mli_link) {
+        struct in6_multistep step;
 
-		MLI_LOCK(mli);
-		ifp = mli->mli_ifp;
-		uri_fasthz = MLD_RANDOM_DELAY(mli->mli_uri * PR_SLOWHZ);
-		MLI_UNLOCK(mli);
+        MLI_LOCK(mli);
+        ifp = mli->mli_ifp;
+        uri_fasthz = MLD_RANDOM_DELAY(mli->mli_uri * PR_SLOWHZ);
+        MLI_UNLOCK(mli);
 
-		in6_multihead_lock_shared();
-		IN6_FIRST_MULTI(step, inm);
-		while (inm != NULL) {
-			IN6M_LOCK(inm);
-			if (inm->in6m_ifp != ifp)
-				goto next;
+        in6_multihead_lock_shared();
+        IN6_FIRST_MULTI(step, inm);
+        while (inm != NULL) {
+            IN6M_LOCK(inm);
+            if (inm->in6m_ifp != ifp)
+                goto next;
 
-			MLI_LOCK(mli);
-			switch (mli->mli_version) {
-			case MLD_VERSION_1:
-				mld_v1_process_group_timer(inm,
-				    mli->mli_version);
-				break;
-			case MLD_VERSION_2:
-				mld_v2_process_group_timers(mli, &qrq,
-				    &scq, inm, uri_fasthz);
-				break;
-			}
-			MLI_UNLOCK(mli);
-next:
-			IN6M_UNLOCK(inm);
-			IN6_NEXT_MULTI(step, inm);
-		}
-		in6_multihead_lock_done();
+            MLI_LOCK(mli);
+            switch (mli->mli_version) {
+            case MLD_VERSION_1:
+                mld_v1_process_group_timer(inm, mli->mli_version);
+                break;
+            case MLD_VERSION_2:
+                mld_v2_process_group_timers(mli, &qrq, &scq, inm, uri_fasthz);
+                break;
+            }
+            MLI_UNLOCK(mli);
+        next:
+            IN6M_UNLOCK(inm);
+            IN6_NEXT_MULTI(step, inm);
+        }
+        in6_multihead_lock_done();
 
-		MLI_LOCK(mli);
-		if (mli->mli_version == MLD_VERSION_1) {
-			mld_dispatch_queue(mli, &mli->mli_v1q, 0);
-		} else if (mli->mli_version == MLD_VERSION_2) {
-			MLI_UNLOCK(mli);
-			mld_dispatch_queue(NULL, &qrq, 0);
-			mld_dispatch_queue(NULL, &scq, 0);
-			VERIFY(qrq.ifq_len == 0);
-			VERIFY(scq.ifq_len == 0);
-			MLI_LOCK(mli);
-		}
-		/*
+        MLI_LOCK(mli);
+        if (mli->mli_version == MLD_VERSION_1) {
+            mld_dispatch_queue(mli, &mli->mli_v1q, 0);
+        } else if (mli->mli_version == MLD_VERSION_2) {
+            MLI_UNLOCK(mli);
+            mld_dispatch_queue(NULL, &qrq, 0);
+            mld_dispatch_queue(NULL, &scq, 0);
+            VERIFY(qrq.ifq_len == 0);
+            VERIFY(scq.ifq_len == 0);
+            MLI_LOCK(mli);
+        }
+        /*
 		 * In case there are still any pending membership reports
 		 * which didn't get drained at version change time.
 		 */
-		IF_DRAIN(&mli->mli_v1q);
-		/*
+        IF_DRAIN(&mli->mli_v1q);
+        /*
 		 * Release all deferred inm records, and drain any locally
 		 * enqueued packets; do it even if the current MLD version
 		 * for the link is no longer MLDv2, in order to handle the
 		 * version change case.
 		 */
-		mld_flush_relq(mli, (struct mld_in6m_relhead *)&in6m_dthead);
-		VERIFY(SLIST_EMPTY(&mli->mli_relinmhead));
-		MLI_UNLOCK(mli);
+        mld_flush_relq(mli, (struct mld_in6m_relhead *)&in6m_dthead);
+        VERIFY(SLIST_EMPTY(&mli->mli_relinmhead));
+        MLI_UNLOCK(mli);
 
-		IF_DRAIN(&qrq);
-		IF_DRAIN(&scq);
-	}
+        IF_DRAIN(&qrq);
+        IF_DRAIN(&scq);
+    }
 
 out_locked:
-	MLD_UNLOCK();
+    MLD_UNLOCK();
 
-	/* Now that we're dropped all locks, release detached records */
-	MLD_REMOVE_DETACHED_IN6M(&in6m_dthead);
+    /* Now that we're dropped all locks, release detached records */
+    MLD_REMOVE_DETACHED_IN6M(&in6m_dthead);
 }
 
 /*
@@ -1578,34 +1508,32 @@ out_locked:
  *
  * Caller must be holding mli_lock.
  */
-static void
-mld_flush_relq(struct mld_ifinfo *mli, struct mld_in6m_relhead *in6m_dthead)
+static void mld_flush_relq(struct mld_ifinfo *mli, struct mld_in6m_relhead *in6m_dthead)
 {
-	struct in6_multi *inm;
+    struct in6_multi *inm;
 
 again:
-	MLI_LOCK_ASSERT_HELD(mli);
-	inm = SLIST_FIRST(&mli->mli_relinmhead);
-	if (inm != NULL) {
-		int lastref;
+    MLI_LOCK_ASSERT_HELD(mli);
+    inm = SLIST_FIRST(&mli->mli_relinmhead);
+    if (inm != NULL) {
+        int lastref;
 
-		SLIST_REMOVE_HEAD(&mli->mli_relinmhead, in6m_nrele);
-		MLI_UNLOCK(mli);
+        SLIST_REMOVE_HEAD(&mli->mli_relinmhead, in6m_nrele);
+        MLI_UNLOCK(mli);
 
-		in6_multihead_lock_exclusive();
-		IN6M_LOCK(inm);
-		VERIFY(inm->in6m_nrelecnt != 0);
-		inm->in6m_nrelecnt--;
-		lastref = in6_multi_detach(inm);
-		VERIFY(!lastref || (!(inm->in6m_debug & IFD_ATTACHED) &&
-		    inm->in6m_reqcnt == 0));
-		IN6M_UNLOCK(inm);
-		in6_multihead_lock_done();
-		/* from mli_relinmhead */
-		IN6M_REMREF(inm);
-		/* from in6_multihead_list */
-		if (lastref) {
-			/*
+        in6_multihead_lock_exclusive();
+        IN6M_LOCK(inm);
+        VERIFY(inm->in6m_nrelecnt != 0);
+        inm->in6m_nrelecnt--;
+        lastref = in6_multi_detach(inm);
+        VERIFY(!lastref || (!(inm->in6m_debug & IFD_ATTACHED) && inm->in6m_reqcnt == 0));
+        IN6M_UNLOCK(inm);
+        in6_multihead_lock_done();
+        /* from mli_relinmhead */
+        IN6M_REMREF(inm);
+        /* from in6_multihead_list */
+        if (lastref) {
+            /*
 			 * Defer releasing our final reference, as we
 			 * are holding the MLD lock at this point, and
 			 * we could end up with locking issues later on
@@ -1613,57 +1541,55 @@ again:
 			 * final reference count.  Let the caller do it
 			 * when it is safe.
 			 */
-			MLD_ADD_DETACHED_IN6M(in6m_dthead, inm);
-		}
-		MLI_LOCK(mli);
-		goto again;
-	}
+            MLD_ADD_DETACHED_IN6M(in6m_dthead, inm);
+        }
+        MLI_LOCK(mli);
+        goto again;
+    }
 }
 
 /*
  * Update host report group timer.
  * Will update the global pending timer flags.
  */
-static void
-mld_v1_process_group_timer(struct in6_multi *inm, const int mld_version)
+static void mld_v1_process_group_timer(struct in6_multi *inm, const int mld_version)
 {
 #pragma unused(mld_version)
-	int report_timer_expired;
+    int report_timer_expired;
 
-	IN6M_LOCK_ASSERT_HELD(inm);
-	MLI_LOCK_ASSERT_HELD(inm->in6m_mli);
+    IN6M_LOCK_ASSERT_HELD(inm);
+    MLI_LOCK_ASSERT_HELD(inm->in6m_mli);
 
-	if (inm->in6m_timer == 0) {
-		report_timer_expired = 0;
-	} else if (--inm->in6m_timer == 0) {
-		report_timer_expired = 1;
-	} else {
-		current_state_timers_running6 = 1;
-		return;
-	}
+    if (inm->in6m_timer == 0) {
+        report_timer_expired = 0;
+    } else if (--inm->in6m_timer == 0) {
+        report_timer_expired = 1;
+    } else {
+        current_state_timers_running6 = 1;
+        return;
+    }
 
-	switch (inm->in6m_state) {
-	case MLD_NOT_MEMBER:
-	case MLD_SILENT_MEMBER:
-	case MLD_IDLE_MEMBER:
-	case MLD_LAZY_MEMBER:
-	case MLD_SLEEPING_MEMBER:
-	case MLD_AWAKENING_MEMBER:
-		break;
-	case MLD_REPORTING_MEMBER:
-		if (report_timer_expired) {
-			inm->in6m_state = MLD_IDLE_MEMBER;
-			(void) mld_v1_transmit_report(inm,
-			     MLD_LISTENER_REPORT);
-			IN6M_LOCK_ASSERT_HELD(inm);
-			MLI_LOCK_ASSERT_HELD(inm->in6m_mli);
-		}
-		break;
-	case MLD_G_QUERY_PENDING_MEMBER:
-	case MLD_SG_QUERY_PENDING_MEMBER:
-	case MLD_LEAVING_MEMBER:
-		break;
-	}
+    switch (inm->in6m_state) {
+    case MLD_NOT_MEMBER:
+    case MLD_SILENT_MEMBER:
+    case MLD_IDLE_MEMBER:
+    case MLD_LAZY_MEMBER:
+    case MLD_SLEEPING_MEMBER:
+    case MLD_AWAKENING_MEMBER:
+        break;
+    case MLD_REPORTING_MEMBER:
+        if (report_timer_expired) {
+            inm->in6m_state = MLD_IDLE_MEMBER;
+            (void)mld_v1_transmit_report(inm, MLD_LISTENER_REPORT);
+            IN6M_LOCK_ASSERT_HELD(inm);
+            MLI_LOCK_ASSERT_HELD(inm->in6m_mli);
+        }
+        break;
+    case MLD_G_QUERY_PENDING_MEMBER:
+    case MLD_SG_QUERY_PENDING_MEMBER:
+    case MLD_LEAVING_MEMBER:
+        break;
+    }
 }
 
 /*
@@ -1671,114 +1597,108 @@ mld_v1_process_group_timer(struct in6_multi *inm, const int mld_version)
  * Will update the global pending timer flags.
  * Note: Unlocked read from mli.
  */
-static void
-mld_v2_process_group_timers(struct mld_ifinfo *mli,
-    struct ifqueue *qrq, struct ifqueue *scq,
-    struct in6_multi *inm, const int uri_fasthz)
+static void mld_v2_process_group_timers(struct mld_ifinfo *mli, struct ifqueue *qrq,
+                                        struct ifqueue *scq, struct in6_multi *inm,
+                                        const int uri_fasthz)
 {
-	int query_response_timer_expired;
-	int state_change_retransmit_timer_expired;
+    int query_response_timer_expired;
+    int state_change_retransmit_timer_expired;
 
-	IN6M_LOCK_ASSERT_HELD(inm);
-	MLI_LOCK_ASSERT_HELD(mli);
-	VERIFY(mli == inm->in6m_mli);
+    IN6M_LOCK_ASSERT_HELD(inm);
+    MLI_LOCK_ASSERT_HELD(mli);
+    VERIFY(mli == inm->in6m_mli);
 
-	query_response_timer_expired = 0;
-	state_change_retransmit_timer_expired = 0;
+    query_response_timer_expired = 0;
+    state_change_retransmit_timer_expired = 0;
 
-	/*
+    /*
 	 * During a transition from compatibility mode back to MLDv2,
 	 * a group record in REPORTING state may still have its group
 	 * timer active. This is a no-op in this function; it is easier
 	 * to deal with it here than to complicate the slow-timeout path.
 	 */
-	if (inm->in6m_timer == 0) {
-		query_response_timer_expired = 0;
-	} else if (--inm->in6m_timer == 0) {
-		query_response_timer_expired = 1;
-	} else {
-		current_state_timers_running6 = 1;
-	}
+    if (inm->in6m_timer == 0) {
+        query_response_timer_expired = 0;
+    } else if (--inm->in6m_timer == 0) {
+        query_response_timer_expired = 1;
+    } else {
+        current_state_timers_running6 = 1;
+    }
 
-	if (inm->in6m_sctimer == 0) {
-		state_change_retransmit_timer_expired = 0;
-	} else if (--inm->in6m_sctimer == 0) {
-		state_change_retransmit_timer_expired = 1;
-	} else {
-		state_change_timers_running6 = 1;
-	}
+    if (inm->in6m_sctimer == 0) {
+        state_change_retransmit_timer_expired = 0;
+    } else if (--inm->in6m_sctimer == 0) {
+        state_change_retransmit_timer_expired = 1;
+    } else {
+        state_change_timers_running6 = 1;
+    }
 
-	/* We are in fasttimo, so be quick about it. */
-	if (!state_change_retransmit_timer_expired &&
-	    !query_response_timer_expired)
-		return;
+    /* We are in fasttimo, so be quick about it. */
+    if (!state_change_retransmit_timer_expired && !query_response_timer_expired)
+        return;
 
-	switch (inm->in6m_state) {
-	case MLD_NOT_MEMBER:
-	case MLD_SILENT_MEMBER:
-	case MLD_SLEEPING_MEMBER:
-	case MLD_LAZY_MEMBER:
-	case MLD_AWAKENING_MEMBER:
-	case MLD_IDLE_MEMBER:
-		break;
-	case MLD_G_QUERY_PENDING_MEMBER:
-	case MLD_SG_QUERY_PENDING_MEMBER:
-		/*
+    switch (inm->in6m_state) {
+    case MLD_NOT_MEMBER:
+    case MLD_SILENT_MEMBER:
+    case MLD_SLEEPING_MEMBER:
+    case MLD_LAZY_MEMBER:
+    case MLD_AWAKENING_MEMBER:
+    case MLD_IDLE_MEMBER:
+        break;
+    case MLD_G_QUERY_PENDING_MEMBER:
+    case MLD_SG_QUERY_PENDING_MEMBER:
+        /*
 		 * Respond to a previously pending Group-Specific
 		 * or Group-and-Source-Specific query by enqueueing
 		 * the appropriate Current-State report for
 		 * immediate transmission.
 		 */
-		if (query_response_timer_expired) {
-			int retval;
+        if (query_response_timer_expired) {
+            int retval;
 
-			retval = mld_v2_enqueue_group_record(qrq, inm, 0, 1,
-			    (inm->in6m_state == MLD_SG_QUERY_PENDING_MEMBER),
-			    0);
-			MLD_PRINTF(("%s: enqueue record = %d\n",
-			    __func__, retval));
-			inm->in6m_state = MLD_REPORTING_MEMBER;
-			in6m_clear_recorded(inm);
-		}
-		/* FALLTHROUGH */
-	case MLD_REPORTING_MEMBER:
-	case MLD_LEAVING_MEMBER:
-		if (state_change_retransmit_timer_expired) {
-			/*
+            retval = mld_v2_enqueue_group_record(
+                qrq, inm, 0, 1, (inm->in6m_state == MLD_SG_QUERY_PENDING_MEMBER), 0);
+            MLD_PRINTF(("%s: enqueue record = %d\n", __func__, retval));
+            inm->in6m_state = MLD_REPORTING_MEMBER;
+            in6m_clear_recorded(inm);
+        }
+        /* FALLTHROUGH */
+    case MLD_REPORTING_MEMBER:
+    case MLD_LEAVING_MEMBER:
+        if (state_change_retransmit_timer_expired) {
+            /*
 			 * State-change retransmission timer fired.
 			 * If there are any further pending retransmissions,
 			 * set the global pending state-change flag, and
 			 * reset the timer.
 			 */
-			if (--inm->in6m_scrv > 0) {
-				inm->in6m_sctimer = uri_fasthz;
-				state_change_timers_running6 = 1;
-			}
-			/*
+            if (--inm->in6m_scrv > 0) {
+                inm->in6m_sctimer = uri_fasthz;
+                state_change_timers_running6 = 1;
+            }
+            /*
 			 * Retransmit the previously computed state-change
 			 * report. If there are no further pending
 			 * retransmissions, the mbuf queue will be consumed.
 			 * Update T0 state to T1 as we have now sent
 			 * a state-change.
 			 */
-			(void) mld_v2_merge_state_changes(inm, scq);
+            (void)mld_v2_merge_state_changes(inm, scq);
 
-			in6m_commit(inm);
-			MLD_PRINTF(("%s: T1 -> T0 for %s/%s%d\n", __func__,
-			    ip6_sprintf(&inm->in6m_addr),
-			    inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
+            in6m_commit(inm);
+            MLD_PRINTF(("%s: T1 -> T0 for %s/%s%d\n", __func__, ip6_sprintf(&inm->in6m_addr),
+                        inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
 
-			/*
+            /*
 			 * If we are leaving the group for good, make sure
 			 * we release MLD's reference to it.
 			 * This release must be deferred using a SLIST,
 			 * as we are called from a loop which traverses
 			 * the in_ifmultiaddr TAILQ.
 			 */
-			if (inm->in6m_state == MLD_LEAVING_MEMBER &&
-			    inm->in6m_scrv == 0) {
-				inm->in6m_state = MLD_NOT_MEMBER;
-				/*
+            if (inm->in6m_state == MLD_LEAVING_MEMBER && inm->in6m_scrv == 0) {
+                inm->in6m_state = MLD_NOT_MEMBER;
+                /*
 				 * A reference has already been held in
 				 * mld_final_leave() for this inm, so
 				 * no need to hold another one.  We also
@@ -1787,94 +1707,89 @@ mld_v2_process_group_timers(struct mld_ifinfo *mli,
 				 * of them will be released when it is
 				 * dequeued later on.
 				 */
-				VERIFY(inm->in6m_nrelecnt != 0);
-				SLIST_INSERT_HEAD(&mli->mli_relinmhead,
-				    inm, in6m_nrele);
-			}
-		}
-		break;
-	}
+                VERIFY(inm->in6m_nrelecnt != 0);
+                SLIST_INSERT_HEAD(&mli->mli_relinmhead, inm, in6m_nrele);
+            }
+        }
+        break;
+    }
 }
 
 /*
  * Switch to a different version on the given interface,
  * as per Section 9.12.
  */
-static void
-mld_set_version(struct mld_ifinfo *mli, const int mld_version)
+static void mld_set_version(struct mld_ifinfo *mli, const int mld_version)
 {
-	int old_version_timer;
+    int old_version_timer;
 
-	MLI_LOCK_ASSERT_HELD(mli);
+    MLI_LOCK_ASSERT_HELD(mli);
 
-	MLD_PRINTF(("%s: switching to v%d on ifp %p(%s%d)\n", __func__,
-	    mld_version, mli->mli_ifp, mli->mli_ifp->if_name,
-	    mli->mli_ifp->if_unit));
+    MLD_PRINTF(("%s: switching to v%d on ifp %p(%s%d)\n", __func__, mld_version, mli->mli_ifp,
+                mli->mli_ifp->if_name, mli->mli_ifp->if_unit));
 
-	if (mld_version == MLD_VERSION_1) {
-		/*
+    if (mld_version == MLD_VERSION_1) {
+        /*
 		 * Compute the "Older Version Querier Present" timer as per
 		 * Section 9.12.
 		 */
-		old_version_timer = (mli->mli_rv * mli->mli_qi) + mli->mli_qri;
-		old_version_timer *= PR_SLOWHZ;
-		mli->mli_v1_timer = old_version_timer;
-	}
+        old_version_timer = (mli->mli_rv * mli->mli_qi) + mli->mli_qri;
+        old_version_timer *= PR_SLOWHZ;
+        mli->mli_v1_timer = old_version_timer;
+    }
 
-	if (mli->mli_v1_timer > 0 && mli->mli_version != MLD_VERSION_1) {
-		mli->mli_version = MLD_VERSION_1;
-		mld_v2_cancel_link_timers(mli);
-	}
+    if (mli->mli_v1_timer > 0 && mli->mli_version != MLD_VERSION_1) {
+        mli->mli_version = MLD_VERSION_1;
+        mld_v2_cancel_link_timers(mli);
+    }
 
-	MLI_LOCK_ASSERT_HELD(mli);
+    MLI_LOCK_ASSERT_HELD(mli);
 }
 
 /*
  * Cancel pending MLDv2 timers for the given link and all groups
  * joined on it; state-change, general-query, and group-query timers.
  */
-static void
-mld_v2_cancel_link_timers(struct mld_ifinfo *mli)
+static void mld_v2_cancel_link_timers(struct mld_ifinfo *mli)
 {
-	struct ifnet		*ifp;
-	struct in6_multi	*inm;
-	struct in6_multistep	step;
+    struct ifnet *ifp;
+    struct in6_multi *inm;
+    struct in6_multistep step;
 
-	MLI_LOCK_ASSERT_HELD(mli);
+    MLI_LOCK_ASSERT_HELD(mli);
 
-	MLD_PRINTF(("%s: cancel v2 timers on ifp %p(%s%d)\n", __func__,
-	    mli->mli_ifp, mli->mli_ifp->if_name, mli->mli_ifp->if_unit));
+    MLD_PRINTF(("%s: cancel v2 timers on ifp %p(%s%d)\n", __func__, mli->mli_ifp,
+                mli->mli_ifp->if_name, mli->mli_ifp->if_unit));
 
-	/*
+    /*
 	 * Fast-track this potentially expensive operation
 	 * by checking all the global 'timer pending' flags.
 	 */
-	if (!interface_timers_running6 &&
-	    !state_change_timers_running6 &&
-	    !current_state_timers_running6)
-		return;
+    if (!interface_timers_running6 && !state_change_timers_running6 &&
+        !current_state_timers_running6)
+        return;
 
-	mli->mli_v2_timer = 0;
-	ifp = mli->mli_ifp;
-	MLI_UNLOCK(mli);
+    mli->mli_v2_timer = 0;
+    ifp = mli->mli_ifp;
+    MLI_UNLOCK(mli);
 
-	in6_multihead_lock_shared();
-	IN6_FIRST_MULTI(step, inm);
-	while (inm != NULL) {
-		IN6M_LOCK(inm);
-		if (inm->in6m_ifp != ifp)
-			goto next;
+    in6_multihead_lock_shared();
+    IN6_FIRST_MULTI(step, inm);
+    while (inm != NULL) {
+        IN6M_LOCK(inm);
+        if (inm->in6m_ifp != ifp)
+            goto next;
 
-		switch (inm->in6m_state) {
-		case MLD_NOT_MEMBER:
-		case MLD_SILENT_MEMBER:
-		case MLD_IDLE_MEMBER:
-		case MLD_LAZY_MEMBER:
-		case MLD_SLEEPING_MEMBER:
-		case MLD_AWAKENING_MEMBER:
-			break;
-		case MLD_LEAVING_MEMBER:
-			/*
+        switch (inm->in6m_state) {
+        case MLD_NOT_MEMBER:
+        case MLD_SILENT_MEMBER:
+        case MLD_IDLE_MEMBER:
+        case MLD_LAZY_MEMBER:
+        case MLD_SLEEPING_MEMBER:
+        case MLD_AWAKENING_MEMBER:
+            break;
+        case MLD_LEAVING_MEMBER:
+            /*
 			 * If we are leaving the group and switching
 			 * version, we need to release the final
 			 * reference held for issuing the INCLUDE {}.
@@ -1883,129 +1798,124 @@ mld_v2_cancel_link_timers(struct mld_ifinfo *mli)
 			 * call in6_multi_detach() here, defer this task to
 			 * the timer routine.
 			 */
-			VERIFY(inm->in6m_nrelecnt != 0);
-			MLI_LOCK(mli);
-			SLIST_INSERT_HEAD(&mli->mli_relinmhead, inm,
-			    in6m_nrele);
-			MLI_UNLOCK(mli);
-			/* FALLTHROUGH */
-		case MLD_G_QUERY_PENDING_MEMBER:
-		case MLD_SG_QUERY_PENDING_MEMBER:
-			in6m_clear_recorded(inm);
-			/* FALLTHROUGH */
-		case MLD_REPORTING_MEMBER:
-			inm->in6m_sctimer = 0;
-			inm->in6m_timer = 0;
-			inm->in6m_state = MLD_REPORTING_MEMBER;
-			/*
+            VERIFY(inm->in6m_nrelecnt != 0);
+            MLI_LOCK(mli);
+            SLIST_INSERT_HEAD(&mli->mli_relinmhead, inm, in6m_nrele);
+            MLI_UNLOCK(mli);
+            /* FALLTHROUGH */
+        case MLD_G_QUERY_PENDING_MEMBER:
+        case MLD_SG_QUERY_PENDING_MEMBER:
+            in6m_clear_recorded(inm);
+            /* FALLTHROUGH */
+        case MLD_REPORTING_MEMBER:
+            inm->in6m_sctimer = 0;
+            inm->in6m_timer = 0;
+            inm->in6m_state = MLD_REPORTING_MEMBER;
+            /*
 			 * Free any pending MLDv2 state-change records.
 			 */
-			IF_DRAIN(&inm->in6m_scq);
-			break;
-		}
-next:
-		IN6M_UNLOCK(inm);
-		IN6_NEXT_MULTI(step, inm);
-	}
-	in6_multihead_lock_done();
+            IF_DRAIN(&inm->in6m_scq);
+            break;
+        }
+    next:
+        IN6M_UNLOCK(inm);
+        IN6_NEXT_MULTI(step, inm);
+    }
+    in6_multihead_lock_done();
 
-	MLI_LOCK(mli);
+    MLI_LOCK(mli);
 }
 
 /*
  * Update the Older Version Querier Present timers for a link.
  * See Section 9.12 of RFC 3810.
  */
-static void
-mld_v1_process_querier_timers(struct mld_ifinfo *mli)
+static void mld_v1_process_querier_timers(struct mld_ifinfo *mli)
 {
-	MLI_LOCK_ASSERT_HELD(mli);
+    MLI_LOCK_ASSERT_HELD(mli);
 
-	if (mli->mli_version != MLD_VERSION_2 && --mli->mli_v1_timer == 0) {
-		/*
+    if (mli->mli_version != MLD_VERSION_2 && --mli->mli_v1_timer == 0) {
+        /*
 		 * MLDv1 Querier Present timer expired; revert to MLDv2.
 		 */
-		MLD_PRINTF(("%s: transition from v%d -> v%d on %p(%s%d)\n",
-		    __func__, mli->mli_version, MLD_VERSION_2,
-		    mli->mli_ifp, mli->mli_ifp->if_name, mli->mli_ifp->if_unit));
-		mli->mli_version = MLD_VERSION_2;
-	}
+        MLD_PRINTF(("%s: transition from v%d -> v%d on %p(%s%d)\n", __func__, mli->mli_version,
+                    MLD_VERSION_2, mli->mli_ifp, mli->mli_ifp->if_name, mli->mli_ifp->if_unit));
+        mli->mli_version = MLD_VERSION_2;
+    }
 }
 
 /*
  * Transmit an MLDv1 report immediately.
  */
-static int
-mld_v1_transmit_report(struct in6_multi *in6m, const int type)
+static int mld_v1_transmit_report(struct in6_multi *in6m, const int type)
 {
-	struct ifnet		*ifp;
-	struct in6_ifaddr	*ia;
-	struct ip6_hdr		*ip6;
-	struct mbuf		*mh, *md;
-	struct mld_hdr		*mld;
-	int			error = 0;
+    struct ifnet *ifp;
+    struct in6_ifaddr *ia;
+    struct ip6_hdr *ip6;
+    struct mbuf *mh, *md;
+    struct mld_hdr *mld;
+    int error = 0;
 
-	IN6M_LOCK_ASSERT_HELD(in6m);
-	MLI_LOCK_ASSERT_HELD(in6m->in6m_mli);
+    IN6M_LOCK_ASSERT_HELD(in6m);
+    MLI_LOCK_ASSERT_HELD(in6m->in6m_mli);
 
-	ifp = in6m->in6m_ifp;
-	/* ia may be NULL if link-local address is tentative. */
-	ia = in6ifa_ifpforlinklocal(ifp, IN6_IFF_NOTREADY|IN6_IFF_ANYCAST);
+    ifp = in6m->in6m_ifp;
+    /* ia may be NULL if link-local address is tentative. */
+    ia = in6ifa_ifpforlinklocal(ifp, IN6_IFF_NOTREADY | IN6_IFF_ANYCAST);
 
-	MGETHDR(mh, M_DONTWAIT, MT_HEADER);
-	if (mh == NULL) {
-		if (ia != NULL)
-			IFA_REMREF(&ia->ia_ifa);
-		return (ENOMEM);
-	}
-	MGET(md, M_DONTWAIT, MT_DATA);
-	if (md == NULL) {
-		m_free(mh);
-		if (ia != NULL)
-			IFA_REMREF(&ia->ia_ifa);
-		return (ENOMEM);
-	}
-	mh->m_next = md;
+    MGETHDR(mh, M_DONTWAIT, MT_HEADER);
+    if (mh == NULL) {
+        if (ia != NULL)
+            IFA_REMREF(&ia->ia_ifa);
+        return (ENOMEM);
+    }
+    MGET(md, M_DONTWAIT, MT_DATA);
+    if (md == NULL) {
+        m_free(mh);
+        if (ia != NULL)
+            IFA_REMREF(&ia->ia_ifa);
+        return (ENOMEM);
+    }
+    mh->m_next = md;
 
-	/*
+    /*
 	 * FUTURE: Consider increasing alignment by ETHER_HDR_LEN, so
 	 * that ether_output() does not need to allocate another mbuf
 	 * for the header in the most common case.
 	 */
-	MH_ALIGN(mh, sizeof(struct ip6_hdr));
-	mh->m_pkthdr.len = sizeof(struct ip6_hdr) + sizeof(struct mld_hdr);
-	mh->m_len = sizeof(struct ip6_hdr);
+    MH_ALIGN(mh, sizeof(struct ip6_hdr));
+    mh->m_pkthdr.len = sizeof(struct ip6_hdr) + sizeof(struct mld_hdr);
+    mh->m_len = sizeof(struct ip6_hdr);
 
-	ip6 = mtod(mh, struct ip6_hdr *);
-	ip6->ip6_flow = 0;
-	ip6->ip6_vfc &= ~IPV6_VERSION_MASK;
-	ip6->ip6_vfc |= IPV6_VERSION;
-	ip6->ip6_nxt = IPPROTO_ICMPV6;
-	if (ia != NULL)
-		IFA_LOCK(&ia->ia_ifa);
-	ip6->ip6_src = ia ? ia->ia_addr.sin6_addr : in6addr_any;
-	if (ia != NULL) {
-		IFA_UNLOCK(&ia->ia_ifa);
-		IFA_REMREF(&ia->ia_ifa);
-		ia = NULL;
-	}
-	ip6->ip6_dst = in6m->in6m_addr;
+    ip6 = mtod(mh, struct ip6_hdr *);
+    ip6->ip6_flow = 0;
+    ip6->ip6_vfc &= ~IPV6_VERSION_MASK;
+    ip6->ip6_vfc |= IPV6_VERSION;
+    ip6->ip6_nxt = IPPROTO_ICMPV6;
+    if (ia != NULL)
+        IFA_LOCK(&ia->ia_ifa);
+    ip6->ip6_src = ia ? ia->ia_addr.sin6_addr : in6addr_any;
+    if (ia != NULL) {
+        IFA_UNLOCK(&ia->ia_ifa);
+        IFA_REMREF(&ia->ia_ifa);
+        ia = NULL;
+    }
+    ip6->ip6_dst = in6m->in6m_addr;
 
-	md->m_len = sizeof(struct mld_hdr);
-	mld = mtod(md, struct mld_hdr *);
-	mld->mld_type = type;
-	mld->mld_code = 0;
-	mld->mld_cksum = 0;
-	mld->mld_maxdelay = 0;
-	mld->mld_reserved = 0;
-	mld->mld_addr = in6m->in6m_addr;
-	in6_clearscope(&mld->mld_addr);
-	mld->mld_cksum = in6_cksum(mh, IPPROTO_ICMPV6,
-	    sizeof(struct ip6_hdr), sizeof(struct mld_hdr));
+    md->m_len = sizeof(struct mld_hdr);
+    mld = mtod(md, struct mld_hdr *);
+    mld->mld_type = type;
+    mld->mld_code = 0;
+    mld->mld_cksum = 0;
+    mld->mld_maxdelay = 0;
+    mld->mld_reserved = 0;
+    mld->mld_addr = in6m->in6m_addr;
+    in6_clearscope(&mld->mld_addr);
+    mld->mld_cksum = in6_cksum(mh, IPPROTO_ICMPV6, sizeof(struct ip6_hdr), sizeof(struct mld_hdr));
 
-	mh->m_flags |= M_MLDV1;
+    mh->m_flags |= M_MLDV1;
 
-	/*
+    /*
 	 * Due to the fact that at this point we are possibly holding
 	 * in6_multihead_lock in shared or exclusive mode, we can't call
 	 * mld_dispatch_packet() here since that will eventually call
@@ -2014,14 +1924,14 @@ mld_v1_transmit_report(struct in6_multi *in6m, const int type)
 	 * Instead we defer the work to the mld_slowtimo() thread, thus
 	 * avoiding unlocking in_multihead_lock here.
 	 */
-        if (IF_QFULL(&in6m->in6m_mli->mli_v1q)) {
-                MLD_PRINTF(("%s: v1 outbound queue full\n", __func__));
-                error = ENOMEM;
-                m_freem(mh);
-        } else
-                IF_ENQUEUE(&in6m->in6m_mli->mli_v1q, mh);
+    if (IF_QFULL(&in6m->in6m_mli->mli_v1q)) {
+        MLD_PRINTF(("%s: v1 outbound queue full\n", __func__));
+        error = ENOMEM;
+        m_freem(mh);
+    } else
+        IF_ENQUEUE(&in6m->in6m_mli->mli_v1q, mh);
 
-	return (error);
+    return (error);
 }
 
 /*
@@ -2044,56 +1954,55 @@ mld_v1_transmit_report(struct in6_multi *in6m, const int type)
  * the initial MLDv2 state change report will be delayed by whichever
  * is sooner, a pending state-change timer or delay itself.
  */
-int
-mld_change_state(struct in6_multi *inm, const int delay)
+int mld_change_state(struct in6_multi *inm, const int delay)
 {
-	struct mld_ifinfo *mli;
-	struct ifnet *ifp;
-	int error = 0;
+    struct mld_ifinfo *mli;
+    struct ifnet *ifp;
+    int error = 0;
 
-	IN6M_LOCK_ASSERT_HELD(inm);
-	VERIFY(inm->in6m_mli != NULL);
-	MLI_LOCK_ASSERT_NOTHELD(inm->in6m_mli);
+    IN6M_LOCK_ASSERT_HELD(inm);
+    VERIFY(inm->in6m_mli != NULL);
+    MLI_LOCK_ASSERT_NOTHELD(inm->in6m_mli);
 
-	/*
+    /*
 	 * Try to detect if the upper layer just asked us to change state
 	 * for an interface which has now gone away.
 	 */
-	VERIFY(inm->in6m_ifma != NULL);
-	ifp = inm->in6m_ifma->ifma_ifp;
-	/*
+    VERIFY(inm->in6m_ifma != NULL);
+    ifp = inm->in6m_ifma->ifma_ifp;
+    /*
 	 * Sanity check that netinet6's notion of ifp is the same as net's.
 	 */
-	VERIFY(inm->in6m_ifp == ifp);
+    VERIFY(inm->in6m_ifp == ifp);
 
-	mli = MLD_IFINFO(ifp);
-	VERIFY(mli != NULL);
+    mli = MLD_IFINFO(ifp);
+    VERIFY(mli != NULL);
 
-	/*
+    /*
 	 * If we detect a state transition to or from MCAST_UNDEFINED
 	 * for this group, then we are starting or finishing an MLD
 	 * life cycle for this group.
 	 */
-	if (inm->in6m_st[1].iss_fmode != inm->in6m_st[0].iss_fmode) {
-		MLD_PRINTF(("%s: inm transition %d -> %d\n", __func__,
-		    inm->in6m_st[0].iss_fmode, inm->in6m_st[1].iss_fmode));
-		if (inm->in6m_st[0].iss_fmode == MCAST_UNDEFINED) {
-			MLD_PRINTF(("%s: initial join\n", __func__));
-			error = mld_initial_join(inm, mli, delay);
-			goto out;
-		} else if (inm->in6m_st[1].iss_fmode == MCAST_UNDEFINED) {
-			MLD_PRINTF(("%s: final leave\n", __func__));
-			mld_final_leave(inm, mli);
-			goto out;
-		}
-	} else {
-		MLD_PRINTF(("%s: filter set change\n", __func__));
-	}
+    if (inm->in6m_st[1].iss_fmode != inm->in6m_st[0].iss_fmode) {
+        MLD_PRINTF(("%s: inm transition %d -> %d\n", __func__, inm->in6m_st[0].iss_fmode,
+                    inm->in6m_st[1].iss_fmode));
+        if (inm->in6m_st[0].iss_fmode == MCAST_UNDEFINED) {
+            MLD_PRINTF(("%s: initial join\n", __func__));
+            error = mld_initial_join(inm, mli, delay);
+            goto out;
+        } else if (inm->in6m_st[1].iss_fmode == MCAST_UNDEFINED) {
+            MLD_PRINTF(("%s: final leave\n", __func__));
+            mld_final_leave(inm, mli);
+            goto out;
+        }
+    } else {
+        MLD_PRINTF(("%s: filter set change\n", __func__));
+    }
 
-	error = mld_handle_state_change(inm, mli);
+    error = mld_handle_state_change(inm, mli);
 
 out:
-	return (error);
+    return (error);
 }
 
 /*
@@ -2108,31 +2017,28 @@ out:
  * If the delay argument is non-zero, then we must delay sending the
  * initial state change for delay ticks (in units of PR_FASTHZ).
  */
-static int
-mld_initial_join(struct in6_multi *inm, struct mld_ifinfo *mli,
-    const int delay)
+static int mld_initial_join(struct in6_multi *inm, struct mld_ifinfo *mli, const int delay)
 {
-	struct ifnet		*ifp;
-	struct ifqueue		*ifq;
-	int			 error, retval, syncstates;
-	int			 odelay;
+    struct ifnet *ifp;
+    struct ifqueue *ifq;
+    int error, retval, syncstates;
+    int odelay;
 
-	IN6M_LOCK_ASSERT_HELD(inm);
-	MLI_LOCK_ASSERT_NOTHELD(mli);
+    IN6M_LOCK_ASSERT_HELD(inm);
+    MLI_LOCK_ASSERT_NOTHELD(mli);
 
-	MLD_PRINTF(("%s: initial join %s on ifp %p(%s%d)\n",
-	    __func__, ip6_sprintf(&inm->in6m_addr),
-	    inm->in6m_ifp, inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
+    MLD_PRINTF(("%s: initial join %s on ifp %p(%s%d)\n", __func__, ip6_sprintf(&inm->in6m_addr),
+                inm->in6m_ifp, inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
 
-	error = 0;
-	syncstates = 1;
+    error = 0;
+    syncstates = 1;
 
-	ifp = inm->in6m_ifp;
+    ifp = inm->in6m_ifp;
 
-	MLI_LOCK(mli);
-	VERIFY(mli->mli_ifp == ifp);
+    MLI_LOCK(mli);
+    VERIFY(mli->mli_ifp == ifp);
 
-	/*
+    /*
 	 * Groups joined on loopback or marked as 'not reported',
 	 * enter the MLD_SILENT_MEMBER state and
 	 * are never reported in any protocol exchanges.
@@ -2141,15 +2047,13 @@ mld_initial_join(struct in6_multi *inm, struct mld_ifinfo *mli,
 	 * A link marked as MLIF_SILENT causes MLD to be completely
 	 * disabled for the link.
 	 */
-	if ((ifp->if_flags & IFF_LOOPBACK) ||
-	    (mli->mli_flags & MLIF_SILENT) ||
-	    !mld_is_addr_reported(&inm->in6m_addr)) {
-		MLD_PRINTF(("%s: not kicking state machine for silent group\n",
-		    __func__));
-		inm->in6m_state = MLD_SILENT_MEMBER;
-		inm->in6m_timer = 0;
-	} else {
-		/*
+    if ((ifp->if_flags & IFF_LOOPBACK) || (mli->mli_flags & MLIF_SILENT) ||
+        !mld_is_addr_reported(&inm->in6m_addr)) {
+        MLD_PRINTF(("%s: not kicking state machine for silent group\n", __func__));
+        inm->in6m_state = MLD_SILENT_MEMBER;
+        inm->in6m_timer = 0;
+    } else {
+        /*
 		 * Deal with overlapping in6_multi lifecycle.
 		 * If this group was LEAVING, then make sure
 		 * we drop the reference we picked up to keep the
@@ -2157,68 +2061,64 @@ mld_initial_join(struct in6_multi *inm, struct mld_ifinfo *mli,
 		 * Since we cannot call in6_multi_detach() here,
 		 * defer this task to the timer routine.
 		 */
-		if (mli->mli_version == MLD_VERSION_2 &&
-		    inm->in6m_state == MLD_LEAVING_MEMBER) {
-			VERIFY(inm->in6m_nrelecnt != 0);
-			SLIST_INSERT_HEAD(&mli->mli_relinmhead, inm,
-			    in6m_nrele);
-		}
+        if (mli->mli_version == MLD_VERSION_2 && inm->in6m_state == MLD_LEAVING_MEMBER) {
+            VERIFY(inm->in6m_nrelecnt != 0);
+            SLIST_INSERT_HEAD(&mli->mli_relinmhead, inm, in6m_nrele);
+        }
 
-		inm->in6m_state = MLD_REPORTING_MEMBER;
+        inm->in6m_state = MLD_REPORTING_MEMBER;
 
-		switch (mli->mli_version) {
-		case MLD_VERSION_1:
-			/*
+        switch (mli->mli_version) {
+        case MLD_VERSION_1:
+            /*
 			 * If a delay was provided, only use it if
 			 * it is greater than the delay normally
 			 * used for an MLDv1 state change report,
 			 * and delay sending the initial MLDv1 report
 			 * by not transitioning to the IDLE state.
 			 */
-			odelay = MLD_RANDOM_DELAY(MLD_V1_MAX_RI * PR_SLOWHZ);
-			if (delay) {
-				inm->in6m_timer = max(delay, odelay);
-				current_state_timers_running6 = 1;
-			} else {
-				inm->in6m_state = MLD_IDLE_MEMBER;
-				error = mld_v1_transmit_report(inm,
-				     MLD_LISTENER_REPORT);
+            odelay = MLD_RANDOM_DELAY(MLD_V1_MAX_RI * PR_SLOWHZ);
+            if (delay) {
+                inm->in6m_timer = max(delay, odelay);
+                current_state_timers_running6 = 1;
+            } else {
+                inm->in6m_state = MLD_IDLE_MEMBER;
+                error = mld_v1_transmit_report(inm, MLD_LISTENER_REPORT);
 
-				IN6M_LOCK_ASSERT_HELD(inm);
-				MLI_LOCK_ASSERT_HELD(mli);
+                IN6M_LOCK_ASSERT_HELD(inm);
+                MLI_LOCK_ASSERT_HELD(mli);
 
-				if (error == 0) {
-					inm->in6m_timer = odelay;
-					current_state_timers_running6 = 1;
-				}
-			}
-			break;
+                if (error == 0) {
+                    inm->in6m_timer = odelay;
+                    current_state_timers_running6 = 1;
+                }
+            }
+            break;
 
-		case MLD_VERSION_2:
-			/*
+        case MLD_VERSION_2:
+            /*
 			 * Defer update of T0 to T1, until the first copy
 			 * of the state change has been transmitted.
 			 */
-			syncstates = 0;
+            syncstates = 0;
 
-			/*
+            /*
 			 * Immediately enqueue a State-Change Report for
 			 * this interface, freeing any previous reports.
 			 * Don't kick the timers if there is nothing to do,
 			 * or if an error occurred.
 			 */
-			ifq = &inm->in6m_scq;
-			IF_DRAIN(ifq);
-			retval = mld_v2_enqueue_group_record(ifq, inm, 1,
-			    0, 0, (mli->mli_flags & MLIF_USEALLOW));
-			MLD_PRINTF(("%s: enqueue record = %d\n",
-			    __func__, retval));
-			if (retval <= 0) {
-				error = retval * -1;
-				break;
-			}
+            ifq = &inm->in6m_scq;
+            IF_DRAIN(ifq);
+            retval =
+                mld_v2_enqueue_group_record(ifq, inm, 1, 0, 0, (mli->mli_flags & MLIF_USEALLOW));
+            MLD_PRINTF(("%s: enqueue record = %d\n", __func__, retval));
+            if (retval <= 0) {
+                error = retval * -1;
+                break;
+            }
 
-			/*
+            /*
 			 * Schedule transmission of pending state-change
 			 * report up to RV times for this link. The timer
 			 * will fire at the next mld_fasttimo (~200ms),
@@ -2227,96 +2127,90 @@ mld_initial_join(struct in6_multi *inm, struct mld_ifinfo *mli,
 			 * If a delay was provided to this function, only
 			 * use this delay if sooner than the existing one.
 			 */
-			VERIFY(mli->mli_rv > 1);
-			inm->in6m_scrv = mli->mli_rv;
-			if (delay) {
-				if (inm->in6m_sctimer > 1) {
-					inm->in6m_sctimer =
-					    min(inm->in6m_sctimer, delay);
-				} else
-					inm->in6m_sctimer = delay;
-			} else
-				inm->in6m_sctimer = 1;
-			state_change_timers_running6 = 1;
+            VERIFY(mli->mli_rv > 1);
+            inm->in6m_scrv = mli->mli_rv;
+            if (delay) {
+                if (inm->in6m_sctimer > 1) {
+                    inm->in6m_sctimer = min(inm->in6m_sctimer, delay);
+                } else
+                    inm->in6m_sctimer = delay;
+            } else
+                inm->in6m_sctimer = 1;
+            state_change_timers_running6 = 1;
 
-			error = 0;
-			break;
-		}
-	}
-	MLI_UNLOCK(mli);
+            error = 0;
+            break;
+        }
+    }
+    MLI_UNLOCK(mli);
 
-	/*
+    /*
 	 * Only update the T0 state if state change is atomic,
 	 * i.e. we don't need to wait for a timer to fire before we
 	 * can consider the state change to have been communicated.
 	 */
-	if (syncstates) {
-		in6m_commit(inm);
-		MLD_PRINTF(("%s: T1 -> T0 for %s/%s%d\n", __func__,
-		    ip6_sprintf(&inm->in6m_addr),
-		    inm->in6m_ifp->if_name, ifp->if_unit));
-	}
+    if (syncstates) {
+        in6m_commit(inm);
+        MLD_PRINTF(("%s: T1 -> T0 for %s/%s%d\n", __func__, ip6_sprintf(&inm->in6m_addr),
+                    inm->in6m_ifp->if_name, ifp->if_unit));
+    }
 
-	return (error);
+    return (error);
 }
 
 /*
  * Issue an intermediate state change during the life-cycle.
  */
-static int
-mld_handle_state_change(struct in6_multi *inm, struct mld_ifinfo *mli)
+static int mld_handle_state_change(struct in6_multi *inm, struct mld_ifinfo *mli)
 {
-	struct ifnet		*ifp;
-	int			 retval;
+    struct ifnet *ifp;
+    int retval;
 
-	IN6M_LOCK_ASSERT_HELD(inm);
-	MLI_LOCK_ASSERT_NOTHELD(mli);
+    IN6M_LOCK_ASSERT_HELD(inm);
+    MLI_LOCK_ASSERT_NOTHELD(mli);
 
-	MLD_PRINTF(("%s: state change for %s on ifp %p(%s%d)\n",
-	    __func__, ip6_sprintf(&inm->in6m_addr),
-	    inm->in6m_ifp, inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
+    MLD_PRINTF(("%s: state change for %s on ifp %p(%s%d)\n", __func__, ip6_sprintf(&inm->in6m_addr),
+                inm->in6m_ifp, inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
 
-	ifp = inm->in6m_ifp;
+    ifp = inm->in6m_ifp;
 
-	MLI_LOCK(mli);
-	VERIFY(mli->mli_ifp == ifp);
+    MLI_LOCK(mli);
+    VERIFY(mli->mli_ifp == ifp);
 
-	if ((ifp->if_flags & IFF_LOOPBACK) ||
-	    (mli->mli_flags & MLIF_SILENT) ||
-	    !mld_is_addr_reported(&inm->in6m_addr) ||
-	    (mli->mli_version != MLD_VERSION_2)) {
-		MLI_UNLOCK(mli);
-		if (!mld_is_addr_reported(&inm->in6m_addr)) {
-			MLD_PRINTF(("%s: not kicking state machine for silent "
-			    "group\n", __func__));
-		}
-		MLD_PRINTF(("%s: nothing to do\n", __func__));
-		in6m_commit(inm);
-		MLD_PRINTF(("%s: T1 -> T0 for %s/%s%d\n", __func__,
-		    ip6_sprintf(&inm->in6m_addr),
-		    inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
-		return (0);
-	}
+    if ((ifp->if_flags & IFF_LOOPBACK) || (mli->mli_flags & MLIF_SILENT) ||
+        !mld_is_addr_reported(&inm->in6m_addr) || (mli->mli_version != MLD_VERSION_2)) {
+        MLI_UNLOCK(mli);
+        if (!mld_is_addr_reported(&inm->in6m_addr)) {
+            MLD_PRINTF(("%s: not kicking state machine for silent "
+                        "group\n",
+                        __func__));
+        }
+        MLD_PRINTF(("%s: nothing to do\n", __func__));
+        in6m_commit(inm);
+        MLD_PRINTF(("%s: T1 -> T0 for %s/%s%d\n", __func__, ip6_sprintf(&inm->in6m_addr),
+                    inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
+        return (0);
+    }
 
-	IF_DRAIN(&inm->in6m_scq);
+    IF_DRAIN(&inm->in6m_scq);
 
-	retval = mld_v2_enqueue_group_record(&inm->in6m_scq, inm, 1, 0, 0,
-	    (mli->mli_flags & MLIF_USEALLOW));
-	MLD_PRINTF(("%s: enqueue record = %d\n", __func__, retval));
-	if (retval <= 0) {
-		MLI_UNLOCK(mli);
-		return (-retval);
-	}
-	/*
+    retval =
+        mld_v2_enqueue_group_record(&inm->in6m_scq, inm, 1, 0, 0, (mli->mli_flags & MLIF_USEALLOW));
+    MLD_PRINTF(("%s: enqueue record = %d\n", __func__, retval));
+    if (retval <= 0) {
+        MLI_UNLOCK(mli);
+        return (-retval);
+    }
+    /*
 	 * If record(s) were enqueued, start the state-change
 	 * report timer for this group.
 	 */
-	inm->in6m_scrv = mli->mli_rv;
-	inm->in6m_sctimer = 1;
-	state_change_timers_running6 = 1;
-	MLI_UNLOCK(mli);
+    inm->in6m_scrv = mli->mli_rv;
+    inm->in6m_sctimer = 1;
+    state_change_timers_running6 = 1;
+    MLI_UNLOCK(mli);
 
-	return (0);
+    return (0);
 }
 
 /*
@@ -2327,109 +2221,101 @@ mld_handle_state_change(struct in6_multi *inm, struct mld_ifinfo *mli)
  *  MLDv2 enqueues a state-change report containing a transition
  *  to INCLUDE {} for immediate transmission.
  */
-static void
-mld_final_leave(struct in6_multi *inm, struct mld_ifinfo *mli)
+static void mld_final_leave(struct in6_multi *inm, struct mld_ifinfo *mli)
 {
-	int syncstates = 1;
+    int syncstates = 1;
 
-	IN6M_LOCK_ASSERT_HELD(inm);
-	MLI_LOCK_ASSERT_NOTHELD(mli);
+    IN6M_LOCK_ASSERT_HELD(inm);
+    MLI_LOCK_ASSERT_NOTHELD(mli);
 
-	MLD_PRINTF(("%s: final leave %s on ifp %p(%s%d)\n",
-	    __func__, ip6_sprintf(&inm->in6m_addr),
-	    inm->in6m_ifp, inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
+    MLD_PRINTF(("%s: final leave %s on ifp %p(%s%d)\n", __func__, ip6_sprintf(&inm->in6m_addr),
+                inm->in6m_ifp, inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
 
-	switch (inm->in6m_state) {
-	case MLD_NOT_MEMBER:
-	case MLD_SILENT_MEMBER:
-	case MLD_LEAVING_MEMBER:
-		/* Already leaving or left; do nothing. */
-		MLD_PRINTF(("%s: not kicking state machine for silent group\n",
-		    __func__));
-		break;
-	case MLD_REPORTING_MEMBER:
-	case MLD_IDLE_MEMBER:
-	case MLD_G_QUERY_PENDING_MEMBER:
-	case MLD_SG_QUERY_PENDING_MEMBER:
-		MLI_LOCK(mli);
-		if (mli->mli_version == MLD_VERSION_1) {
-			if (inm->in6m_state == MLD_G_QUERY_PENDING_MEMBER ||
-			    inm->in6m_state == MLD_SG_QUERY_PENDING_MEMBER) {
-				panic("%s: MLDv2 state reached, not MLDv2 "
-				    "mode\n", __func__);
-				/* NOTREACHED */
-			}
-			mld_v1_transmit_report(inm, MLD_LISTENER_DONE);
+    switch (inm->in6m_state) {
+    case MLD_NOT_MEMBER:
+    case MLD_SILENT_MEMBER:
+    case MLD_LEAVING_MEMBER:
+        /* Already leaving or left; do nothing. */
+        MLD_PRINTF(("%s: not kicking state machine for silent group\n", __func__));
+        break;
+    case MLD_REPORTING_MEMBER:
+    case MLD_IDLE_MEMBER:
+    case MLD_G_QUERY_PENDING_MEMBER:
+    case MLD_SG_QUERY_PENDING_MEMBER:
+        MLI_LOCK(mli);
+        if (mli->mli_version == MLD_VERSION_1) {
+            if (inm->in6m_state == MLD_G_QUERY_PENDING_MEMBER ||
+                inm->in6m_state == MLD_SG_QUERY_PENDING_MEMBER) {
+                panic("%s: MLDv2 state reached, not MLDv2 "
+                      "mode\n",
+                      __func__);
+                /* NOTREACHED */
+            }
+            mld_v1_transmit_report(inm, MLD_LISTENER_DONE);
 
-			IN6M_LOCK_ASSERT_HELD(inm);
-			MLI_LOCK_ASSERT_HELD(mli);
+            IN6M_LOCK_ASSERT_HELD(inm);
+            MLI_LOCK_ASSERT_HELD(mli);
 
-			inm->in6m_state = MLD_NOT_MEMBER;
-		} else if (mli->mli_version == MLD_VERSION_2) {
-			/*
+            inm->in6m_state = MLD_NOT_MEMBER;
+        } else if (mli->mli_version == MLD_VERSION_2) {
+            /*
 			 * Stop group timer and all pending reports.
 			 * Immediately enqueue a state-change report
 			 * TO_IN {} to be sent on the next fast timeout,
 			 * giving us an opportunity to merge reports.
 			 */
-			IF_DRAIN(&inm->in6m_scq);
-			inm->in6m_timer = 0;
-			inm->in6m_scrv = mli->mli_rv;
-			MLD_PRINTF(("%s: Leaving %s/%s%d with %d "
-			    "pending retransmissions.\n", __func__,
-			    ip6_sprintf(&inm->in6m_addr),
-			    inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit,
-			    inm->in6m_scrv));
-			if (inm->in6m_scrv == 0) {
-				inm->in6m_state = MLD_NOT_MEMBER;
-				inm->in6m_sctimer = 0;
-			} else {
-				int retval;
-				/*
+            IF_DRAIN(&inm->in6m_scq);
+            inm->in6m_timer = 0;
+            inm->in6m_scrv = mli->mli_rv;
+            MLD_PRINTF(("%s: Leaving %s/%s%d with %d "
+                        "pending retransmissions.\n",
+                        __func__, ip6_sprintf(&inm->in6m_addr), inm->in6m_ifp->if_name,
+                        inm->in6m_ifp->if_unit, inm->in6m_scrv));
+            if (inm->in6m_scrv == 0) {
+                inm->in6m_state = MLD_NOT_MEMBER;
+                inm->in6m_sctimer = 0;
+            } else {
+                int retval;
+                /*
 				 * Stick around in the in6_multihead list;
 				 * the final detach will be issued by
 				 * mld_v2_process_group_timers() when
 				 * the retransmit timer expires.
 				 */
-				IN6M_ADDREF_LOCKED(inm);
-				VERIFY(inm->in6m_debug & IFD_ATTACHED);
-				inm->in6m_reqcnt++;
-				VERIFY(inm->in6m_reqcnt >= 1);
-				inm->in6m_nrelecnt++;
-				VERIFY(inm->in6m_nrelecnt != 0);
+                IN6M_ADDREF_LOCKED(inm);
+                VERIFY(inm->in6m_debug & IFD_ATTACHED);
+                inm->in6m_reqcnt++;
+                VERIFY(inm->in6m_reqcnt >= 1);
+                inm->in6m_nrelecnt++;
+                VERIFY(inm->in6m_nrelecnt != 0);
 
-				retval = mld_v2_enqueue_group_record(
-				    &inm->in6m_scq, inm, 1, 0, 0,
-				    (mli->mli_flags & MLIF_USEALLOW));
-				KASSERT(retval != 0,
-				    ("%s: enqueue record = %d\n", __func__,
-				     retval));
+                retval = mld_v2_enqueue_group_record(&inm->in6m_scq, inm, 1, 0, 0,
+                                                     (mli->mli_flags & MLIF_USEALLOW));
+                KASSERT(retval != 0, ("%s: enqueue record = %d\n", __func__, retval));
 
-				inm->in6m_state = MLD_LEAVING_MEMBER;
-				inm->in6m_sctimer = 1;
-				state_change_timers_running6 = 1;
-				syncstates = 0;
-			}
-		}
-		MLI_UNLOCK(mli);
-		break;
-	case MLD_LAZY_MEMBER:
-	case MLD_SLEEPING_MEMBER:
-	case MLD_AWAKENING_MEMBER:
-		/* Our reports are suppressed; do nothing. */
-		break;
-	}
+                inm->in6m_state = MLD_LEAVING_MEMBER;
+                inm->in6m_sctimer = 1;
+                state_change_timers_running6 = 1;
+                syncstates = 0;
+            }
+        }
+        MLI_UNLOCK(mli);
+        break;
+    case MLD_LAZY_MEMBER:
+    case MLD_SLEEPING_MEMBER:
+    case MLD_AWAKENING_MEMBER:
+        /* Our reports are suppressed; do nothing. */
+        break;
+    }
 
-	if (syncstates) {
-		in6m_commit(inm);
-		MLD_PRINTF(("%s: T1 -> T0 for %s/%s%d\n", __func__,
-		    ip6_sprintf(&inm->in6m_addr),
-		    inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
-		inm->in6m_st[1].iss_fmode = MCAST_UNDEFINED;
-		MLD_PRINTF(("%s: T1 now MCAST_UNDEFINED for %p/%s%d\n",
-		    __func__, &inm->in6m_addr, inm->in6m_ifp->if_name,
-		    inm->in6m_ifp->if_unit));
-	}
+    if (syncstates) {
+        in6m_commit(inm);
+        MLD_PRINTF(("%s: T1 -> T0 for %s/%s%d\n", __func__, ip6_sprintf(&inm->in6m_addr),
+                    inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
+        inm->in6m_st[1].iss_fmode = MCAST_UNDEFINED;
+        MLD_PRINTF(("%s: T1 now MCAST_UNDEFINED for %p/%s%d\n", __func__, &inm->in6m_addr,
+                    inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
+    }
 }
 
 /*
@@ -2459,51 +2345,49 @@ mld_final_leave(struct in6_multi *inm, struct mld_ifinfo *mli)
  * otherwise an error code less than zero is returned, or zero if
  * no record(s) were appended.
  */
-static int
-mld_v2_enqueue_group_record(struct ifqueue *ifq, struct in6_multi *inm,
-    const int is_state_change, const int is_group_query,
-    const int is_source_query, const int use_block_allow)
+static int mld_v2_enqueue_group_record(struct ifqueue *ifq, struct in6_multi *inm,
+                                       const int is_state_change, const int is_group_query,
+                                       const int is_source_query, const int use_block_allow)
 {
-	struct mldv2_record	 mr;
-	struct mldv2_record	*pmr;
-	struct ifnet		*ifp;
-	struct ip6_msource	*ims, *nims;
-	struct mbuf		*m0, *m, *md;
-	int			 error, is_filter_list_change;
-	int			 minrec0len, m0srcs, msrcs, nbytes, off;
-	int			 record_has_sources;
-	int			 now;
-	int			 type;
-	uint8_t			 mode;
+    struct mldv2_record mr;
+    struct mldv2_record *pmr;
+    struct ifnet *ifp;
+    struct ip6_msource *ims, *nims;
+    struct mbuf *m0, *m, *md;
+    int error, is_filter_list_change;
+    int minrec0len, m0srcs, msrcs, nbytes, off;
+    int record_has_sources;
+    int now;
+    int type;
+    uint8_t mode;
 
-	IN6M_LOCK_ASSERT_HELD(inm);
-	MLI_LOCK_ASSERT_HELD(inm->in6m_mli);
+    IN6M_LOCK_ASSERT_HELD(inm);
+    MLI_LOCK_ASSERT_HELD(inm->in6m_mli);
 
-	error = 0;
-	ifp = inm->in6m_ifp;
-	is_filter_list_change = 0;
-	m = NULL;
-	m0 = NULL;
-	m0srcs = 0;
-	msrcs = 0;
-	nbytes = 0;
-	nims = NULL;
-	record_has_sources = 1;
-	pmr = NULL;
-	type = MLD_DO_NOTHING;
-	mode = inm->in6m_st[1].iss_fmode;
+    error = 0;
+    ifp = inm->in6m_ifp;
+    is_filter_list_change = 0;
+    m = NULL;
+    m0 = NULL;
+    m0srcs = 0;
+    msrcs = 0;
+    nbytes = 0;
+    nims = NULL;
+    record_has_sources = 1;
+    pmr = NULL;
+    type = MLD_DO_NOTHING;
+    mode = inm->in6m_st[1].iss_fmode;
 
-	/*
+    /*
 	 * If we did not transition out of ASM mode during t0->t1,
 	 * and there are no source nodes to process, we can skip
 	 * the generation of source records.
 	 */
-	if (inm->in6m_st[0].iss_asm > 0 && inm->in6m_st[1].iss_asm > 0 &&
-	    inm->in6m_nsrc == 0)
-		record_has_sources = 0;
+    if (inm->in6m_st[0].iss_asm > 0 && inm->in6m_st[1].iss_asm > 0 && inm->in6m_nsrc == 0)
+        record_has_sources = 0;
 
-	if (is_state_change) {
-		/*
+    if (is_state_change) {
+        /*
 		 * Queue a state change record.
 		 * If the mode did not change, and there are non-ASM
 		 * listeners or source filters present,
@@ -2519,16 +2403,14 @@ mld_v2_enqueue_group_record(struct ifqueue *ifq, struct in6_multi *inm,
 		 * ALLOW/BLOCK, and the group's membership is inclusive,
 		 * we need to send sources in all cases.
 		 */
-		if (mode != inm->in6m_st[0].iss_fmode) {
-			if (mode == MCAST_EXCLUDE) {
-				MLD_PRINTF(("%s: change to EXCLUDE\n",
-				    __func__));
-				type = MLD_CHANGE_TO_EXCLUDE_MODE;
-			} else {
-				MLD_PRINTF(("%s: change to INCLUDE\n",
-				    __func__));
-				if (use_block_allow) {
-					/*
+        if (mode != inm->in6m_st[0].iss_fmode) {
+            if (mode == MCAST_EXCLUDE) {
+                MLD_PRINTF(("%s: change to EXCLUDE\n", __func__));
+                type = MLD_CHANGE_TO_EXCLUDE_MODE;
+            } else {
+                MLD_PRINTF(("%s: change to INCLUDE\n", __func__));
+                if (use_block_allow) {
+                    /*
 					 * XXX
 					 * Here we're interested in state
 					 * edges either direction between
@@ -2537,63 +2419,60 @@ mld_v2_enqueue_group_record(struct ifqueue *ifq, struct in6_multi *inm,
 					 * the group state, rather than
 					 * the filter mode.
 					 */
-					if (mode == MCAST_UNDEFINED) {
-						type = MLD_BLOCK_OLD_SOURCES;
-					} else {
-						type = MLD_ALLOW_NEW_SOURCES;
-					}
-				} else {
-					type = MLD_CHANGE_TO_INCLUDE_MODE;
-					if (mode == MCAST_UNDEFINED)
-						record_has_sources = 0;
-				}
-			}
-		} else {
-			if (record_has_sources) {
-				is_filter_list_change = 1;
-			} else {
-				type = MLD_DO_NOTHING;
-			}
-		}
-	} else {
-		/*
+                    if (mode == MCAST_UNDEFINED) {
+                        type = MLD_BLOCK_OLD_SOURCES;
+                    } else {
+                        type = MLD_ALLOW_NEW_SOURCES;
+                    }
+                } else {
+                    type = MLD_CHANGE_TO_INCLUDE_MODE;
+                    if (mode == MCAST_UNDEFINED)
+                        record_has_sources = 0;
+                }
+            }
+        } else {
+            if (record_has_sources) {
+                is_filter_list_change = 1;
+            } else {
+                type = MLD_DO_NOTHING;
+            }
+        }
+    } else {
+        /*
 		 * Queue a current state record.
 		 */
-		if (mode == MCAST_EXCLUDE) {
-			type = MLD_MODE_IS_EXCLUDE;
-		} else if (mode == MCAST_INCLUDE) {
-			type = MLD_MODE_IS_INCLUDE;
-			VERIFY(inm->in6m_st[1].iss_asm == 0);
-		}
-	}
+        if (mode == MCAST_EXCLUDE) {
+            type = MLD_MODE_IS_EXCLUDE;
+        } else if (mode == MCAST_INCLUDE) {
+            type = MLD_MODE_IS_INCLUDE;
+            VERIFY(inm->in6m_st[1].iss_asm == 0);
+        }
+    }
 
-	/*
+    /*
 	 * Generate the filter list changes using a separate function.
 	 */
-	if (is_filter_list_change)
-		return (mld_v2_enqueue_filter_change(ifq, inm));
+    if (is_filter_list_change)
+        return (mld_v2_enqueue_filter_change(ifq, inm));
 
-	if (type == MLD_DO_NOTHING) {
-		MLD_PRINTF(("%s: nothing to do for %s/%s%d\n",
-		    __func__, ip6_sprintf(&inm->in6m_addr),
-		    inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
-		return (0);
-	}
+    if (type == MLD_DO_NOTHING) {
+        MLD_PRINTF(("%s: nothing to do for %s/%s%d\n", __func__, ip6_sprintf(&inm->in6m_addr),
+                    inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
+        return (0);
+    }
 
-	/*
+    /*
 	 * If any sources are present, we must be able to fit at least
 	 * one in the trailing space of the tail packet's mbuf,
 	 * ideally more.
 	 */
-	minrec0len = sizeof(struct mldv2_record);
-	if (record_has_sources)
-		minrec0len += sizeof(struct in6_addr);
-	MLD_PRINTF(("%s: queueing %s for %s/%s%d\n", __func__,
-	    mld_rec_type_to_str(type),
-	    ip6_sprintf(&inm->in6m_addr),
-	    inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
+    minrec0len = sizeof(struct mldv2_record);
+    if (record_has_sources)
+        minrec0len += sizeof(struct in6_addr);
+    MLD_PRINTF(("%s: queueing %s for %s/%s%d\n", __func__, mld_rec_type_to_str(type),
+                ip6_sprintf(&inm->in6m_addr), inm->in6m_ifp->if_name, inm->in6m_ifp->if_unit));
 
-	/*
+    /*
 	 * Check if we have a packet in the tail of the queue for this
 	 * group into which the first group record for this group will fit.
 	 * Otherwise allocate a new packet.
@@ -2601,53 +2480,49 @@ mld_v2_enqueue_group_record(struct ifqueue *ifq, struct in6_multi *inm,
 	 * Note: Group records for G/GSR query responses MUST be sent
 	 * in their own packet.
 	 */
-	m0 = ifq->ifq_tail;
-	if (!is_group_query &&
-	    m0 != NULL &&
-	    (m0->m_pkthdr.vt_nrecs + 1 <= MLD_V2_REPORT_MAXRECS) &&
-	    (m0->m_pkthdr.len + minrec0len) <
-	     (ifp->if_mtu - MLD_MTUSPACE)) {
-		m0srcs = (ifp->if_mtu - m0->m_pkthdr.len -
-			    sizeof(struct mldv2_record)) /
-			    sizeof(struct in6_addr);
-		m = m0;
-		MLD_PRINTF(("%s: use existing packet\n", __func__));
-	} else {
-		if (IF_QFULL(ifq)) {
-			MLD_PRINTF(("%s: outbound queue full\n", __func__));
-			return (-ENOMEM);
-		}
-		m = NULL;
-		m0srcs = (ifp->if_mtu - MLD_MTUSPACE -
-		    sizeof(struct mldv2_record)) / sizeof(struct in6_addr);
-		if (!is_state_change && !is_group_query)
-			m = m_getcl(M_DONTWAIT, MT_DATA, M_PKTHDR);
-		if (m == NULL)
-			m = m_gethdr(M_DONTWAIT, MT_DATA);
-		if (m == NULL)
-			return (-ENOMEM);
+    m0 = ifq->ifq_tail;
+    if (!is_group_query && m0 != NULL && (m0->m_pkthdr.vt_nrecs + 1 <= MLD_V2_REPORT_MAXRECS) &&
+        (m0->m_pkthdr.len + minrec0len) < (ifp->if_mtu - MLD_MTUSPACE)) {
+        m0srcs = (ifp->if_mtu - m0->m_pkthdr.len - sizeof(struct mldv2_record)) /
+                 sizeof(struct in6_addr);
+        m = m0;
+        MLD_PRINTF(("%s: use existing packet\n", __func__));
+    } else {
+        if (IF_QFULL(ifq)) {
+            MLD_PRINTF(("%s: outbound queue full\n", __func__));
+            return (-ENOMEM);
+        }
+        m = NULL;
+        m0srcs =
+            (ifp->if_mtu - MLD_MTUSPACE - sizeof(struct mldv2_record)) / sizeof(struct in6_addr);
+        if (!is_state_change && !is_group_query)
+            m = m_getcl(M_DONTWAIT, MT_DATA, M_PKTHDR);
+        if (m == NULL)
+            m = m_gethdr(M_DONTWAIT, MT_DATA);
+        if (m == NULL)
+            return (-ENOMEM);
 
-		MLD_PRINTF(("%s: allocated first packet\n", __func__));
-	}
+        MLD_PRINTF(("%s: allocated first packet\n", __func__));
+    }
 
-	/*
+    /*
 	 * Append group record.
 	 * If we have sources, we don't know how many yet.
 	 */
-	mr.mr_type = type;
-	mr.mr_datalen = 0;
-	mr.mr_numsrc = 0;
-	mr.mr_addr = inm->in6m_addr;
-	in6_clearscope(&mr.mr_addr);
-	if (!m_append(m, sizeof(struct mldv2_record), (void *)&mr)) {
-		if (m != m0)
-			m_freem(m);
-		MLD_PRINTF(("%s: m_append() failed.\n", __func__));
-		return (-ENOMEM);
-	}
-	nbytes += sizeof(struct mldv2_record);
+    mr.mr_type = type;
+    mr.mr_datalen = 0;
+    mr.mr_numsrc = 0;
+    mr.mr_addr = inm->in6m_addr;
+    in6_clearscope(&mr.mr_addr);
+    if (!m_append(m, sizeof(struct mldv2_record), (void *)&mr)) {
+        if (m != m0)
+            m_freem(m);
+        MLD_PRINTF(("%s: m_append() failed.\n", __func__));
+        return (-ENOMEM);
+    }
+    nbytes += sizeof(struct mldv2_record);
 
-	/*
+    /*
 	 * Append as many sources as will fit in the first packet.
 	 * If we are appending to a new packet, the chain allocation
 	 * may potentially use clusters; use m_getptr() in this case.
@@ -2663,147 +2538,131 @@ mld_v2_enqueue_group_record(struct ifqueue *ifq, struct in6_multi *inm,
 	 * Only report recorded sources in our filter set when responding
 	 * to a group-source query.
 	 */
-	if (record_has_sources) {
-		if (m == m0) {
-			md = m_last(m);
-			pmr = (struct mldv2_record *)(mtod(md, uint8_t *) +
-			    md->m_len - nbytes);
-		} else {
-			md = m_getptr(m, 0, &off);
-			pmr = (struct mldv2_record *)(mtod(md, uint8_t *) +
-			    off);
-		}
-		msrcs = 0;
-		RB_FOREACH_SAFE(ims, ip6_msource_tree, &inm->in6m_srcs,
-		    nims) {
-			MLD_PRINTF(("%s: visit node %s\n", __func__,
-			    ip6_sprintf(&ims->im6s_addr)));
-			now = im6s_get_mode(inm, ims, 1);
-			MLD_PRINTF(("%s: node is %d\n", __func__, now));
-			if ((now != mode) ||
-			    (now == mode &&
-			     (!use_block_allow && mode == MCAST_UNDEFINED))) {
-				MLD_PRINTF(("%s: skip node\n", __func__));
-				continue;
-			}
-			if (is_source_query && ims->im6s_stp == 0) {
-				MLD_PRINTF(("%s: skip unrecorded node\n",
-				    __func__));
-				continue;
-			}
-			MLD_PRINTF(("%s: append node\n", __func__));
-			if (!m_append(m, sizeof(struct in6_addr),
-			    (void *)&ims->im6s_addr)) {
-				if (m != m0)
-					m_freem(m);
-				MLD_PRINTF(("%s: m_append() failed.\n",
-				    __func__));
-				return (-ENOMEM);
-			}
-			nbytes += sizeof(struct in6_addr);
-			++msrcs;
-			if (msrcs == m0srcs)
-				break;
-		}
-		MLD_PRINTF(("%s: msrcs is %d this packet\n", __func__,
-		    msrcs));
-		pmr->mr_numsrc = htons(msrcs);
-		nbytes += (msrcs * sizeof(struct in6_addr));
-	}
+    if (record_has_sources) {
+        if (m == m0) {
+            md = m_last(m);
+            pmr = (struct mldv2_record *)(mtod(md, uint8_t *) + md->m_len - nbytes);
+        } else {
+            md = m_getptr(m, 0, &off);
+            pmr = (struct mldv2_record *)(mtod(md, uint8_t *) + off);
+        }
+        msrcs = 0;
+        RB_FOREACH_SAFE (ims, ip6_msource_tree, &inm->in6m_srcs, nims) {
+            MLD_PRINTF(("%s: visit node %s\n", __func__, ip6_sprintf(&ims->im6s_addr)));
+            now = im6s_get_mode(inm, ims, 1);
+            MLD_PRINTF(("%s: node is %d\n", __func__, now));
+            if ((now != mode) || (now == mode && (!use_block_allow && mode == MCAST_UNDEFINED))) {
+                MLD_PRINTF(("%s: skip node\n", __func__));
+                continue;
+            }
+            if (is_source_query && ims->im6s_stp == 0) {
+                MLD_PRINTF(("%s: skip unrecorded node\n", __func__));
+                continue;
+            }
+            MLD_PRINTF(("%s: append node\n", __func__));
+            if (!m_append(m, sizeof(struct in6_addr), (void *)&ims->im6s_addr)) {
+                if (m != m0)
+                    m_freem(m);
+                MLD_PRINTF(("%s: m_append() failed.\n", __func__));
+                return (-ENOMEM);
+            }
+            nbytes += sizeof(struct in6_addr);
+            ++msrcs;
+            if (msrcs == m0srcs)
+                break;
+        }
+        MLD_PRINTF(("%s: msrcs is %d this packet\n", __func__, msrcs));
+        pmr->mr_numsrc = htons(msrcs);
+        nbytes += (msrcs * sizeof(struct in6_addr));
+    }
 
-	if (is_source_query && msrcs == 0) {
-		MLD_PRINTF(("%s: no recorded sources to report\n", __func__));
-		if (m != m0)
-			m_freem(m);
-		return (0);
-	}
+    if (is_source_query && msrcs == 0) {
+        MLD_PRINTF(("%s: no recorded sources to report\n", __func__));
+        if (m != m0)
+            m_freem(m);
+        return (0);
+    }
 
-	/*
+    /*
 	 * We are good to go with first packet.
 	 */
-	if (m != m0) {
-		MLD_PRINTF(("%s: enqueueing first packet\n", __func__));
-		m->m_pkthdr.vt_nrecs = 1;
-		m->m_pkthdr.rcvif = ifp;
-		IF_ENQUEUE(ifq, m);
-	} else {
-		m->m_pkthdr.vt_nrecs++;
-	}
-	/*
+    if (m != m0) {
+        MLD_PRINTF(("%s: enqueueing first packet\n", __func__));
+        m->m_pkthdr.vt_nrecs = 1;
+        m->m_pkthdr.rcvif = ifp;
+        IF_ENQUEUE(ifq, m);
+    } else {
+        m->m_pkthdr.vt_nrecs++;
+    }
+    /*
 	 * No further work needed if no source list in packet(s).
 	 */
-	if (!record_has_sources)
-		return (nbytes);
+    if (!record_has_sources)
+        return (nbytes);
 
-	/*
+    /*
 	 * Whilst sources remain to be announced, we need to allocate
 	 * a new packet and fill out as many sources as will fit.
 	 * Always try for a cluster first.
 	 */
-	while (nims != NULL) {
-		if (IF_QFULL(ifq)) {
-			MLD_PRINTF(("%s: outbound queue full\n", __func__));
-			return (-ENOMEM);
-		}
-		m = m_getcl(M_DONTWAIT, MT_DATA, M_PKTHDR);
-		if (m == NULL)
-			m = m_gethdr(M_DONTWAIT, MT_DATA);
-		if (m == NULL)
-			return (-ENOMEM);
-		md = m_getptr(m, 0, &off);
-		pmr = (struct mldv2_record *)(mtod(md, uint8_t *) + off);
-		MLD_PRINTF(("%s: allocated next packet\n", __func__));
+    while (nims != NULL) {
+        if (IF_QFULL(ifq)) {
+            MLD_PRINTF(("%s: outbound queue full\n", __func__));
+            return (-ENOMEM);
+        }
+        m = m_getcl(M_DONTWAIT, MT_DATA, M_PKTHDR);
+        if (m == NULL)
+            m = m_gethdr(M_DONTWAIT, MT_DATA);
+        if (m == NULL)
+            return (-ENOMEM);
+        md = m_getptr(m, 0, &off);
+        pmr = (struct mldv2_record *)(mtod(md, uint8_t *) + off);
+        MLD_PRINTF(("%s: allocated next packet\n", __func__));
 
-		if (!m_append(m, sizeof(struct mldv2_record), (void *)&mr)) {
-			if (m != m0)
-				m_freem(m);
-			MLD_PRINTF(("%s: m_append() failed.\n", __func__));
-			return (-ENOMEM);
-		}
-		m->m_pkthdr.vt_nrecs = 1;
-		nbytes += sizeof(struct mldv2_record);
+        if (!m_append(m, sizeof(struct mldv2_record), (void *)&mr)) {
+            if (m != m0)
+                m_freem(m);
+            MLD_PRINTF(("%s: m_append() failed.\n", __func__));
+            return (-ENOMEM);
+        }
+        m->m_pkthdr.vt_nrecs = 1;
+        nbytes += sizeof(struct mldv2_record);
 
-		m0srcs = (ifp->if_mtu - MLD_MTUSPACE -
-		    sizeof(struct mldv2_record)) / sizeof(struct in6_addr);
+        m0srcs =
+            (ifp->if_mtu - MLD_MTUSPACE - sizeof(struct mldv2_record)) / sizeof(struct in6_addr);
 
-		msrcs = 0;
-		RB_FOREACH_FROM(ims, ip6_msource_tree, nims) {
-			MLD_PRINTF(("%s: visit node %s\n",
-			    __func__, ip6_sprintf(&ims->im6s_addr)));
-			now = im6s_get_mode(inm, ims, 1);
-			if ((now != mode) ||
-			    (now == mode &&
-			     (!use_block_allow && mode == MCAST_UNDEFINED))) {
-				MLD_PRINTF(("%s: skip node\n", __func__));
-				continue;
-			}
-			if (is_source_query && ims->im6s_stp == 0) {
-				MLD_PRINTF(("%s: skip unrecorded node\n",
-				    __func__));
-				continue;
-			}
-			MLD_PRINTF(("%s: append node\n", __func__));
-			if (!m_append(m, sizeof(struct in6_addr),
-			    (void *)&ims->im6s_addr)) {
-				if (m != m0)
-					m_freem(m);
-				MLD_PRINTF(("%s: m_append() failed.\n",
-				    __func__));
-				return (-ENOMEM);
-			}
-			++msrcs;
-			if (msrcs == m0srcs)
-				break;
-		}
-		pmr->mr_numsrc = htons(msrcs);
-		nbytes += (msrcs * sizeof(struct in6_addr));
+        msrcs = 0;
+        RB_FOREACH_FROM (ims, ip6_msource_tree, nims) {
+            MLD_PRINTF(("%s: visit node %s\n", __func__, ip6_sprintf(&ims->im6s_addr)));
+            now = im6s_get_mode(inm, ims, 1);
+            if ((now != mode) || (now == mode && (!use_block_allow && mode == MCAST_UNDEFINED))) {
+                MLD_PRINTF(("%s: skip node\n", __func__));
+                continue;
+            }
+            if (is_source_query && ims->im6s_stp == 0) {
+                MLD_PRINTF(("%s: skip unrecorded node\n", __func__));
+                continue;
+            }
+            MLD_PRINTF(("%s: append node\n", __func__));
+            if (!m_append(m, sizeof(struct in6_addr), (void *)&ims->im6s_addr)) {
+                if (m != m0)
+                    m_freem(m);
+                MLD_PRINTF(("%s: m_append() failed.\n", __func__));
+                return (-ENOMEM);
+            }
+            ++msrcs;
+            if (msrcs == m0srcs)
+                break;
+        }
+        pmr->mr_numsrc = htons(msrcs);
+        nbytes += (msrcs * sizeof(struct in6_addr));
 
-		MLD_PRINTF(("%s: enqueueing next packet\n", __func__));
-		m->m_pkthdr.rcvif = ifp;
-		IF_ENQUEUE(ifq, m);
-	}
+        MLD_PRINTF(("%s: enqueueing next packet\n", __func__));
+        m->m_pkthdr.rcvif = ifp;
+        IF_ENQUEUE(ifq, m);
+    }
 
-	return (nbytes);
+    return (nbytes);
 }
 
 /*
@@ -2812,10 +2671,10 @@ mld_v2_enqueue_group_record(struct ifqueue *ifq, struct in6_multi *inm,
  * current filter modes on each ip_msource node.
  */
 typedef enum {
-	REC_NONE = 0x00,	/* MCAST_UNDEFINED */
-	REC_ALLOW = 0x01,	/* MCAST_INCLUDE */
-	REC_BLOCK = 0x02,	/* MCAST_EXCLUDE */
-	REC_FULL = REC_ALLOW | REC_BLOCK
+    REC_NONE = 0x00,  /* MCAST_UNDEFINED */
+    REC_ALLOW = 0x01, /* MCAST_INCLUDE */
+    REC_BLOCK = 0x02, /* MCAST_EXCLUDE */
+    REC_FULL = REC_ALLOW | REC_BLOCK
 } rectype_t;
 
 /*
@@ -2839,111 +2698,96 @@ typedef enum {
  * otherwise an error code less than zero is returned, or zero if
  * no record(s) were appended.
  */
-static int
-mld_v2_enqueue_filter_change(struct ifqueue *ifq, struct in6_multi *inm)
+static int mld_v2_enqueue_filter_change(struct ifqueue *ifq, struct in6_multi *inm)
 {
-	static const int MINRECLEN =
-	    sizeof(struct mldv2_record) + sizeof(struct in6_addr);
-	struct ifnet		*ifp;
-	struct mldv2_record	 mr;
-	struct mldv2_record	*pmr;
-	struct ip6_msource	*ims, *nims;
-	struct mbuf		*m, *m0, *md;
-	int			 m0srcs, nbytes, npbytes, off, rsrcs, schanged;
-	int			 nallow, nblock;
-	uint8_t			 mode, now, then;
-	rectype_t		 crt, drt, nrt;
+    static const int MINRECLEN = sizeof(struct mldv2_record) + sizeof(struct in6_addr);
+    struct ifnet *ifp;
+    struct mldv2_record mr;
+    struct mldv2_record *pmr;
+    struct ip6_msource *ims, *nims;
+    struct mbuf *m, *m0, *md;
+    int m0srcs, nbytes, npbytes, off, rsrcs, schanged;
+    int nallow, nblock;
+    uint8_t mode, now, then;
+    rectype_t crt, drt, nrt;
 
-	IN6M_LOCK_ASSERT_HELD(inm);
+    IN6M_LOCK_ASSERT_HELD(inm);
 
-	if (inm->in6m_nsrc == 0 ||
-	    (inm->in6m_st[0].iss_asm > 0 && inm->in6m_st[1].iss_asm > 0))
-		return (0);
+    if (inm->in6m_nsrc == 0 || (inm->in6m_st[0].iss_asm > 0 && inm->in6m_st[1].iss_asm > 0))
+        return (0);
 
-	ifp = inm->in6m_ifp;			/* interface */
-	mode = inm->in6m_st[1].iss_fmode;	/* filter mode at t1 */
-	crt = REC_NONE;	/* current group record type */
-	drt = REC_NONE;	/* mask of completed group record types */
-	nrt = REC_NONE;	/* record type for current node */
-	m0srcs = 0;	/* # source which will fit in current mbuf chain */
-	npbytes = 0;	/* # of bytes appended this packet */
-	nbytes = 0;	/* # of bytes appended to group's state-change queue */
-	rsrcs = 0;	/* # sources encoded in current record */
-	schanged = 0;	/* # nodes encoded in overall filter change */
-	nallow = 0;	/* # of source entries in ALLOW_NEW */
-	nblock = 0;	/* # of source entries in BLOCK_OLD */
-	nims = NULL;	/* next tree node pointer */
+    ifp = inm->in6m_ifp;              /* interface */
+    mode = inm->in6m_st[1].iss_fmode; /* filter mode at t1 */
+    crt = REC_NONE;                   /* current group record type */
+    drt = REC_NONE;                   /* mask of completed group record types */
+    nrt = REC_NONE;                   /* record type for current node */
+    m0srcs = 0;                       /* # source which will fit in current mbuf chain */
+    npbytes = 0;                      /* # of bytes appended this packet */
+    nbytes = 0;                       /* # of bytes appended to group's state-change queue */
+    rsrcs = 0;                        /* # sources encoded in current record */
+    schanged = 0;                     /* # nodes encoded in overall filter change */
+    nallow = 0;                       /* # of source entries in ALLOW_NEW */
+    nblock = 0;                       /* # of source entries in BLOCK_OLD */
+    nims = NULL;                      /* next tree node pointer */
 
-	/*
+    /*
 	 * For each possible filter record mode.
 	 * The first kind of source we encounter tells us which
 	 * is the first kind of record we start appending.
 	 * If a node transitioned to UNDEFINED at t1, its mode is treated
 	 * as the inverse of the group's filter mode.
 	 */
-	while (drt != REC_FULL) {
-		do {
-			m0 = ifq->ifq_tail;
-			if (m0 != NULL &&
-			    (m0->m_pkthdr.vt_nrecs + 1 <=
-			     MLD_V2_REPORT_MAXRECS) &&
-			    (m0->m_pkthdr.len + MINRECLEN) <
-			     (ifp->if_mtu - MLD_MTUSPACE)) {
-				m = m0;
-				m0srcs = (ifp->if_mtu - m0->m_pkthdr.len -
-					    sizeof(struct mldv2_record)) /
-					    sizeof(struct in6_addr);
-				MLD_PRINTF(("%s: use previous packet\n",
-				    __func__));
-			} else {
-				m = m_getcl(M_DONTWAIT, MT_DATA, M_PKTHDR);
-				if (m == NULL)
-					m = m_gethdr(M_DONTWAIT, MT_DATA);
-				if (m == NULL) {
-					MLD_PRINTF(("%s: m_get*() failed\n",
-					    __func__));
-					return (-ENOMEM);
-				}
-				m->m_pkthdr.vt_nrecs = 0;
-				m0srcs = (ifp->if_mtu - MLD_MTUSPACE -
-				    sizeof(struct mldv2_record)) /
-				    sizeof(struct in6_addr);
-				npbytes = 0;
-				MLD_PRINTF(("%s: allocated new packet\n",
-				    __func__));
-			}
-			/*
+    while (drt != REC_FULL) {
+        do {
+            m0 = ifq->ifq_tail;
+            if (m0 != NULL && (m0->m_pkthdr.vt_nrecs + 1 <= MLD_V2_REPORT_MAXRECS) &&
+                (m0->m_pkthdr.len + MINRECLEN) < (ifp->if_mtu - MLD_MTUSPACE)) {
+                m = m0;
+                m0srcs = (ifp->if_mtu - m0->m_pkthdr.len - sizeof(struct mldv2_record)) /
+                         sizeof(struct in6_addr);
+                MLD_PRINTF(("%s: use previous packet\n", __func__));
+            } else {
+                m = m_getcl(M_DONTWAIT, MT_DATA, M_PKTHDR);
+                if (m == NULL)
+                    m = m_gethdr(M_DONTWAIT, MT_DATA);
+                if (m == NULL) {
+                    MLD_PRINTF(("%s: m_get*() failed\n", __func__));
+                    return (-ENOMEM);
+                }
+                m->m_pkthdr.vt_nrecs = 0;
+                m0srcs = (ifp->if_mtu - MLD_MTUSPACE - sizeof(struct mldv2_record)) /
+                         sizeof(struct in6_addr);
+                npbytes = 0;
+                MLD_PRINTF(("%s: allocated new packet\n", __func__));
+            }
+            /*
 			 * Append the MLD group record header to the
 			 * current packet's data area.
 			 * Recalculate pointer to free space for next
 			 * group record, in case m_append() allocated
 			 * a new mbuf or cluster.
 			 */
-			memset(&mr, 0, sizeof(mr));
-			mr.mr_addr = inm->in6m_addr;
-			in6_clearscope(&mr.mr_addr);
-			if (!m_append(m, sizeof(mr), (void *)&mr)) {
-				if (m != m0)
-					m_freem(m);
-				MLD_PRINTF(("%s: m_append() failed\n",
-				    __func__));
-				return (-ENOMEM);
-			}
-			npbytes += sizeof(struct mldv2_record);
-			if (m != m0) {
-				/* new packet; offset in chain */
-				md = m_getptr(m, npbytes -
-				    sizeof(struct mldv2_record), &off);
-				pmr = (struct mldv2_record *)(mtod(md,
-				    uint8_t *) + off);
-			} else {
-				/* current packet; offset from last append */
-				md = m_last(m);
-				pmr = (struct mldv2_record *)(mtod(md,
-				    uint8_t *) + md->m_len -
-				    sizeof(struct mldv2_record));
-			}
-			/*
+            memset(&mr, 0, sizeof(mr));
+            mr.mr_addr = inm->in6m_addr;
+            in6_clearscope(&mr.mr_addr);
+            if (!m_append(m, sizeof(mr), (void *)&mr)) {
+                if (m != m0)
+                    m_freem(m);
+                MLD_PRINTF(("%s: m_append() failed\n", __func__));
+                return (-ENOMEM);
+            }
+            npbytes += sizeof(struct mldv2_record);
+            if (m != m0) {
+                /* new packet; offset in chain */
+                md = m_getptr(m, npbytes - sizeof(struct mldv2_record), &off);
+                pmr = (struct mldv2_record *)(mtod(md, uint8_t *) + off);
+            } else {
+                /* current packet; offset from last append */
+                md = m_last(m);
+                pmr = (struct mldv2_record *)(mtod(md, uint8_t *) + md->m_len -
+                                              sizeof(struct mldv2_record));
+            }
+            /*
 			 * Begin walking the tree for this record type
 			 * pass, or continue from where we left off
 			 * previously if we had to allocate a new packet.
@@ -2952,132 +2796,120 @@ mld_v2_enqueue_filter_change(struct ifqueue *ifq, struct in6_multi *inm)
 			 * if we are in inclusive mode on the group,
 			 * however the converse is not true.
 			 */
-			rsrcs = 0;
-			if (nims == NULL) {
-				nims = RB_MIN(ip6_msource_tree,
-				    &inm->in6m_srcs);
-			}
-			RB_FOREACH_FROM(ims, ip6_msource_tree, nims) {
-				MLD_PRINTF(("%s: visit node %s\n", __func__,
-				    ip6_sprintf(&ims->im6s_addr)));
-				now = im6s_get_mode(inm, ims, 1);
-				then = im6s_get_mode(inm, ims, 0);
-				MLD_PRINTF(("%s: mode: t0 %d, t1 %d\n",
-				    __func__, then, now));
-				if (now == then) {
-					MLD_PRINTF(("%s: skip unchanged\n",
-					    __func__));
-					continue;
-				}
-				if (mode == MCAST_EXCLUDE &&
-				    now == MCAST_INCLUDE) {
-					MLD_PRINTF(("%s: skip IN src on EX "
-					    "group\n", __func__));
-					continue;
-				}
-				nrt = (rectype_t)now;
-				if (nrt == REC_NONE)
-					nrt = (rectype_t)(~mode & REC_FULL);
-				if (schanged++ == 0) {
-					crt = nrt;
-				} else if (crt != nrt)
-					continue;
-				if (!m_append(m, sizeof(struct in6_addr),
-				    (void *)&ims->im6s_addr)) {
-					if (m != m0)
-						m_freem(m);
-					MLD_PRINTF(("%s: m_append() failed\n",
-					    __func__));
-					return (-ENOMEM);
-				}
-				nallow += !!(crt == REC_ALLOW);
-				nblock += !!(crt == REC_BLOCK);
-				if (++rsrcs == m0srcs)
-					break;
-			}
-			/*
+            rsrcs = 0;
+            if (nims == NULL) {
+                nims = RB_MIN(ip6_msource_tree, &inm->in6m_srcs);
+            }
+            RB_FOREACH_FROM (ims, ip6_msource_tree, nims) {
+                MLD_PRINTF(("%s: visit node %s\n", __func__, ip6_sprintf(&ims->im6s_addr)));
+                now = im6s_get_mode(inm, ims, 1);
+                then = im6s_get_mode(inm, ims, 0);
+                MLD_PRINTF(("%s: mode: t0 %d, t1 %d\n", __func__, then, now));
+                if (now == then) {
+                    MLD_PRINTF(("%s: skip unchanged\n", __func__));
+                    continue;
+                }
+                if (mode == MCAST_EXCLUDE && now == MCAST_INCLUDE) {
+                    MLD_PRINTF(("%s: skip IN src on EX "
+                                "group\n",
+                                __func__));
+                    continue;
+                }
+                nrt = (rectype_t)now;
+                if (nrt == REC_NONE)
+                    nrt = (rectype_t)(~mode & REC_FULL);
+                if (schanged++ == 0) {
+                    crt = nrt;
+                } else if (crt != nrt)
+                    continue;
+                if (!m_append(m, sizeof(struct in6_addr), (void *)&ims->im6s_addr)) {
+                    if (m != m0)
+                        m_freem(m);
+                    MLD_PRINTF(("%s: m_append() failed\n", __func__));
+                    return (-ENOMEM);
+                }
+                nallow += !!(crt == REC_ALLOW);
+                nblock += !!(crt == REC_BLOCK);
+                if (++rsrcs == m0srcs)
+                    break;
+            }
+            /*
 			 * If we did not append any tree nodes on this
 			 * pass, back out of allocations.
 			 */
-			if (rsrcs == 0) {
-				npbytes -= sizeof(struct mldv2_record);
-				if (m != m0) {
-					MLD_PRINTF(("%s: m_free(m)\n",
-					    __func__));
-					m_freem(m);
-				} else {
-					MLD_PRINTF(("%s: m_adj(m, -mr)\n",
-					    __func__));
-					m_adj(m, -((int)sizeof(
-					    struct mldv2_record)));
-				}
-				continue;
-			}
-			npbytes += (rsrcs * sizeof(struct in6_addr));
-			if (crt == REC_ALLOW)
-				pmr->mr_type = MLD_ALLOW_NEW_SOURCES;
-			else if (crt == REC_BLOCK)
-				pmr->mr_type = MLD_BLOCK_OLD_SOURCES;
-			pmr->mr_numsrc = htons(rsrcs);
-			/*
+            if (rsrcs == 0) {
+                npbytes -= sizeof(struct mldv2_record);
+                if (m != m0) {
+                    MLD_PRINTF(("%s: m_free(m)\n", __func__));
+                    m_freem(m);
+                } else {
+                    MLD_PRINTF(("%s: m_adj(m, -mr)\n", __func__));
+                    m_adj(m, -((int)sizeof(struct mldv2_record)));
+                }
+                continue;
+            }
+            npbytes += (rsrcs * sizeof(struct in6_addr));
+            if (crt == REC_ALLOW)
+                pmr->mr_type = MLD_ALLOW_NEW_SOURCES;
+            else if (crt == REC_BLOCK)
+                pmr->mr_type = MLD_BLOCK_OLD_SOURCES;
+            pmr->mr_numsrc = htons(rsrcs);
+            /*
 			 * Count the new group record, and enqueue this
 			 * packet if it wasn't already queued.
 			 */
-			m->m_pkthdr.vt_nrecs++;
-			m->m_pkthdr.rcvif = ifp;
-			if (m != m0)
-				IF_ENQUEUE(ifq, m);
-			nbytes += npbytes;
-		} while (nims != NULL);
-		drt |= crt;
-		crt = (~crt & REC_FULL);
-	}
+            m->m_pkthdr.vt_nrecs++;
+            m->m_pkthdr.rcvif = ifp;
+            if (m != m0)
+                IF_ENQUEUE(ifq, m);
+            nbytes += npbytes;
+        } while (nims != NULL);
+        drt |= crt;
+        crt = (~crt & REC_FULL);
+    }
 
-	MLD_PRINTF(("%s: queued %d ALLOW_NEW, %d BLOCK_OLD\n", __func__,
-	    nallow, nblock));
+    MLD_PRINTF(("%s: queued %d ALLOW_NEW, %d BLOCK_OLD\n", __func__, nallow, nblock));
 
-	return (nbytes);
+    return (nbytes);
 }
 
-static int
-mld_v2_merge_state_changes(struct in6_multi *inm, struct ifqueue *ifscq)
+static int mld_v2_merge_state_changes(struct in6_multi *inm, struct ifqueue *ifscq)
 {
-	struct ifqueue	*gq;
-	struct mbuf	*m;		/* pending state-change */
-	struct mbuf	*m0;		/* copy of pending state-change */
-	struct mbuf	*mt;		/* last state-change in packet */
-	struct mbuf	*n;
-	int		 docopy, domerge;
-	u_int		 recslen;
+    struct ifqueue *gq;
+    struct mbuf *m;  /* pending state-change */
+    struct mbuf *m0; /* copy of pending state-change */
+    struct mbuf *mt; /* last state-change in packet */
+    struct mbuf *n;
+    int docopy, domerge;
+    u_int recslen;
 
-	IN6M_LOCK_ASSERT_HELD(inm);
+    IN6M_LOCK_ASSERT_HELD(inm);
 
-	docopy = 0;
-	domerge = 0;
-	recslen = 0;
+    docopy = 0;
+    domerge = 0;
+    recslen = 0;
 
-	/*
+    /*
 	 * If there are further pending retransmissions, make a writable
 	 * copy of each queued state-change message before merging.
 	 */
-	if (inm->in6m_scrv > 0)
-		docopy = 1;
+    if (inm->in6m_scrv > 0)
+        docopy = 1;
 
-	gq = &inm->in6m_scq;
+    gq = &inm->in6m_scq;
 #ifdef MLD_DEBUG
-	if (gq->ifq_head == NULL) {
-		MLD_PRINTF(("%s: WARNING: queue for inm %p is empty\n",
-		    __func__, inm));
-	}
+    if (gq->ifq_head == NULL) {
+        MLD_PRINTF(("%s: WARNING: queue for inm %p is empty\n", __func__, inm));
+    }
 #endif
 
-	/*
+    /*
 	 * Use IF_REMQUEUE() instead of IF_DEQUEUE() below, since the
 	 * packet might not always be at the head of the ifqueue.
 	 */
-	m = gq->ifq_head;
-	while (m != NULL) {
-		/*
+    m = gq->ifq_head;
+    while (m != NULL) {
+        /*
 		 * Only merge the report into the current packet if
 		 * there is sufficient space to do so; an MLDv2 report
 		 * packet may only contain 65,535 group records.
@@ -3085,135 +2917,126 @@ mld_v2_merge_state_changes(struct in6_multi *inm, struct ifqueue *ifscq)
 		 * as large state changes for single groups may have
 		 * allocated clusters.
 		 */
-		domerge = 0;
-		mt = ifscq->ifq_tail;
-		if (mt != NULL) {
-			recslen = m_length(m);
+        domerge = 0;
+        mt = ifscq->ifq_tail;
+        if (mt != NULL) {
+            recslen = m_length(m);
 
-			if ((mt->m_pkthdr.vt_nrecs +
-			    m->m_pkthdr.vt_nrecs <=
-			    MLD_V2_REPORT_MAXRECS) &&
-			    (mt->m_pkthdr.len + recslen <=
-			    (inm->in6m_ifp->if_mtu - MLD_MTUSPACE)))
-				domerge = 1;
-		}
+            if ((mt->m_pkthdr.vt_nrecs + m->m_pkthdr.vt_nrecs <= MLD_V2_REPORT_MAXRECS) &&
+                (mt->m_pkthdr.len + recslen <= (inm->in6m_ifp->if_mtu - MLD_MTUSPACE)))
+                domerge = 1;
+        }
 
-		if (!domerge && IF_QFULL(gq)) {
-			MLD_PRINTF(("%s: outbound queue full, skipping whole "
-			    "packet %p\n", __func__, m));
-			n = m->m_nextpkt;
-			if (!docopy) {
-				IF_REMQUEUE(gq, m);
-				m_freem(m);
-			}
-			m = n;
-			continue;
-		}
+        if (!domerge && IF_QFULL(gq)) {
+            MLD_PRINTF(("%s: outbound queue full, skipping whole "
+                        "packet %p\n",
+                        __func__, m));
+            n = m->m_nextpkt;
+            if (!docopy) {
+                IF_REMQUEUE(gq, m);
+                m_freem(m);
+            }
+            m = n;
+            continue;
+        }
 
-		if (!docopy) {
-			MLD_PRINTF(("%s: dequeueing %p\n", __func__, m));
-			n = m->m_nextpkt;
-			IF_REMQUEUE(gq, m);
-			m0 = m;
-			m = n;
-		} else {
-			MLD_PRINTF(("%s: copying %p\n", __func__, m));
-			m0 = m_dup(m, M_NOWAIT);
-			if (m0 == NULL)
-				return (ENOMEM);
-			m0->m_nextpkt = NULL;
-			m = m->m_nextpkt;
-		}
+        if (!docopy) {
+            MLD_PRINTF(("%s: dequeueing %p\n", __func__, m));
+            n = m->m_nextpkt;
+            IF_REMQUEUE(gq, m);
+            m0 = m;
+            m = n;
+        } else {
+            MLD_PRINTF(("%s: copying %p\n", __func__, m));
+            m0 = m_dup(m, M_NOWAIT);
+            if (m0 == NULL)
+                return (ENOMEM);
+            m0->m_nextpkt = NULL;
+            m = m->m_nextpkt;
+        }
 
-		if (!domerge) {
-			MLD_PRINTF(("%s: queueing %p to ifscq %p)\n",
-			    __func__, m0, ifscq));
-			m0->m_pkthdr.rcvif = inm->in6m_ifp;
-			IF_ENQUEUE(ifscq, m0);
-		} else {
-			struct mbuf *mtl;	/* last mbuf of packet mt */
+        if (!domerge) {
+            MLD_PRINTF(("%s: queueing %p to ifscq %p)\n", __func__, m0, ifscq));
+            m0->m_pkthdr.rcvif = inm->in6m_ifp;
+            IF_ENQUEUE(ifscq, m0);
+        } else {
+            struct mbuf *mtl; /* last mbuf of packet mt */
 
-			MLD_PRINTF(("%s: merging %p with ifscq tail %p)\n",
-			    __func__, m0, mt));
+            MLD_PRINTF(("%s: merging %p with ifscq tail %p)\n", __func__, m0, mt));
 
-			mtl = m_last(mt);
-			m0->m_flags &= ~M_PKTHDR;
-			mt->m_pkthdr.len += recslen;
-			mt->m_pkthdr.vt_nrecs +=
-			    m0->m_pkthdr.vt_nrecs;
+            mtl = m_last(mt);
+            m0->m_flags &= ~M_PKTHDR;
+            mt->m_pkthdr.len += recslen;
+            mt->m_pkthdr.vt_nrecs += m0->m_pkthdr.vt_nrecs;
 
-			mtl->m_next = m0;
-		}
-	}
+            mtl->m_next = m0;
+        }
+    }
 
-	return (0);
+    return (0);
 }
 
 /*
  * Respond to a pending MLDv2 General Query.
  */
-static void
-mld_v2_dispatch_general_query(struct mld_ifinfo *mli)
+static void mld_v2_dispatch_general_query(struct mld_ifinfo *mli)
 {
-	struct ifnet		*ifp;
-	struct in6_multi	*inm;
-	struct in6_multistep	step;
-	int			 retval;
+    struct ifnet *ifp;
+    struct in6_multi *inm;
+    struct in6_multistep step;
+    int retval;
 
-	MLI_LOCK_ASSERT_HELD(mli);
+    MLI_LOCK_ASSERT_HELD(mli);
 
-	VERIFY(mli->mli_version == MLD_VERSION_2);
+    VERIFY(mli->mli_version == MLD_VERSION_2);
 
-	ifp = mli->mli_ifp;
-	MLI_UNLOCK(mli);
+    ifp = mli->mli_ifp;
+    MLI_UNLOCK(mli);
 
-	in6_multihead_lock_shared();
-	IN6_FIRST_MULTI(step, inm);
-	while (inm != NULL) {
-		IN6M_LOCK(inm);
-		if (inm->in6m_ifp != ifp)
-			goto next;
+    in6_multihead_lock_shared();
+    IN6_FIRST_MULTI(step, inm);
+    while (inm != NULL) {
+        IN6M_LOCK(inm);
+        if (inm->in6m_ifp != ifp)
+            goto next;
 
-		switch (inm->in6m_state) {
-		case MLD_NOT_MEMBER:
-		case MLD_SILENT_MEMBER:
-			break;
-		case MLD_REPORTING_MEMBER:
-		case MLD_IDLE_MEMBER:
-		case MLD_LAZY_MEMBER:
-		case MLD_SLEEPING_MEMBER:
-		case MLD_AWAKENING_MEMBER:
-			inm->in6m_state = MLD_REPORTING_MEMBER;
-			MLI_LOCK(mli);
-			retval = mld_v2_enqueue_group_record(&mli->mli_gq,
-			    inm, 0, 0, 0, 0);
-			MLI_UNLOCK(mli);
-			MLD_PRINTF(("%s: enqueue record = %d\n",
-			    __func__, retval));
-			break;
-		case MLD_G_QUERY_PENDING_MEMBER:
-		case MLD_SG_QUERY_PENDING_MEMBER:
-		case MLD_LEAVING_MEMBER:
-			break;
-		}
-next:
-		IN6M_UNLOCK(inm);
-		IN6_NEXT_MULTI(step, inm);
-	}
-	in6_multihead_lock_done();
+        switch (inm->in6m_state) {
+        case MLD_NOT_MEMBER:
+        case MLD_SILENT_MEMBER:
+            break;
+        case MLD_REPORTING_MEMBER:
+        case MLD_IDLE_MEMBER:
+        case MLD_LAZY_MEMBER:
+        case MLD_SLEEPING_MEMBER:
+        case MLD_AWAKENING_MEMBER:
+            inm->in6m_state = MLD_REPORTING_MEMBER;
+            MLI_LOCK(mli);
+            retval = mld_v2_enqueue_group_record(&mli->mli_gq, inm, 0, 0, 0, 0);
+            MLI_UNLOCK(mli);
+            MLD_PRINTF(("%s: enqueue record = %d\n", __func__, retval));
+            break;
+        case MLD_G_QUERY_PENDING_MEMBER:
+        case MLD_SG_QUERY_PENDING_MEMBER:
+        case MLD_LEAVING_MEMBER:
+            break;
+        }
+    next:
+        IN6M_UNLOCK(inm);
+        IN6_NEXT_MULTI(step, inm);
+    }
+    in6_multihead_lock_done();
 
-	MLI_LOCK(mli);
-	mld_dispatch_queue(mli, &mli->mli_gq, MLD_MAX_RESPONSE_BURST);
-	MLI_LOCK_ASSERT_HELD(mli);
+    MLI_LOCK(mli);
+    mld_dispatch_queue(mli, &mli->mli_gq, MLD_MAX_RESPONSE_BURST);
+    MLI_LOCK_ASSERT_HELD(mli);
 
-	/*
+    /*
 	 * Slew transmission of bursts over 500ms intervals.
 	 */
-	if (mli->mli_gq.ifq_head != NULL) {
-		mli->mli_v2_timer = 1 + MLD_RANDOM_DELAY(
-		    MLD_RESPONSE_BURST_INTERVAL);
-		interface_timers_running6 = 1;
-	}
+    if (mli->mli_gq.ifq_head != NULL) {
+        mli->mli_v2_timer = 1 + MLD_RANDOM_DELAY(MLD_RESPONSE_BURST_INTERVAL);
+        interface_timers_running6 = 1;
+    }
 }
 
 /*
@@ -3221,119 +3044,116 @@ next:
  *
  * Must not be called with in6m_lockm or mli_lock held.
  */
-static void
-mld_dispatch_packet(struct mbuf *m)
+static void mld_dispatch_packet(struct mbuf *m)
 {
-	struct ip6_moptions	*im6o;
-	struct ifnet		*ifp;
-	struct ifnet		*oifp = NULL;
-	struct mbuf		*m0;
-	struct mbuf		*md;
-	struct ip6_hdr		*ip6;
-	struct mld_hdr		*mld;
-	int			 error;
-	int			 off;
-	int			 type;
+    struct ip6_moptions *im6o;
+    struct ifnet *ifp;
+    struct ifnet *oifp = NULL;
+    struct mbuf *m0;
+    struct mbuf *md;
+    struct ip6_hdr *ip6;
+    struct mld_hdr *mld;
+    int error;
+    int off;
+    int type;
 
-	MLD_PRINTF(("%s: transmit %p\n", __func__, m));
+    MLD_PRINTF(("%s: transmit %p\n", __func__, m));
 
-	/*
+    /*
 	 * Check if the ifnet is still attached.
 	 */
-	ifp = m->m_pkthdr.rcvif;
-	if (ifp == NULL || !ifnet_is_attached(ifp, 0)) {
-		MLD_PRINTF(("%s: dropped %p as ifindex %u went away.\n",
-		    __func__, m, (u_int)if_index));
-		m_freem(m);
-		ip6stat.ip6s_noroute++;
-		return;
-	}
+    ifp = m->m_pkthdr.rcvif;
+    if (ifp == NULL || !ifnet_is_attached(ifp, 0)) {
+        MLD_PRINTF(("%s: dropped %p as ifindex %u went away.\n", __func__, m, (u_int)if_index));
+        m_freem(m);
+        ip6stat.ip6s_noroute++;
+        return;
+    }
 
-	im6o = ip6_allocmoptions(M_WAITOK);
-	if (im6o == NULL) {
-		m_freem(m);
-		return;
-	}
+    im6o = ip6_allocmoptions(M_WAITOK);
+    if (im6o == NULL) {
+        m_freem(m);
+        return;
+    }
 
-	im6o->im6o_multicast_hlim  = 1;
+    im6o->im6o_multicast_hlim = 1;
 #if MROUTING
-	im6o->im6o_multicast_loop = (ip6_mrouter != NULL);
+    im6o->im6o_multicast_loop = (ip6_mrouter != NULL);
 #else
-	im6o->im6o_multicast_loop = 0;
+    im6o->im6o_multicast_loop = 0;
 #endif
-	im6o->im6o_multicast_ifp = ifp;
+    im6o->im6o_multicast_ifp = ifp;
 
-	if (m->m_flags & M_MLDV1) {
-		m0 = m;
-	} else {
-		m0 = mld_v2_encap_report(ifp, m);
-		if (m0 == NULL) {
-			MLD_PRINTF(("%s: dropped %p\n", __func__, m));
-			/*
+    if (m->m_flags & M_MLDV1) {
+        m0 = m;
+    } else {
+        m0 = mld_v2_encap_report(ifp, m);
+        if (m0 == NULL) {
+            MLD_PRINTF(("%s: dropped %p\n", __func__, m));
+            /*
 			 * mld_v2_encap_report() has already freed our mbuf.
 			 */
-			IM6O_REMREF(im6o);
-			ip6stat.ip6s_odropped++;
-			return;
-		}
-	}
+            IM6O_REMREF(im6o);
+            ip6stat.ip6s_odropped++;
+            return;
+        }
+    }
 
-	m->m_flags &= ~(M_PROTOFLAGS);
-	m0->m_pkthdr.rcvif = lo_ifp;
+    m->m_flags &= ~(M_PROTOFLAGS);
+    m0->m_pkthdr.rcvif = lo_ifp;
 
-	ip6 = mtod(m0, struct ip6_hdr *);
+    ip6 = mtod(m0, struct ip6_hdr *);
 #if 0
 	(void) in6_setscope(&ip6->ip6_dst, ifp, NULL);	/* XXX LOR */
 #else
-	/*
+    /*
 	 * XXX XXX Break some KPI rules to prevent an LOR which would
 	 * occur if we called in6_setscope() at transmission.
 	 * See comments at top of file.
 	 */
-	MLD_EMBEDSCOPE(&ip6->ip6_dst, ifp->if_index);
+    MLD_EMBEDSCOPE(&ip6->ip6_dst, ifp->if_index);
 #endif
 
-	/*
+    /*
 	 * Retrieve the ICMPv6 type before handoff to ip6_output(),
 	 * so we can bump the stats.
 	 */
-	md = m_getptr(m0, sizeof(struct ip6_hdr), &off);
-	mld = (struct mld_hdr *)(mtod(md, uint8_t *) + off);
-	type = mld->mld_type;
+    md = m_getptr(m0, sizeof(struct ip6_hdr), &off);
+    mld = (struct mld_hdr *)(mtod(md, uint8_t *) + off);
+    type = mld->mld_type;
 
-	if (ifp->if_eflags & IFEF_TXSTART) {
-		/* Use control service class if the outgoing 
+    if (ifp->if_eflags & IFEF_TXSTART) {
+        /* Use control service class if the outgoing 
 		 * interface supports transmit-start model.
 		 */
-		(void) m_set_service_class(m0, MBUF_SC_CTL);
-	}
+        (void)m_set_service_class(m0, MBUF_SC_CTL);
+    }
 
-	error = ip6_output(m0, &mld_po, NULL, IPV6_UNSPECSRC, im6o,
-	    &oifp, NULL);
+    error = ip6_output(m0, &mld_po, NULL, IPV6_UNSPECSRC, im6o, &oifp, NULL);
 
-	IM6O_REMREF(im6o);
+    IM6O_REMREF(im6o);
 
-	if (error) {
-		MLD_PRINTF(("%s: ip6_output(%p) = %d\n", __func__, m0, error));
-		if (oifp != NULL)
-			ifnet_release(oifp);
-		return;
-	}
+    if (error) {
+        MLD_PRINTF(("%s: ip6_output(%p) = %d\n", __func__, m0, error));
+        if (oifp != NULL)
+            ifnet_release(oifp);
+        return;
+    }
 
-	icmp6stat.icp6s_outhist[type]++;
-	if (oifp != NULL) {
-		icmp6_ifstat_inc(oifp, ifs6_out_msg);
-		switch (type) {
-		case MLD_LISTENER_REPORT:
-		case MLDV2_LISTENER_REPORT:
-			icmp6_ifstat_inc(oifp, ifs6_out_mldreport);
-			break;
-		case MLD_LISTENER_DONE:
-			icmp6_ifstat_inc(oifp, ifs6_out_mlddone);
-			break;
-		}
-		ifnet_release(oifp);
-	}
+    icmp6stat.icp6s_outhist[type]++;
+    if (oifp != NULL) {
+        icmp6_ifstat_inc(oifp, ifs6_out_msg);
+        switch (type) {
+        case MLD_LISTENER_REPORT:
+        case MLDV2_LISTENER_REPORT:
+            icmp6_ifstat_inc(oifp, ifs6_out_mldreport);
+            break;
+        case MLD_LISTENER_DONE:
+            icmp6_ifstat_inc(oifp, ifs6_out_mlddone);
+            break;
+        }
+        ifnet_release(oifp);
+    }
 }
 
 /*
@@ -3345,127 +3165,122 @@ mld_dispatch_packet(struct mbuf *m)
  * Returns a pointer to the new mbuf chain head, or NULL if the
  * allocation failed.
  */
-static struct mbuf *
-mld_v2_encap_report(struct ifnet *ifp, struct mbuf *m)
+static struct mbuf *mld_v2_encap_report(struct ifnet *ifp, struct mbuf *m)
 {
-	struct mbuf		*mh;
-	struct mldv2_report	*mld;
-	struct ip6_hdr		*ip6;
-	struct in6_ifaddr	*ia;
-	int			 mldreclen;
+    struct mbuf *mh;
+    struct mldv2_report *mld;
+    struct ip6_hdr *ip6;
+    struct in6_ifaddr *ia;
+    int mldreclen;
 
-	VERIFY(m->m_flags & M_PKTHDR);
+    VERIFY(m->m_flags & M_PKTHDR);
 
-	/*
+    /*
 	 * RFC3590: OK to send as :: or tentative during DAD.
 	 */
-	ia = in6ifa_ifpforlinklocal(ifp, IN6_IFF_NOTREADY|IN6_IFF_ANYCAST);
-	if (ia == NULL)
-		MLD_PRINTF(("%s: warning: ia is NULL\n", __func__));
+    ia = in6ifa_ifpforlinklocal(ifp, IN6_IFF_NOTREADY | IN6_IFF_ANYCAST);
+    if (ia == NULL)
+        MLD_PRINTF(("%s: warning: ia is NULL\n", __func__));
 
-	MGETHDR(mh, M_DONTWAIT, MT_HEADER);
-	if (mh == NULL) {
-		if (ia != NULL)
-			IFA_REMREF(&ia->ia_ifa);
-		m_freem(m);
-		return (NULL);
-	}
-	MH_ALIGN(mh, sizeof(struct ip6_hdr) + sizeof(struct mldv2_report));
+    MGETHDR(mh, M_DONTWAIT, MT_HEADER);
+    if (mh == NULL) {
+        if (ia != NULL)
+            IFA_REMREF(&ia->ia_ifa);
+        m_freem(m);
+        return (NULL);
+    }
+    MH_ALIGN(mh, sizeof(struct ip6_hdr) + sizeof(struct mldv2_report));
 
-	mldreclen = m_length(m);
-	MLD_PRINTF(("%s: mldreclen is %d\n", __func__, mldreclen));
+    mldreclen = m_length(m);
+    MLD_PRINTF(("%s: mldreclen is %d\n", __func__, mldreclen));
 
-	mh->m_len = sizeof(struct ip6_hdr) + sizeof(struct mldv2_report);
-	mh->m_pkthdr.len = sizeof(struct ip6_hdr) +
-	    sizeof(struct mldv2_report) + mldreclen;
+    mh->m_len = sizeof(struct ip6_hdr) + sizeof(struct mldv2_report);
+    mh->m_pkthdr.len = sizeof(struct ip6_hdr) + sizeof(struct mldv2_report) + mldreclen;
 
-	ip6 = mtod(mh, struct ip6_hdr *);
-	ip6->ip6_flow = 0;
-	ip6->ip6_vfc &= ~IPV6_VERSION_MASK;
-	ip6->ip6_vfc |= IPV6_VERSION;
-	ip6->ip6_nxt = IPPROTO_ICMPV6;
-	if (ia != NULL)
-		IFA_LOCK(&ia->ia_ifa);
-	ip6->ip6_src = ia ? ia->ia_addr.sin6_addr : in6addr_any;
-	if (ia != NULL) {
-		IFA_UNLOCK(&ia->ia_ifa);
-		IFA_REMREF(&ia->ia_ifa);
-		ia = NULL;
-	}
-	ip6->ip6_dst = in6addr_linklocal_allv2routers;
-	/* scope ID will be set in netisr */
+    ip6 = mtod(mh, struct ip6_hdr *);
+    ip6->ip6_flow = 0;
+    ip6->ip6_vfc &= ~IPV6_VERSION_MASK;
+    ip6->ip6_vfc |= IPV6_VERSION;
+    ip6->ip6_nxt = IPPROTO_ICMPV6;
+    if (ia != NULL)
+        IFA_LOCK(&ia->ia_ifa);
+    ip6->ip6_src = ia ? ia->ia_addr.sin6_addr : in6addr_any;
+    if (ia != NULL) {
+        IFA_UNLOCK(&ia->ia_ifa);
+        IFA_REMREF(&ia->ia_ifa);
+        ia = NULL;
+    }
+    ip6->ip6_dst = in6addr_linklocal_allv2routers;
+    /* scope ID will be set in netisr */
 
-	mld = (struct mldv2_report *)(ip6 + 1);
-	mld->mld_type = MLDV2_LISTENER_REPORT;
-	mld->mld_code = 0;
-	mld->mld_cksum = 0;
-	mld->mld_v2_reserved = 0;
-	mld->mld_v2_numrecs = htons(m->m_pkthdr.vt_nrecs);
-	m->m_pkthdr.vt_nrecs = 0;
-	m->m_flags &= ~M_PKTHDR;
+    mld = (struct mldv2_report *)(ip6 + 1);
+    mld->mld_type = MLDV2_LISTENER_REPORT;
+    mld->mld_code = 0;
+    mld->mld_cksum = 0;
+    mld->mld_v2_reserved = 0;
+    mld->mld_v2_numrecs = htons(m->m_pkthdr.vt_nrecs);
+    m->m_pkthdr.vt_nrecs = 0;
+    m->m_flags &= ~M_PKTHDR;
 
-	mh->m_next = m;
-	mld->mld_cksum = in6_cksum(mh, IPPROTO_ICMPV6,
-	    sizeof(struct ip6_hdr), sizeof(struct mldv2_report) + mldreclen);
-	return (mh);
+    mh->m_next = m;
+    mld->mld_cksum = in6_cksum(mh, IPPROTO_ICMPV6, sizeof(struct ip6_hdr),
+                               sizeof(struct mldv2_report) + mldreclen);
+    return (mh);
 }
 
 #ifdef MLD_DEBUG
-static const char *
-mld_rec_type_to_str(const int type)
+static const char *mld_rec_type_to_str(const int type)
 {
-	switch (type) {
-		case MLD_CHANGE_TO_EXCLUDE_MODE:
-			return "TO_EX";
-			break;
-		case MLD_CHANGE_TO_INCLUDE_MODE:
-			return "TO_IN";
-			break;
-		case MLD_MODE_IS_EXCLUDE:
-			return "MODE_EX";
-			break;
-		case MLD_MODE_IS_INCLUDE:
-			return "MODE_IN";
-			break;
-		case MLD_ALLOW_NEW_SOURCES:
-			return "ALLOW_NEW";
-			break;
-		case MLD_BLOCK_OLD_SOURCES:
-			return "BLOCK_OLD";
-			break;
-		default:
-			break;
-	}
-	return "unknown";
+    switch (type) {
+    case MLD_CHANGE_TO_EXCLUDE_MODE:
+        return "TO_EX";
+        break;
+    case MLD_CHANGE_TO_INCLUDE_MODE:
+        return "TO_IN";
+        break;
+    case MLD_MODE_IS_EXCLUDE:
+        return "MODE_EX";
+        break;
+    case MLD_MODE_IS_INCLUDE:
+        return "MODE_IN";
+        break;
+    case MLD_ALLOW_NEW_SOURCES:
+        return "ALLOW_NEW";
+        break;
+    case MLD_BLOCK_OLD_SOURCES:
+        return "BLOCK_OLD";
+        break;
+    default:
+        break;
+    }
+    return "unknown";
 }
 #endif
 
-void
-mld_init(void)
+void mld_init(void)
 {
 
-	MLD_PRINTF(("%s: initializing\n", __func__));
+    MLD_PRINTF(("%s: initializing\n", __func__));
 
-        /* Setup lock group and attribute for mld_mtx */
-        mld_mtx_grp_attr = lck_grp_attr_alloc_init();
-        mld_mtx_grp = lck_grp_alloc_init("mld_mtx\n", mld_mtx_grp_attr);
-        mld_mtx_attr = lck_attr_alloc_init();
-        lck_mtx_init(&mld_mtx, mld_mtx_grp, mld_mtx_attr);
+    /* Setup lock group and attribute for mld_mtx */
+    mld_mtx_grp_attr = lck_grp_attr_alloc_init();
+    mld_mtx_grp = lck_grp_alloc_init("mld_mtx\n", mld_mtx_grp_attr);
+    mld_mtx_attr = lck_attr_alloc_init();
+    lck_mtx_init(&mld_mtx, mld_mtx_grp, mld_mtx_attr);
 
-	ip6_initpktopts(&mld_po);
-	mld_po.ip6po_hlim = 1;
-	mld_po.ip6po_hbh = &mld_ra.hbh;
-	mld_po.ip6po_prefer_tempaddr = IP6PO_TEMPADDR_NOTPREFER;
-	mld_po.ip6po_flags = IP6PO_DONTFRAG;
-	LIST_INIT(&mli_head);
+    ip6_initpktopts(&mld_po);
+    mld_po.ip6po_hlim = 1;
+    mld_po.ip6po_hbh = &mld_ra.hbh;
+    mld_po.ip6po_prefer_tempaddr = IP6PO_TEMPADDR_NOTPREFER;
+    mld_po.ip6po_flags = IP6PO_DONTFRAG;
+    LIST_INIT(&mli_head);
 
-	mli_size = sizeof (struct mld_ifinfo);
-	mli_zone = zinit(mli_size, MLI_ZONE_MAX * mli_size,
-	    0, MLI_ZONE_NAME);
-	if (mli_zone == NULL) {
-		panic("%s: failed allocating %s", __func__, MLI_ZONE_NAME);
-		/* NOTREACHED */
-	}
-	zone_change(mli_zone, Z_EXPAND, TRUE);
-	zone_change(mli_zone, Z_CALLERACCT, FALSE);
+    mli_size = sizeof(struct mld_ifinfo);
+    mli_zone = zinit(mli_size, MLI_ZONE_MAX * mli_size, 0, MLI_ZONE_NAME);
+    if (mli_zone == NULL) {
+        panic("%s: failed allocating %s", __func__, MLI_ZONE_NAME);
+        /* NOTREACHED */
+    }
+    zone_change(mli_zone, Z_EXPAND, TRUE);
+    zone_change(mli_zone, Z_CALLERACCT, FALSE);
 }

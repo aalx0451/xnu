@@ -39,8 +39,7 @@
  * @abstract
  * This header declares the OSNumber container class.
  */
- 
- 
+
 /*!
  * @class OSNumber
  *
@@ -72,19 +71,18 @@ class OSNumber : public OSObject
 {
     OSDeclareDefaultStructors(OSNumber)
 
-protected:
+  protected:
     unsigned long long value;
     unsigned int size;
 
-    struct ExpansionData { };
-    
+    struct ExpansionData {
+    };
+
     /* Reserved for future use.  (Internal use only)  */
-    ExpansionData * reserved;
+    ExpansionData *reserved;
 
-public:
-
-
-   /*!
+  public:
+    /*!
     * @function withNumber
     *
     * @abstract
@@ -107,12 +105,9 @@ public:
     * and <code>@link addValue addValue@/link</code>,
     * but you can't change the bit size.
     */
-    static OSNumber * withNumber(
-        unsigned long long value,
-        unsigned int       numberOfBits);
+    static OSNumber *withNumber(unsigned long long value, unsigned int numberOfBits);
 
-
-   /*!
+    /*!
     * @function withNumber
     *
     * @abstract
@@ -142,12 +137,9 @@ public:
     * and <code>@link addValue addValue@/link</code>,
     * but you can't change the bit size.
     */
-    static OSNumber * withNumber(
-        const char   * valueString,
-        unsigned int   numberOfBits);
+    static OSNumber *withNumber(const char *valueString, unsigned int numberOfBits);
 
-
-   /*!
+    /*!
     * @function init
     *
     * @abstract
@@ -167,12 +159,9 @@ public:
     * withNumber(unsigned long long, unsigned int)@/link</code>
     * instead.
     */
-    virtual bool init(
-        unsigned long long value,
-        unsigned int       numberOfBits);
+    virtual bool init(unsigned long long value, unsigned int numberOfBits);
 
-
-   /*!
+    /*!
     * @function init
     *
     * @abstract
@@ -194,12 +183,9 @@ public:
     * withNumber(const char *, unsigned int)@/link</code>
     * instead.
     */
-    virtual bool init(
-        const char   * valueString,
-        unsigned int   numberOfBits);
+    virtual bool init(const char *valueString, unsigned int numberOfBits);
 
-
-   /*!
+    /*!
     * @function free
     *
     * @abstract
@@ -216,8 +202,7 @@ public:
     */
     virtual void free();
 
-
-   /*!
+    /*!
     * @function numberOfBits
     *
     * @abstract
@@ -235,8 +220,7 @@ public:
     */
     virtual unsigned int numberOfBits() const;
 
-
-   /*!
+    /*!
     * @function numberOfBytes
     *
     * @abstract
@@ -250,12 +234,10 @@ public:
     */
     virtual unsigned int numberOfBytes() const;
 
+    // xx-review: should switch to explicitly-sized int types
+    // xx-review: but that messes up C++ mangled symbols :-(
 
-// xx-review: should switch to explicitly-sized int types
-// xx-review: but that messes up C++ mangled symbols :-(
-
-
-   /*!
+    /*!
     * @function unsigned8BitValue
     *
     * @abstract
@@ -272,8 +254,7 @@ public:
     */
     virtual unsigned char unsigned8BitValue() const;
 
-
-   /*!
+    /*!
     * @function unsigned16BitValue
     *
     * @abstract
@@ -290,8 +271,7 @@ public:
     */
     virtual unsigned short unsigned16BitValue() const;
 
-
-   /*!
+    /*!
     * @function unsigned32BitValue
     *
     * @abstract
@@ -308,8 +288,7 @@ public:
     */
     virtual unsigned int unsigned32BitValue() const;
 
-
-   /*!
+    /*!
     * @function unsigned64BitValue
     *
     * @abstract
@@ -326,9 +305,9 @@ public:
     */
     virtual unsigned long long unsigned64BitValue() const;
 
-// xx-review: wow, there's no addNumber(OSNumber *)!
+    // xx-review: wow, there's no addNumber(OSNumber *)!
 
-   /*!
+    /*!
     * @function addValue
     *
     * @abstract
@@ -346,8 +325,7 @@ public:
     */
     virtual void addValue(signed long long value);
 
-
-   /*!
+    /*!
     * @function setValue
     *
     * @abstract
@@ -360,8 +338,7 @@ public:
     */
     virtual void setValue(unsigned long long value);
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -377,10 +354,9 @@ public:
     * Two OSNumber objects are considered equal
     * if they represent the same C integer value.
     */
-    virtual bool isEqualTo(const OSNumber * aNumber) const;
+    virtual bool isEqualTo(const OSNumber *aNumber) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -396,10 +372,9 @@ public:
     * An OSNumber is considered equal to another object if that object is
     * derived from OSNumber and represents the same C integer value.
     */
-    virtual bool isEqualTo(const OSMetaClassBase * anObject) const;
+    virtual bool isEqualTo(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function serialize
     *
     * @abstract
@@ -411,8 +386,7 @@ public:
     * @result
     * <code>true</code> if serialization succeeds, <code>false</code> if not.
     */
-    virtual bool serialize(OSSerialize * serializer) const;
-
+    virtual bool serialize(OSSerialize *serializer) const;
 
     OSMetaClassDeclareReservedUnused(OSNumber, 0);
     OSMetaClassDeclareReservedUnused(OSNumber, 1);

@@ -41,7 +41,7 @@
  
 */
 
-#ifndef	_YARROW_UTILS_H_
+#ifndef _YARROW_UTILS_H_
 #define _YARROW_UTILS_H_
 
 #include <dev/random/YarrowCoreLib/include/yarrow.h>
@@ -53,10 +53,10 @@ extern "C" {
 /*
  * Wipe a piece of memory clean.
  */
-void trashMemory(void* mem, int len);
+void trashMemory(void *mem, int len);
 
 #ifdef __cplusplus
-} 
+}
 #endif
 
-#endif	/* _YARROW_UTILS_H_*/
+#endif /* _YARROW_UTILS_H_*/

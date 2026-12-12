@@ -69,35 +69,35 @@
  *	errState		not a connection listener
  *	errAborted		request aborted by a Remove call
  */
-int adspCLListen(sp, pb)	/* (DSPPBPtr pb) */
-    register CCBPtr sp;
-    register struct adspcmd *pb;
+int adspCLListen(sp, pb) /* (DSPPBPtr pb) */
+register CCBPtr sp;
+register struct adspcmd *pb;
 {
     register struct adspcmd *clpb;
     gbuf_t *mp;
 
     if (sp == 0) {
-	pb->ioResult = errRefNum;
-	return EINVAL;
-    }
-	
-    if (sp->state != sListening) { /* But this isn't a connection listener! */
-	pb->ioResult = errState;
-	return EALREADY;
+        pb->ioResult = errRefNum;
+        return EINVAL;
     }
 
-    if ((mp = gbuf_copym(pb->mp))) {	/* keep a copy of the parameter block */
-	    pb->ioResult = 1;	/* not done */
-	    adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref); /* release user ioctl block */
-	    clpb = (struct adspcmd *)gbuf_rptr(mp);
-	    clpb->ioc = 0;
-	    clpb->mp = mp;
-	    if (qAddToEnd((struct qlink **)&sp->opb, (struct qlink *)clpb))	/* Add to list of listeners */
-			return EFAULT; /* bogus, but discriminate from other errors */
+    if (sp->state != sListening) { /* But this isn't a connection listener! */
+        pb->ioResult = errState;
+        return EALREADY;
+    }
+
+    if ((mp = gbuf_copym(pb->mp))) {                 /* keep a copy of the parameter block */
+        pb->ioResult = 1;                            /* not done */
+        adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref); /* release user ioctl block */
+        clpb = (struct adspcmd *)gbuf_rptr(mp);
+        clpb->ioc = 0;
+        clpb->mp = mp;
+        if (qAddToEnd((struct qlink **)&sp->opb,
+                      (struct qlink *)clpb)) /* Add to list of listeners */
+            return EFAULT;                   /* bogus, but discriminate from other errors */
     } else {
-	    pb->ioResult = errDSPQueueSize;
-	    return ENOBUFS;
+        pb->ioResult = errDSPQueueSize;
+        return ENOBUFS;
     }
     return 0;
-
 }

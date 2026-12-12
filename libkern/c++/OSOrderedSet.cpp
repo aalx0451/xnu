@@ -44,24 +44,25 @@ OSMetaClassDefineReservedUnused(OSOrderedSet, 7);
 
 #if OSALLOCDEBUG
 extern "C" {
-    extern int debug_container_malloc_size;
+extern int debug_container_malloc_size;
 };
-#define ACCUMSIZE(s) do { debug_container_malloc_size += (s); } while(0)
+    #define ACCUMSIZE(s)                        \
+        do {                                    \
+            debug_container_malloc_size += (s); \
+        } while (0)
 #else
-#define ACCUMSIZE(s)
+    #define ACCUMSIZE(s)
 #endif
 
 struct _Element {
-    const OSMetaClassBase *		obj;
-//    unsigned int	pri;
+    const OSMetaClassBase *obj;
+    //    unsigned int	pri;
 };
 
-#define EXT_CAST(obj) \
-    reinterpret_cast<OSObject *>(const_cast<OSMetaClassBase *>(obj))
+#define EXT_CAST(obj) reinterpret_cast<OSObject *>(const_cast<OSMetaClassBase *>(obj))
 
-bool OSOrderedSet::
-initWithCapacity(unsigned int inCapacity,
-                 OSOrderFunction inOrdering, void *inOrderingRef)
+bool OSOrderedSet::initWithCapacity(unsigned int inCapacity, OSOrderFunction inOrdering,
+                                    void *inOrderingRef)
 {
     int size;
 
@@ -69,31 +70,30 @@ initWithCapacity(unsigned int inCapacity,
         return false;
 
     size = sizeof(_Element) * inCapacity;
-    array = (_Element *) kalloc(size);
+    array = (_Element *)kalloc(size);
     if (!array)
         return false;
 
     count = 0;
     capacity = inCapacity;
-    capacityIncrement = (inCapacity)? inCapacity : 16;
+    capacityIncrement = (inCapacity) ? inCapacity : 16;
     ordering = inOrdering;
     orderingRef = inOrderingRef;
 
     bzero(array, size);
     ACCUMSIZE(size);
 
-    return this;	
+    return this;
 }
 
-OSOrderedSet * OSOrderedSet::
-withCapacity(unsigned int capacity,
-             OSOrderFunction ordering, void * orderingRef)
+OSOrderedSet *OSOrderedSet::withCapacity(unsigned int capacity, OSOrderFunction ordering,
+                                         void *orderingRef)
 {
     OSOrderedSet *me = new OSOrderedSet;
 
     if (me && !me->initWithCapacity(capacity, ordering, orderingRef)) {
         me->release();
-	me = 0;
+        me = 0;
     }
 
     return me;
@@ -101,24 +101,32 @@ withCapacity(unsigned int capacity,
 
 void OSOrderedSet::free()
 {
-    (void) super::setOptions(0, kImmutable);
+    (void)super::setOptions(0, kImmutable);
     flushCollection();
 
     if (array) {
         kfree(array, sizeof(_Element) * capacity);
-        ACCUMSIZE( -(sizeof(_Element) * capacity) );
+        ACCUMSIZE(-(sizeof(_Element) * capacity));
     }
 
     super::free();
 }
 
-unsigned int OSOrderedSet::getCount() const { return count; }
-unsigned int OSOrderedSet::getCapacity() const { return capacity; }
+unsigned int OSOrderedSet::getCount() const
+{
+    return count;
+}
+unsigned int OSOrderedSet::getCapacity() const
+{
+    return capacity;
+}
 unsigned int OSOrderedSet::getCapacityIncrement() const
-	{ return capacityIncrement; }
+{
+    return capacityIncrement;
+}
 unsigned int OSOrderedSet::setCapacityIncrement(unsigned int increment)
 {
-    capacityIncrement = (increment)? increment : 16;
+    capacityIncrement = (increment) ? increment : 16;
     return capacityIncrement;
 }
 
@@ -131,11 +139,10 @@ unsigned int OSOrderedSet::ensureCapacity(unsigned int newCapacity)
         return capacity;
 
     // round up
-    newCapacity = (((newCapacity - 1) / capacityIncrement) + 1)
-                * capacityIncrement;
+    newCapacity = (((newCapacity - 1) / capacityIncrement) + 1) * capacityIncrement;
     newSize = sizeof(_Element) * newCapacity;
 
-    newArray = (_Element *) kalloc(newSize);
+    newArray = (_Element *)kalloc(newSize);
     if (newArray) {
         oldSize = sizeof(_Element) * capacity;
 
@@ -182,61 +189,58 @@ bool OSOrderedSet::setObject(unsigned int index, const OSMetaClassBase *anObject
     haveUpdated();
     if (index != count) {
         for (i = count; i > index; i--)
-            array[i] = array[i-1];
+            array[i] = array[i - 1];
     }
     array[index].obj = anObject;
-//    array[index].pri = pri;
+    //    array[index].pri = pri;
     anObject->taggedRetain(OSTypeID(OSCollection));
     count++;
 
     return true;
 }
 
-
 bool OSOrderedSet::setFirstObject(const OSMetaClassBase *anObject)
 {
-    return( setObject(0, anObject));
+    return (setObject(0, anObject));
 }
 
 bool OSOrderedSet::setLastObject(const OSMetaClassBase *anObject)
 {
-    return( setObject( count, anObject));
+    return (setObject(count, anObject));
 }
 
+#define ORDER(obj1, obj2) \
+    (ordering ? ((*ordering)((const OSObject *)obj1, (const OSObject *)obj2, orderingRef)) : 0)
 
-#define ORDER(obj1,obj2) \
-    (ordering ? ((*ordering)( (const OSObject *) obj1, (const OSObject *) obj2, orderingRef)) : 0)
-
-bool OSOrderedSet::setObject(const OSMetaClassBase *anObject )
+bool OSOrderedSet::setObject(const OSMetaClassBase *anObject)
 {
     unsigned int i;
 
     // queue it behind those with same priority
-    for( i = 0;
-	(i < count) && (ORDER(array[i].obj, anObject) >= 0);
-	i++ ) {}
+    for (i = 0; (i < count) && (ORDER(array[i].obj, anObject) >= 0); i++) {
+    }
 
-    return( setObject(i, anObject));
+    return (setObject(i, anObject));
 }
 
 void OSOrderedSet::removeObject(const OSMetaClassBase *anObject)
 {
-    bool		deleted = false;
-    unsigned int 	i;
+    bool deleted = false;
+    unsigned int i;
 
     for (i = 0; i < count; i++) {
 
         if (deleted)
-            array[i-1] = array[i];
+            array[i - 1] = array[i];
         else if (array[i].obj == anObject) {
             deleted = true;
-	    haveUpdated();	// Pity we can't flush the log
+            haveUpdated(); // Pity we can't flush the log
             array[i].obj->taggedRelease(OSTypeID(OSCollection));
         }
     }
 
     if (deleted)
-	count--;
+        count--;
 }
 
 bool OSOrderedSet::containsObject(const OSMetaClassBase *anObject) const
@@ -248,44 +252,43 @@ bool OSOrderedSet::member(const OSMetaClassBase *anObject) const
 {
     unsigned int i;
 
-    for( i = 0;
-	(i < count) && (array[i].obj != anObject);
-	i++ ) {}
+    for (i = 0; (i < count) && (array[i].obj != anObject); i++) {
+    }
 
-    return( i < count);
+    return (i < count);
 }
 
 /* internal */
-OSObject *OSOrderedSet::getObject( unsigned int index ) const
+OSObject *OSOrderedSet::getObject(unsigned int index) const
 {
     if (index >= count)
         return 0;
 
-//    if( pri)
-//	*pri = array[index].pri;
+    //    if( pri)
+    //	*pri = array[index].pri;
 
-    return( const_cast<OSObject *>((const OSObject *) array[index].obj) );
+    return (const_cast<OSObject *>((const OSObject *)array[index].obj));
 }
 
 OSObject *OSOrderedSet::getFirstObject() const
 {
-    if( count)
-        return( const_cast<OSObject *>((const OSObject *) array[0].obj) );
+    if (count)
+        return (const_cast<OSObject *>((const OSObject *)array[0].obj));
     else
-	return( 0 );
+        return (0);
 }
 
 OSObject *OSOrderedSet::getLastObject() const
 {
-    if( count)
-        return( const_cast<OSObject *>((const OSObject *) array[count-1].obj) );
+    if (count)
+        return (const_cast<OSObject *>((const OSObject *)array[count - 1].obj));
     else
-	return( 0 );
+        return (0);
 }
 
-SInt32 OSOrderedSet::orderObject( const OSMetaClassBase * anObject )
+SInt32 OSOrderedSet::orderObject(const OSMetaClassBase *anObject)
 {
-    return( ORDER( anObject, 0 ));
+    return (ORDER(anObject, 0));
 }
 
 void *OSOrderedSet::getOrderingRef()
@@ -296,15 +299,15 @@ void *OSOrderedSet::getOrderingRef()
 bool OSOrderedSet::isEqualTo(const OSOrderedSet *anOrderedSet) const
 {
     unsigned int i;
-    
-    if ( this == anOrderedSet )
+
+    if (this == anOrderedSet)
         return true;
 
-    if ( count != anOrderedSet->getCount() )
+    if (count != anOrderedSet->getCount())
         return false;
 
-    for ( i = 0; i < count; i++ ) {
-        if ( !array[i].obj->isEqualTo(anOrderedSet->getObject(i)) )
+    for (i = 0; i < count; i++) {
+        if (!array[i].obj->isEqualTo(anOrderedSet->getObject(i)))
             return false;
     }
 
@@ -316,7 +319,7 @@ bool OSOrderedSet::isEqualTo(const OSMetaClassBase *anObject) const
     OSOrderedSet *oSet;
 
     oSet = OSDynamicCast(OSOrderedSet, anObject);
-    if ( oSet )
+    if (oSet)
         return isEqualTo(oSet);
     else
         return false;
@@ -324,103 +327,100 @@ bool OSOrderedSet::isEqualTo(const OSMetaClassBase *anObject) const
 
 unsigned int OSOrderedSet::iteratorSize() const
 {
-    return( sizeof(unsigned int));
+    return (sizeof(unsigned int));
 }
 
 bool OSOrderedSet::initIterator(void *inIterator) const
 {
-    unsigned int *iteratorP = (unsigned int *) inIterator;
+    unsigned int *iteratorP = (unsigned int *)inIterator;
 
     *iteratorP = 0;
     return true;
 }
 
-bool OSOrderedSet::
-getNextObjectForIterator(void *inIterator, OSObject **ret) const
+bool OSOrderedSet::getNextObjectForIterator(void *inIterator, OSObject **ret) const
 {
-    unsigned int *iteratorP = (unsigned int *) inIterator;
+    unsigned int *iteratorP = (unsigned int *)inIterator;
     unsigned int index = (*iteratorP)++;
 
     if (index < count)
-        *ret = const_cast<OSObject *>((const OSObject *) array[index].obj);
+        *ret = const_cast<OSObject *>((const OSObject *)array[index].obj);
     else
         *ret = 0;
 
     return (*ret != 0);
 }
 
-
 unsigned OSOrderedSet::setOptions(unsigned options, unsigned mask, void *)
 {
     unsigned old = super::setOptions(options, mask);
     if ((old ^ options) & mask) {
 
-	// Value changed need to recurse over all of the child collections
-	for ( unsigned i = 0; i < count; i++ ) {
-	    OSCollection *coll = OSDynamicCast(OSCollection, array[i].obj);
-	    if (coll)
-		coll->setOptions(options, mask);
-	}
+        // Value changed need to recurse over all of the child collections
+        for (unsigned i = 0; i < count; i++) {
+            OSCollection *coll = OSDynamicCast(OSCollection, array[i].obj);
+            if (coll)
+                coll->setOptions(options, mask);
+        }
     }
 
     return old;
 }
 
-OSCollection * OSOrderedSet::copyCollection(OSDictionary *cycleDict)
+OSCollection *OSOrderedSet::copyCollection(OSDictionary *cycleDict)
 {
     bool allocDict = !cycleDict;
     OSCollection *ret = 0;
     OSOrderedSet *newSet = 0;
 
     if (allocDict) {
-	cycleDict = OSDictionary::withCapacity(16);
-	if (!cycleDict)
-	    return 0;
+        cycleDict = OSDictionary::withCapacity(16);
+        if (!cycleDict)
+            return 0;
     }
 
     do {
-	// Check for a cycle
-	ret = super::copyCollection(cycleDict);
-	if (ret)
-	    continue;
-	
-	// Duplicate the set with no contents
-	newSet = OSOrderedSet::withCapacity(capacity, ordering, orderingRef);
-	if (!newSet)
-	    continue;
+        // Check for a cycle
+        ret = super::copyCollection(cycleDict);
+        if (ret)
+            continue;
 
-	// Insert object into cycle Dictionary
-	cycleDict->setObject((const OSSymbol *) this, newSet);
+        // Duplicate the set with no contents
+        newSet = OSOrderedSet::withCapacity(capacity, ordering, orderingRef);
+        if (!newSet)
+            continue;
 
-	newSet->capacityIncrement = capacityIncrement;
+        // Insert object into cycle Dictionary
+        cycleDict->setObject((const OSSymbol *)this, newSet);
 
-	// Now copy over the contents to the new duplicate
-	for (unsigned int i = 0; i < count; i++) {
-	    OSObject *obj = EXT_CAST(array[i].obj);
-	    OSCollection *coll = OSDynamicCast(OSCollection, obj);
-	    if (coll) {
-		OSCollection *newColl = coll->copyCollection(cycleDict);
-		if (newColl) {
-		    obj = newColl;	// Rely on cycleDict ref for a bit
-		    newColl->release();
-		}
-		else
-		    goto abortCopy;
-	    };
-	    newSet->setLastObject(obj);
-	};
+        newSet->capacityIncrement = capacityIncrement;
 
-	ret = newSet;
-	newSet = 0;
+        // Now copy over the contents to the new duplicate
+        for (unsigned int i = 0; i < count; i++) {
+            OSObject *obj = EXT_CAST(array[i].obj);
+            OSCollection *coll = OSDynamicCast(OSCollection, obj);
+            if (coll) {
+                OSCollection *newColl = coll->copyCollection(cycleDict);
+                if (newColl) {
+                    obj = newColl; // Rely on cycleDict ref for a bit
+                    newColl->release();
+                } else
+                    goto abortCopy;
+            };
+            newSet->setLastObject(obj);
+        };
+
+        ret = newSet;
+        newSet = 0;
 
     } while (false);
 
 abortCopy:
     if (newSet)
-	newSet->release();
+        newSet->release();
 
     if (allocDict)
-	cycleDict->release();
+        cycleDict->release();
 
     return ret;
 }

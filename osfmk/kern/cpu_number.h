@@ -54,19 +54,19 @@
  * the rights to redistribute these changes.
  */
 
-#ifdef	XNU_KERNEL_PRIVATE
+#ifdef XNU_KERNEL_PRIVATE
 
-#ifndef	_KERN_CPU_NUMBER_H_
-#define	_KERN_CPU_NUMBER_H_
+    #ifndef _KERN_CPU_NUMBER_H_
+        #define _KERN_CPU_NUMBER_H_
 
-#ifdef	MACH_KERNEL_PRIVATE
+        #ifdef MACH_KERNEL_PRIVATE
 
-extern int		master_cpu;
+extern int master_cpu;
 
-#endif	/* MACH_KERNEL_PRIVATE */
+        #endif /* MACH_KERNEL_PRIVATE */
 
-#include <machine/cpu_number.h>
+        #include <machine/cpu_number.h>
 
-#endif	/* _KERN_CPU_NUMBER_H_ */
+    #endif /* _KERN_CPU_NUMBER_H_ */
 
-#endif	/* XNU_KERNEL_PRIVATE */
+#endif /* XNU_KERNEL_PRIVATE */

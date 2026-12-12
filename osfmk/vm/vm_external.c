@@ -62,7 +62,7 @@
  *	must maintain a complete knowledge of its contents, this
  *	information takes the form of hints.
  */
-#include <string.h>	/* for memcpy()/memset() */
+#include <string.h> /* for memcpy()/memset() */
 
 #include <mach/boolean.h>
 #include <vm/vm_external.h>
@@ -103,67 +103,61 @@
  *	when existence_size <= 4 bytes (i.e., 32 pages).
  */
 
-#define	SMALL_SIZE	KALLOC_MINSIZE
-#define	LARGE_SIZE	PAGE_SIZE
+#define SMALL_SIZE KALLOC_MINSIZE
+#define LARGE_SIZE PAGE_SIZE
 
 static vm_object_size_t power_of_2(vm_object_size_t size);
 
-static vm_object_size_t
-power_of_2(vm_object_size_t size)
+static vm_object_size_t power_of_2(vm_object_size_t size)
 {
-	vm_object_size_t power;
+    vm_object_size_t power;
 
-	power = 2 * SMALL_SIZE;
-	while (power < size) {
-		power <<= 1;
-	}
-	return(power);
+    power = 2 * SMALL_SIZE;
+    while (power < size) {
+        power <<= 1;
+    }
+    return (power);
 }
 
-vm_external_map_t
-vm_external_create(
-	vm_object_offset_t	size)
+vm_external_map_t vm_external_create(vm_object_offset_t size)
 {
-	vm_object_size_t	bytes;
-	vm_external_map_t	result = VM_EXTERNAL_NULL;
+    vm_object_size_t bytes;
+    vm_external_map_t result = VM_EXTERNAL_NULL;
 
-	bytes = stob(size);
-	if (bytes <= SMALL_SIZE) {
-		result = (vm_external_map_t)kalloc(SMALL_SIZE);
-		if (result != NULL) {
-			memset(result, 0, SMALL_SIZE);
-		}
-	} else if (bytes <= LARGE_SIZE) {
-		bytes = power_of_2(bytes);
+    bytes = stob(size);
+    if (bytes <= SMALL_SIZE) {
+        result = (vm_external_map_t)kalloc(SMALL_SIZE);
+        if (result != NULL) {
+            memset(result, 0, SMALL_SIZE);
+        }
+    } else if (bytes <= LARGE_SIZE) {
+        bytes = power_of_2(bytes);
 
-		assert((vm_size_t) bytes == bytes);
-		result = (vm_external_map_t)kalloc((vm_size_t)bytes);
-		if (result != NULL) {
-			assert((size_t) bytes == bytes);
-			memset(result, 0, (size_t) bytes);
-		}
-	}
-	return(result);
+        assert((vm_size_t)bytes == bytes);
+        result = (vm_external_map_t)kalloc((vm_size_t)bytes);
+        if (result != NULL) {
+            assert((size_t)bytes == bytes);
+            memset(result, 0, (size_t)bytes);
+        }
+    }
+    return (result);
 }
 
-void
-vm_external_destroy(
-	vm_external_map_t	map,
-	vm_object_size_t	size)
+void vm_external_destroy(vm_external_map_t map, vm_object_size_t size)
 {
-	vm_object_size_t bytes;
+    vm_object_size_t bytes;
 
-	if (map == VM_EXTERNAL_NULL)
-		return;
+    if (map == VM_EXTERNAL_NULL)
+        return;
 
-	bytes = stob(size);
-	if (bytes <= SMALL_SIZE) {
-		bytes = SMALL_SIZE;
-	} else {
-		bytes = power_of_2(bytes);
-	}
-	assert((vm_size_t) bytes == bytes);
-	kfree(map, (vm_size_t) bytes);
+    bytes = stob(size);
+    if (bytes <= SMALL_SIZE) {
+        bytes = SMALL_SIZE;
+    } else {
+        bytes = power_of_2(bytes);
+    }
+    assert((vm_size_t)bytes == bytes);
+    kfree(map, (vm_size_t)bytes);
 }
 
 /*
@@ -171,122 +165,104 @@ vm_external_destroy(
  * size of the object to be mapped, i.e. the size of the map that was
  * created by vm_external_create.
  */
-vm_object_size_t
-vm_external_map_size(
-	vm_object_size_t	size)
+vm_object_size_t vm_external_map_size(vm_object_size_t size)
 {
-	vm_object_size_t	bytes;
+    vm_object_size_t bytes;
 
-	bytes = stob(size);
-	if (bytes != 0) {
-	        if (bytes <= SMALL_SIZE) {
-			bytes = SMALL_SIZE;
-		} else {
-			bytes = power_of_2(bytes);
-		}
-	}
-	return bytes;
+    bytes = stob(size);
+    if (bytes != 0) {
+        if (bytes <= SMALL_SIZE) {
+            bytes = SMALL_SIZE;
+        } else {
+            bytes = power_of_2(bytes);
+        }
+    }
+    return bytes;
 }
 
-void
-vm_external_copy(
-	vm_external_map_t	old_map,
-	vm_object_size_t	old_size,
-	vm_external_map_t	new_map)
+void vm_external_copy(vm_external_map_t old_map, vm_object_size_t old_size,
+                      vm_external_map_t new_map)
 {
-	vm_object_size_t	bytes;
+    vm_object_size_t bytes;
 
-	/*
+    /*
 	 * Cannot copy non-existent maps
 	 */
-	if ((old_map == VM_EXTERNAL_NULL) || (new_map == VM_EXTERNAL_NULL))
-		return;
+    if ((old_map == VM_EXTERNAL_NULL) || (new_map == VM_EXTERNAL_NULL))
+        return;
 
-	/*
+    /*
 	 * Copy old map to new
 	 */
-	bytes = stob(old_size);
-	assert((size_t) bytes == bytes);
-	memcpy(new_map, old_map, (size_t) bytes);
+    bytes = stob(old_size);
+    assert((size_t)bytes == bytes);
+    memcpy(new_map, old_map, (size_t)bytes);
 }
 
-boolean_t
-vm_external_within(
-	vm_object_size_t	new_size,
-	vm_object_size_t	old_size)
+boolean_t vm_external_within(vm_object_size_t new_size, vm_object_size_t old_size)
 {
-	vm_object_size_t 	new_bytes;
-	vm_object_size_t 	old_bytes;
+    vm_object_size_t new_bytes;
+    vm_object_size_t old_bytes;
 
-	assert(new_size >= old_size);
+    assert(new_size >= old_size);
 
-	/*
+    /*
 	 * "old_bytes" is calculated to be the actual amount of space
 	 * allocated for a map of size "old_size".
 	 */
-	old_bytes = stob(old_size);
-	if (old_bytes <= SMALL_SIZE) old_bytes = SMALL_SIZE;
-	else if (old_bytes <= LARGE_SIZE) old_bytes = power_of_2(old_bytes);
+    old_bytes = stob(old_size);
+    if (old_bytes <= SMALL_SIZE)
+        old_bytes = SMALL_SIZE;
+    else if (old_bytes <= LARGE_SIZE)
+        old_bytes = power_of_2(old_bytes);
 
-	/*
+    /*
 	 * "new_bytes" is the map size required to map the "new_size" object.
 	 * Since the rounding algorithms are the same, we needn't actually
 	 * round up new_bytes to get the correct answer
 	 */
-	new_bytes = stob(new_size);
+    new_bytes = stob(new_size);
 
-	return(new_bytes <= old_bytes);
+    return (new_bytes <= old_bytes);
 }
 
-vm_external_state_t
-_vm_external_state_get(
-	vm_external_map_t	map,
-	vm_object_offset_t	offset)
+vm_external_state_t _vm_external_state_get(vm_external_map_t map, vm_object_offset_t offset)
 {
-	uint64_t		bit, byte;
+    uint64_t bit, byte;
 
-	assert (map != VM_EXTERNAL_NULL);
+    assert(map != VM_EXTERNAL_NULL);
 
-	bit = atop_64(offset);
-	byte = bit >> 3;
-	if (map[byte] & (1 << (bit & 07))) {
-		return VM_EXTERNAL_STATE_EXISTS;
-	} else {
-		return VM_EXTERNAL_STATE_ABSENT;
-	}
+    bit = atop_64(offset);
+    byte = bit >> 3;
+    if (map[byte] & (1 << (bit & 07))) {
+        return VM_EXTERNAL_STATE_EXISTS;
+    } else {
+        return VM_EXTERNAL_STATE_ABSENT;
+    }
 }
 
-void
-vm_external_state_set(
-	vm_external_map_t	map,
-	vm_object_offset_t	offset)
+void vm_external_state_set(vm_external_map_t map, vm_object_offset_t offset)
 {
-	uint64_t		bit, byte;
+    uint64_t bit, byte;
 
-	if (map == VM_EXTERNAL_NULL)
-		return;
+    if (map == VM_EXTERNAL_NULL)
+        return;
 
-	bit = atop_64(offset);
-	byte = bit >> 3;
-	map[byte] |= (1 << (bit & 07));
+    bit = atop_64(offset);
+    byte = bit >> 3;
+    map[byte] |= (1 << (bit & 07));
 }
 
-void
-vm_external_state_clr(
-	vm_external_map_t	map,
-	vm_object_offset_t	offset)
+void vm_external_state_clr(vm_external_map_t map, vm_object_offset_t offset)
 {
-	uint64_t		bit, byte;
+    uint64_t bit, byte;
 
-	if (map == VM_EXTERNAL_NULL)
-		return;
+    if (map == VM_EXTERNAL_NULL)
+        return;
 
-	bit = atop_64(offset);
-	byte = bit >> 3;
-	map[byte] &= ~(1 << (bit & 07));
+    bit = atop_64(offset);
+    byte = bit >> 3;
+    map[byte] &= ~(1 << (bit & 07));
 }
 
-void	
-vm_external_module_initialize(void)
-{
-}
+void vm_external_module_initialize(void) {}

@@ -30,13 +30,13 @@
 #include <IOKit/pwr_mgt/IOPMinformee.h>
 
 #define super OSObject
-OSDefineMetaClassAndStructors(IOPMinformeeList,OSObject)
+OSDefineMetaClassAndStructors(IOPMinformeeList, OSObject)
 
 //*********************************************************************************
 // init
 //
 //*********************************************************************************
-void IOPMinformeeList::initialize ( void )
+void IOPMinformeeList::initialize(void)
 {
     firstItem = NULL;
     length = 0;
@@ -46,10 +46,10 @@ void IOPMinformeeList::initialize ( void )
 // getSharedRecursiveLock
 //
 //******************************************************************************
-IORecursiveLock *IOPMinformeeList::getSharedRecursiveLock( void )
+IORecursiveLock *IOPMinformeeList::getSharedRecursiveLock(void)
 {
     static IORecursiveLock *sharedListLock = NULL;
-    
+
     /* A running system could have 50-60+ instances of IOPMInformeeList. 
      * They'll share this lock, since list insertion and removal is relatively
      * rare, and generally tied to major events like device discovery.
@@ -61,57 +61,53 @@ IORecursiveLock *IOPMinformeeList::getSharedRecursiveLock( void )
      * we don't worry about freeing this lock.
      */
 
-    if ( NULL == sharedListLock )
-    {
+    if (NULL == sharedListLock) {
         sharedListLock = IORecursiveLockAlloc();
     }
     return sharedListLock;
 }
 
- //*********************************************************************************
+//*********************************************************************************
 // appendNewInformee
- //
- //*********************************************************************************
-IOPMinformee *IOPMinformeeList::appendNewInformee ( IOService * newObject )
+//
+//*********************************************************************************
+IOPMinformee *IOPMinformeeList::appendNewInformee(IOService *newObject)
 {
-    IOPMinformee * newInformee;
-    
+    IOPMinformee *newInformee;
+
     if (!newObject)
         return NULL;
- 
-    newInformee = IOPMinformee::withObject (newObject);    
+
+    newInformee = IOPMinformee::withObject(newObject);
 
     if (!newInformee)
         return NULL;
 
-    if( IOPMNoErr == addToList (newInformee))
+    if (IOPMNoErr == addToList(newInformee))
         return newInformee;
     else
         return NULL;
 }
-
 
 //*********************************************************************************
 // addToList
 // *OBSOLETE* do not call from outside of this file.
 // Try appendNewInformee() instead
 //*********************************************************************************
-IOReturn IOPMinformeeList::addToList ( IOPMinformee * newInformee )
+IOReturn IOPMinformeeList::addToList(IOPMinformee *newInformee)
 {
-    IOPMinformee * nextInformee;
-    IORecursiveLock    *listLock = getSharedRecursiveLock();
+    IOPMinformee *nextInformee;
+    IORecursiveLock *listLock = getSharedRecursiveLock();
 
-    if(!listLock)
+    if (!listLock)
         return kIOReturnError;
 
     IORecursiveLockLock(listLock);
-    nextInformee = firstItem;				
-    
+    nextInformee = firstItem;
+
     // Is new object already in the list?
-    while (  nextInformee != NULL ) 
-    {
-        if ( nextInformee->whatObject == newInformee->whatObject ) 
-        {
+    while (nextInformee != NULL) {
+        if (nextInformee->whatObject == newInformee->whatObject) {
             // object is present; just exit
             goto unlock_and_exit;
         }
@@ -128,38 +124,34 @@ unlock_and_exit:
     return IOPMNoErr;
 }
 
-
 //*********************************************************************************
 // removeFromList
 //
 // Find the item in the list, unlink it, and free it.
 //*********************************************************************************
 
-IOReturn IOPMinformeeList::removeFromList ( IOService * theItem )
+IOReturn IOPMinformeeList::removeFromList(IOService *theItem)
 {
-    IOPMinformee * item = firstItem;
-    IOPMinformee * temp;
-    IORecursiveLock    *listLock = getSharedRecursiveLock();
+    IOPMinformee *item = firstItem;
+    IOPMinformee *temp;
+    IORecursiveLock *listLock = getSharedRecursiveLock();
 
-    if ( NULL == item ) 
+    if (NULL == item)
         return IOPMNoErr;
-    if(!listLock) 
+    if (!listLock)
         return kIOReturnError;
 
-    IORecursiveLockLock( listLock );
-    
-    if ( item->whatObject == theItem ) 
-    {
+    IORecursiveLockLock(listLock);
+
+    if (item->whatObject == theItem) {
         firstItem = item->nextInList;
         length--;
         item->release();
         goto unlock_and_exit;
     }
-    
-    while ( item->nextInList != NULL ) 
-    {
-        if ( item->nextInList->whatObject == theItem ) 
-        {
+
+    while (item->nextInList != NULL) {
+        if (item->nextInList->whatObject == theItem) {
             temp = item->nextInList;
             item->nextInList = temp->nextInList;
             length--;
@@ -174,13 +166,12 @@ unlock_and_exit:
     return IOPMNoErr;
 }
 
-
 //*********************************************************************************
 // firstInList
 //
 //*********************************************************************************
 
-IOPMinformee * IOPMinformeeList::firstInList ( void )
+IOPMinformee *IOPMinformeeList::firstInList(void)
 {
     return firstItem;
 }
@@ -190,10 +181,10 @@ IOPMinformee * IOPMinformeeList::firstInList ( void )
 //
 //*********************************************************************************
 
-IOPMinformee * IOPMinformeeList::nextInList ( IOPMinformee * currentItem )
+IOPMinformee *IOPMinformeeList::nextInList(IOPMinformee *currentItem)
 {
-    if ( currentItem != NULL ) {
-       return (currentItem->nextInList);
+    if (currentItem != NULL) {
+        return (currentItem->nextInList);
     }
     return NULL;
 }
@@ -203,7 +194,7 @@ IOPMinformee * IOPMinformeeList::nextInList ( IOPMinformee * currentItem )
 //
 //*********************************************************************************
 
-unsigned long IOPMinformeeList::numberOfItems ( void )
+unsigned long IOPMinformeeList::numberOfItems(void)
 {
     return length;
 }
@@ -215,13 +206,13 @@ unsigned long IOPMinformeeList::numberOfItems ( void )
 // by the parameter.  Return a pointer to the list item or NULL.
 //*********************************************************************************
 
-IOPMinformee * IOPMinformeeList::findItem ( IOService * driverOrChild )
+IOPMinformee *IOPMinformeeList::findItem(IOService *driverOrChild)
 {
-    IOPMinformee * nextObject;
+    IOPMinformee *nextObject;
 
     nextObject = firstInList();
-    while (  nextObject != NULL ) {
-        if ( nextObject->whatObject == driverOrChild ) {
+    while (nextObject != NULL) {
+        if (nextObject->whatObject == driverOrChild) {
             return nextObject;
         }
         nextObject = nextInList(nextObject);
@@ -229,24 +220,21 @@ IOPMinformee * IOPMinformeeList::findItem ( IOService * driverOrChild )
     return NULL;
 }
 
-
-
 //*********************************************************************************
 // free
 //
 // Free all items in the list, and then free the list itself
 //*********************************************************************************
 
-void IOPMinformeeList::free (void )
+void IOPMinformeeList::free(void)
 {
-    IOPMinformee * next = firstItem;
+    IOPMinformee *next = firstItem;
 
-    while ( next != NULL ) {
+    while (next != NULL) {
         firstItem = next->nextInList;
         length--;
         next->release();
-        next = firstItem;        
+        next = firstItem;
     }
-super::free();
+    super::free();
 }
-

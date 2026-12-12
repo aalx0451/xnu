@@ -81,28 +81,28 @@
 #include <sys/shm_internal.h>
 #include <sys/aio_kern.h>
 
-struct	timezone tz = { TIMEZONE, PST };
+struct timezone tz = {TIMEZONE, PST};
 
-#define	NPROC (20 + 16 * MAXUSERS)
-#define HNPROC 2500	/* based on thread_max */
-int	maxproc = NPROC;
-int	maxprocperuid = NPROC/2;
-/*__private_extern__*/ int hard_maxproc = HNPROC;	/* hardcoded limit */
-int nprocs = 0; /* XXX */
+#define NPROC (20 + 16 * MAXUSERS)
+#define HNPROC 2500 /* based on thread_max */
+int maxproc = NPROC;
+int maxprocperuid = NPROC / 2;
+/*__private_extern__*/ int hard_maxproc = HNPROC; /* hardcoded limit */
+int nprocs = 0;                                   /* XXX */
 
 //#define	NTEXT (80 + NPROC / 8)			/* actually the object cache */
-int desiredvnodes = 0;				/* desiredvnodes is set explicitly in unix_startup.c */
-uint32_t kern_maxvnodes = 0;		/* global, to be read from the device tree */
+int desiredvnodes = 0;       /* desiredvnodes is set explicitly in unix_startup.c */
+uint32_t kern_maxvnodes = 0; /* global, to be read from the device tree */
 
 #define MAXFILES (OPEN_MAX + 2048)
-int	maxfiles = MAXFILES;
+int maxfiles = MAXFILES;
 
-unsigned int	ncallout = 16 + 2*NPROC;
+unsigned int ncallout = 16 + 2 * NPROC;
 unsigned int nmbclusters = NMBCLUSTERS;
-int	nport = NPROC / 2;
+int nport = NPROC / 2;
 
 #define MAXSOCKETS NMBCLUSTERS
-int	maxsockets = MAXSOCKETS;
+int maxsockets = MAXSOCKETS;
 
 /*
  *  async IO (aio) configurable limits
@@ -116,10 +116,9 @@ int aio_worker_threads = CONFIG_AIO_THREAD_COUNT;
  * them here forces loader errors if this file is omitted
  * (if they've been externed everywhere else; hah!).
  */
-struct 	callout *callout;
-struct	cblock *cfree;
-struct	cblock *cfreelist = NULL;
-int	cfreecount = 0;
-struct	buf *buf_headers;
-struct	domain *domains;
-
+struct callout *callout;
+struct cblock *cfree;
+struct cblock *cfreelist = NULL;
+int cfreecount = 0;
+struct buf *buf_headers;
+struct domain *domains;

@@ -61,21 +61,19 @@
  *	@(#)clist.h	8.1 (Berkeley) 6/4/93
  */
 
-#ifndef	_SYS_CLIST_H_
+#ifndef _SYS_CLIST_H_
 #define _SYS_CLIST_H_
-
 
 #ifdef KERNEL_PRIVATE
 
 struct cblock {
-	struct cblock *c_next;		/* next cblock in queue */
-	char c_quote[CBQSIZE];		/* quoted characters */
-	char c_info[CBSIZE];		/* characters */
+    struct cblock *c_next; /* next cblock in queue */
+    char c_quote[CBQSIZE]; /* quoted characters */
+    char c_info[CBSIZE];   /* characters */
 };
 
-extern	struct cblock *cfree, *cfreelist;
-extern	int cfreecount, nclist;
+extern struct cblock *cfree, *cfreelist;
+extern int cfreecount, nclist;
 #endif /* KERNEL_PRIVATE */
 
-#endif	/* _SYS_CLIST_H_ */
-
+#endif /* _SYS_CLIST_H_ */

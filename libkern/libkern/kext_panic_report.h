@@ -25,8 +25,8 @@
  * 
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
-#ifndef	_KEXT_PANIC_REPORT_H_
-#define	_KEXT_PANIC_REPORT_H_
+#ifndef _KEXT_PANIC_REPORT_H_
+#define _KEXT_PANIC_REPORT_H_
 
 #include <sys/cdefs.h>
 
@@ -37,8 +37,8 @@ __BEGIN_DECLS
 *******************************************************************************/
 
 typedef struct subs_entry_t {
-    const char * substring;
-    char         substitute;
+    const char *substring;
+    char substitute;
 } subs_entry_t;
 
 /* Prefix substitution list. Common prefixes are replaced with a single
@@ -47,14 +47,12 @@ typedef struct subs_entry_t {
  * List should be in descending order of # components, and should then
  * be in descending frequency order.
  */
-subs_entry_t kext_identifier_prefix_subs[] = {
-    { "com.apple.driver.",   '>' },
-    { "com.apple.iokit.",    '|' },
-    { "com.apple.security.", '$' },
-    { "com.apple.",          '@' },
+subs_entry_t kext_identifier_prefix_subs[] = {{"com.apple.driver.", '>'},
+                                              {"com.apple.iokit.", '|'},
+                                              {"com.apple.security.", '$'},
+                                              {"com.apple.", '@'},
 
-    { (char *)0,             '\0' }
-};
+                                              {(char *)0, '\0'}};
 
 /* Substring substitution list. Substrings are replaced with a '!' followed
  * by a single letter mapping to the original string.
@@ -63,20 +61,19 @@ subs_entry_t kext_identifier_prefix_subs[] = {
  * groups containing same prefix, in descending length order.
  */
 subs_entry_t kext_identifier_substring_subs[] = {
-    { "AppleUSB",   'U' },
-    { "Apple",      'A' },
-    { "Family",     'F' },
-    { "Storage",    'S' },
-    { "Controller", 'C' },
-    { "Bluetooth",  'B' },
-    { "Intel",      'I' },
-    
-    // CHUD kexts, typically not on user installs
-    { "Profile",    'P' },
-    { "Action",     'a' },   // maybe K if we want to stick to all-caps
+    {"AppleUSB", 'U'},
+    {"Apple", 'A'},
+    {"Family", 'F'},
+    {"Storage", 'S'},
+    {"Controller", 'C'},
+    {"Bluetooth", 'B'},
+    {"Intel", 'I'},
 
-    { (char *)0,    '\0' }
-};
+    // CHUD kexts, typically not on user installs
+    {"Profile", 'P'},
+    {"Action", 'a'}, // maybe K if we want to stick to all-caps
+
+    {(char *)0, '\0'}};
 
 __END_DECLS
 #endif /* _KEXT_PANIC_REPORT_H_ */

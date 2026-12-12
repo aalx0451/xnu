@@ -61,7 +61,7 @@
  */
 
 #ifndef _SYS_LOCKF_H_
-#define	_SYS_LOCKF_H_
+#define _SYS_LOCKF_H_
 
 #include <sys/queue.h>
 #include <sys/cdefs.h>
@@ -85,16 +85,16 @@ TAILQ_HEAD(locklist, lockf);
 #pragma pack(4)
 
 struct lockf {
-	short	lf_flags;	    /* Semantics: F_POSIX, F_FLOCK, F_WAIT */
-	short	lf_type;	 /* Lock type: F_RDLCK, F_WRLCK */
-	off_t	lf_start;	    /* Byte # of the start of the lock */
-	off_t	lf_end;		    /* Byte # of the end of the lock (-1=EOF) */
-	caddr_t	lf_id;		    /* Id of the resource holding the lock */
-	struct	lockf **lf_head;    /* Back pointer to the head of the locf list */
-	struct vnode *lf_vnode;	    /* Back pointer to the inode */
-	struct	lockf *lf_next;	    /* Pointer to the next lock on this inode */
-	struct	locklist lf_blkhd;  /* List of requests blocked on this lock */
-	TAILQ_ENTRY(lockf) lf_block;/* A request waiting for a lock */
+    short lf_flags;              /* Semantics: F_POSIX, F_FLOCK, F_WAIT */
+    short lf_type;               /* Lock type: F_RDLCK, F_WRLCK */
+    off_t lf_start;              /* Byte # of the start of the lock */
+    off_t lf_end;                /* Byte # of the end of the lock (-1=EOF) */
+    caddr_t lf_id;               /* Id of the resource holding the lock */
+    struct lockf **lf_head;      /* Back pointer to the head of the locf list */
+    struct vnode *lf_vnode;      /* Back pointer to the inode */
+    struct lockf *lf_next;       /* Pointer to the next lock on this inode */
+    struct locklist lf_blkhd;    /* List of requests blocked on this lock */
+    TAILQ_ENTRY(lockf) lf_block; /* A request waiting for a lock */
 };
 
 #pragma pack()
@@ -105,15 +105,15 @@ struct lockf {
 __BEGIN_DECLS
 
 #ifdef KERNEL_PRIVATE
-int	lf_advlock(struct vnop_advlock_args *);
-int	lf_assert(struct vnop_advlock_args *, void **);
-void	lf_commit(void *, int);
-void	lf_abort_advlocks(vnode_t);
+int lf_advlock(struct vnop_advlock_args *);
+int lf_assert(struct vnop_advlock_args *, void **);
+void lf_commit(void *, int);
+void lf_abort_advlocks(vnode_t);
 
-#ifdef LOCKF_DEBUG
-void	lf_print(char *, struct lockf *);
-void	lf_printlist(char *, struct lockf *);
-#endif
+    #ifdef LOCKF_DEBUG
+void lf_print(char *, struct lockf *);
+void lf_printlist(char *, struct lockf *);
+    #endif
 #endif /* KERNEL_PRIVATE */
 
 __END_DECLS

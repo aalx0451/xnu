@@ -28,7 +28,6 @@
 # Use is subject to license terms.
 #
 
-
 include Makefile.benchmarks
 
 ARCH = i386
@@ -37,43 +36,43 @@ BINS=		$(ALL:%=bin-$(ARCH)/%) bin-$(ARCH)/tattle
 
 # TARBALL_CONTENTS = 	\
 	Makefile.benchmarks \
-	Makefile.SunOS 	\
-	Makefile.Linux 	\
-	Makefile.Aix 	\
-	Makefile.com 	\
-	Makefile	\
-	$(ALL:%=%.c)	\
-	elided.c	\
-	exec_bin.c	\
-	libmicro.c	\
-	libmicro_main.c	\
-	libmicro.h	\
-	recurse2.c	\
-	benchmark_finibatch.c 	\
-	benchmark_initbatch.c	\
-	benchmark_optswitch.c	\
-	benchmark_fini.c	\
-	benchmark_init.c	\
-	benchmark_result.c	\
-	benchmark_finirun.c	\
-	benchmark_initrun.c	\
-	benchmark_initworker.c	\
-	benchmark_finiworker.c	\
-	bench		\
-	bench.sh	\
-	coreos_bench	\
-	coreos_bench.sh	\
-	mk_tarball	\
-	multiview	\
-	multiview.sh	\
-	OPENSOLARIS.LICENSE	\
-	tattle.c	\
-	wrapper		\
-	wrapper.sh	\
+	Makefile.SunOS \
+	Makefile.Linux \
+	Makefile.Aix \
+	Makefile.com \
+	Makefile \
+	$(ALL:%=%.c) \
+	elided.c \
+	exec_bin.c \
+	libmicro.c \
+	libmicro_main.c \
+	libmicro.h \
+	recurse2.c \
+	benchmark_finibatch.c \
+	benchmark_initbatch.c \
+	benchmark_optswitch.c \
+	benchmark_fini.c \
+	benchmark_init.c \
+	benchmark_result.c \
+	benchmark_finirun.c \
+	benchmark_initrun.c \
+	benchmark_initworker.c \
+	benchmark_finiworker.c \
+	bench \
+	bench.sh \
+	coreos_bench \
+	coreos_bench.sh \
+	mk_tarball \
+	multiview \
+	multiview.sh \
+	OPENSOLARIS.LICENSE \
+	tattle.c \
+	wrapper \
+	wrapper.sh \
 	README
 
 ifeq "$(Embedded)" "YES"
-SEMOP_FLAG= 
+    SEMOP_FLAG=
 endif
 
 default $(ALL) run cstyle lint tattle: $(BINS)
@@ -90,12 +89,12 @@ default $(ALL) run cstyle lint tattle: $(BINS)
 	@mkdir -p bin-$(ARCH); cd bin-$(ARCH); MACH=$(ARCH) $(MAKE) -f ../Makefile.`uname -s` ARCH=$(ARCH) UNAME_RELEASE=`uname -r | sed 's/\./_/g'` $@
 	@echo "code signing all the binaries under bin-$(ARCH) and apple/bin-$(ARCH)"
 	@for file in $(abspath bin-$(ARCH)/*) $(abspath apple/bin-$(ARCH)/*);do        \
-		if test -x $$file;then  \
-			codesign -s - $$file 1>& /dev/null ;    \
-		fi;     \
+		if test -x $$file;then \
+			codesign -s - $$file 1>& /dev/null ; \
+		fi; \
 	done;
 	@echo "done"
-	
+
 .PHONY: clean clean_subdirs clean_$(SUBDIRS)
 
 clean: clean_subdirs
@@ -104,7 +103,7 @@ clean: clean_subdirs
 clean_subdirs:
 	for dir in $(SUBDIRS); do $(MAKE) -C $$dir clean; done
 
-bin:	
+bin:
 	@mkdir -p bin-$(ARCH)
 
 $(BINS): bin
@@ -115,7 +114,6 @@ $(BINS): bin
 # commenting the lbMicro.tar as it is not being used.
 # libMicro.tar:	FORCE
 #	@chmod +x ./mk_tarball wrapper
-#	@./mk_tarball $(TARBALL_CONTENTS) 
- 
-# FORCE:
+#	@./mk_tarball $(TARBALL_CONTENTS)
 
+# FORCE:

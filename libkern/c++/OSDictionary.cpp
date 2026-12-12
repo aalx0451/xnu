@@ -29,7 +29,6 @@
 /* OSDictionary.cpp converted to C++ by gvdl on Fri 1998-10-30 */
 /* OSDictionary.cpp rewritten by gvdl on Fri 1998-10-30 */
 
-
 #include <libkern/c++/OSDictionary.h>
 #include <libkern/c++/OSArray.h>
 #include <libkern/c++/OSSymbol.h>
@@ -51,15 +50,17 @@ OSMetaClassDefineReservedUnused(OSDictionary, 7);
 
 #if OSALLOCDEBUG
 extern "C" {
-    extern int debug_container_malloc_size;
+extern int debug_container_malloc_size;
 };
-#define ACCUMSIZE(s) do { debug_container_malloc_size += (s); } while(0)
+    #define ACCUMSIZE(s)                        \
+        do {                                    \
+            debug_container_malloc_size += (s); \
+        } while (0)
 #else
-#define ACCUMSIZE(s)
+    #define ACCUMSIZE(s)
 #endif
 
-#define EXT_CAST(obj) \
-    reinterpret_cast<OSObject *>(const_cast<OSMetaClassBase *>(obj))
+#define EXT_CAST(obj) reinterpret_cast<OSObject *>(const_cast<OSMetaClassBase *>(obj))
 
 bool OSDictionary::initWithCapacity(unsigned int inCapacity)
 {
@@ -68,9 +69,9 @@ bool OSDictionary::initWithCapacity(unsigned int inCapacity)
 
     int size = inCapacity * sizeof(dictEntry);
 
-//fOptions |= kSort;
+    //fOptions |= kSort;
 
-    dictionary = (dictEntry *) kalloc(size);
+    dictionary = (dictEntry *)kalloc(size);
     if (!dictionary)
         return false;
 
@@ -79,25 +80,23 @@ bool OSDictionary::initWithCapacity(unsigned int inCapacity)
 
     count = 0;
     capacity = inCapacity;
-    capacityIncrement = (inCapacity)? inCapacity : 16;
+    capacityIncrement = (inCapacity) ? inCapacity : 16;
 
-    return true;	
+    return true;
 }
 
-bool OSDictionary::initWithObjects(const OSObject *objects[],
-                                   const OSSymbol *keys[],
-                                   unsigned int theCount,
-                                   unsigned int theCapacity)
+bool OSDictionary::initWithObjects(const OSObject *objects[], const OSSymbol *keys[],
+                                   unsigned int theCount, unsigned int theCapacity)
 {
     unsigned int newCapacity = theCount;
 
     if (!objects || !keys)
         return false;
 
-    if ( theCapacity ) {
+    if (theCapacity) {
         if (theCount > theCapacity)
             return false;
-        
+
         newCapacity = theCapacity;
     }
 
@@ -111,20 +110,18 @@ bool OSDictionary::initWithObjects(const OSObject *objects[],
             return false;
     }
 
-    return true;	
+    return true;
 }
 
-bool OSDictionary::initWithObjects(const OSObject *objects[],
-                                   const OSString *keys[],
-                                   unsigned int theCount,
-                                   unsigned int theCapacity)
+bool OSDictionary::initWithObjects(const OSObject *objects[], const OSString *keys[],
+                                   unsigned int theCount, unsigned int theCapacity)
 {
     unsigned int newCapacity = theCount;
 
     if (!objects || !keys)
         return false;
 
-    if ( theCapacity ) {
+    if (theCapacity) {
         if (theCount > theCapacity)
             return false;
 
@@ -152,20 +149,19 @@ bool OSDictionary::initWithObjects(const OSObject *objects[],
     return true;
 }
 
-bool OSDictionary::initWithDictionary(const OSDictionary *dict,
-                                      unsigned int theCapacity)
+bool OSDictionary::initWithDictionary(const OSDictionary *dict, unsigned int theCapacity)
 {
     unsigned int newCapacity;
 
-    if ( !dict )
+    if (!dict)
         return false;
 
     newCapacity = dict->count;
 
-    if ( theCapacity ) {
-        if ( dict->count > theCapacity )
+    if (theCapacity) {
+        if (dict->count > theCapacity)
             return false;
-        
+
         newCapacity = theCapacity;
     }
 
@@ -173,12 +169,12 @@ bool OSDictionary::initWithDictionary(const OSDictionary *dict,
         return false;
 
     if ((kSort & fOptions) && !(kSort & dict->fOptions)) {
-	for (unsigned int i = 0; i < dict->count; i++) {
-	    if (!setObject(dict->dictionary[i].key, dict->dictionary[i].value)) {
-		return false;
-	    }
-	}
-	return true;
+        for (unsigned int i = 0; i < dict->count; i++) {
+            if (!setObject(dict->dictionary[i].key, dict->dictionary[i].value)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     count = dict->count;
@@ -203,10 +199,8 @@ OSDictionary *OSDictionary::withCapacity(unsigned int capacity)
     return me;
 }
 
-OSDictionary *OSDictionary::withObjects(const OSObject *objects[],
-                                        const OSSymbol *keys[],
-                                        unsigned int count,
-                                        unsigned int capacity)
+OSDictionary *OSDictionary::withObjects(const OSObject *objects[], const OSSymbol *keys[],
+                                        unsigned int count, unsigned int capacity)
 {
     OSDictionary *me = new OSDictionary;
 
@@ -218,10 +212,8 @@ OSDictionary *OSDictionary::withObjects(const OSObject *objects[],
     return me;
 }
 
-OSDictionary *OSDictionary::withObjects(const OSObject *objects[],
-                                        const OSString *keys[],
-                                        unsigned int count,
-                                        unsigned int capacity)
+OSDictionary *OSDictionary::withObjects(const OSObject *objects[], const OSString *keys[],
+                                        unsigned int count, unsigned int capacity)
 {
     OSDictionary *me = new OSDictionary;
 
@@ -233,8 +225,7 @@ OSDictionary *OSDictionary::withObjects(const OSObject *objects[],
     return me;
 }
 
-OSDictionary *OSDictionary::withDictionary(const OSDictionary *dict,
-                                           unsigned int capacity)
+OSDictionary *OSDictionary::withDictionary(const OSDictionary *dict, unsigned int capacity)
 {
     OSDictionary *me = new OSDictionary;
 
@@ -248,18 +239,24 @@ OSDictionary *OSDictionary::withDictionary(const OSDictionary *dict,
 
 void OSDictionary::free()
 {
-    (void) super::setOptions(0, kImmutable);
+    (void)super::setOptions(0, kImmutable);
     flushCollection();
     if (dictionary) {
         kfree(dictionary, capacity * sizeof(dictEntry));
-        ACCUMSIZE( -(capacity * sizeof(dictEntry)) );
+        ACCUMSIZE(-(capacity * sizeof(dictEntry)));
     }
 
     super::free();
 }
 
-unsigned int OSDictionary::getCount() const { return count; }
-unsigned int OSDictionary::getCapacity() const { return capacity; }
+unsigned int OSDictionary::getCount() const
+{
+    return count;
+}
+unsigned int OSDictionary::getCapacity() const
+{
+    return capacity;
+}
 
 unsigned int OSDictionary::getCapacityIncrement() const
 {
@@ -268,7 +265,7 @@ unsigned int OSDictionary::getCapacityIncrement() const
 
 unsigned int OSDictionary::setCapacityIncrement(unsigned int increment)
 {
-    capacityIncrement = (increment)? increment : 16;
+    capacityIncrement = (increment) ? increment : 16;
 
     return capacityIncrement;
 }
@@ -282,11 +279,10 @@ unsigned int OSDictionary::ensureCapacity(unsigned int newCapacity)
         return capacity;
 
     // round up
-    newCapacity = (((newCapacity - 1) / capacityIncrement) + 1)
-                * capacityIncrement;
+    newCapacity = (((newCapacity - 1) / capacityIncrement) + 1) * capacityIncrement;
     newSize = sizeof(dictEntry) * newCapacity;
 
-    newDict = (dictEntry *) kalloc(newSize);
+    newDict = (dictEntry *)kalloc(newSize);
     if (newDict) {
         oldSize = sizeof(dictEntry) * capacity;
 
@@ -314,8 +310,7 @@ void OSDictionary::flushCollection()
     count = 0;
 }
 
-bool OSDictionary::
-setObject(const OSSymbol *aKey, const OSMetaClassBase *anObject)
+bool OSDictionary::setObject(const OSSymbol *aKey, const OSMetaClassBase *anObject)
 {
     unsigned int i;
     bool exists;
@@ -326,31 +321,33 @@ setObject(const OSSymbol *aKey, const OSMetaClassBase *anObject)
     // if the key exists, replace the object
 
     if (fOptions & kSort) {
-    	i = OSSymbol::bsearch(aKey, &dictionary[0], count, sizeof(dictionary[0]));
-	exists = (i < count) && (aKey == dictionary[i].key);
-    } else for (exists = false, i = 0; i < count; i++) {
-        if ((exists = (aKey == dictionary[i].key))) break;
-    }
+        i = OSSymbol::bsearch(aKey, &dictionary[0], count, sizeof(dictionary[0]));
+        exists = (i < count) && (aKey == dictionary[i].key);
+    } else
+        for (exists = false, i = 0; i < count; i++) {
+            if ((exists = (aKey == dictionary[i].key)))
+                break;
+        }
 
     if (exists) {
-	const OSMetaClassBase *oldObject = dictionary[i].value;
-    
-	haveUpdated();
-    
-	anObject->taggedRetain(OSTypeID(OSCollection));
-	dictionary[i].value = anObject;
-    
-	oldObject->taggedRelease(OSTypeID(OSCollection));
-	return true;
+        const OSMetaClassBase *oldObject = dictionary[i].value;
+
+        haveUpdated();
+
+        anObject->taggedRetain(OSTypeID(OSCollection));
+        dictionary[i].value = anObject;
+
+        oldObject->taggedRelease(OSTypeID(OSCollection));
+        return true;
     }
 
     // add new key, possibly extending our capacity
-    if (count >= capacity && count >= ensureCapacity(count+1))
+    if (count >= capacity && count >= ensureCapacity(count + 1))
         return false;
 
     haveUpdated();
 
-    bcopy(&dictionary[i], &dictionary[i+1], (count - i) * sizeof(dictionary[0]));
+    bcopy(&dictionary[i], &dictionary[i + 1], (count - i) * sizeof(dictionary[0]));
 
     aKey->taggedRetain(OSTypeID(OSCollection));
     anObject->taggedRetain(OSTypeID(OSCollection));
@@ -372,45 +369,46 @@ void OSDictionary::removeObject(const OSSymbol *aKey)
     // if the key exists, remove the object
 
     if (fOptions & kSort) {
-    	i = OSSymbol::bsearch(aKey, &dictionary[0], count, sizeof(dictionary[0]));
-	exists = (i < count) && (aKey == dictionary[i].key);
-    } else for (exists = false, i = 0; i < count; i++) {
-        if ((exists = (aKey == dictionary[i].key))) break;
-    }
+        i = OSSymbol::bsearch(aKey, &dictionary[0], count, sizeof(dictionary[0]));
+        exists = (i < count) && (aKey == dictionary[i].key);
+    } else
+        for (exists = false, i = 0; i < count; i++) {
+            if ((exists = (aKey == dictionary[i].key)))
+                break;
+        }
 
     if (exists) {
-	dictEntry oldEntry = dictionary[i];
+        dictEntry oldEntry = dictionary[i];
 
-	haveUpdated();
+        haveUpdated();
 
-	count--;
-	bcopy(&dictionary[i+1], &dictionary[i], (count - i) * sizeof(dictionary[0]));
+        count--;
+        bcopy(&dictionary[i + 1], &dictionary[i], (count - i) * sizeof(dictionary[0]));
 
-	oldEntry.key->taggedRelease(OSTypeID(OSCollection));
-	oldEntry.value->taggedRelease(OSTypeID(OSCollection));
-	return;
+        oldEntry.key->taggedRelease(OSTypeID(OSCollection));
+        oldEntry.value->taggedRelease(OSTypeID(OSCollection));
+        return;
     }
 }
-
 
 // Returns true on success, false on an error condition.
 bool OSDictionary::merge(const OSDictionary *srcDict)
 {
-    const OSSymbol * sym;
-    OSCollectionIterator * iter;
+    const OSSymbol *sym;
+    OSCollectionIterator *iter;
 
-    if ( !OSDynamicCast(OSDictionary, srcDict) )
+    if (!OSDynamicCast(OSDictionary, srcDict))
         return false;
 
     iter = OSCollectionIterator::withCollection(const_cast<OSDictionary *>(srcDict));
-    if ( !iter )
+    if (!iter)
         return false;
 
-    while ( (sym = (const OSSymbol *)iter->getNextObject()) ) {
-        const OSMetaClassBase * obj;
+    while ((sym = (const OSSymbol *)iter->getNextObject())) {
+        const OSMetaClassBase *obj;
 
         obj = srcDict->getObject(sym);
-        if ( !setObject(sym, obj) ) {
+        if (!setObject(sym, obj)) {
             iter->release();
             return false;
         }
@@ -431,92 +429,92 @@ OSObject *OSDictionary::getObject(const OSSymbol *aKey) const
     // if the key exists, return the object
 
     if (fOptions & kSort) {
-    	i = OSSymbol::bsearch(aKey, &dictionary[0], count, sizeof(dictionary[0]));
-	exists = (i < count) && (aKey == dictionary[i].key);
-    } else for (exists = false, i = 0; i < count; i++) {
-        if ((exists = (aKey == dictionary[i].key))) break;
-    }
+        i = OSSymbol::bsearch(aKey, &dictionary[0], count, sizeof(dictionary[0]));
+        exists = (i < count) && (aKey == dictionary[i].key);
+    } else
+        for (exists = false, i = 0; i < count; i++) {
+            if ((exists = (aKey == dictionary[i].key)))
+                break;
+        }
 
     if (exists) {
-	return (const_cast<OSObject *> ((const OSObject *)dictionary[i].value));
+        return (const_cast<OSObject *>((const OSObject *)dictionary[i].value));
     }
 
     return 0;
 }
 
 // Wrapper macros
-#define OBJECT_WRAP_1(cmd, k)						\
-{									\
-    const OSSymbol *tmpKey = k;						\
-    OSObject *retObj = cmd(tmpKey);					\
-									\
-    tmpKey->release();							\
-    return retObj;							\
-}
+#define OBJECT_WRAP_1(cmd, k)           \
+    {                                   \
+        const OSSymbol *tmpKey = k;     \
+        OSObject *retObj = cmd(tmpKey); \
+                                        \
+        tmpKey->release();              \
+        return retObj;                  \
+    }
 
-#define OBJECT_WRAP_2(cmd, k, o)					\
-{									\
-    const OSSymbol *tmpKey = k;						\
-    bool ret = cmd(tmpKey, o);						\
-									\
-    tmpKey->release();							\
-    return ret;								\
-}
+#define OBJECT_WRAP_2(cmd, k, o)    \
+    {                               \
+        const OSSymbol *tmpKey = k; \
+        bool ret = cmd(tmpKey, o);  \
+                                    \
+        tmpKey->release();          \
+        return ret;                 \
+    }
 
-#define OBJECT_WRAP_3(cmd, k)						\
-{									\
-    const OSSymbol *tmpKey = k;						\
-    cmd(tmpKey);							\
-    tmpKey->release();							\
-}
-
+#define OBJECT_WRAP_3(cmd, k)       \
+    {                               \
+        const OSSymbol *tmpKey = k; \
+        cmd(tmpKey);                \
+        tmpKey->release();          \
+    }
 
 bool OSDictionary::setObject(const OSString *aKey, const OSMetaClassBase *anObject)
-    OBJECT_WRAP_2(setObject, OSSymbol::withString(aKey), anObject)
-bool OSDictionary::setObject(const char *aKey, const OSMetaClassBase *anObject)
-    OBJECT_WRAP_2(setObject, OSSymbol::withCString(aKey), anObject)
+    OBJECT_WRAP_2(setObject, OSSymbol::withString(aKey),
+                  anObject) bool OSDictionary::setObject(const char *aKey,
+                                                         const OSMetaClassBase *anObject)
+        OBJECT_WRAP_2(setObject, OSSymbol::withCString(aKey), anObject)
 
-OSObject *OSDictionary::getObject(const OSString *aKey) const
-    OBJECT_WRAP_1(getObject, OSSymbol::withString(aKey))
-OSObject *OSDictionary::getObject(const char *aKey) const
-    OBJECT_WRAP_1(getObject, OSSymbol::withCString(aKey))
+            OSObject *OSDictionary::getObject(const OSString *aKey) const
+    OBJECT_WRAP_1(getObject, OSSymbol::withString(aKey)) OSObject *OSDictionary::getObject(
+        const char *aKey) const OBJECT_WRAP_1(getObject, OSSymbol::withCString(aKey))
 
-void OSDictionary::removeObject(const OSString *aKey)
-    OBJECT_WRAP_3(removeObject, OSSymbol::withString(aKey))
-void OSDictionary::removeObject(const char *aKey)
-    OBJECT_WRAP_3(removeObject, OSSymbol::withCString(aKey))
+        void OSDictionary::removeObject(const OSString *aKey)
+            OBJECT_WRAP_3(removeObject, OSSymbol::withString(aKey)) void OSDictionary::removeObject(
+                const char *aKey) OBJECT_WRAP_3(removeObject, OSSymbol::withCString(aKey))
 
-bool
-OSDictionary::isEqualTo(const OSDictionary *srcDict, const OSCollection *keys) const
+                bool OSDictionary::isEqualTo(const OSDictionary *srcDict,
+                                             const OSCollection *keys) const
 {
-    OSCollectionIterator * iter;
+    OSCollectionIterator *iter;
     unsigned int keysCount;
-    const OSMetaClassBase * obj1;
-    const OSMetaClassBase * obj2;
-    OSString * aKey;
+    const OSMetaClassBase *obj1;
+    const OSMetaClassBase *obj2;
+    OSString *aKey;
     bool ret;
 
-    if ( this == srcDict )
+    if (this == srcDict)
         return true;
 
     keysCount = keys->getCount();
-    if ( (count < keysCount) || (srcDict->getCount() < keysCount) )
+    if ((count < keysCount) || (srcDict->getCount() < keysCount))
         return false;
 
     iter = OSCollectionIterator::withCollection(keys);
-    if ( !iter )
+    if (!iter)
         return false;
 
     ret = true;
-    while ( (aKey = OSDynamicCast(OSString, iter->getNextObject())) ) {
+    while ((aKey = OSDynamicCast(OSString, iter->getNextObject()))) {
         obj1 = getObject(aKey);
         obj2 = srcDict->getObject(aKey);
-        if ( !obj1 || !obj2 ) {
+        if (!obj1 || !obj2) {
             ret = false;
             break;
         }
 
-        if ( !obj1->isEqualTo(obj2) ) {
+        if (!obj1->isEqualTo(obj2)) {
             ret = false;
             break;
         }
@@ -529,23 +527,23 @@ OSDictionary::isEqualTo(const OSDictionary *srcDict, const OSCollection *keys) c
 bool OSDictionary::isEqualTo(const OSDictionary *srcDict) const
 {
     unsigned int i;
-    const OSMetaClassBase * obj;
-    
-    if ( this == srcDict )
+    const OSMetaClassBase *obj;
+
+    if (this == srcDict)
         return true;
 
-    if ( count != srcDict->getCount() )
+    if (count != srcDict->getCount())
         return false;
 
-    for ( i = 0; i < count; i++ ) {
+    for (i = 0; i < count; i++) {
         obj = srcDict->getObject(dictionary[i].key);
-        if ( !obj )
+        if (!obj)
             return false;
 
-        if ( !dictionary[i].value->isEqualTo(obj) )
+        if (!dictionary[i].value->isEqualTo(obj))
             return false;
     }
-    
+
     return true;
 }
 
@@ -554,7 +552,7 @@ bool OSDictionary::isEqualTo(const OSMetaClassBase *anObject) const
     OSDictionary *dict;
 
     dict = OSDynamicCast(OSDictionary, anObject);
-    if ( dict )
+    if (dict)
         return isEqualTo(dict);
     else
         return false;
@@ -567,7 +565,7 @@ unsigned int OSDictionary::iteratorSize() const
 
 bool OSDictionary::initIterator(void *inIterator) const
 {
-    unsigned int *iteratorP = (unsigned int *) inIterator;
+    unsigned int *iteratorP = (unsigned int *)inIterator;
 
     *iteratorP = 0;
     return true;
@@ -575,11 +573,11 @@ bool OSDictionary::initIterator(void *inIterator) const
 
 bool OSDictionary::getNextObjectForIterator(void *inIterator, OSObject **ret) const
 {
-    unsigned int *iteratorP = (unsigned int *) inIterator;
+    unsigned int *iteratorP = (unsigned int *)inIterator;
     unsigned int index = (*iteratorP)++;
 
     if (index < count)
-        *ret = (OSObject *) dictionary[index].key;
+        *ret = (OSObject *)dictionary[index].key;
     else
         *ret = 0;
 
@@ -588,9 +586,11 @@ bool OSDictionary::getNextObjectForIterator(void *inIterator, OSObject **ret) co
 
 bool OSDictionary::serialize(OSSerialize *s) const
 {
-    if (s->previouslySerialized(this)) return true;
+    if (s->previouslySerialized(this))
+        return true;
 
-    if (!s->addXMLStartTag(this, "dict")) return false;
+    if (!s->addXMLStartTag(this, "dict"))
+        return false;
 
     for (unsigned i = 0; i < count; i++) {
         const OSSymbol *key = dictionary[i].key;
@@ -599,23 +599,30 @@ bool OSDictionary::serialize(OSSerialize *s) const
         if (!key->metaCast("OSSymbol")) {
             return false;
         }
-        if (!s->addString("<key>")) return false;
+        if (!s->addString("<key>"))
+            return false;
         const char *c = key->getCStringNoCopy();
-	while (*c) {
-	    if (*c == '<') {
-		if (!s->addString("&lt;")) return false;
-	    } else if (*c == '>') {
-		if (!s->addString("&gt;")) return false;
-	    } else if (*c == '&') {
-		if (!s->addString("&amp;")) return false;
-	    } else {
-		if (!s->addChar(*c)) return false;
-	    }
-	    c++;
-	}   
-        if (!s->addXMLEndTag("key")) return false;
+        while (*c) {
+            if (*c == '<') {
+                if (!s->addString("&lt;"))
+                    return false;
+            } else if (*c == '>') {
+                if (!s->addString("&gt;"))
+                    return false;
+            } else if (*c == '&') {
+                if (!s->addString("&amp;"))
+                    return false;
+            } else {
+                if (!s->addChar(*c))
+                    return false;
+            }
+            c++;
+        }
+        if (!s->addXMLEndTag("key"))
+            return false;
 
-        if (!dictionary[i].value->serialize(s)) return false;
+        if (!dictionary[i].value->serialize(s))
+            return false;
     }
 
     return s->addXMLEndTag("dict");
@@ -626,71 +633,70 @@ unsigned OSDictionary::setOptions(unsigned options, unsigned mask, void *)
     unsigned old = super::setOptions(options, mask);
     if ((old ^ options) & mask) {
 
-	// Value changed need to recurse over all of the child collections
-	for ( unsigned i = 0; i < count; i++ ) {
-	    OSCollection *v = OSDynamicCast(OSCollection, dictionary[i].value);
-	    if (v)
-		v->setOptions(options, mask);
-	}
+        // Value changed need to recurse over all of the child collections
+        for (unsigned i = 0; i < count; i++) {
+            OSCollection *v = OSDynamicCast(OSCollection, dictionary[i].value);
+            if (v)
+                v->setOptions(options, mask);
+        }
     }
 
     return old;
 }
 
-OSCollection * OSDictionary::copyCollection(OSDictionary *cycleDict)
+OSCollection *OSDictionary::copyCollection(OSDictionary *cycleDict)
 {
     bool allocDict = !cycleDict;
     OSCollection *ret = 0;
     OSDictionary *newDict = 0;
 
     if (allocDict) {
-	cycleDict = OSDictionary::withCapacity(16);
-	if (!cycleDict)
-	    return 0;
+        cycleDict = OSDictionary::withCapacity(16);
+        if (!cycleDict)
+            return 0;
     }
 
     do {
-	// Check for a cycle
-	ret = super::copyCollection(cycleDict);
-	if (ret)
-	    continue;
-	
-	newDict = OSDictionary::withDictionary(this);
-	if (!newDict)
-	    continue;
+        // Check for a cycle
+        ret = super::copyCollection(cycleDict);
+        if (ret)
+            continue;
 
-	// Insert object into cycle Dictionary
-	cycleDict->setObject((const OSSymbol *) this, newDict);
+        newDict = OSDictionary::withDictionary(this);
+        if (!newDict)
+            continue;
 
-	for (unsigned int i = 0; i < count; i++) {
-	    const OSMetaClassBase *obj = dictionary[i].value;
-	    OSCollection *coll = OSDynamicCast(OSCollection, EXT_CAST(obj));
+        // Insert object into cycle Dictionary
+        cycleDict->setObject((const OSSymbol *)this, newDict);
 
-	    if (coll) {
-		OSCollection *newColl = coll->copyCollection(cycleDict);
-		if (!newColl)
-		    goto abortCopy;
+        for (unsigned int i = 0; i < count; i++) {
+            const OSMetaClassBase *obj = dictionary[i].value;
+            OSCollection *coll = OSDynamicCast(OSCollection, EXT_CAST(obj));
 
-		newDict->dictionary[i].value = newColl;
+            if (coll) {
+                OSCollection *newColl = coll->copyCollection(cycleDict);
+                if (!newColl)
+                    goto abortCopy;
 
-		coll->taggedRelease(OSTypeID(OSCollection));
-		newColl->taggedRetain(OSTypeID(OSCollection));
-		newColl->release();
-	    };
-	}
+                newDict->dictionary[i].value = newColl;
 
-	ret = newDict;
-	newDict = 0;
+                coll->taggedRelease(OSTypeID(OSCollection));
+                newColl->taggedRetain(OSTypeID(OSCollection));
+                newColl->release();
+            };
+        }
+
+        ret = newDict;
+        newDict = 0;
 
     } while (false);
 
 abortCopy:
     if (newDict)
-	newDict->release();
+        newDict->release();
 
     if (allocDict)
-	cycleDict->release();
+        cycleDict->release();
 
     return ret;
 }
-

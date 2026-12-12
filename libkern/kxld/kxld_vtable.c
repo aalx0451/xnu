@@ -60,24 +60,24 @@
 #define VTABLE_HEADER_LEN_64 2
 #define VTABLE_HEADER_SIZE_64 (VTABLE_HEADER_LEN_64 * VTABLE_ENTRY_SIZE_64)
 
-static void  get_vtable_base_sizes(boolean_t is_32_bit, u_int *vtable_entry_size,
-    u_int *vtable_header_size);
+static void get_vtable_base_sizes(boolean_t is_32_bit, u_int *vtable_entry_size,
+                                  u_int *vtable_header_size);
 
 static kern_return_t init_by_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym,
-    const KXLDSect *sect, const KXLDRelocator *relocator);
+                                    const KXLDSect *sect, const KXLDRelocator *relocator);
 
-static kern_return_t init_by_entries_and_relocs(KXLDVTable *vtable, 
-    const KXLDSym *vtable_sym, const KXLDRelocator *relocator, 
-    const KXLDArray *relocs, const KXLDDict *defined_cxx_symbols);
+static kern_return_t init_by_entries_and_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym,
+                                                const KXLDRelocator *relocator,
+                                                const KXLDArray *relocs,
+                                                const KXLDDict *defined_cxx_symbols);
 
-static kern_return_t init_by_entries(KXLDVTable *vtable,
-    const KXLDRelocator *relocator, const KXLDDict *defined_cxx_symbols);
+static kern_return_t init_by_entries(KXLDVTable *vtable, const KXLDRelocator *relocator,
+                                     const KXLDDict *defined_cxx_symbols);
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_vtable_init(KXLDVTable *vtable, const KXLDSym *vtable_sym, 
-    const KXLDObject *object, const KXLDDict *defined_cxx_symbols)
+kern_return_t kxld_vtable_init(KXLDVTable *vtable, const KXLDSym *vtable_sym,
+                               const KXLDObject *object, const KXLDDict *defined_cxx_symbols)
 {
     kern_return_t rval = KERN_FAILURE;
     const KXLDArray *extrelocs = NULL;
@@ -92,13 +92,11 @@ kxld_vtable_init(KXLDVTable *vtable, const KXLDSym *vtable_sym,
 
     relocator = kxld_object_get_relocator(object);
 
-    vtable_sect = kxld_object_get_section_by_index(object, 
-        vtable_sym->sectnum);
-    require_action(vtable_sect, finish, rval=KERN_FAILURE);
+    vtable_sect = kxld_object_get_section_by_index(object, vtable_sym->sectnum);
+    require_action(vtable_sect, finish, rval = KERN_FAILURE);
 
     vtable->name = vtable_sym->name;
-    vtable->vtable = vtable_sect->data + 
-        kxld_sym_get_section_offset(vtable_sym, vtable_sect);
+    vtable->vtable = vtable_sect->data + kxld_sym_get_section_offset(vtable_sym, vtable_sect);
 
     if (kxld_object_is_linked(object)) {
         rval = init_by_entries(vtable, relocator, defined_cxx_symbols);
@@ -108,43 +106,38 @@ kxld_vtable_init(KXLDVTable *vtable, const KXLDSym *vtable_sym,
     } else {
         if (kxld_object_is_final_image(object)) {
             extrelocs = kxld_object_get_extrelocs(object);
-            require_action(extrelocs, finish,
-                rval=KERN_FAILURE;
-                kxld_log(kKxldLogPatching, kKxldLogErr, 
-                    kKxldLogMalformedVTable, 
-                    kxld_demangle(vtable->name, 
-                        &demangled_name, &demangled_length)));
+            require_action(extrelocs, finish, rval = KERN_FAILURE; kxld_log(
+                               kKxldLogPatching, kKxldLogErr, kKxldLogMalformedVTable,
+                               kxld_demangle(vtable->name, &demangled_name, &demangled_length)));
 
-            rval = init_by_entries_and_relocs(vtable, vtable_sym, 
-                relocator, extrelocs, defined_cxx_symbols);
+            rval = init_by_entries_and_relocs(vtable, vtable_sym, relocator, extrelocs,
+                                              defined_cxx_symbols);
             require_noerr(rval, finish);
         } else {
-            require_action(kxld_sect_get_num_relocs(vtable_sect) > 0, finish,
-                rval=KERN_FAILURE;
-                kxld_log(kKxldLogPatching, kKxldLogErr, 
-                    kKxldLogMalformedVTable, 
-                    kxld_demangle(vtable->name, 
-                        &demangled_name, &demangled_length)));
+            require_action(
+                kxld_sect_get_num_relocs(vtable_sect) > 0, finish, rval = KERN_FAILURE;
+                kxld_log(kKxldLogPatching, kKxldLogErr, kKxldLogMalformedVTable,
+                         kxld_demangle(vtable->name, &demangled_name, &demangled_length)));
 
             rval = init_by_relocs(vtable, vtable_sym, vtable_sect, relocator);
             require_noerr(rval, finish);
         }
-        
+
         vtable->is_patched = FALSE;
     }
 
     rval = KERN_SUCCESS;
 finish:
-    if (demangled_name) kxld_free(demangled_name, demangled_length);
+    if (demangled_name)
+        kxld_free(demangled_name, demangled_length);
 
     return rval;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static void 
-get_vtable_base_sizes(boolean_t is_32_bit, u_int *vtable_entry_size,
-    u_int *vtable_header_size)
+static void get_vtable_base_sizes(boolean_t is_32_bit, u_int *vtable_entry_size,
+                                  u_int *vtable_header_size)
 {
     check(vtable_entry_size);
     check(vtable_header_size);
@@ -162,9 +155,8 @@ get_vtable_base_sizes(boolean_t is_32_bit, u_int *vtable_entry_size,
 * Initializes a vtable object by matching up relocation entries to the vtable's
 * entries and finding the corresponding symbols.
 *******************************************************************************/
-static kern_return_t
-init_by_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym, 
-    const KXLDSect *sect, const KXLDRelocator *relocator)
+static kern_return_t init_by_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym,
+                                    const KXLDSect *sect, const KXLDRelocator *relocator)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDReloc *reloc = NULL;
@@ -186,16 +178,14 @@ init_by_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym,
 
     /* Find the first entry past the vtable padding */
 
-    (void) get_vtable_base_sizes(relocator->is_32_bit, 
-        &vtable_entry_size, &vtable_header_size);
+    (void)get_vtable_base_sizes(relocator->is_32_bit, &vtable_entry_size, &vtable_header_size);
 
-    vtable_base_offset = kxld_sym_get_section_offset(vtable_sym, sect) + 
-        vtable_header_size;
-   
+    vtable_base_offset = kxld_sym_get_section_offset(vtable_sym, sect) + vtable_header_size;
+
     /* Find the relocation entry at the start of the vtable */
 
-    rval = kxld_reloc_get_reloc_index_by_offset(&sect->relocs, 
-        vtable_base_offset, &base_reloc_index);
+    rval =
+        kxld_reloc_get_reloc_index_by_offset(&sect->relocs, vtable_base_offset, &base_reloc_index);
     require_noerr(rval, finish);
 
     /* Count the number of consecutive relocation entries to find the number of
@@ -209,7 +199,8 @@ init_by_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym,
     reloc = kxld_array_get_item(&sect->relocs, reloc_index);
     while (reloc->address == entry_offset) {
         ++nentries;
-        if (!reloc_index) break;
+        if (!reloc_index)
+            break;
 
         --reloc_index;
 
@@ -249,9 +240,8 @@ finish:
 * Initializes a vtable object by reading the symbol values out of the vtable
 * entries and performing reverse symbol lookups on those values.
 *******************************************************************************/
-static kern_return_t
-init_by_entries(KXLDVTable *vtable, const KXLDRelocator *relocator,
-    const KXLDDict *defined_cxx_symbols)
+static kern_return_t init_by_entries(KXLDVTable *vtable, const KXLDRelocator *relocator,
+                                     const KXLDDict *defined_cxx_symbols)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDVTableEntry *tmpentry = NULL;
@@ -266,16 +256,15 @@ init_by_entries(KXLDVTable *vtable, const KXLDRelocator *relocator,
     check(vtable);
     check(relocator);
 
-    (void) get_vtable_base_sizes(relocator->is_32_bit, 
-        &vtable_entry_size, &vtable_header_size);
+    (void)get_vtable_base_sizes(relocator->is_32_bit, &vtable_entry_size, &vtable_header_size);
 
     /* Count the number of entries (the vtable is null-terminated) */
 
     entry_offset = vtable_header_size;
     while (1) {
-        entry_value = kxld_relocator_get_pointer_at_addr(relocator,
-            vtable->vtable, entry_offset);
-        if (!entry_value) break;
+        entry_value = kxld_relocator_get_pointer_at_addr(relocator, vtable->vtable, entry_offset);
+        if (!entry_value)
+            break;
 
         entry_offset += vtable_entry_size;
         ++nentries;
@@ -288,12 +277,9 @@ init_by_entries(KXLDVTable *vtable, const KXLDRelocator *relocator,
 
     /* Look up the symbols for each entry */
 
-    for (i = 0, entry_offset = vtable_header_size; 
-         i < vtable->entries.nitems; 
-         ++i, entry_offset += vtable_entry_size) 
-    {
-        entry_value = kxld_relocator_get_pointer_at_addr(relocator,
-            vtable->vtable, entry_offset);
+    for (i = 0, entry_offset = vtable_header_size; i < vtable->entries.nitems;
+         ++i, entry_offset += vtable_entry_size) {
+        entry_value = kxld_relocator_get_pointer_at_addr(relocator, vtable->vtable, entry_offset);
 
         /* If we can't find the symbol, it means that the virtual function was
          * defined inline.  There's not much I can do about this; it just means
@@ -326,10 +312,10 @@ finish:
 * contain valid entries to local symbols, but still have relocation entries for
 * external symbols.
 *******************************************************************************/
-static kern_return_t
-init_by_entries_and_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym, 
-    const KXLDRelocator *relocator, const KXLDArray *relocs,
-    const KXLDDict *defined_cxx_symbols)
+static kern_return_t init_by_entries_and_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym,
+                                                const KXLDRelocator *relocator,
+                                                const KXLDArray *relocs,
+                                                const KXLDDict *defined_cxx_symbols)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDReloc *reloc = NULL;
@@ -351,8 +337,7 @@ init_by_entries_and_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym,
 
     /* Find the first entry and its offset past the vtable padding */
 
-    (void) get_vtable_base_sizes(relocator->is_32_bit, 
-        &vtable_entry_size, &vtable_header_size);
+    (void)get_vtable_base_sizes(relocator->is_32_bit, &vtable_entry_size, &vtable_header_size);
 
     /* In a final linked image, a vtable slot is valid if it is nonzero
      * (meaning the userspace linker has already resolved it) or if it has
@@ -361,12 +346,11 @@ init_by_entries_and_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym,
      */
     entry_offset = vtable_header_size;
     while (1) {
-        entry_value = kxld_relocator_get_pointer_at_addr(relocator,
-            vtable->vtable, entry_offset);
+        entry_value = kxld_relocator_get_pointer_at_addr(relocator, vtable->vtable, entry_offset);
         if (!entry_value) {
-            reloc = kxld_reloc_get_reloc_by_offset(relocs, 
-                vtable_sym->base_addr + entry_offset);
-            if (!reloc) break;
+            reloc = kxld_reloc_get_reloc_by_offset(relocs, vtable_sym->base_addr + entry_offset);
+            if (!reloc)
+                break;
         }
 
         ++nentries;
@@ -380,12 +364,9 @@ init_by_entries_and_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym,
 
     /* Find the symbols for each vtable entry */
 
-    for (i = 0, entry_offset = vtable_header_size; 
-         i < vtable->entries.nitems; 
-         ++i, entry_offset += vtable_entry_size) 
-    {
-        entry_value = kxld_relocator_get_pointer_at_addr(relocator,
-            vtable->vtable, entry_offset);
+    for (i = 0, entry_offset = vtable_header_size; i < vtable->entries.nitems;
+         ++i, entry_offset += vtable_entry_size) {
+        entry_value = kxld_relocator_get_pointer_at_addr(relocator, vtable->vtable, entry_offset);
 
         /* If we can't find a symbol, it means it is a locally-defined,
          * non-external symbol that has been stripped.  We don't patch over
@@ -397,15 +378,11 @@ init_by_entries_and_relocs(KXLDVTable *vtable, const KXLDSym *vtable_sym,
             reloc = NULL;
             sym = kxld_dict_find(defined_cxx_symbols, &entry_value);
         } else {
-            reloc = kxld_reloc_get_reloc_by_offset(relocs,
-                vtable_sym->base_addr + entry_offset);
-            require_action(reloc, finish,
-                rval=KERN_FAILURE;
-                kxld_log(kKxldLogPatching, kKxldLogErr, 
-                    kKxldLogMalformedVTable, 
-                    kxld_demangle(vtable->name, &demangled_name1, 
-                        &demangled_length1)));
-        
+            reloc = kxld_reloc_get_reloc_by_offset(relocs, vtable_sym->base_addr + entry_offset);
+            require_action(reloc, finish, rval = KERN_FAILURE; kxld_log(
+                               kKxldLogPatching, kKxldLogErr, kKxldLogMalformedVTable,
+                               kxld_demangle(vtable->name, &demangled_name1, &demangled_length1)));
+
             sym = kxld_reloc_get_symbol(relocator, reloc, /* data */ NULL);
         }
 
@@ -421,8 +398,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_vtable_clear(KXLDVTable *vtable)
+void kxld_vtable_clear(KXLDVTable *vtable)
 {
     check(vtable);
 
@@ -434,8 +410,7 @@ kxld_vtable_clear(KXLDVTable *vtable)
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_vtable_deinit(KXLDVTable *vtable)
+void kxld_vtable_deinit(KXLDVTable *vtable)
 {
     check(vtable);
 
@@ -445,23 +420,21 @@ kxld_vtable_deinit(KXLDVTable *vtable)
 
 /*******************************************************************************
 *******************************************************************************/
-KXLDVTableEntry * 
-kxld_vtable_get_entry_for_offset(const KXLDVTable *vtable, u_long offset, 
-    boolean_t is_32_bit)
+KXLDVTableEntry *kxld_vtable_get_entry_for_offset(const KXLDVTable *vtable, u_long offset,
+                                                  boolean_t is_32_bit)
 {
     KXLDVTableEntry *rval = NULL;
     u_int vtable_entry_size = 0;
     u_int vtable_header_size = 0;
     u_int vtable_entry_idx = 0;
 
-    (void) get_vtable_base_sizes(is_32_bit, 
-        &vtable_entry_size, &vtable_header_size);
+    (void)get_vtable_base_sizes(is_32_bit, &vtable_entry_size, &vtable_header_size);
 
     if (offset % vtable_entry_size) {
         goto finish;
     }
 
-    vtable_entry_idx = (u_int) ((offset - vtable_header_size) / vtable_entry_size);
+    vtable_entry_idx = (u_int)((offset - vtable_header_size) / vtable_entry_size);
     rval = kxld_array_get_item(&vtable->entries, vtable_entry_idx);
 finish:
     return rval;
@@ -470,9 +443,8 @@ finish:
 /*******************************************************************************
 * Patching vtables allows us to preserve binary compatibility across releases.
 *******************************************************************************/
-kern_return_t
-kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
-    KXLDObject *object)
+kern_return_t kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
+                                KXLDObject *object)
 {
     kern_return_t rval = KERN_FAILURE;
     const KXLDSymtab *symtab = NULL;
@@ -494,12 +466,12 @@ kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
 
     symtab = kxld_object_get_symtab(object);
 
-    require_action(!vtable->is_patched, finish, rval=KERN_SUCCESS);
-    require_action(super_vtable->is_patched, finish, rval=KERN_FAILURE);
+    require_action(!vtable->is_patched, finish, rval = KERN_SUCCESS);
+    require_action(super_vtable->is_patched, finish, rval = KERN_FAILURE);
     require_action(vtable->entries.nitems >= super_vtable->entries.nitems, finish,
-        rval=KERN_FAILURE;
-        kxld_log(kKxldLogPatching, kKxldLogErr, kKxldLogMalformedVTable, 
-            kxld_demangle(vtable->name, &demangled_name1, &demangled_length1)));
+                   rval = KERN_FAILURE;
+                   kxld_log(kKxldLogPatching, kKxldLogErr, kKxldLogMalformedVTable,
+                            kxld_demangle(vtable->name, &demangled_name1, &demangled_length1)));
 
     for (i = 0; i < super_vtable->entries.nitems; ++i) {
         child_entry = kxld_array_get_item(&vtable->entries, i);
@@ -510,7 +482,8 @@ kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
          * just skip it.
          */
 
-        if (!child_entry->unpatched.sym) continue;
+        if (!child_entry->unpatched.sym)
+            continue;
 
         /* It's possible for the patched parent entry not to have a symbol
          * (e.g. when the definition is inlined).  We can't patch this entry no
@@ -518,11 +491,13 @@ kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
          * (which is not likely).
          */
 
-        if (!parent_entry->patched.name) continue;
-        
+        if (!parent_entry->patched.name)
+            continue;
+
         /* 1) If the symbol is defined locally, do not patch */
 
-        if (kxld_sym_is_defined_locally(child_entry->unpatched.sym)) continue;
+        if (kxld_sym_is_defined_locally(child_entry->unpatched.sym))
+            continue;
 
         /* 2) If the child is a pure virtual function, do not patch.
          * In general, we want to proceed with patching when the symbol is 
@@ -531,13 +506,12 @@ kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
          * virtual property itself overrides the parent's implementation.
          */
 
-        if (kxld_sym_is_pure_virtual(child_entry->unpatched.sym)) continue;
+        if (kxld_sym_is_pure_virtual(child_entry->unpatched.sym))
+            continue;
 
         /* 3) If the symbols are the same, do not patch */
 
-        if (streq(child_entry->unpatched.sym->name, 
-                  parent_entry->patched.name)) 
-        {
+        if (streq(child_entry->unpatched.sym->name, parent_entry->patched.name)) {
             continue;
         }
 
@@ -546,14 +520,11 @@ kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
          * libraries, so it is binary-incompatible.
          */
 
-        require_action(!kxld_sym_name_is_padslot(parent_entry->patched.name),
-            finish, rval=KERN_FAILURE;
-            kxld_log(kKxldLogPatching, kKxldLogErr, 
-                kKxldLogParentOutOfDate, 
-                kxld_demangle(super_vtable->name, &demangled_name1, 
-                    &demangled_length1), 
-                kxld_demangle(vtable->name, &demangled_name2, 
-                    &demangled_length2)));
+        require_action(
+            !kxld_sym_name_is_padslot(parent_entry->patched.name), finish, rval = KERN_FAILURE;
+            kxld_log(kKxldLogPatching, kKxldLogErr, kKxldLogParentOutOfDate,
+                     kxld_demangle(super_vtable->name, &demangled_name1, &demangled_length1),
+                     kxld_demangle(vtable->name, &demangled_name2, &demangled_length2)));
 
 #if KXLD_USER_OR_STRICT_PATCHING
         /* 5) If we are doing strict patching, we prevent kexts from declaring
@@ -566,38 +537,33 @@ kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
          * should not patch it.
          */
 
-        if (kxld_object_target_supports_strict_patching(object) && 
-            !kxld_sym_is_defined(child_entry->unpatched.sym))
-        {
+        if (kxld_object_target_supports_strict_patching(object) &&
+            !kxld_sym_is_defined(child_entry->unpatched.sym)) {
             char class_name[KXLD_MAX_NAME_LEN];
             char function_prefix[KXLD_MAX_NAME_LEN];
             u_long function_prefix_len = 0;
 
-            rval = kxld_sym_get_class_name_from_vtable_name(vtable->name,
-                class_name, sizeof(class_name));
+            rval = kxld_sym_get_class_name_from_vtable_name(vtable->name, class_name,
+                                                            sizeof(class_name));
             require_noerr(rval, finish);
 
-            function_prefix_len = 
-                kxld_sym_get_function_prefix_from_class_name(class_name,
-                    function_prefix, sizeof(function_prefix));
+            function_prefix_len = kxld_sym_get_function_prefix_from_class_name(
+                class_name, function_prefix, sizeof(function_prefix));
             require(function_prefix_len, finish);
 
-            if (!strncmp(child_entry->unpatched.sym->name, 
-                    function_prefix, function_prefix_len)) 
-            {
+            if (!strncmp(child_entry->unpatched.sym->name, function_prefix, function_prefix_len)) {
                 failure = TRUE;
                 kxld_log(kKxldLogPatching, kKxldLogErr,
-                    "The %s is unpatchable because its class declares the "
-                    "method '%s' without providing an implementation.",
-                    kxld_demangle(vtable->name,
-                        &demangled_name1, &demangled_length1),
-                    kxld_demangle(child_entry->unpatched.sym->name,
-                        &demangled_name2, &demangled_length2));
+                         "The %s is unpatchable because its class declares the "
+                         "method '%s' without providing an implementation.",
+                         kxld_demangle(vtable->name, &demangled_name1, &demangled_length1),
+                         kxld_demangle(child_entry->unpatched.sym->name, &demangled_name2,
+                                       &demangled_length2));
                 continue;
             }
         }
 #endif /* KXLD_USER_OR_STRICT_PATCHING */
-    
+
         /* 6) The child symbol is unresolved and different from its parent, so
          * we need to patch it up.  We do this by modifying the relocation
          * entry of the vtable entry to point to the symbol of the parent
@@ -607,25 +573,23 @@ kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
          * that.
          */
 
-        sym = kxld_symtab_get_locally_defined_symbol_by_name(symtab, 
-            parent_entry->patched.name);
+        sym = kxld_symtab_get_locally_defined_symbol_by_name(symtab, parent_entry->patched.name);
         if (!sym) {
             rval = kxld_object_add_symbol(object, parent_entry->patched.name,
-                parent_entry->patched.addr, &sym);
+                                          parent_entry->patched.addr, &sym);
             require_noerr(rval, finish);
         }
-        require_action(sym, finish, rval=KERN_FAILURE);
+        require_action(sym, finish, rval = KERN_FAILURE);
 
         rval = kxld_symtab_get_sym_index(symtab, sym, &symindex);
         require_noerr(rval, finish);
 
         rval = kxld_reloc_update_symindex(child_entry->unpatched.reloc, symindex);
         require_noerr(rval, finish);
-        kxld_log(kKxldLogPatching, kKxldLogDetail,
-            "In vtable '%s', patching '%s' with '%s'.", 
+        kxld_log(
+            kKxldLogPatching, kKxldLogDetail, "In vtable '%s', patching '%s' with '%s'.",
             kxld_demangle(vtable->name, &demangled_name1, &demangled_length1),
-            kxld_demangle(child_entry->unpatched.sym->name, 
-                &demangled_name2, &demangled_length2), 
+            kxld_demangle(child_entry->unpatched.sym->name, &demangled_name2, &demangled_length2),
             kxld_demangle(sym->name, &demangled_name3, &demangled_length3));
 
         rval = kxld_object_patch_symbol(object, child_entry->unpatched.sym);
@@ -641,10 +605,10 @@ kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
          * in _ptmf2ptf() (in OSMetaClass.h). Better to panic here with some
          * context.
          */
-        assert(kxld_sym_is_pure_virtual(sym) || !(sym->link_addr & 1)); 
+        assert(kxld_sym_is_pure_virtual(sym) || !(sym->link_addr & 1));
     }
 
-    require_action(!failure, finish, rval=KERN_FAILURE);
+    require_action(!failure, finish, rval = KERN_FAILURE);
 
     /* Change the vtable representation from the unpatched layout to the
      * patched layout.
@@ -671,10 +635,12 @@ kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
     rval = KERN_SUCCESS;
 
 finish:
-    if (demangled_name1) kxld_free(demangled_name1, demangled_length1);
-    if (demangled_name2) kxld_free(demangled_name2, demangled_length2);
-    if (demangled_name3) kxld_free(demangled_name3, demangled_length3);
-    
+    if (demangled_name1)
+        kxld_free(demangled_name1, demangled_length1);
+    if (demangled_name2)
+        kxld_free(demangled_name2, demangled_length2);
+    if (demangled_name3)
+        kxld_free(demangled_name3, demangled_length3);
+
     return rval;
 }
-

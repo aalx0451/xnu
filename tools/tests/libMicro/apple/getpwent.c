@@ -39,11 +39,10 @@
 #include <pwd.h>
 
 #if DEBUG
-# define debug(fmt, args...)    (void) fprintf(stderr, fmt "\n" , ##args)
+    #define debug(fmt, args...) (void)fprintf(stderr, fmt "\n", ##args)
 #else
-# define debug(fmt, args...)
+    #define debug(fmt, args...)
 #endif
-
 
 // Correct use case
 //
@@ -67,53 +66,45 @@ extern int gL1CacheEnabled;
 typedef struct {
 } tsd_t;
 
-
-int
-benchmark_init()
+int benchmark_init()
 {
     debug("benchmark_init");
 
-    (void) sprintf(lm_optstr, "l:");
-    lm_tsdsize = sizeof (tsd_t);
+    (void)sprintf(lm_optstr, "l:");
+    lm_tsdsize = sizeof(tsd_t);
     lm_defB = 100;
 
     return (0);
 }
 
-
 /*
  * This is where you parse your lower-case arguments.
  */
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
     debug("benchmark_optswitch");
-    
+
     switch (opt) {
-        case 'l':
-            gL1CacheEnabled = atoi(optarg);
-            break;
+    case 'l':
+        gL1CacheEnabled = atoi(optarg);
+        break;
     }
-    
+
     return 0;
 }
 
-
 // Initialize all structures that will be used in benchmark()
 //
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
     debug("\nbenchmark_initrun");
 
     return (0);
 }
 
-
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-    int         i;
+    int i;
     struct passwd *passwd;
 
     res->re_errors = 0;
@@ -121,20 +112,18 @@ benchmark(void *tsd, result_t *res)
     debug("in to benchmark - optB = %i", lm_optB);
     for (i = 0; i < lm_optB; i++) {
 
-        errno = 0;      // this is needed explicitly due to getpwent() design
+        errno = 0; // this is needed explicitly due to getpwent() design
         passwd = getpwent();
 
         if (!passwd) {
             if (errno) {
                 debug("error: %s", strerror(errno));
                 res->re_errors++;
-            }
-            else {
+            } else {
                 // will not counted toward libmicro error
-                setpassent(1);  // rewind to the beginning of passwd file
+                setpassent(1); // rewind to the beginning of passwd file
             }
-        }
-        else {
+        } else {
             debug("pw_name: %s", passwd->pw_name);
         }
     }
@@ -144,8 +133,7 @@ benchmark(void *tsd, result_t *res)
 }
 
 // We need to release all the structures we allocated in benchmark_initrun()
-int
-benchmark_finirun(void *tsd)
+int benchmark_finirun(void *tsd)
 {
     // tsd_t    *ts = (tsd_t *)tsd;
     debug("benchmark_finirun ");
@@ -153,11 +141,9 @@ benchmark_finirun(void *tsd)
     return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-    static char    result = '\0';
+    static char result = '\0';
     debug("benchmark_result");
     return (&result);
 }
-

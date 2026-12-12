@@ -42,12 +42,11 @@
 #include <DirectoryService/DirectoryService.h>
 
 #if DEBUG
-# define debug(fmt, args...)    (void) fprintf(stderr, fmt , ##args)
+    #define debug(fmt, args...) (void)fprintf(stderr, fmt, ##args)
 // # define debug(fmt, args...)    (void) fprintf(stderr, fmt "\n" , ##args)
 #else
-# define debug(fmt, args...)
+    #define debug(fmt, args...)
 #endif
-
 
 // Correct use case
 //
@@ -61,51 +60,49 @@
 //                          1 is mimumum, but you get at least 3 benchmark run
 //                          samples. Do not set to zero. Default is 200 for most
 //                          runs in libMicro.
-// -r is the number of total records. 
+// -r is the number of total records.
 // -c is the cache hit rate for lookup. set to 10%, you need -c 10.
 //                ie. -B 100 -c 50 -r 1000 -C 200 (out of 1000 records, I want 50%
-//                     lookup, and batch size is 100. 
+//                     lookup, and batch size is 100.
 //                     To get 50% cache hit rate, you need 500 record lookups.
 //                     Batch size will be adjusted to 500 to get 500 record
 //                     lookup in each benchmark. If -r size is smaller than -B,
-//                     then -B will not be adjusted. 
+//                     then -B will not be adjusted.
 
 // Defining prefix for user and group name
 // make sure that these match the ones in LDAP records
 // ie. local_test_1 , od_test_4525, od_test_group_43, od_test_host_63
-#define LOCAL_U_PREFIX     CFSTR("local_test_")
-#define OD_U_PREFIX        CFSTR("od_test_")
-#define LOCAL_G_PREFIX     CFSTR("local_test_group_")
-#define OD_G_PREFIX        CFSTR("od_test_group_")
-#define LOCAL_H_PREFIX     CFSTR("local_test_host_")
-#define OD_H_PREFIX        CFSTR("od_test_host_")
+#define LOCAL_U_PREFIX CFSTR("local_test_")
+#define OD_U_PREFIX CFSTR("od_test_")
+#define LOCAL_G_PREFIX CFSTR("local_test_group_")
+#define OD_G_PREFIX CFSTR("od_test_group_")
+#define LOCAL_H_PREFIX CFSTR("local_test_host_")
+#define OD_H_PREFIX CFSTR("od_test_host_")
 
 /*
  *    Your state variables should live in the tsd_t struct below
  */
 typedef struct {
-    ODNodeRef    node;
+    ODNodeRef node;
 } tsd_t;
 
 // dsRecTypeStandard type dictionary
-enum {rectype_users=0, rectype_groups, rectype_hosts};
-CFStringRef rectype_dict[] = { CFSTR(kDSStdRecordTypeUsers),
-                               CFSTR(kDSStdRecordTypeGroups), 
-                               CFSTR(kDSStdRecordTypeHosts) };
+enum { rectype_users = 0, rectype_groups, rectype_hosts };
+CFStringRef rectype_dict[] = {CFSTR(kDSStdRecordTypeUsers), CFSTR(kDSStdRecordTypeGroups),
+                              CFSTR(kDSStdRecordTypeHosts)};
 
 // the number of record lookup to issue is covered by standard option optB
-static int  optRecords =    100;  // the number of total records
-static int  optCachehit =   100;  // specify cache hit rate (% of record re-lookup)
-static bool optNodeLocal =  1;    // which node to search. Local node is default
-static int  optType =       rectype_users;    // dsRecType to search for. "Users"" is the default
+static int optRecords = 100;        // the number of total records
+static int optCachehit = 100;       // specify cache hit rate (% of record re-lookup)
+static bool optNodeLocal = 1;       // which node to search. Local node is default
+static int optType = rectype_users; // dsRecType to search for. "Users"" is the default
 static const char *nodename = "/LDAPv3/127.0.0.1";
 
-static CFStringRef *key;                // username array
+static CFStringRef *key; // username array
 
 // parse -t option and return enum type: user, group, and host
 // called by benchmark_optswitch()
-int
-ds_rec_type(char *name)
+int ds_rec_type(char *name)
 {
     if (strcasecmp("u", name) == 0) {
         return (rectype_users);
@@ -118,36 +115,34 @@ ds_rec_type(char *name)
     return (-1);
 }
 
-int
-benchmark_init()
+int benchmark_init()
 {
     debug("benchmark_init");
-    (void) sprintf(lm_optstr,  "c:n:r:t:");
+    (void)sprintf(lm_optstr, "c:n:r:t:");
 
-    lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
     lm_defB = 1000;
 
-    (void) sprintf(lm_usage,
-                "\n       ------- od_query_create_with_node specific options (default: *)\n"
-                "       [-c hitrate%% (100%%*)]\n"
-                "       [-r total number of records (100*)]\n"
-                "       [-n nodename] node name to use for test\n"
-                "       [-t record type: 'u'sers, 'g'roups, 'h'osts]\n"
-                "       use -B option to specify total number of record lookups to issue"
-                "\n" );
+    (void)sprintf(lm_usage,
+                  "\n       ------- od_query_create_with_node specific options (default: *)\n"
+                  "       [-c hitrate%% (100%%*)]\n"
+                  "       [-r total number of records (100*)]\n"
+                  "       [-n nodename] node name to use for test\n"
+                  "       [-t record type: 'u'sers, 'g'roups, 'h'osts]\n"
+                  "       use -B option to specify total number of record lookups to issue"
+                  "\n");
     return (0);
 }
 
 /*
  * This is where you parse your lower-case arguments.
  */
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
     debug("benchmark_optswitch");
 
     switch (opt) {
-    case 'c':    // cache hit rate. 100% means lookup the same records over and over
+    case 'c': // cache hit rate. 100% means lookup the same records over and over
         optCachehit = atoi(optarg);
         debug("optCachehit = %d\n", optCachehit);
         if (optCachehit > 100 || optCachehit < 0) {
@@ -156,16 +151,16 @@ benchmark_optswitch(int opt, char *optarg)
         }
         break;
 
-    case 'r':    // total number of records. default is 100
+    case 'r': // total number of records. default is 100
         optRecords = atoi(optarg);
         debug("optRecords = %d\n", optRecords);
         break;
 
-    case 'n':    // node
+    case 'n': // node
         nodename = optarg;
         break;
 
-    case 't':    // dsRecType: user, group, hots
+    case 't': // dsRecType: user, group, hots
         optType = ds_rec_type(optarg);
         debug("optType = %d\n", optType);
 
@@ -182,18 +177,16 @@ benchmark_optswitch(int opt, char *optarg)
     return (0);
 }
 
-
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
     int i;
-    CFStringRef prefix;              // local user is default
-    
+    CFStringRef prefix; // local user is default
+
     debug("benchmark_initrun\n");
 
     // Adjust # of record lookups to reflect cache hit rate
     if (optCachehit < 100) {
-        optRecords  = (int) ((float) optRecords * ((float) optCachehit / 100));
+        optRecords = (int)((float)optRecords * ((float)optCachehit / 100));
         debug("# of records adjusted to %d for cache hit rate %d%%\n", optRecords, optCachehit);
     }
 
@@ -201,19 +194,20 @@ benchmark_initrun()
     // it to match the number record lookups in one batch run
     if (lm_optB < optRecords) {
         lm_optB = optRecords;
-        debug("Adjusting batch size to %d to match the lookups required in benchmark run\n", lm_optB);
+        debug("Adjusting batch size to %d to match the lookups required in benchmark run\n",
+              lm_optB);
     }
 
     switch (optType) {
-        case rectype_users:
-            prefix = (optNodeLocal) ? LOCAL_U_PREFIX : OD_U_PREFIX;
-            break;
-        case rectype_groups:
-            prefix = (optNodeLocal) ? LOCAL_G_PREFIX : OD_G_PREFIX;
-            break;
-        case rectype_hosts:
-            prefix = (optNodeLocal) ? LOCAL_H_PREFIX : OD_H_PREFIX;
-            break;
+    case rectype_users:
+        prefix = (optNodeLocal) ? LOCAL_U_PREFIX : OD_U_PREFIX;
+        break;
+    case rectype_groups:
+        prefix = (optNodeLocal) ? LOCAL_G_PREFIX : OD_G_PREFIX;
+        break;
+    case rectype_hosts:
+        prefix = (optNodeLocal) ? LOCAL_H_PREFIX : OD_H_PREFIX;
+        break;
     }
     // create an array of usernames to use in benchmark before their use
     // realtime generation in benchmark effects performance measurements
@@ -223,15 +217,12 @@ benchmark_initrun()
     // user, group, hosts key to lookup
     switch (optType) {
 
-    case rectype_users:     // users query
-    case rectype_groups:    // groups query
-    case rectype_hosts:     // hosts query
+    case rectype_users:  // users query
+    case rectype_groups: // groups query
+    case rectype_hosts:  // hosts query
         for (i = 0; i < optRecords; i++) {
-            key[i] = CFStringCreateWithFormat( kCFAllocatorDefault, 
-                                               NULL, 
-                                               CFSTR("%@%d"), 
-                                               prefix, 
-                                               i+1);
+            key[i] =
+                CFStringCreateWithFormat(kCFAllocatorDefault, NULL, CFSTR("%@%d"), prefix, i + 1);
             // CFShow(key[i]);  // print user name to check
         }
         break;
@@ -240,25 +231,22 @@ benchmark_initrun()
     return (0);
 }
 
-
 // Initialize all structures that will be used in benchmark()
 // 1. make local or network node for OD query
-// 2. create user key 
-int
-benchmark_initworker(void *tsd)
+// 2. create user key
+int benchmark_initworker(void *tsd)
 {
-    CFErrorRef    error;
+    CFErrorRef error;
     tsd_t *ts = (tsd_t *)tsd;
 
     debug("benchmark_initworker: %s", (optNodeLocal) ? "local" : "network");
 
-
     // create OD node for local or OD query
     if (optNodeLocal) {
         ts->node = ODNodeCreateWithNodeType(NULL, kODSessionDefault, kODNodeTypeLocalNodes, &error);
-    }
-    else {
-        CFStringRef nodenameStr = CFStringCreateWithCString(kCFAllocatorDefault, nodename, kCFStringEncodingUTF8);
+    } else {
+        CFStringRef nodenameStr =
+            CFStringCreateWithCString(kCFAllocatorDefault, nodename, kCFStringEncodingUTF8);
         ts->node = ODNodeCreateWithName(NULL, kODSessionDefault, nodenameStr, &error);
         CFRelease(nodenameStr);
     }
@@ -268,24 +256,23 @@ benchmark_initworker(void *tsd)
         exit(1);
     }
 
-    CFRetain (ts->node);
+    CFRetain(ts->node);
 
     debug("benchmark_initworker: ODNodeRef = 0x%lx\n", ts->node);
     return (0);
 }
 
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
 
-    tsd_t        *ts = (tsd_t *)tsd;
-    int          i;
-    ODNodeRef    node;
-    CFErrorRef   error;
-    CFArrayRef   results;
-    ODQueryRef   query;
+    tsd_t *ts = (tsd_t *)tsd;
+    int i;
+    ODNodeRef node;
+    CFErrorRef error;
+    CFArrayRef results;
+    ODQueryRef query;
 
-   res->re_errors = 0;
+    res->re_errors = 0;
     node = ts->node;
 
     debug("in to benchmark - optB = %i, node = 0x%lx \n", lm_optB, node);
@@ -293,14 +280,14 @@ benchmark(void *tsd, result_t *res)
 
         debug("loop %d: querying\n", i);
         query = ODQueryCreateWithNode(NULL,
-                        node,                        // inNode
-                        rectype_dict[optType],       // inRecordTypeOrList
-                        CFSTR(kDSNAttrRecordName),   // inAttribute
-                        kODMatchInsensitiveEqualTo,  // inMatchType
-                        key[i % optRecords],                      // inQueryValueOrList
-                        NULL,                        // inReturnAttributeOrList
-                        1,                           // inMaxResults
-                        &error);
+                                      node,                       // inNode
+                                      rectype_dict[optType],      // inRecordTypeOrList
+                                      CFSTR(kDSNAttrRecordName),  // inAttribute
+                                      kODMatchInsensitiveEqualTo, // inMatchType
+                                      key[i % optRecords],        // inQueryValueOrList
+                                      NULL,                       // inReturnAttributeOrList
+                                      1,                          // inMaxResults
+                                      &error);
 
         if (query) {
             // we do not want to factually fetch the result in benchmark run
@@ -313,19 +300,17 @@ benchmark(void *tsd, result_t *res)
                 c = CFArrayGetCount(results);
                 if (c > 0) {
                     debug("Successful run: %d results, ", c);
-                }
-                else {
+                } else {
                     debug("no result for ");
                 }
-                CFShow (key[i % optRecords]);
+                CFShow(key[i % optRecords]);
                 debug("\n");
 #endif
                 CFRelease(results);
-            }
-            else {
+            } else {
                 debug("loop %d: ODQueryCopyResults returned empty result for ", i);
                 res->re_errors++;
-                CFShow (key[i % optRecords]);
+                CFShow(key[i % optRecords]);
                 debug("\n");
             } // if (results)
 
@@ -339,29 +324,26 @@ benchmark(void *tsd, result_t *res)
     return (0);
 }
 
-
 // We need to release all the structures we allocated in benchmark_initworker()
-int
-benchmark_finiworker(void *tsd)
+int benchmark_finiworker(void *tsd)
 {
-    tsd_t    *ts = (tsd_t *)tsd;
+    tsd_t *ts = (tsd_t *)tsd;
 
     debug("benchmark_result: deallocating structures\n");
 
     // free the node
     if (ts->node)
-        CFRelease (ts->node);
+        CFRelease(ts->node);
     ts->node = NULL;
 
     return (0);
 }
 
-int
-benchmark_finirun()
+int benchmark_finirun()
 {
     int i;
 
-    for (i = 0; i < optRecords; i++){
+    for (i = 0; i < optRecords; i++) {
         CFRelease(key[i]);
     }
 
@@ -370,12 +352,10 @@ benchmark_finirun()
     return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-    static char    result = '\0';
+    static char result = '\0';
     debug("\n\n# of records adjusted to %d for cache hit rate %d%%\n", optRecords, optCachehit);
     debug("benchmark_result\n");
     return (&result);
 }
-

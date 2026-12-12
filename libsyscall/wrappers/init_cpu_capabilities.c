@@ -21,21 +21,20 @@
  * @APPLE_LICENSE_HEADER_END@
  */
 
-#define	__APPLE_API_PRIVATE
+#define __APPLE_API_PRIVATE
 #include <machine/cpu_capabilities.h>
-#undef	__APPLE_API_PRIVATE
+#undef __APPLE_API_PRIVATE
 
 #if defined(__i386__) || defined(__x86_64__)
 
 /* Initialize the "_cpu_capabilities" vector on x86 processors. */
 
-int _cpu_has_altivec = 0;     // DEPRECATED
+int _cpu_has_altivec = 0; // DEPRECATED
 int _cpu_capabilities = 0;
 
-void
-_init_cpu_capabilities( void )
+void _init_cpu_capabilities(void)
 {
-	_cpu_capabilities = _get_cpu_capabilities();
+    _cpu_capabilities = _get_cpu_capabilities();
 }
 
 #endif

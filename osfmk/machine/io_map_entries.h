@@ -25,17 +25,17 @@
  * 
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
-#ifdef	KERNEL_PRIVATE
+#ifdef KERNEL_PRIVATE
 
-#ifndef _MACHINE_IO_MAP_ENTRIES_H_
-#define _MACHINE_IO_MAP_ENTRIES_H_
+    #ifndef _MACHINE_IO_MAP_ENTRIES_H_
+        #define _MACHINE_IO_MAP_ENTRIES_H_
 
-#if defined (__i386__) || defined (__x86_64__)
-#include "i386/io_map_entries.h"
-#else
-#error architecture not supported
-#endif
+        #if defined(__i386__) || defined(__x86_64__)
+            #include "i386/io_map_entries.h"
+        #else
+            #error architecture not supported
+        #endif
 
-#endif /* _MACHINE_IO_MAP_ENTRIES_H_ */
+    #endif /* _MACHINE_IO_MAP_ENTRIES_H_ */
 
-#endif	/* KERNEL_PRIVATE */
+#endif /* KERNEL_PRIVATE */

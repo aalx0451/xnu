@@ -29,41 +29,41 @@
 /* Helper macros for 64-bit mode switching */
 
 #if __i386__
-/*
+    /*
  * Long jump to 64-bit space from 32-bit compatibility mode.
  */
-#define	ENTER_64BIT_MODE()			\
-	.code32					;\
-	.byte   0xea	/* far jump longmode */	;\
-	.long   1f				;\
-	.word   KERNEL64_CS			;\
-        .code64					;\
-1:
+    #define ENTER_64BIT_MODE()              \
+        .code32;                            \
+        .byte 0xea /* far jump longmode */; \
+        .long 1f;                           \
+        .word KERNEL64_CS;                  \
+        .code64;                            \
+        1:
 
-/*
+    /*
  * Here in long mode but still running below 4G.
  * "Near" jump into uber-space.
  */
-#define	ENTER_UBERSPACE()			\
-        mov     2f,%rax				;\
-        jmp     *%rax				;\
-2:      .long   3f				;\
-        .long   KERNEL_UBER_BASE_HI32		;\
-3:     
+    #define ENTER_UBERSPACE()        \
+        mov 2f, % rax;               \
+        jmp * % rax;                 \
+        2 :.long 3f;                 \
+        .long KERNEL_UBER_BASE_HI32; \
+        3:
 
-/*
+    /*
  * Long jump to 32-bit compatibility mode from 64-bit space.
  */
-#define ENTER_COMPAT_MODE()			\
-	ljmp	*(%rip)				;\
-	.long	4f				;\
-	.word	KERNEL32_CS			;\
-	.code32					;\
-4:
+    #define ENTER_COMPAT_MODE() \
+        ljmp *(% rip);          \
+        .long 4f;               \
+        .word KERNEL32_CS;      \
+        .code32;                \
+        4:
 
 #else
 
-/*
+    /*
  * Long jump to 64-bit space from 32-bit compatibility mode.
  * Effected, in fact, by a long return ..
  *  - we push the 64-bit kernel code selector KERNEL64_CS
@@ -71,22 +71,22 @@
  *  - adjust return address after lret
  *  - lret to return to next instruction but 64-bit mode.
  */
-#define	ENTER_64BIT_MODE()			\
-	push	$KERNEL64_CS			;\
-	call    1f				;\
-1:	addl    $(2f-1b), (%esp)		;\
-	lret					;\
-2:	.code64
+    #define ENTER_64BIT_MODE()        \
+        push $KERNEL64_CS;            \
+        call 1f;                      \
+        1 : addl $(2f - 1b), (% esp); \
+        lret;                         \
+        2 :.code64
 
-/*
+    /*
  * Long jump to 32-bit compatibility mode from 64-bit space.
  * Effected by long return similar to ENTER_64BIT_MODE.
  */
-#define ENTER_COMPAT_MODE()			\
-	call	3f				;\
-3:	addq	$(4f-3b), (%rsp)		;\
-	movl	$KERNEL32_CS, 4(%rsp)		;\
-	lret					;\
-4:	.code32
+    #define ENTER_COMPAT_MODE()       \
+        call 3f;                      \
+        3 : addq $(4f - 3b), (% rsp); \
+        movl $KERNEL32_CS, 4(% rsp);  \
+        lret;                         \
+        4 :.code32
 
 #endif

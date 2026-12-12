@@ -31,20 +31,20 @@
 #include <sys/appleapiopts.h>
 
 #ifdef KERNEL
-#ifdef __APPLE_API_PRIVATE
-#include <sys/types.h>
-#include <sys/queue.h>
+    #ifdef __APPLE_API_PRIVATE
+        #include <sys/types.h>
+        #include <sys/queue.h>
 
 enum rl_overlaptype {
-    RL_NOOVERLAP = 0,		/* 0 */
-    RL_MATCHINGOVERLAP,		/* 1 */
-    RL_OVERLAPCONTAINSRANGE,	/* 2 */
-    RL_OVERLAPISCONTAINED,	/* 3 */
-    RL_OVERLAPSTARTSBEFORE,	/* 4 */
-    RL_OVERLAPENDSAFTER		/* 5 */
+    RL_NOOVERLAP = 0,        /* 0 */
+    RL_MATCHINGOVERLAP,      /* 1 */
+    RL_OVERLAPCONTAINSRANGE, /* 2 */
+    RL_OVERLAPISCONTAINED,   /* 3 */
+    RL_OVERLAPSTARTSBEFORE,  /* 4 */
+    RL_OVERLAPENDSAFTER      /* 5 */
 };
 
-#define RL_INFINITY ((off_t)-1)
+        #define RL_INFINITY ((off_t) - 1)
 
 TAILQ_HEAD(rl_head, rl_entry);
 
@@ -58,12 +58,10 @@ __BEGIN_DECLS
 void rl_init(struct rl_head *rangelist);
 void rl_add(off_t start, off_t end, struct rl_head *rangelist);
 void rl_remove(off_t start, off_t end, struct rl_head *rangelist);
-enum rl_overlaptype rl_scan(struct rl_head *rangelist,
-							off_t start,
-							off_t end,
-							struct rl_entry **overlap);
+enum rl_overlaptype rl_scan(struct rl_head *rangelist, off_t start, off_t end,
+                            struct rl_entry **overlap);
 __END_DECLS
 
-#endif /* __APPLE_API_PRIVATE */
-#endif /* KERNEL */
-#endif /* ! _HFS_RANGELIST_H_ */
+    #endif /* __APPLE_API_PRIVATE */
+#endif     /* KERNEL */
+#endif     /* ! _HFS_RANGELIST_H_ */

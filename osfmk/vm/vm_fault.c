@@ -68,11 +68,11 @@
 
 #include <mach/mach_types.h>
 #include <mach/kern_return.h>
-#include <mach/message.h>	/* for error codes */
+#include <mach/message.h> /* for error codes */
 #include <mach/vm_param.h>
 #include <mach/vm_behavior.h>
 #include <mach/memory_object.h>
-				/* For memory_object_data_{request,unlock} */
+/* For memory_object_data_{request,unlock} */
 #include <mach/sdt.h>
 
 #include <kern/kern_types.h>
@@ -98,14 +98,14 @@
 #include <vm/vm_protos.h>
 #include <vm/vm_external.h>
 #include <vm/memory_object.h>
-#include <vm/vm_purgeable_internal.h>	/* Needed by some vm_page.h macros */
+#include <vm/vm_purgeable_internal.h> /* Needed by some vm_page.h macros */
 #include <vm/vm_shared_region.h>
 
-#define VM_FAULT_CLASSIFY	0
+#define VM_FAULT_CLASSIFY 0
 
 #define TRACEFAULTPAGE 0 /* (TEST/DEBUG) */
 
-int	vm_object_pagein_throttle = 16;
+int vm_object_pagein_throttle = 16;
 
 /*
  * We apply a hard throttle to the demand zero rate of tasks that we believe are running out of control which 
@@ -128,42 +128,32 @@ uint64_t vm_hard_throttle_threshold;
 
 extern unsigned int dp_pages_free, dp_pages_reserve;
 
-#define NEED_TO_HARD_THROTTLE_THIS_TASK() 	(((dp_pages_free + dp_pages_reserve < 2000) && \
-						 (get_task_resident_size(current_task()) > vm_hard_throttle_threshold) && \
-						 (current_task() != kernel_task) && VM_DYNAMIC_PAGING_ENABLED(memory_manager_default)) || \
-						 (vm_page_free_count < vm_page_throttle_limit && thread_is_io_throttled() && \
-						  (get_task_resident_size(current_task()) > vm_hard_throttle_threshold)))
+#define NEED_TO_HARD_THROTTLE_THIS_TASK()                                                      \
+    (((dp_pages_free + dp_pages_reserve < 2000) &&                                             \
+      (get_task_resident_size(current_task()) > vm_hard_throttle_threshold) &&                 \
+      (current_task() != kernel_task) && VM_DYNAMIC_PAGING_ENABLED(memory_manager_default)) || \
+     (vm_page_free_count < vm_page_throttle_limit && thread_is_io_throttled() &&               \
+      (get_task_resident_size(current_task()) > vm_hard_throttle_threshold)))
 
-
-#define HARD_THROTTLE_DELAY	20000	/* 20000 us == 20 ms */
-#define SOFT_THROTTLE_DELAY	2000	/* 2000 us == 2 ms */
-
+#define HARD_THROTTLE_DELAY 20000 /* 20000 us == 20 ms */
+#define SOFT_THROTTLE_DELAY 2000  /* 2000 us == 2 ms */
 
 extern int cs_debug;
 
 boolean_t current_thread_aborted(void);
 
 /* Forward declarations of internal routines. */
-extern kern_return_t vm_fault_wire_fast(
-				vm_map_t	map,
-				vm_map_offset_t	va,
-				vm_map_entry_t	entry,
-				pmap_t		pmap,
-				vm_map_offset_t	pmap_addr);
+extern kern_return_t vm_fault_wire_fast(vm_map_t map, vm_map_offset_t va, vm_map_entry_t entry,
+                                        pmap_t pmap, vm_map_offset_t pmap_addr);
 
 extern void vm_fault_continue(void);
 
-extern void vm_fault_copy_cleanup(
-				vm_page_t	page,
-				vm_page_t	top_page);
+extern void vm_fault_copy_cleanup(vm_page_t page, vm_page_t top_page);
 
-extern void vm_fault_copy_dst_cleanup(
-				vm_page_t	page);
+extern void vm_fault_copy_dst_cleanup(vm_page_t page);
 
-#if	VM_FAULT_CLASSIFY
-extern void vm_fault_classify(vm_object_t	object,
-			  vm_object_offset_t	offset,
-			  vm_prot_t		fault_type);
+#if VM_FAULT_CLASSIFY
+extern void vm_fault_classify(vm_object_t object, vm_object_offset_t offset, vm_prot_t fault_type);
 
 extern void vm_fault_classify_init(void);
 #endif
@@ -177,9 +167,9 @@ unsigned long vm_cs_query_modified = 0;
 unsigned long vm_cs_validated_dirtied = 0;
 unsigned long vm_cs_bitmap_validated = 0;
 #if CONFIG_ENFORCE_SIGNED_CODE
-int cs_enforcement_disable=0;
+int cs_enforcement_disable = 0;
 #else
-static const int cs_enforcement_disable=1;
+static const int cs_enforcement_disable = 1;
 #endif
 
 /*
@@ -187,18 +177,17 @@ static const int cs_enforcement_disable=1;
  *	Purpose:
  *		Initialize our private data structures.
  */
-void
-vm_fault_init(void)
+void vm_fault_init(void)
 {
 #if !SECURE_KERNEL
-#if CONFIG_ENFORCE_SIGNED_CODE
-	PE_parse_boot_argn("cs_enforcement_disable", &cs_enforcement_disable, 
-			   sizeof (cs_enforcement_disable));
-#endif
-	PE_parse_boot_argn("cs_debug", &cs_debug, sizeof (cs_debug));
+    #if CONFIG_ENFORCE_SIGNED_CODE
+    PE_parse_boot_argn("cs_enforcement_disable", &cs_enforcement_disable,
+                       sizeof(cs_enforcement_disable));
+    #endif
+    PE_parse_boot_argn("cs_debug", &cs_debug, sizeof(cs_debug));
 #endif
 
-	/*
+    /*
 	 * Choose a value for the hard throttle threshold based on the amount of ram.  The threshold is
 	 * computed as a percentage of available memory, and the percentage used is scaled inversely with
 	 * the amount of memory.  The pertange runs between 10% and 35%.  We use 35% for small memory systems
@@ -207,7 +196,8 @@ vm_fault_init(void)
 	 * The formula here simply uses the number of gigabytes of ram to adjust the percentage.
 	 */
 
-	vm_hard_throttle_threshold = sane_size * (35 - MIN((int)(sane_size / (1024*1024*1024)), 25)) / 100;
+    vm_hard_throttle_threshold =
+        sane_size * (35 - MIN((int)(sane_size / (1024 * 1024 * 1024)), 25)) / 100;
 }
 
 /*
@@ -224,56 +214,49 @@ vm_fault_init(void)
  *	In/out conditions:
  *		"object" must be locked.
  */
-void
-vm_fault_cleanup(
-	register vm_object_t	object,
-	register vm_page_t	top_page)
+void vm_fault_cleanup(register vm_object_t object, register vm_page_t top_page)
 {
-	vm_object_paging_end(object);
- 	vm_object_unlock(object);
+    vm_object_paging_end(object);
+    vm_object_unlock(object);
 
-	if (top_page != VM_PAGE_NULL) {
-	        object = top_page->object;
+    if (top_page != VM_PAGE_NULL) {
+        object = top_page->object;
 
-		vm_object_lock(object);
-		VM_PAGE_FREE(top_page);
-		vm_object_paging_end(object);
-		vm_object_unlock(object);
-	}
+        vm_object_lock(object);
+        VM_PAGE_FREE(top_page);
+        vm_object_paging_end(object);
+        vm_object_unlock(object);
+    }
 }
 
-#if	MACH_CLUSTER_STATS
-#define MAXCLUSTERPAGES 16
+#if MACH_CLUSTER_STATS
+    #define MAXCLUSTERPAGES 16
 struct {
-	unsigned long pages_in_cluster;
-	unsigned long pages_at_higher_offsets;
-	unsigned long pages_at_lower_offsets;
+    unsigned long pages_in_cluster;
+    unsigned long pages_at_higher_offsets;
+    unsigned long pages_at_lower_offsets;
 } cluster_stats_in[MAXCLUSTERPAGES];
-#define CLUSTER_STAT(clause)	clause
-#define CLUSTER_STAT_HIGHER(x)	\
-	((cluster_stats_in[(x)].pages_at_higher_offsets)++)
-#define CLUSTER_STAT_LOWER(x)	\
-	 ((cluster_stats_in[(x)].pages_at_lower_offsets)++)
-#define CLUSTER_STAT_CLUSTER(x)	\
-	((cluster_stats_in[(x)].pages_in_cluster)++)
-#else	/* MACH_CLUSTER_STATS */
-#define CLUSTER_STAT(clause)
-#endif	/* MACH_CLUSTER_STATS */
+    #define CLUSTER_STAT(clause) clause
+    #define CLUSTER_STAT_HIGHER(x) ((cluster_stats_in[(x)].pages_at_higher_offsets)++)
+    #define CLUSTER_STAT_LOWER(x) ((cluster_stats_in[(x)].pages_at_lower_offsets)++)
+    #define CLUSTER_STAT_CLUSTER(x) ((cluster_stats_in[(x)].pages_in_cluster)++)
+#else /* MACH_CLUSTER_STATS */
+    #define CLUSTER_STAT(clause)
+#endif /* MACH_CLUSTER_STATS */
 
 #define ALIGNED(x) (((x) & (PAGE_SIZE_64 - 1)) == 0)
 
-
-boolean_t	vm_page_deactivate_behind = TRUE;
+boolean_t vm_page_deactivate_behind = TRUE;
 /* 
  * default sizes given VM_BEHAVIOR_DEFAULT reference behavior 
  */
-#define VM_DEFAULT_DEACTIVATE_BEHIND_WINDOW	128
-#define VM_DEFAULT_DEACTIVATE_BEHIND_CLUSTER	16		/* don't make this too big... */
-                                                                /* we use it to size an array on the stack */
+#define VM_DEFAULT_DEACTIVATE_BEHIND_WINDOW 128
+#define VM_DEFAULT_DEACTIVATE_BEHIND_CLUSTER 16 /* don't make this too big... */
+                                                /* we use it to size an array on the stack */
 
 int vm_default_behind = VM_DEFAULT_DEACTIVATE_BEHIND_WINDOW;
 
-#define MAX_SEQUENTIAL_RUN	(1024 * 1024 * 1024)
+#define MAX_SEQUENTIAL_RUN (1024 * 1024 * 1024)
 
 /*
  * vm_page_is_sequential
@@ -284,96 +267,92 @@ int vm_default_behind = VM_DEFAULT_DEACTIVATE_BEHIND_WINDOW;
  *
  * object must have at least the shared lock held
  */
-static
-void
-vm_fault_is_sequential(
-	vm_object_t		object,
-	vm_object_offset_t	offset,
-	vm_behavior_t		behavior)
+static void vm_fault_is_sequential(vm_object_t object, vm_object_offset_t offset,
+                                   vm_behavior_t behavior)
 {
-        vm_object_offset_t	last_alloc;
-	int			sequential;
-	int			orig_sequential;
+    vm_object_offset_t last_alloc;
+    int sequential;
+    int orig_sequential;
 
-        last_alloc = object->last_alloc;
-	sequential = object->sequential;
-	orig_sequential = sequential;
+    last_alloc = object->last_alloc;
+    sequential = object->sequential;
+    orig_sequential = sequential;
 
-	switch (behavior) {
-	case VM_BEHAVIOR_RANDOM:
-	        /*
+    switch (behavior) {
+    case VM_BEHAVIOR_RANDOM:
+        /*
 		 * reset indicator of sequential behavior
 		 */
-	        sequential = 0;
-	        break;
+        sequential = 0;
+        break;
 
-	case VM_BEHAVIOR_SEQUENTIAL:
-	        if (offset && last_alloc == offset - PAGE_SIZE_64) {
-		        /*
+    case VM_BEHAVIOR_SEQUENTIAL:
+        if (offset && last_alloc == offset - PAGE_SIZE_64) {
+            /*
 			 * advance indicator of sequential behavior
 			 */
-		        if (sequential < MAX_SEQUENTIAL_RUN)
-			        sequential += PAGE_SIZE;
-		} else {
-		        /*
+            if (sequential < MAX_SEQUENTIAL_RUN)
+                sequential += PAGE_SIZE;
+        } else {
+            /*
 			 * reset indicator of sequential behavior
 			 */
-		        sequential = 0;
-		}
-	        break;
+            sequential = 0;
+        }
+        break;
 
-	case VM_BEHAVIOR_RSEQNTL:
-	        if (last_alloc && last_alloc == offset + PAGE_SIZE_64) {
-		        /*
+    case VM_BEHAVIOR_RSEQNTL:
+        if (last_alloc && last_alloc == offset + PAGE_SIZE_64) {
+            /*
 			 * advance indicator of sequential behavior
 			 */
-		        if (sequential > -MAX_SEQUENTIAL_RUN)
-			        sequential -= PAGE_SIZE;
-		} else {
-		        /*
+            if (sequential > -MAX_SEQUENTIAL_RUN)
+                sequential -= PAGE_SIZE;
+        } else {
+            /*
 			 * reset indicator of sequential behavior
 			 */
-		        sequential = 0;
-		}
-	        break;
+            sequential = 0;
+        }
+        break;
 
-	case VM_BEHAVIOR_DEFAULT:
-	default:
-	        if (offset && last_alloc == (offset - PAGE_SIZE_64)) {
-		        /*
+    case VM_BEHAVIOR_DEFAULT:
+    default:
+        if (offset && last_alloc == (offset - PAGE_SIZE_64)) {
+            /*
 			 * advance indicator of sequential behavior
 			 */
-		        if (sequential < 0)
-			        sequential = 0;
-		        if (sequential < MAX_SEQUENTIAL_RUN)
-			        sequential += PAGE_SIZE;
+            if (sequential < 0)
+                sequential = 0;
+            if (sequential < MAX_SEQUENTIAL_RUN)
+                sequential += PAGE_SIZE;
 
-		} else if (last_alloc && last_alloc == (offset + PAGE_SIZE_64)) {
-		        /*
+        } else if (last_alloc && last_alloc == (offset + PAGE_SIZE_64)) {
+            /*
 			 * advance indicator of sequential behavior
 			 */
-		        if (sequential > 0)
-			        sequential = 0;
-		        if (sequential > -MAX_SEQUENTIAL_RUN)
-			        sequential -= PAGE_SIZE;
-		} else {
-		        /*
+            if (sequential > 0)
+                sequential = 0;
+            if (sequential > -MAX_SEQUENTIAL_RUN)
+                sequential -= PAGE_SIZE;
+        } else {
+            /*
 			 * reset indicator of sequential behavior
 			 */
-		        sequential = 0;
-		}
-	        break;
-	}
-	if (sequential != orig_sequential) {
-	        if (!OSCompareAndSwap(orig_sequential, sequential, (UInt32 *)&object->sequential)) {
-		        /*
+            sequential = 0;
+        }
+        break;
+    }
+    if (sequential != orig_sequential) {
+        if (!OSCompareAndSwap(orig_sequential, sequential, (UInt32 *)&object->sequential)) {
+            /*
 			 * if someone else has already updated object->sequential
 			 * don't bother trying to update it or object->last_alloc
 			 */
-		        return;
-		}
-	}
-	/*
+            return;
+        }
+    }
+    /*
 	 * I'd like to do this with a OSCompareAndSwap64, but that
 	 * doesn't exist for PPC...  however, it shouldn't matter
 	 * that much... last_alloc is maintained so that we can determine
@@ -384,9 +363,8 @@ vm_fault_is_sequential(
 	 * accesses, no sequential access pattern can develop anyway, so we
 	 * haven't lost any real info.
 	 */
-	object->last_alloc = offset;
+    object->last_alloc = offset;
 }
-
 
 int vm_page_deactivate_behind_count = 0;
 
@@ -402,149 +380,147 @@ int vm_page_deactivate_behind_count = 0;
  *
  * return TRUE if we actually deactivate a page
  */
-static
-boolean_t
-vm_fault_deactivate_behind(
-	vm_object_t		object,
-	vm_object_offset_t	offset,
-	vm_behavior_t		behavior)
+static boolean_t vm_fault_deactivate_behind(vm_object_t object, vm_object_offset_t offset,
+                                            vm_behavior_t behavior)
 {
-	int		n;
-	int		pages_in_run = 0;
-	int		max_pages_in_run = 0;
-	int		sequential_run;
-	int		sequential_behavior = VM_BEHAVIOR_SEQUENTIAL;
-	vm_object_offset_t	run_offset = 0;
-	vm_object_offset_t	pg_offset = 0;
-	vm_page_t	m;
-	vm_page_t	page_run[VM_DEFAULT_DEACTIVATE_BEHIND_CLUSTER];
+    int n;
+    int pages_in_run = 0;
+    int max_pages_in_run = 0;
+    int sequential_run;
+    int sequential_behavior = VM_BEHAVIOR_SEQUENTIAL;
+    vm_object_offset_t run_offset = 0;
+    vm_object_offset_t pg_offset = 0;
+    vm_page_t m;
+    vm_page_t page_run[VM_DEFAULT_DEACTIVATE_BEHIND_CLUSTER];
 
-	pages_in_run = 0;
+    pages_in_run = 0;
 #if TRACEFAULTPAGE
-	dbgTrace(0xBEEF0018, (unsigned int) object, (unsigned int) vm_fault_deactivate_behind);	/* (TEST/DEBUG) */
+    dbgTrace(0xBEEF0018, (unsigned int)object,
+             (unsigned int)vm_fault_deactivate_behind); /* (TEST/DEBUG) */
 #endif
 
-	if (object == kernel_object || vm_page_deactivate_behind == FALSE) {
-		/*
+    if (object == kernel_object || vm_page_deactivate_behind == FALSE) {
+        /*
 		 * Do not deactivate pages from the kernel object: they
 		 * are not intended to become pageable.
 		 * or we've disabled the deactivate behind mechanism
 		 */
-		return FALSE;
-	}
-	if ((sequential_run = object->sequential)) {
-		  if (sequential_run < 0) {
-		          sequential_behavior = VM_BEHAVIOR_RSEQNTL;
-			  sequential_run = 0 - sequential_run;
-		  } else {
-		          sequential_behavior = VM_BEHAVIOR_SEQUENTIAL;
-		  }
-	}
-	switch (behavior) {
-	case VM_BEHAVIOR_RANDOM:
-		break;
-	case VM_BEHAVIOR_SEQUENTIAL:
-	        if (sequential_run >= (int)PAGE_SIZE) {
-			run_offset = 0 - PAGE_SIZE_64;
-			max_pages_in_run = 1;
-		}
-		break;
-	case VM_BEHAVIOR_RSEQNTL:
-	        if (sequential_run >= (int)PAGE_SIZE) {
-			run_offset = PAGE_SIZE_64;
-			max_pages_in_run = 1;
-		}
-		break;
-	case VM_BEHAVIOR_DEFAULT:
-	default:
-	{	vm_object_offset_t behind = vm_default_behind * PAGE_SIZE_64;
+        return FALSE;
+    }
+    if ((sequential_run = object->sequential)) {
+        if (sequential_run < 0) {
+            sequential_behavior = VM_BEHAVIOR_RSEQNTL;
+            sequential_run = 0 - sequential_run;
+        } else {
+            sequential_behavior = VM_BEHAVIOR_SEQUENTIAL;
+        }
+    }
+    switch (behavior) {
+    case VM_BEHAVIOR_RANDOM:
+        break;
+    case VM_BEHAVIOR_SEQUENTIAL:
+        if (sequential_run >= (int)PAGE_SIZE) {
+            run_offset = 0 - PAGE_SIZE_64;
+            max_pages_in_run = 1;
+        }
+        break;
+    case VM_BEHAVIOR_RSEQNTL:
+        if (sequential_run >= (int)PAGE_SIZE) {
+            run_offset = PAGE_SIZE_64;
+            max_pages_in_run = 1;
+        }
+        break;
+    case VM_BEHAVIOR_DEFAULT:
+    default: {
+        vm_object_offset_t behind = vm_default_behind * PAGE_SIZE_64;
 
-	        /*
+        /*
 		 * determine if the run of sequential accesss has been
 		 * long enough on an object with default access behavior
 		 * to consider it for deactivation
 		 */
-		if ((uint64_t)sequential_run >= behind && (sequential_run % (VM_DEFAULT_DEACTIVATE_BEHIND_CLUSTER * PAGE_SIZE)) == 0) {
-			/*
+        if ((uint64_t)sequential_run >= behind &&
+            (sequential_run % (VM_DEFAULT_DEACTIVATE_BEHIND_CLUSTER * PAGE_SIZE)) == 0) {
+            /*
 			 * the comparisons between offset and behind are done
 			 * in this kind of odd fashion in order to prevent wrap around
 			 * at the end points
 			 */
-		        if (sequential_behavior == VM_BEHAVIOR_SEQUENTIAL) {
-			        if (offset >= behind) {
-					run_offset = 0 - behind;
-					pg_offset = PAGE_SIZE_64;
-					max_pages_in_run = VM_DEFAULT_DEACTIVATE_BEHIND_CLUSTER;
-				}
-			} else {
-			        if (offset < -behind) {
-					run_offset = behind;
-					pg_offset = 0 - PAGE_SIZE_64;
-					max_pages_in_run = VM_DEFAULT_DEACTIVATE_BEHIND_CLUSTER;
-				}
-			}
-		}
-		break;
-	}
-	}
-        for (n = 0; n < max_pages_in_run; n++) {
-		m = vm_page_lookup(object, offset + run_offset + (n * pg_offset));
+            if (sequential_behavior == VM_BEHAVIOR_SEQUENTIAL) {
+                if (offset >= behind) {
+                    run_offset = 0 - behind;
+                    pg_offset = PAGE_SIZE_64;
+                    max_pages_in_run = VM_DEFAULT_DEACTIVATE_BEHIND_CLUSTER;
+                }
+            } else {
+                if (offset < -behind) {
+                    run_offset = behind;
+                    pg_offset = 0 - PAGE_SIZE_64;
+                    max_pages_in_run = VM_DEFAULT_DEACTIVATE_BEHIND_CLUSTER;
+                }
+            }
+        }
+        break;
+    }
+    }
+    for (n = 0; n < max_pages_in_run; n++) {
+        m = vm_page_lookup(object, offset + run_offset + (n * pg_offset));
 
-		if (m && !m->laundry && !m->busy && !m->no_cache && !m->throttled && !m->fictitious && !m->absent) {
-			page_run[pages_in_run++] = m;
-			pmap_clear_reference(m->phys_page);
-		}
-	}
-	if (pages_in_run) {
-		vm_page_lockspin_queues();
+        if (m && !m->laundry && !m->busy && !m->no_cache && !m->throttled && !m->fictitious &&
+            !m->absent) {
+            page_run[pages_in_run++] = m;
+            pmap_clear_reference(m->phys_page);
+        }
+    }
+    if (pages_in_run) {
+        vm_page_lockspin_queues();
 
-		for (n = 0; n < pages_in_run; n++) {
+        for (n = 0; n < pages_in_run; n++) {
 
-			m = page_run[n];
+            m = page_run[n];
 
-			vm_page_deactivate_internal(m, FALSE);
+            vm_page_deactivate_internal(m, FALSE);
 
-			vm_page_deactivate_behind_count++;
+            vm_page_deactivate_behind_count++;
 #if TRACEFAULTPAGE
-			dbgTrace(0xBEEF0019, (unsigned int) object, (unsigned int) m);	/* (TEST/DEBUG) */
+            dbgTrace(0xBEEF0019, (unsigned int)object, (unsigned int)m); /* (TEST/DEBUG) */
 #endif
-		}
-		vm_page_unlock_queues();
+        }
+        vm_page_unlock_queues();
 
-		return TRUE;
-	}
-	return FALSE;
+        return TRUE;
+    }
+    return FALSE;
 }
 
-
-static int
-vm_page_throttled(void)
+static int vm_page_throttled(void)
 {
-        clock_sec_t     elapsed_sec;
-        clock_sec_t     tv_sec;
-        clock_usec_t    tv_usec;
-	
-	thread_t thread = current_thread();
-	
-	if (thread->options & TH_OPT_VMPRIV)
-		return (0);
+    clock_sec_t elapsed_sec;
+    clock_sec_t tv_sec;
+    clock_usec_t tv_usec;
 
-	thread->t_page_creation_count++;
+    thread_t thread = current_thread();
 
-	if (NEED_TO_HARD_THROTTLE_THIS_TASK())
-		return (HARD_THROTTLE_DELAY);
+    if (thread->options & TH_OPT_VMPRIV)
+        return (0);
 
-	if (vm_page_free_count < vm_page_throttle_limit &&
-	    thread->t_page_creation_count > vm_page_creation_throttle) {
+    thread->t_page_creation_count++;
 
-		clock_get_system_microtime(&tv_sec, &tv_usec);
+    if (NEED_TO_HARD_THROTTLE_THIS_TASK())
+        return (HARD_THROTTLE_DELAY);
 
-		elapsed_sec = tv_sec - thread->t_page_creation_time;
+    if (vm_page_free_count < vm_page_throttle_limit &&
+        thread->t_page_creation_count > vm_page_creation_throttle) {
 
-		if (elapsed_sec <= 6 || (thread->t_page_creation_count / elapsed_sec) >= (vm_page_creation_throttle / 6)) {
+        clock_get_system_microtime(&tv_sec, &tv_usec);
 
-			if (elapsed_sec >= 60) {
-				/*
+        elapsed_sec = tv_sec - thread->t_page_creation_time;
+
+        if (elapsed_sec <= 6 ||
+            (thread->t_page_creation_count / elapsed_sec) >= (vm_page_creation_throttle / 6)) {
+
+            if (elapsed_sec >= 60) {
+                /*
 				 * we'll reset our stats to give a well behaved app
 				 * that was unlucky enough to accumulate a bunch of pages
 				 * over a long period of time a chance to get out of
@@ -553,19 +529,18 @@ vm_page_throttled(void)
 				 * it will be back in our good graces... if it exceeds it, it 
 				 * will remain in the throttled state
 				 */
-				thread->t_page_creation_time = tv_sec;
-				thread->t_page_creation_count = (vm_page_creation_throttle / 6) * 5;
-			}
-			++vm_page_throttle_count;
+                thread->t_page_creation_time = tv_sec;
+                thread->t_page_creation_count = (vm_page_creation_throttle / 6) * 5;
+            }
+            ++vm_page_throttle_count;
 
-			return (SOFT_THROTTLE_DELAY);
-		}
-		thread->t_page_creation_time = tv_sec;
-		thread->t_page_creation_count = 0;
-	}
-	return (0);
+            return (SOFT_THROTTLE_DELAY);
+        }
+        thread->t_page_creation_time = tv_sec;
+        thread->t_page_creation_count = 0;
+    }
+    return (0);
 }
-
 
 /*
  * check for various conditions that would
@@ -575,72 +550,71 @@ vm_page_throttled(void)
  * object must be locked
  * object == m->object
  */
-static vm_fault_return_t
-vm_fault_check(vm_object_t object, vm_page_t m, vm_page_t first_m, boolean_t interruptible_state)
+static vm_fault_return_t vm_fault_check(vm_object_t object, vm_page_t m, vm_page_t first_m,
+                                        boolean_t interruptible_state)
 {
-	int throttle_delay;
+    int throttle_delay;
 
-        if (object->shadow_severed ||
-	    VM_OBJECT_PURGEABLE_FAULT_ERROR(object)) {
-	        /*
+    if (object->shadow_severed || VM_OBJECT_PURGEABLE_FAULT_ERROR(object)) {
+        /*
 		 * Either:
 		 * 1. the shadow chain was severed,
 		 * 2. the purgeable object is volatile or empty and is marked
 		 *    to fault on access while volatile.
 		 * Just have to return an error at this point
 		 */
-	        if (m != VM_PAGE_NULL)
-		        VM_PAGE_FREE(m);
-		vm_fault_cleanup(object, first_m);
+        if (m != VM_PAGE_NULL)
+            VM_PAGE_FREE(m);
+        vm_fault_cleanup(object, first_m);
 
-		thread_interrupt_level(interruptible_state);
+        thread_interrupt_level(interruptible_state);
 
-		return (VM_FAULT_MEMORY_ERROR);
-	}
-	if (vm_backing_store_low) {
-	        /*
+        return (VM_FAULT_MEMORY_ERROR);
+    }
+    if (vm_backing_store_low) {
+        /*
 		 * are we protecting the system from
 		 * backing store exhaustion.  If so
 		 * sleep unless we are privileged.
 		 */
-	        if (!(current_task()->priv_flags & VM_BACKING_STORE_PRIV)) {
+        if (!(current_task()->priv_flags & VM_BACKING_STORE_PRIV)) {
 
-			if (m != VM_PAGE_NULL)
-			        VM_PAGE_FREE(m);
-			vm_fault_cleanup(object, first_m);
+            if (m != VM_PAGE_NULL)
+                VM_PAGE_FREE(m);
+            vm_fault_cleanup(object, first_m);
 
-		        assert_wait((event_t)&vm_backing_store_low, THREAD_UNINT);
+            assert_wait((event_t)&vm_backing_store_low, THREAD_UNINT);
 
-			thread_block(THREAD_CONTINUE_NULL);
-			thread_interrupt_level(interruptible_state);
+            thread_block(THREAD_CONTINUE_NULL);
+            thread_interrupt_level(interruptible_state);
 
-			return (VM_FAULT_RETRY);
-		}
-	}
-	if ((throttle_delay = vm_page_throttled())) {
-	        /*
+            return (VM_FAULT_RETRY);
+        }
+    }
+    if ((throttle_delay = vm_page_throttled())) {
+        /*
 		 * we're throttling zero-fills...
 		 * treat this as if we couldn't grab a page
 		 */
-	        if (m != VM_PAGE_NULL)
-		        VM_PAGE_FREE(m);
-		vm_fault_cleanup(object, first_m);
+        if (m != VM_PAGE_NULL)
+            VM_PAGE_FREE(m);
+        vm_fault_cleanup(object, first_m);
 
-		VM_DEBUG_EVENT(vmf_check_zfdelay, VMF_CHECK_ZFDELAY, DBG_FUNC_NONE, throttle_delay, 0, 0, 0);
+        VM_DEBUG_EVENT(vmf_check_zfdelay, VMF_CHECK_ZFDELAY, DBG_FUNC_NONE, throttle_delay, 0, 0,
+                       0);
 
-		delay(throttle_delay);
+        delay(throttle_delay);
 
-		if (current_thread_aborted()) {
-			thread_interrupt_level(interruptible_state);
-			return VM_FAULT_INTERRUPTED;
-		}
-		thread_interrupt_level(interruptible_state);
+        if (current_thread_aborted()) {
+            thread_interrupt_level(interruptible_state);
+            return VM_FAULT_INTERRUPTED;
+        }
+        thread_interrupt_level(interruptible_state);
 
-		return (VM_FAULT_MEMORY_SHORTAGE);
-	}
-	return (VM_FAULT_SUCCESS);
+        return (VM_FAULT_MEMORY_SHORTAGE);
+    }
+    return (VM_FAULT_SUCCESS);
 }
-
 
 /*
  * do the work to zero fill a page and
@@ -649,12 +623,11 @@ vm_fault_check(vm_object_t object, vm_page_t m, vm_page_t first_m, boolean_t int
  * m->object must be locked
  * page queue lock must NOT be held
  */
-static int
-vm_fault_zero_page(vm_page_t m, boolean_t no_zero_fill)
+static int vm_fault_zero_page(vm_page_t m, boolean_t no_zero_fill)
 {
-        int my_fault = DBG_ZERO_FILL_FAULT;
+    int my_fault = DBG_ZERO_FILL_FAULT;
 
-	/*
+    /*
 	 * This is is a zero-fill page fault...
 	 *
 	 * Checking the page lock is a waste of
@@ -669,49 +642,48 @@ vm_fault_zero_page(vm_page_t m, boolean_t no_zero_fill)
 	 * sending a program into this area.  We 
 	 * choose this approach for performance
 	 */
-	m->pmapped = TRUE;
+    m->pmapped = TRUE;
 
-	m->cs_validated = FALSE;
-	m->cs_tainted = FALSE;
+    m->cs_validated = FALSE;
+    m->cs_tainted = FALSE;
 
-	if (no_zero_fill == TRUE) {
-		my_fault = DBG_NZF_PAGE_FAULT;
-	} else {
-		vm_page_zero_fill(m);
+    if (no_zero_fill == TRUE) {
+        my_fault = DBG_NZF_PAGE_FAULT;
+    } else {
+        vm_page_zero_fill(m);
 
-		VM_STAT_INCR(zero_fill_count);
-		DTRACE_VM2(zfod, int, 1, (uint64_t *), NULL);
-	}
-	assert(!m->laundry);
-	assert(m->object != kernel_object);
-	//assert(m->pageq.next == NULL && m->pageq.prev == NULL);
+        VM_STAT_INCR(zero_fill_count);
+        DTRACE_VM2(zfod, int, 1, (uint64_t *), NULL);
+    }
+    assert(!m->laundry);
+    assert(m->object != kernel_object);
+    //assert(m->pageq.next == NULL && m->pageq.prev == NULL);
 
-	if (!VM_DYNAMIC_PAGING_ENABLED(memory_manager_default) &&
-		(m->object->purgable == VM_PURGABLE_DENY ||
-		 m->object->purgable == VM_PURGABLE_NONVOLATILE ||
-		 m->object->purgable == VM_PURGABLE_VOLATILE )) {
+    if (!VM_DYNAMIC_PAGING_ENABLED(memory_manager_default) &&
+        (m->object->purgable == VM_PURGABLE_DENY ||
+         m->object->purgable == VM_PURGABLE_NONVOLATILE ||
+         m->object->purgable == VM_PURGABLE_VOLATILE)) {
 
-		vm_page_lockspin_queues();
+        vm_page_lockspin_queues();
 
-		assert(!VM_PAGE_WIRED(m));
+        assert(!VM_PAGE_WIRED(m));
 
-		/*
+        /*
 		 * can't be on the pageout queue since we don't
 		 * have a pager to try and clean to
 		 */
-		assert(!m->pageout_queue);
+        assert(!m->pageout_queue);
 
-		VM_PAGE_QUEUES_REMOVE(m);
+        VM_PAGE_QUEUES_REMOVE(m);
 
-                queue_enter(&vm_page_queue_throttled, m, vm_page_t, pageq);
-                m->throttled = TRUE;
-                vm_page_throttled_count++;
+        queue_enter(&vm_page_queue_throttled, m, vm_page_t, pageq);
+        m->throttled = TRUE;
+        vm_page_throttled_count++;
 
-		vm_page_unlock_queues();
-	}
-	return (my_fault);
+        vm_page_unlock_queues();
+    }
+    return (my_fault);
 }
-
 
 /*
  *	Routine:	vm_fault_page
@@ -764,56 +736,55 @@ vm_fault_zero_page(vm_page_t m, boolean_t no_zero_fill)
 unsigned int vm_fault_page_blocked_access = 0;
 unsigned int vm_fault_page_forced_retry = 0;
 
-vm_fault_return_t
-vm_fault_page(
-	/* Arguments: */
-	vm_object_t	first_object,	/* Object to begin search */
-	vm_object_offset_t first_offset,	/* Offset into object */
-	vm_prot_t	fault_type,	/* What access is requested */
-	boolean_t	must_be_resident,/* Must page be resident? */
-	/* Modifies in place: */
-	vm_prot_t	*protection,	/* Protection for mapping */
-	/* Returns: */
-	vm_page_t	*result_page,	/* Page found, if successful */
-	vm_page_t	*top_page,	/* Page in top object, if
+vm_fault_return_t vm_fault_page(
+    /* Arguments: */
+    vm_object_t first_object,        /* Object to begin search */
+    vm_object_offset_t first_offset, /* Offset into object */
+    vm_prot_t fault_type,            /* What access is requested */
+    boolean_t must_be_resident,      /* Must page be resident? */
+    /* Modifies in place: */
+    vm_prot_t *protection, /* Protection for mapping */
+    /* Returns: */
+    vm_page_t *result_page, /* Page found, if successful */
+    vm_page_t *top_page,    /* Page in top object, if
 					 * not result_page.  */
-	int             *type_of_fault, /* if non-null, fill in with type of fault
+    int *type_of_fault,     /* if non-null, fill in with type of fault
 					 * COW, zero-fill, etc... returned in trace point */
-	/* More arguments: */
-	kern_return_t	*error_code,	/* code if page is in error */
-	boolean_t	no_zero_fill,	/* don't zero fill absent pages */
+    /* More arguments: */
+    kern_return_t *error_code, /* code if page is in error */
+    boolean_t no_zero_fill,    /* don't zero fill absent pages */
 #if MACH_PAGEMAP
-	boolean_t	data_supply,	/* treat as data_supply if 
+    boolean_t data_supply, /* treat as data_supply if 
 					 * it is a write fault and a full
 					 * page is provided */
 #else
-	__unused boolean_t data_supply,
+    __unused boolean_t data_supply,
 #endif
-	vm_object_fault_info_t fault_info)
+    vm_object_fault_info_t fault_info)
 {
-	vm_page_t		m;
-	vm_object_t		object;
-	vm_object_offset_t	offset;
-	vm_page_t		first_m;
-	vm_object_t		next_object;
-	vm_object_t		copy_object;
-	boolean_t		look_for_page;
-	boolean_t		force_fault_retry = FALSE;
-	vm_prot_t		access_required = fault_type;
-	vm_prot_t		wants_copy_flag;
-	CLUSTER_STAT(int pages_at_higher_offsets;)
-	CLUSTER_STAT(int pages_at_lower_offsets;)
-	kern_return_t		wait_result;
-	boolean_t		interruptible_state;
-	boolean_t		data_already_requested = FALSE;
-	vm_behavior_t		orig_behavior;
-	vm_size_t		orig_cluster_size;
-	vm_fault_return_t	error;
-	int			my_fault;
-	uint32_t		try_failed_count;
-	int			interruptible; /* how may fault be interrupted? */
-	memory_object_t		pager;
-	vm_fault_return_t	retval;
+    vm_page_t m;
+    vm_object_t object;
+    vm_object_offset_t offset;
+    vm_page_t first_m;
+    vm_object_t next_object;
+    vm_object_t copy_object;
+    boolean_t look_for_page;
+    boolean_t force_fault_retry = FALSE;
+    vm_prot_t access_required = fault_type;
+    vm_prot_t wants_copy_flag;
+    CLUSTER_STAT(int pages_at_higher_offsets;)
+    CLUSTER_STAT(int pages_at_lower_offsets;)
+    kern_return_t wait_result;
+    boolean_t interruptible_state;
+    boolean_t data_already_requested = FALSE;
+    vm_behavior_t orig_behavior;
+    vm_size_t orig_cluster_size;
+    vm_fault_return_t error;
+    int my_fault;
+    uint32_t try_failed_count;
+    int interruptible; /* how may fault be interrupted? */
+    memory_object_t pager;
+    vm_fault_return_t retval;
 
 /*
  * MACH page map - an optional optimization where a bit map is maintained
@@ -842,37 +813,37 @@ vm_fault_page(
  * into a copy object in order to avoid a redundant page out operation.
  */
 #if MACH_PAGEMAP
-#define MUST_ASK_PAGER(o, f) (vm_external_state_get((o)->existence_map, (f)) \
-			!= VM_EXTERNAL_STATE_ABSENT)
-#define PAGED_OUT(o, f) (vm_external_state_get((o)->existence_map, (f)) \
-			== VM_EXTERNAL_STATE_EXISTS)
+    #define MUST_ASK_PAGER(o, f) \
+        (vm_external_state_get((o)->existence_map, (f)) != VM_EXTERNAL_STATE_ABSENT)
+    #define PAGED_OUT(o, f) \
+        (vm_external_state_get((o)->existence_map, (f)) == VM_EXTERNAL_STATE_EXISTS)
 #else
-#define MUST_ASK_PAGER(o, f) (TRUE)
-#define PAGED_OUT(o, f) (FALSE)
+    #define MUST_ASK_PAGER(o, f) (TRUE)
+    #define PAGED_OUT(o, f) (FALSE)
 #endif
 
 /*
  *	Recovery actions
  */
-#define RELEASE_PAGE(m)					\
-	MACRO_BEGIN					\
-	PAGE_WAKEUP_DONE(m);				\
-	if (!m->active && !m->inactive && !m->throttled) {		\
-		vm_page_lockspin_queues();				\
-		if (!m->active && !m->inactive && !m->throttled)	\
-			vm_page_activate(m);				\
-		vm_page_unlock_queues();				\
-	}								\
-	MACRO_END
+#define RELEASE_PAGE(m)                                  \
+    MACRO_BEGIN                                          \
+    PAGE_WAKEUP_DONE(m);                                 \
+    if (!m->active && !m->inactive && !m->throttled) {   \
+        vm_page_lockspin_queues();                       \
+        if (!m->active && !m->inactive && !m->throttled) \
+            vm_page_activate(m);                         \
+        vm_page_unlock_queues();                         \
+    }                                                    \
+    MACRO_END
 
 #if TRACEFAULTPAGE
-	dbgTrace(0xBEEF0002, (unsigned int) first_object, (unsigned int) first_offset);	/* (TEST/DEBUG) */
+    dbgTrace(0xBEEF0002, (unsigned int)first_object, (unsigned int)first_offset); /* (TEST/DEBUG) */
 #endif
 
-	interruptible = fault_info->interruptible;
-	interruptible_state = thread_interrupt_level(interruptible);
- 
-	/*
+    interruptible = fault_info->interruptible;
+    interruptible_state = thread_interrupt_level(interruptible);
+
+    /*
 	 *	INVARIANTS (through entire routine):
 	 *
 	 *	1)	At all times, we must either have the object
@@ -898,172 +869,166 @@ vm_fault_page(
 	 *		it will remove the page from the pageout queues.
 	 */
 
-	object = first_object;
-	offset = first_offset;
-	first_m = VM_PAGE_NULL;
-	access_required = fault_type;
+    object = first_object;
+    offset = first_offset;
+    first_m = VM_PAGE_NULL;
+    access_required = fault_type;
 
+    XPR(XPR_VM_FAULT, "vm_f_page: obj 0x%X, offset 0x%X, type %d, prot %d\n", object, offset,
+        fault_type, *protection, 0);
 
-	XPR(XPR_VM_FAULT,
-		"vm_f_page: obj 0x%X, offset 0x%X, type %d, prot %d\n",
-		object, offset, fault_type, *protection, 0);
-
-	/*
+    /*
 	 * default type of fault
 	 */
-	my_fault = DBG_CACHE_HIT_FAULT;
+    my_fault = DBG_CACHE_HIT_FAULT;
 
-	while (TRUE) {
+    while (TRUE) {
 #if TRACEFAULTPAGE
-		dbgTrace(0xBEEF0003, (unsigned int) 0, (unsigned int) 0);	/* (TEST/DEBUG) */
+        dbgTrace(0xBEEF0003, (unsigned int)0, (unsigned int)0); /* (TEST/DEBUG) */
 #endif
-		if (!object->alive) {
-		        /*
+        if (!object->alive) {
+            /*
 			 * object is no longer valid
 			 * clean up and return error
 			 */
-			vm_fault_cleanup(object, first_m);
-			thread_interrupt_level(interruptible_state);
+            vm_fault_cleanup(object, first_m);
+            thread_interrupt_level(interruptible_state);
 
-			return (VM_FAULT_MEMORY_ERROR);
-		}
+            return (VM_FAULT_MEMORY_ERROR);
+        }
 
-		if (!object->pager_created && object->phys_contiguous) {
-			/*
+        if (!object->pager_created && object->phys_contiguous) {
+            /*
 			 * A physically-contiguous object without a pager:
 			 * must be a "large page" object.  We do not deal
 			 * with VM pages for this object.
 			 */
-			m = VM_PAGE_NULL;
-			goto phys_contig_object;
-		}
+            m = VM_PAGE_NULL;
+            goto phys_contig_object;
+        }
 
-		if (object->blocked_access) {
-			/*
+        if (object->blocked_access) {
+            /*
 			 * Access to this VM object has been blocked.
 			 * Replace our "paging_in_progress" reference with
 			 * a "activity_in_progress" reference and wait for
 			 * access to be unblocked.
 			 */
-			vm_object_activity_begin(object);
-			vm_object_paging_end(object);
-			while (object->blocked_access) {
-				vm_object_sleep(object,
-						VM_OBJECT_EVENT_UNBLOCKED,
-						THREAD_UNINT);
-			}
-			vm_fault_page_blocked_access++;
-			vm_object_paging_begin(object);
-			vm_object_activity_end(object);
-		}
+            vm_object_activity_begin(object);
+            vm_object_paging_end(object);
+            while (object->blocked_access) {
+                vm_object_sleep(object, VM_OBJECT_EVENT_UNBLOCKED, THREAD_UNINT);
+            }
+            vm_fault_page_blocked_access++;
+            vm_object_paging_begin(object);
+            vm_object_activity_end(object);
+        }
 
-		/*
+        /*
 		 * See whether the page at 'offset' is resident
 		 */
-		m = vm_page_lookup(object, offset);
+        m = vm_page_lookup(object, offset);
 #if TRACEFAULTPAGE
-		dbgTrace(0xBEEF0004, (unsigned int) m, (unsigned int) object);	/* (TEST/DEBUG) */
+        dbgTrace(0xBEEF0004, (unsigned int)m, (unsigned int)object); /* (TEST/DEBUG) */
 #endif
-		if (m != VM_PAGE_NULL) {
+        if (m != VM_PAGE_NULL) {
 
-			if (m->busy) {
-			        /*
+            if (m->busy) {
+                /*
 				 * The page is being brought in,
 				 * wait for it and then retry.
 				 */
 #if TRACEFAULTPAGE
-				dbgTrace(0xBEEF0005, (unsigned int) m, (unsigned int) 0);	/* (TEST/DEBUG) */
+                dbgTrace(0xBEEF0005, (unsigned int)m, (unsigned int)0); /* (TEST/DEBUG) */
 #endif
-				wait_result = PAGE_SLEEP(object, m, interruptible);
+                wait_result = PAGE_SLEEP(object, m, interruptible);
 
-				XPR(XPR_VM_FAULT,
-				    "vm_f_page: block busy obj 0x%X, offset 0x%X, page 0x%X\n",
-				    object, offset,
-				    m, 0, 0);
-				counter(c_vm_fault_page_block_busy_kernel++);
+                XPR(XPR_VM_FAULT, "vm_f_page: block busy obj 0x%X, offset 0x%X, page 0x%X\n",
+                    object, offset, m, 0, 0);
+                counter(c_vm_fault_page_block_busy_kernel++);
 
-				if (wait_result != THREAD_AWAKENED) {
-					vm_fault_cleanup(object, first_m);
-					thread_interrupt_level(interruptible_state);
+                if (wait_result != THREAD_AWAKENED) {
+                    vm_fault_cleanup(object, first_m);
+                    thread_interrupt_level(interruptible_state);
 
-					if (wait_result == THREAD_RESTART)
-						return (VM_FAULT_RETRY);
-					else
-						return (VM_FAULT_INTERRUPTED);
-				}
-				continue;
-			}
-			if (m->laundry) {
-				m->pageout = FALSE;
+                    if (wait_result == THREAD_RESTART)
+                        return (VM_FAULT_RETRY);
+                    else
+                        return (VM_FAULT_INTERRUPTED);
+                }
+                continue;
+            }
+            if (m->laundry) {
+                m->pageout = FALSE;
 
-				if (!m->cleaning) 
-					vm_pageout_steal_laundry(m, FALSE);
-			}
-			if (m->phys_page == vm_page_guard_addr) {
-				/*
+                if (!m->cleaning)
+                    vm_pageout_steal_laundry(m, FALSE);
+            }
+            if (m->phys_page == vm_page_guard_addr) {
+                /*
 				 * Guard page: off limits !
 				 */
-				if (fault_type == VM_PROT_NONE) {
-					/*
+                if (fault_type == VM_PROT_NONE) {
+                    /*
 					 * The fault is not requesting any
 					 * access to the guard page, so it must
 					 * be just to wire or unwire it.
 					 * Let's pretend it succeeded...
 					 */
-					m->busy = TRUE;
-					*result_page = m;
-					assert(first_m == VM_PAGE_NULL);
-					*top_page = first_m;
-					if (type_of_fault)
-						*type_of_fault = DBG_GUARD_FAULT;
-					thread_interrupt_level(interruptible_state);
-					return VM_FAULT_SUCCESS;
-				} else {
-					/*
+                    m->busy = TRUE;
+                    *result_page = m;
+                    assert(first_m == VM_PAGE_NULL);
+                    *top_page = first_m;
+                    if (type_of_fault)
+                        *type_of_fault = DBG_GUARD_FAULT;
+                    thread_interrupt_level(interruptible_state);
+                    return VM_FAULT_SUCCESS;
+                } else {
+                    /*
 					 * The fault requests access to the
 					 * guard page: let's deny that !
 					 */
-					vm_fault_cleanup(object, first_m);
-					thread_interrupt_level(interruptible_state);
-					return VM_FAULT_MEMORY_ERROR;
-				}
-			}
+                    vm_fault_cleanup(object, first_m);
+                    thread_interrupt_level(interruptible_state);
+                    return VM_FAULT_MEMORY_ERROR;
+                }
+            }
 
-			if (m->error) {
-			        /*
+            if (m->error) {
+                /*
 				 * The page is in error, give up now.
 				 */
 #if TRACEFAULTPAGE
-				dbgTrace(0xBEEF0006, (unsigned int) m, (unsigned int) error_code);	/* (TEST/DEBUG) */
+                dbgTrace(0xBEEF0006, (unsigned int)m, (unsigned int)error_code); /* (TEST/DEBUG) */
 #endif
-				if (error_code)
-				        *error_code = KERN_MEMORY_ERROR;
-				VM_PAGE_FREE(m);
+                if (error_code)
+                    *error_code = KERN_MEMORY_ERROR;
+                VM_PAGE_FREE(m);
 
-				vm_fault_cleanup(object, first_m);
-				thread_interrupt_level(interruptible_state);
+                vm_fault_cleanup(object, first_m);
+                thread_interrupt_level(interruptible_state);
 
-				return (VM_FAULT_MEMORY_ERROR);
-			}
-			if (m->restart) {
-			        /*
+                return (VM_FAULT_MEMORY_ERROR);
+            }
+            if (m->restart) {
+                /*
 				 * The pager wants us to restart
 				 * at the top of the chain,
 				 * typically because it has moved the
 				 * page to another pager, then do so.
 				 */
 #if TRACEFAULTPAGE
-				dbgTrace(0xBEEF0007, (unsigned int) m, (unsigned int) 0);	/* (TEST/DEBUG) */
+                dbgTrace(0xBEEF0007, (unsigned int)m, (unsigned int)0); /* (TEST/DEBUG) */
 #endif
-				VM_PAGE_FREE(m);
+                VM_PAGE_FREE(m);
 
-				vm_fault_cleanup(object, first_m);
-				thread_interrupt_level(interruptible_state);
+                vm_fault_cleanup(object, first_m);
+                thread_interrupt_level(interruptible_state);
 
-				return (VM_FAULT_RETRY);
-			}
-			if (m->absent) {
-			        /*
+                return (VM_FAULT_RETRY);
+            }
+            if (m->absent) {
+                /*
 				 * The page isn't busy, but is absent,
 				 * therefore it's deemed "unavailable".
 				 *
@@ -1072,125 +1037,121 @@ vm_fault_page(
 				 * next object (if there is one).
 				 */
 #if TRACEFAULTPAGE
-				dbgTrace(0xBEEF0008, (unsigned int) m, (unsigned int) object->shadow);	/* (TEST/DEBUG) */
+                dbgTrace(0xBEEF0008, (unsigned int)m,
+                         (unsigned int)object->shadow); /* (TEST/DEBUG) */
 #endif
-				next_object = object->shadow;
+                next_object = object->shadow;
 
-				if (next_object == VM_OBJECT_NULL) {
-					/*
+                if (next_object == VM_OBJECT_NULL) {
+                    /*
 					 * Absent page at bottom of shadow
 					 * chain; zero fill the page we left
 					 * busy in the first object, and free
 					 * the absent page.
 					 */
-					assert(!must_be_resident);
+                    assert(!must_be_resident);
 
-					/*
+                    /*
 					 * check for any conditions that prevent
 					 * us from creating a new zero-fill page
 					 * vm_fault_check will do all of the 
 					 * fault cleanup in the case of an error condition
 					 * including resetting the thread_interrupt_level
 					 */
-					error = vm_fault_check(object, m, first_m, interruptible_state);
+                    error = vm_fault_check(object, m, first_m, interruptible_state);
 
-					if (error != VM_FAULT_SUCCESS)
-					        return (error);
+                    if (error != VM_FAULT_SUCCESS)
+                        return (error);
 
-					XPR(XPR_VM_FAULT,
-					    "vm_f_page: zero obj 0x%X, off 0x%X, page 0x%X, first_obj 0x%X\n",
-						object, offset,
-						m,
-						first_object, 0);
+                    XPR(XPR_VM_FAULT,
+                        "vm_f_page: zero obj 0x%X, off 0x%X, page 0x%X, first_obj 0x%X\n", object,
+                        offset, m, first_object, 0);
 
-					if (object != first_object) {
-					        /*
+                    if (object != first_object) {
+                        /*
 						 * free the absent page we just found
 						 */
-						VM_PAGE_FREE(m);
+                        VM_PAGE_FREE(m);
 
-						/*
+                        /*
 						 * drop reference and lock on current object
 						 */
-						vm_object_paging_end(object);
-						vm_object_unlock(object);
+                        vm_object_paging_end(object);
+                        vm_object_unlock(object);
 
-						/*
+                        /*
 						 * grab the original page we 
 						 * 'soldered' in place and
 						 * retake lock on 'first_object'
 						 */
-						m = first_m;
-						first_m = VM_PAGE_NULL;
+                        m = first_m;
+                        first_m = VM_PAGE_NULL;
 
-						object = first_object;
-						offset = first_offset;
+                        object = first_object;
+                        offset = first_offset;
 
-						vm_object_lock(object);
-					} else {
-					        /*
+                        vm_object_lock(object);
+                    } else {
+                        /*
 						 * we're going to use the absent page we just found
 						 * so convert it to a 'busy' page
 						 */
-					        m->absent = FALSE;
-						m->busy = TRUE;
-					}
-					/*
+                        m->absent = FALSE;
+                        m->busy = TRUE;
+                    }
+                    /*
 					 * zero-fill the page and put it on
 					 * the correct paging queue
 					 */
-					my_fault = vm_fault_zero_page(m, no_zero_fill);
+                    my_fault = vm_fault_zero_page(m, no_zero_fill);
 
-					if (fault_info->mark_zf_absent && no_zero_fill == TRUE)
-						m->absent = TRUE;
+                    if (fault_info->mark_zf_absent && no_zero_fill == TRUE)
+                        m->absent = TRUE;
 
-					break;
-				} else {
-					if (must_be_resident)
-						vm_object_paging_end(object);
-					else if (object != first_object) {
-						vm_object_paging_end(object);
-						VM_PAGE_FREE(m);
-					} else {
-						first_m = m;
-						m->absent = FALSE;
-						m->busy = TRUE;
+                    break;
+                } else {
+                    if (must_be_resident)
+                        vm_object_paging_end(object);
+                    else if (object != first_object) {
+                        vm_object_paging_end(object);
+                        VM_PAGE_FREE(m);
+                    } else {
+                        first_m = m;
+                        m->absent = FALSE;
+                        m->busy = TRUE;
 
-						vm_page_lockspin_queues();
+                        vm_page_lockspin_queues();
 
-						assert(!m->pageout_queue);
-						VM_PAGE_QUEUES_REMOVE(m);
+                        assert(!m->pageout_queue);
+                        VM_PAGE_QUEUES_REMOVE(m);
 
-						vm_page_unlock_queues();
-					}
-					XPR(XPR_VM_FAULT,
-					    "vm_f_page: unavail obj 0x%X, off 0x%X, next_obj 0x%X, newoff 0x%X\n",
-						object, offset,
-						next_object,
-						offset+object->vo_shadow_offset,0);
+                        vm_page_unlock_queues();
+                    }
+                    XPR(XPR_VM_FAULT,
+                        "vm_f_page: unavail obj 0x%X, off 0x%X, next_obj 0x%X, newoff 0x%X\n",
+                        object, offset, next_object, offset + object->vo_shadow_offset, 0);
 
-					offset += object->vo_shadow_offset;
-					fault_info->lo_offset += object->vo_shadow_offset;
-					fault_info->hi_offset += object->vo_shadow_offset;
-					access_required = VM_PROT_READ;
+                    offset += object->vo_shadow_offset;
+                    fault_info->lo_offset += object->vo_shadow_offset;
+                    fault_info->hi_offset += object->vo_shadow_offset;
+                    access_required = VM_PROT_READ;
 
-					vm_object_lock(next_object);
-					vm_object_unlock(object);
-					object = next_object;
-					vm_object_paging_begin(object);
-					
-					/*
+                    vm_object_lock(next_object);
+                    vm_object_unlock(object);
+                    object = next_object;
+                    vm_object_paging_begin(object);
+
+                    /*
 					 * reset to default type of fault
 					 */
-					my_fault = DBG_CACHE_HIT_FAULT;
+                    my_fault = DBG_CACHE_HIT_FAULT;
 
-					continue;
-				}
-			}
-			if ((m->cleaning)
-			    && ((object != first_object) || (object->copy != VM_OBJECT_NULL))
-			    && (fault_type & VM_PROT_WRITE)) {
-				/*
+                    continue;
+                }
+            }
+            if ((m->cleaning) && ((object != first_object) || (object->copy != VM_OBJECT_NULL)) &&
+                (fault_type & VM_PROT_WRITE)) {
+                /*
 				 * This is a copy-on-write fault that will
 				 * cause us to revoke access to this page, but
 				 * this page is in the process of being cleaned
@@ -1201,45 +1162,43 @@ vm_fault_page(
 				 * wired mapping.
 				 */
 #if TRACEFAULTPAGE
-				dbgTrace(0xBEEF0009, (unsigned int) m, (unsigned int) offset);	/* (TEST/DEBUG) */
+                dbgTrace(0xBEEF0009, (unsigned int)m, (unsigned int)offset); /* (TEST/DEBUG) */
 #endif
-				XPR(XPR_VM_FAULT,
-				    "vm_f_page: cleaning obj 0x%X, offset 0x%X, page 0x%X\n",
-					object, offset,
-					m, 0, 0);
-				/*
+                XPR(XPR_VM_FAULT, "vm_f_page: cleaning obj 0x%X, offset 0x%X, page 0x%X\n", object,
+                    offset, m, 0, 0);
+                /*
 				 * take an extra ref so that object won't die
 				 */
-				vm_object_reference_locked(object);
+                vm_object_reference_locked(object);
 
-				vm_fault_cleanup(object, first_m);
-				
-				counter(c_vm_fault_page_block_backoff_kernel++);
-				vm_object_lock(object);
-				assert(object->ref_count > 0);
+                vm_fault_cleanup(object, first_m);
 
-				m = vm_page_lookup(object, offset);
+                counter(c_vm_fault_page_block_backoff_kernel++);
+                vm_object_lock(object);
+                assert(object->ref_count > 0);
 
-				if (m != VM_PAGE_NULL && m->cleaning) {
-					PAGE_ASSERT_WAIT(m, interruptible);
+                m = vm_page_lookup(object, offset);
 
-					vm_object_unlock(object);
-					wait_result = thread_block(THREAD_CONTINUE_NULL);
-					vm_object_deallocate(object);
+                if (m != VM_PAGE_NULL && m->cleaning) {
+                    PAGE_ASSERT_WAIT(m, interruptible);
 
-					goto backoff;
-				} else {
-					vm_object_unlock(object);
+                    vm_object_unlock(object);
+                    wait_result = thread_block(THREAD_CONTINUE_NULL);
+                    vm_object_deallocate(object);
 
-					vm_object_deallocate(object);
-					thread_interrupt_level(interruptible_state);
+                    goto backoff;
+                } else {
+                    vm_object_unlock(object);
 
-					return (VM_FAULT_RETRY);
-				}
-			}
-			if (type_of_fault == NULL && m->speculative &&
-			    !(fault_info != NULL && fault_info->stealth)) {
-			        /*
+                    vm_object_deallocate(object);
+                    thread_interrupt_level(interruptible_state);
+
+                    return (VM_FAULT_RETRY);
+                }
+            }
+            if (type_of_fault == NULL && m->speculative &&
+                !(fault_info != NULL && fault_info->stealth)) {
+                /*
 				 * If we were passed a non-NULL pointer for
 				 * "type_of_fault", than we came from
 				 * vm_fault... we'll let it deal with
@@ -1254,14 +1213,14 @@ vm_fault_page(
 				 * it wants a "stealth" fault, we also leave
 				 * the page in the speculative queue.
 				 */
-			        vm_page_lockspin_queues();
-				if (m->speculative)
-					VM_PAGE_QUEUES_REMOVE(m);
-			        vm_page_unlock_queues();
-			}
+                vm_page_lockspin_queues();
+                if (m->speculative)
+                    VM_PAGE_QUEUES_REMOVE(m);
+                vm_page_unlock_queues();
+            }
 
-			if (m->encrypted) {
-				/*
+            if (m->encrypted) {
+                /*
 				 * ENCRYPTED SWAP:
 				 * the user needs access to a page that we
 				 * encrypted before paging it out.
@@ -1269,23 +1228,23 @@ vm_fault_page(
 				 * Keep it busy to prevent anyone from
 				 * accessing it during the decryption.
 				 */
-				m->busy = TRUE;
-				vm_page_decrypt(m, 0);
-				assert(object == m->object);
-				assert(m->busy);
-				PAGE_WAKEUP_DONE(m);
+                m->busy = TRUE;
+                vm_page_decrypt(m, 0);
+                assert(object == m->object);
+                assert(m->busy);
+                PAGE_WAKEUP_DONE(m);
 
-				/*
+                /*
 				 * Retry from the top, in case
 				 * something changed while we were
 				 * decrypting.
 				 */
-				continue;
-			}
-			ASSERT_PAGE_DECRYPTED(m);
+                continue;
+            }
+            ASSERT_PAGE_DECRYPTED(m);
 
-			if (m->object->code_signed) {
-				/*
+            if (m->object->code_signed) {
+                /*
 				 * CODE SIGNING:
 				 * We just paged in a page from a signed
 				 * memory object but we don't need to
@@ -1295,180 +1254,181 @@ vm_fault_page(
 				 * gets copied to another object as a result
 				 * of a copy-on-write.
 				 */
-			}
+            }
 
-			/*
+            /*
 			 * We mark the page busy and leave it on
 			 * the pageout queues.  If the pageout
 			 * deamon comes across it, then it will
 			 * remove the page from the queue, but not the object
 			 */
 #if TRACEFAULTPAGE
-			dbgTrace(0xBEEF000B, (unsigned int) m, (unsigned int) 0);	/* (TEST/DEBUG) */
+            dbgTrace(0xBEEF000B, (unsigned int)m, (unsigned int)0); /* (TEST/DEBUG) */
 #endif
-			XPR(XPR_VM_FAULT,
-			    "vm_f_page: found page obj 0x%X, offset 0x%X, page 0x%X\n",
-				object, offset, m, 0, 0);
-			assert(!m->busy);
-			assert(!m->absent);
+            XPR(XPR_VM_FAULT, "vm_f_page: found page obj 0x%X, offset 0x%X, page 0x%X\n", object,
+                offset, m, 0, 0);
+            assert(!m->busy);
+            assert(!m->absent);
 
-			m->busy = TRUE;
-			break;
-		}
-		
+            m->busy = TRUE;
+            break;
+        }
 
-		/*
+        /*
 		 * we get here when there is no page present in the object at
 		 * the offset we're interested in... we'll allocate a page
 		 * at this point if the pager associated with
 		 * this object can provide the data or we're the top object...
 		 * object is locked;  m == NULL
 		 */
-		if (must_be_resident)
-			goto dont_look_for_page;
+        if (must_be_resident)
+            goto dont_look_for_page;
 
-		look_for_page =	(object->pager_created && (MUST_ASK_PAGER(object, offset) == TRUE) && !data_supply);
-		
+        look_for_page =
+            (object->pager_created && (MUST_ASK_PAGER(object, offset) == TRUE) && !data_supply);
+
 #if TRACEFAULTPAGE
-		dbgTrace(0xBEEF000C, (unsigned int) look_for_page, (unsigned int) object);	/* (TEST/DEBUG) */
+        dbgTrace(0xBEEF000C, (unsigned int)look_for_page, (unsigned int)object); /* (TEST/DEBUG) */
 #endif
-		if (!look_for_page && object == first_object && !object->phys_contiguous) {
-			/*
+        if (!look_for_page && object == first_object && !object->phys_contiguous) {
+            /*
 			 * Allocate a new page for this object/offset pair as a placeholder
 			 */
-			m = vm_page_grab();
+            m = vm_page_grab();
 #if TRACEFAULTPAGE
-			dbgTrace(0xBEEF000D, (unsigned int) m, (unsigned int) object);	/* (TEST/DEBUG) */
+            dbgTrace(0xBEEF000D, (unsigned int)m, (unsigned int)object); /* (TEST/DEBUG) */
 #endif
-			if (m == VM_PAGE_NULL) {
+            if (m == VM_PAGE_NULL) {
 
-				vm_fault_cleanup(object, first_m);
-				thread_interrupt_level(interruptible_state);
+                vm_fault_cleanup(object, first_m);
+                thread_interrupt_level(interruptible_state);
 
-				return (VM_FAULT_MEMORY_SHORTAGE);
-			}
+                return (VM_FAULT_MEMORY_SHORTAGE);
+            }
 
-			if (fault_info && fault_info->batch_pmap_op == TRUE) {
-				vm_page_insert_internal(m, object, offset, FALSE, TRUE, TRUE);
-			} else {
-				vm_page_insert(m, object, offset);
-			}
-		}
-		if (look_for_page) {
-			kern_return_t	rc;
+            if (fault_info && fault_info->batch_pmap_op == TRUE) {
+                vm_page_insert_internal(m, object, offset, FALSE, TRUE, TRUE);
+            } else {
+                vm_page_insert(m, object, offset);
+            }
+        }
+        if (look_for_page) {
+            kern_return_t rc;
 
-			/*
+            /*
 			 *	If the memory manager is not ready, we
 			 *	cannot make requests.
 			 */
-			if (!object->pager_ready) {
+            if (!object->pager_ready) {
 #if TRACEFAULTPAGE
-				dbgTrace(0xBEEF000E, (unsigned int) 0, (unsigned int) 0);	/* (TEST/DEBUG) */
+                dbgTrace(0xBEEF000E, (unsigned int)0, (unsigned int)0); /* (TEST/DEBUG) */
 #endif
-				if (m != VM_PAGE_NULL)
-				        VM_PAGE_FREE(m);
+                if (m != VM_PAGE_NULL)
+                    VM_PAGE_FREE(m);
 
-				XPR(XPR_VM_FAULT,
-				"vm_f_page: ready wait obj 0x%X, offset 0x%X\n",
-					object, offset, 0, 0, 0);
+                XPR(XPR_VM_FAULT, "vm_f_page: ready wait obj 0x%X, offset 0x%X\n", object, offset,
+                    0, 0, 0);
 
-				/*
+                /*
 				 * take an extra ref so object won't die
 				 */
-				vm_object_reference_locked(object);
-				vm_fault_cleanup(object, first_m);
-				counter(c_vm_fault_page_block_backoff_kernel++);
+                vm_object_reference_locked(object);
+                vm_fault_cleanup(object, first_m);
+                counter(c_vm_fault_page_block_backoff_kernel++);
 
-				vm_object_lock(object);
-				assert(object->ref_count > 0);
+                vm_object_lock(object);
+                assert(object->ref_count > 0);
 
-				if (!object->pager_ready) {
-					wait_result = vm_object_assert_wait(object, VM_OBJECT_EVENT_PAGER_READY, interruptible);
+                if (!object->pager_ready) {
+                    wait_result =
+                        vm_object_assert_wait(object, VM_OBJECT_EVENT_PAGER_READY, interruptible);
 
-					vm_object_unlock(object);
-					if (wait_result == THREAD_WAITING)
-						wait_result = thread_block(THREAD_CONTINUE_NULL);
-					vm_object_deallocate(object);
+                    vm_object_unlock(object);
+                    if (wait_result == THREAD_WAITING)
+                        wait_result = thread_block(THREAD_CONTINUE_NULL);
+                    vm_object_deallocate(object);
 
-					goto backoff;
-				} else {
-					vm_object_unlock(object);
-					vm_object_deallocate(object);
-					thread_interrupt_level(interruptible_state);
+                    goto backoff;
+                } else {
+                    vm_object_unlock(object);
+                    vm_object_deallocate(object);
+                    thread_interrupt_level(interruptible_state);
 
-					return (VM_FAULT_RETRY);
-				}
-			}
-			if (!object->internal && !object->phys_contiguous && object->paging_in_progress > vm_object_pagein_throttle) {
-				/*
+                    return (VM_FAULT_RETRY);
+                }
+            }
+            if (!object->internal && !object->phys_contiguous &&
+                object->paging_in_progress > vm_object_pagein_throttle) {
+                /*
 				 * If there are too many outstanding page
 				 * requests pending on this external object, we
 				 * wait for them to be resolved now.
 				 */
 #if TRACEFAULTPAGE
-				dbgTrace(0xBEEF0010, (unsigned int) m, (unsigned int) 0);	/* (TEST/DEBUG) */
+                dbgTrace(0xBEEF0010, (unsigned int)m, (unsigned int)0); /* (TEST/DEBUG) */
 #endif
-				if (m != VM_PAGE_NULL)
-					VM_PAGE_FREE(m);
-				/*
+                if (m != VM_PAGE_NULL)
+                    VM_PAGE_FREE(m);
+                /*
 				 * take an extra ref so object won't die
 				 */
-				vm_object_reference_locked(object);
+                vm_object_reference_locked(object);
 
-				vm_fault_cleanup(object, first_m);
+                vm_fault_cleanup(object, first_m);
 
-				counter(c_vm_fault_page_block_backoff_kernel++);
+                counter(c_vm_fault_page_block_backoff_kernel++);
 
-				vm_object_lock(object);
-				assert(object->ref_count > 0);
+                vm_object_lock(object);
+                assert(object->ref_count > 0);
 
-				if (object->paging_in_progress >= vm_object_pagein_throttle) {
-				        vm_object_assert_wait(object, VM_OBJECT_EVENT_PAGING_ONLY_IN_PROGRESS, interruptible);
+                if (object->paging_in_progress >= vm_object_pagein_throttle) {
+                    vm_object_assert_wait(object, VM_OBJECT_EVENT_PAGING_ONLY_IN_PROGRESS,
+                                          interruptible);
 
-					vm_object_unlock(object);
-					wait_result = thread_block(THREAD_CONTINUE_NULL);
-					vm_object_deallocate(object);
+                    vm_object_unlock(object);
+                    wait_result = thread_block(THREAD_CONTINUE_NULL);
+                    vm_object_deallocate(object);
 
-					goto backoff;
-				} else {
-					vm_object_unlock(object);
-					vm_object_deallocate(object);
-					thread_interrupt_level(interruptible_state);
+                    goto backoff;
+                } else {
+                    vm_object_unlock(object);
+                    vm_object_deallocate(object);
+                    thread_interrupt_level(interruptible_state);
 
-					return (VM_FAULT_RETRY);
-				}
-			}
-			if (m != VM_PAGE_NULL) {
-				VM_PAGE_FREE(m);
-				m = VM_PAGE_NULL;
-			}
+                    return (VM_FAULT_RETRY);
+                }
+            }
+            if (m != VM_PAGE_NULL) {
+                VM_PAGE_FREE(m);
+                m = VM_PAGE_NULL;
+            }
 
 #if TRACEFAULTPAGE
-			dbgTrace(0xBEEF0012, (unsigned int) object, (unsigned int) 0);	/* (TEST/DEBUG) */
+            dbgTrace(0xBEEF0012, (unsigned int)object, (unsigned int)0); /* (TEST/DEBUG) */
 #endif
 
-			/*
+            /*
 			 * It's possible someone called vm_object_destroy while we weren't
 			 * holding the object lock.  If that has happened, then bail out 
 			 * here.
 			 */
 
-			pager = object->pager;
+            pager = object->pager;
 
-			if (pager == MEMORY_OBJECT_NULL) {
-				vm_fault_cleanup(object, first_m);
-				thread_interrupt_level(interruptible_state);
-				return VM_FAULT_MEMORY_ERROR;
-			}
+            if (pager == MEMORY_OBJECT_NULL) {
+                vm_fault_cleanup(object, first_m);
+                thread_interrupt_level(interruptible_state);
+                return VM_FAULT_MEMORY_ERROR;
+            }
 
-			/*
+            /*
 			 * We have an absent page in place for the faulting offset,
 			 * so we can release the object lock.
 			 */
 
-			vm_object_unlock(object);
+            vm_object_unlock(object);
 
-			/*
+            /*
 			 * If this object uses a copy_call strategy,
 			 * and we are interested in a copy of this object
 			 * (having gotten here only by following a
@@ -1479,18 +1439,16 @@ vm_fault_page(
 			 * and its pushing pages up into a copy of
 			 * the object that it manages.
 			 */
-			if (object->copy_strategy == MEMORY_OBJECT_COPY_CALL && object != first_object)
-				wants_copy_flag = VM_PROT_WANTS_COPY;
-			else
-				wants_copy_flag = VM_PROT_NONE;
+            if (object->copy_strategy == MEMORY_OBJECT_COPY_CALL && object != first_object)
+                wants_copy_flag = VM_PROT_WANTS_COPY;
+            else
+                wants_copy_flag = VM_PROT_NONE;
 
-			XPR(XPR_VM_FAULT,
-			    "vm_f_page: data_req obj 0x%X, offset 0x%X, page 0x%X, acc %d\n",
-				object, offset, m,
-				access_required | wants_copy_flag, 0);
+            XPR(XPR_VM_FAULT, "vm_f_page: data_req obj 0x%X, offset 0x%X, page 0x%X, acc %d\n",
+                object, offset, m, access_required | wants_copy_flag, 0);
 
-			if (object->copy == first_object) {
-				/*
+            if (object->copy == first_object) {
+                /*
 				 * if we issue the memory_object_data_request in
 				 * this state, we are subject to a deadlock with
 				 * the underlying filesystem if it is trying to
@@ -1507,80 +1465,77 @@ vm_fault_page(
 				 * busy waiting for the I/O to complete) and then complete
 				 * the fault w/o having to go through memory_object_data_request again
 				 */
-				assert(first_m != VM_PAGE_NULL);
-				assert(first_m->object == first_object);
-					
-				vm_object_lock(first_object);
-				VM_PAGE_FREE(first_m);
-				vm_object_paging_end(first_object);
-				vm_object_unlock(first_object);
+                assert(first_m != VM_PAGE_NULL);
+                assert(first_m->object == first_object);
 
-				first_m = VM_PAGE_NULL;
-				force_fault_retry = TRUE;
+                vm_object_lock(first_object);
+                VM_PAGE_FREE(first_m);
+                vm_object_paging_end(first_object);
+                vm_object_unlock(first_object);
 
-				vm_fault_page_forced_retry++;
-			}
+                first_m = VM_PAGE_NULL;
+                force_fault_retry = TRUE;
 
-			if (data_already_requested == TRUE) {
-				orig_behavior = fault_info->behavior;
-				orig_cluster_size = fault_info->cluster_size;
+                vm_fault_page_forced_retry++;
+            }
 
-				fault_info->behavior = VM_BEHAVIOR_RANDOM;
-				fault_info->cluster_size = PAGE_SIZE;
-			}
-			/*
+            if (data_already_requested == TRUE) {
+                orig_behavior = fault_info->behavior;
+                orig_cluster_size = fault_info->cluster_size;
+
+                fault_info->behavior = VM_BEHAVIOR_RANDOM;
+                fault_info->cluster_size = PAGE_SIZE;
+            }
+            /*
 			 * Call the memory manager to retrieve the data.
 			 */
-			rc = memory_object_data_request(
-				pager,
-				offset + object->paging_offset,
-				PAGE_SIZE,
-				access_required | wants_copy_flag,
-				(memory_object_fault_info_t)fault_info);
+            rc = memory_object_data_request(pager, offset + object->paging_offset, PAGE_SIZE,
+                                            access_required | wants_copy_flag,
+                                            (memory_object_fault_info_t)fault_info);
 
-			if (data_already_requested == TRUE) {
-				fault_info->behavior = orig_behavior;
-				fault_info->cluster_size = orig_cluster_size;
-			} else
-				data_already_requested = TRUE;
+            if (data_already_requested == TRUE) {
+                fault_info->behavior = orig_behavior;
+                fault_info->cluster_size = orig_cluster_size;
+            } else
+                data_already_requested = TRUE;
 
 #if TRACEFAULTPAGE
-			dbgTrace(0xBEEF0013, (unsigned int) object, (unsigned int) rc);	/* (TEST/DEBUG) */
+            dbgTrace(0xBEEF0013, (unsigned int)object, (unsigned int)rc); /* (TEST/DEBUG) */
 #endif
-			vm_object_lock(object);
+            vm_object_lock(object);
 
-			if (rc != KERN_SUCCESS) {
+            if (rc != KERN_SUCCESS) {
 
-				vm_fault_cleanup(object, first_m);
-				thread_interrupt_level(interruptible_state);
+                vm_fault_cleanup(object, first_m);
+                thread_interrupt_level(interruptible_state);
 
-				return ((rc == MACH_SEND_INTERRUPTED) ?
-					VM_FAULT_INTERRUPTED :
-					VM_FAULT_MEMORY_ERROR);
-			} else {
-				clock_sec_t     tv_sec;
-				clock_usec_t    tv_usec;
-			
-				clock_get_system_microtime(&tv_sec, &tv_usec);
-				current_thread()->t_page_creation_time = tv_sec;
-				current_thread()->t_page_creation_count = 0;
-			}
-			if ((interruptible != THREAD_UNINT) && (current_thread()->sched_flags & TH_SFLAG_ABORT)) {
+                return ((rc == MACH_SEND_INTERRUPTED) ? VM_FAULT_INTERRUPTED
+                                                      : VM_FAULT_MEMORY_ERROR);
+            } else {
+                clock_sec_t tv_sec;
+                clock_usec_t tv_usec;
 
-				vm_fault_cleanup(object, first_m);
-				thread_interrupt_level(interruptible_state);
+                clock_get_system_microtime(&tv_sec, &tv_usec);
+                current_thread()->t_page_creation_time = tv_sec;
+                current_thread()->t_page_creation_count = 0;
+            }
+            if ((interruptible != THREAD_UNINT) &&
+                (current_thread()->sched_flags & TH_SFLAG_ABORT)) {
 
-				return (VM_FAULT_INTERRUPTED);
-			}
-			if (force_fault_retry == TRUE) {
+                vm_fault_cleanup(object, first_m);
+                thread_interrupt_level(interruptible_state);
 
-				vm_fault_cleanup(object, first_m);
-				thread_interrupt_level(interruptible_state);
+                return (VM_FAULT_INTERRUPTED);
+            }
+            if (force_fault_retry == TRUE) {
 
-				return (VM_FAULT_RETRY);
-			}
-			if (m == VM_PAGE_NULL && object->phys_contiguous) {
-				/*
+                vm_fault_cleanup(object, first_m);
+                thread_interrupt_level(interruptible_state);
+
+                return (VM_FAULT_RETRY);
+            }
+            if (m == VM_PAGE_NULL && object->phys_contiguous) {
+                /*
 				 * No page here means that the object we
 				 * initially looked up was "physically 
 				 * contiguous" (i.e. device memory).  However,
@@ -1593,25 +1548,25 @@ vm_fault_page(
 				 * page fault against the object's new backing
 				 * store (different memory object).
 				 */
-			phys_contig_object:
-				goto done;
-			}
-			/*
+            phys_contig_object:
+                goto done;
+            }
+            /*
 			 * potentially a pagein fault
 			 * if we make it through the state checks
 			 * above, than we'll count it as such
 			 */
-			my_fault = DBG_PAGEIN_FAULT;
+            my_fault = DBG_PAGEIN_FAULT;
 
-			/*
+            /*
 			 * Retry with same object/offset, since new data may
 			 * be in a different page (i.e., m is meaningless at
 			 * this point).
 			 */
-			continue;
-		}
-dont_look_for_page:
-		/*
+            continue;
+        }
+    dont_look_for_page:
+        /*
 		 * We get here if the object has no pager, or an existence map 
 		 * exists and indicates the page isn't present on the pager
 		 * or we're unwiring a page.  If a pager exists, but there
@@ -1619,90 +1574,88 @@ dont_look_for_page:
 		 * the ZF case when the pager can't provide the page
 		 */
 #if TRACEFAULTPAGE
-		dbgTrace(0xBEEF0014, (unsigned int) object, (unsigned int) m);	/* (TEST/DEBUG) */
+        dbgTrace(0xBEEF0014, (unsigned int)object, (unsigned int)m); /* (TEST/DEBUG) */
 #endif
-		if (object == first_object)
-			first_m = m;
-		else
-			assert(m == VM_PAGE_NULL);
+        if (object == first_object)
+            first_m = m;
+        else
+            assert(m == VM_PAGE_NULL);
 
-		XPR(XPR_VM_FAULT,
-		    "vm_f_page: no pager obj 0x%X, offset 0x%X, page 0x%X, next_obj 0x%X\n",
-			object, offset, m,
-			object->shadow, 0);
+        XPR(XPR_VM_FAULT, "vm_f_page: no pager obj 0x%X, offset 0x%X, page 0x%X, next_obj 0x%X\n",
+            object, offset, m, object->shadow, 0);
 
-		next_object = object->shadow;
+        next_object = object->shadow;
 
-		if (next_object == VM_OBJECT_NULL) {
-			/*
+        if (next_object == VM_OBJECT_NULL) {
+            /*
 			 * we've hit the bottom of the shadown chain,
 			 * fill the page in the top object with zeros.
 			 */
-			assert(!must_be_resident);
+            assert(!must_be_resident);
 
-			if (object != first_object) {
-				vm_object_paging_end(object);
-				vm_object_unlock(object);
+            if (object != first_object) {
+                vm_object_paging_end(object);
+                vm_object_unlock(object);
 
-				object = first_object;
-				offset = first_offset;
-				vm_object_lock(object);
-			}
-			m = first_m;
-			assert(m->object == object);
-			first_m = VM_PAGE_NULL;
+                object = first_object;
+                offset = first_offset;
+                vm_object_lock(object);
+            }
+            m = first_m;
+            assert(m->object == object);
+            first_m = VM_PAGE_NULL;
 
-			/*
+            /*
 			 * check for any conditions that prevent
 			 * us from creating a new zero-fill page
 			 * vm_fault_check will do all of the 
 			 * fault cleanup in the case of an error condition
 			 * including resetting the thread_interrupt_level
 			 */
-			error = vm_fault_check(object, m, first_m, interruptible_state);
+            error = vm_fault_check(object, m, first_m, interruptible_state);
 
-			if (error != VM_FAULT_SUCCESS)
-			        return (error);
+            if (error != VM_FAULT_SUCCESS)
+                return (error);
 
-			if (m == VM_PAGE_NULL) {
-				m = vm_page_grab();
+            if (m == VM_PAGE_NULL) {
+                m = vm_page_grab();
 
-				if (m == VM_PAGE_NULL) {
-					vm_fault_cleanup(object, VM_PAGE_NULL);
-					thread_interrupt_level(interruptible_state);
+                if (m == VM_PAGE_NULL) {
+                    vm_fault_cleanup(object, VM_PAGE_NULL);
+                    thread_interrupt_level(interruptible_state);
 
-					return (VM_FAULT_MEMORY_SHORTAGE);
-				}
-				vm_page_insert(m, object, offset);
-			}
-			my_fault = vm_fault_zero_page(m, no_zero_fill);
+                    return (VM_FAULT_MEMORY_SHORTAGE);
+                }
+                vm_page_insert(m, object, offset);
+            }
+            my_fault = vm_fault_zero_page(m, no_zero_fill);
 
-			if (fault_info->mark_zf_absent && no_zero_fill == TRUE)
-				m->absent = TRUE;
-			break;
+            if (fault_info->mark_zf_absent && no_zero_fill == TRUE)
+                m->absent = TRUE;
+            break;
 
-		} else {
-		        /*
+        } else {
+            /*
 			 * Move on to the next object.  Lock the next
 			 * object before unlocking the current one.
 			 */
-			if ((object != first_object) || must_be_resident)
-				vm_object_paging_end(object);
+            if ((object != first_object) || must_be_resident)
+                vm_object_paging_end(object);
 
-			offset += object->vo_shadow_offset;
-			fault_info->lo_offset += object->vo_shadow_offset;
-			fault_info->hi_offset += object->vo_shadow_offset;
-			access_required = VM_PROT_READ;
+            offset += object->vo_shadow_offset;
+            fault_info->lo_offset += object->vo_shadow_offset;
+            fault_info->hi_offset += object->vo_shadow_offset;
+            access_required = VM_PROT_READ;
 
-			vm_object_lock(next_object);
-			vm_object_unlock(object);
+            vm_object_lock(next_object);
+            vm_object_unlock(object);
 
-			object = next_object;
-			vm_object_paging_begin(object);
-		}
-	}
+            object = next_object;
+            vm_object_paging_begin(object);
+        }
+    }
 
-	/*
+    /*
 	 *	PAGE HAS BEEN FOUND.
 	 *
 	 *	This page (m) is:
@@ -1721,67 +1674,64 @@ dont_look_for_page:
 	 */
 
 #if TRACEFAULTPAGE
-	dbgTrace(0xBEEF0015, (unsigned int) object, (unsigned int) m);	/* (TEST/DEBUG) */
+    dbgTrace(0xBEEF0015, (unsigned int)object, (unsigned int)m); /* (TEST/DEBUG) */
 #endif
-#if	EXTRA_ASSERTIONS
-	assert(m->busy && !m->absent);
-	assert((first_m == VM_PAGE_NULL) ||
-	       (first_m->busy && !first_m->absent &&
-		!first_m->active && !first_m->inactive));
-#endif	/* EXTRA_ASSERTIONS */
+#if EXTRA_ASSERTIONS
+    assert(m->busy && !m->absent);
+    assert((first_m == VM_PAGE_NULL) ||
+           (first_m->busy && !first_m->absent && !first_m->active && !first_m->inactive));
+#endif /* EXTRA_ASSERTIONS */
 
-	/*
+    /*
 	 * ENCRYPTED SWAP:
 	 * If we found a page, we must have decrypted it before we
 	 * get here...
 	 */
-	ASSERT_PAGE_DECRYPTED(m);
+    ASSERT_PAGE_DECRYPTED(m);
 
-	XPR(XPR_VM_FAULT,
-	    "vm_f_page: FOUND obj 0x%X, off 0x%X, page 0x%X, 1_obj 0x%X, 1_m 0x%X\n",
-		object, offset, m,
-		first_object, first_m);
+    XPR(XPR_VM_FAULT, "vm_f_page: FOUND obj 0x%X, off 0x%X, page 0x%X, 1_obj 0x%X, 1_m 0x%X\n",
+        object, offset, m, first_object, first_m);
 
-	/*
+    /*
 	 * If the page is being written, but isn't
 	 * already owned by the top-level object,
 	 * we have to copy it into a new page owned
 	 * by the top-level object.
 	 */
-	if (object != first_object) {
+    if (object != first_object) {
 
 #if TRACEFAULTPAGE
-		dbgTrace(0xBEEF0016, (unsigned int) object, (unsigned int) fault_type);	/* (TEST/DEBUG) */
+        dbgTrace(0xBEEF0016, (unsigned int)object, (unsigned int)fault_type); /* (TEST/DEBUG) */
 #endif
-	    	if (fault_type & VM_PROT_WRITE) {
-			vm_page_t copy_m;
+        if (fault_type & VM_PROT_WRITE) {
+            vm_page_t copy_m;
 
-			/*
+            /*
 			 * We only really need to copy if we
 			 * want to write it.
 			 */
-			assert(!must_be_resident);
+            assert(!must_be_resident);
 
-			/*
+            /*
 			 * are we protecting the system from
 			 * backing store exhaustion.  If so
 			 * sleep unless we are privileged.
 			 */
-			if (vm_backing_store_low) {
-				if (!(current_task()->priv_flags & VM_BACKING_STORE_PRIV)) {
+            if (vm_backing_store_low) {
+                if (!(current_task()->priv_flags & VM_BACKING_STORE_PRIV)) {
 
-					RELEASE_PAGE(m);
-					vm_fault_cleanup(object, first_m);
+                    RELEASE_PAGE(m);
+                    vm_fault_cleanup(object, first_m);
 
-					assert_wait((event_t)&vm_backing_store_low, THREAD_UNINT);
+                    assert_wait((event_t)&vm_backing_store_low, THREAD_UNINT);
 
-					thread_block(THREAD_CONTINUE_NULL);
-					thread_interrupt_level(interruptible_state);
+                    thread_block(THREAD_CONTINUE_NULL);
+                    thread_interrupt_level(interruptible_state);
 
-					return (VM_FAULT_RETRY);
-				}
-			}
-			/*
+                    return (VM_FAULT_RETRY);
+                }
+            }
+            /*
 			 * If we try to collapse first_object at this
 			 * point, we may deadlock when we try to get
 			 * the lock on an intermediate object (since we
@@ -1797,27 +1747,25 @@ dont_look_for_page:
 			 * need to... that's the breaks.
 			 */
 
-			/*
+            /*
 			 * Allocate a page for the copy
 			 */
-			copy_m = vm_page_grab();
+            copy_m = vm_page_grab();
 
-			if (copy_m == VM_PAGE_NULL) {
-				RELEASE_PAGE(m);
+            if (copy_m == VM_PAGE_NULL) {
+                RELEASE_PAGE(m);
 
-				vm_fault_cleanup(object, first_m);
-				thread_interrupt_level(interruptible_state);
+                vm_fault_cleanup(object, first_m);
+                thread_interrupt_level(interruptible_state);
 
-				return (VM_FAULT_MEMORY_SHORTAGE);
-			}
-			XPR(XPR_VM_FAULT,
-			    "vm_f_page: page_copy obj 0x%X, offset 0x%X, m 0x%X, copy_m 0x%X\n",
-				object, offset,
-				m, copy_m, 0);
+                return (VM_FAULT_MEMORY_SHORTAGE);
+            }
+            XPR(XPR_VM_FAULT, "vm_f_page: page_copy obj 0x%X, offset 0x%X, m 0x%X, copy_m 0x%X\n",
+                object, offset, m, copy_m, 0);
 
-			vm_page_copy(m, copy_m);
+            vm_page_copy(m, copy_m);
 
-			/*
+            /*
 			 * If another map is truly sharing this
 			 * page with us, we have to flush all
 			 * uses of the original page, since we
@@ -1829,171 +1777,171 @@ dont_look_for_page:
 			 * access to this page, then we could
 			 * avoid the pmap_disconnect() call.
 			 */
-			if (m->pmapped)
-			        pmap_disconnect(m->phys_page);
+            if (m->pmapped)
+                pmap_disconnect(m->phys_page);
 
-			assert(!m->cleaning);
+            assert(!m->cleaning);
 
-			/*
+            /*
 			 * We no longer need the old page or object.
 			 */
-			PAGE_WAKEUP_DONE(m);
-			vm_object_paging_end(object);
-			vm_object_unlock(object);
+            PAGE_WAKEUP_DONE(m);
+            vm_object_paging_end(object);
+            vm_object_unlock(object);
 
-			my_fault = DBG_COW_FAULT;
-			VM_STAT_INCR(cow_faults);
-			DTRACE_VM2(cow_fault, int, 1, (uint64_t *), NULL);
-			current_task()->cow_faults++;
+            my_fault = DBG_COW_FAULT;
+            VM_STAT_INCR(cow_faults);
+            DTRACE_VM2(cow_fault, int, 1, (uint64_t *), NULL);
+            current_task()->cow_faults++;
 
-			object = first_object;
-			offset = first_offset;
+            object = first_object;
+            offset = first_offset;
 
-			vm_object_lock(object);
-			/*
+            vm_object_lock(object);
+            /*
 			 * get rid of the place holder
 			 * page that we soldered in earlier
 			 */
-			VM_PAGE_FREE(first_m);
-			first_m = VM_PAGE_NULL;
-			
-			/*
+            VM_PAGE_FREE(first_m);
+            first_m = VM_PAGE_NULL;
+
+            /*
 			 * and replace it with the
 			 * page we just copied into
 			 */
-			assert(copy_m->busy);
-			vm_page_insert(copy_m, object, offset);
-			SET_PAGE_DIRTY(copy_m, TRUE);
+            assert(copy_m->busy);
+            vm_page_insert(copy_m, object, offset);
+            SET_PAGE_DIRTY(copy_m, TRUE);
 
-			m = copy_m;
-			/*
+            m = copy_m;
+            /*
 			 * Now that we've gotten the copy out of the
 			 * way, let's try to collapse the top object.
 			 * But we have to play ugly games with
 			 * paging_in_progress to do that...
-			 */     
-			vm_object_paging_end(object); 
-			vm_object_collapse(object, offset, TRUE);
-			vm_object_paging_begin(object);
+			 */
+            vm_object_paging_end(object);
+            vm_object_collapse(object, offset, TRUE);
+            vm_object_paging_begin(object);
 
-		} else
-		    	*protection &= (~VM_PROT_WRITE);
-	}
-	/*
+        } else
+            *protection &= (~VM_PROT_WRITE);
+    }
+    /*
 	 * Now check whether the page needs to be pushed into the
 	 * copy object.  The use of asymmetric copy on write for
 	 * shared temporary objects means that we may do two copies to
 	 * satisfy the fault; one above to get the page from a
 	 * shadowed object, and one here to push it into the copy.
 	 */
-	try_failed_count = 0;
+    try_failed_count = 0;
 
-	while ((copy_object = first_object->copy) != VM_OBJECT_NULL) {
-		vm_object_offset_t	copy_offset;
-		vm_page_t		copy_m;
+    while ((copy_object = first_object->copy) != VM_OBJECT_NULL) {
+        vm_object_offset_t copy_offset;
+        vm_page_t copy_m;
 
 #if TRACEFAULTPAGE
-		dbgTrace(0xBEEF0017, (unsigned int) copy_object, (unsigned int) fault_type);	/* (TEST/DEBUG) */
+        dbgTrace(0xBEEF0017, (unsigned int)copy_object,
+                 (unsigned int)fault_type); /* (TEST/DEBUG) */
 #endif
-		/*
+        /*
 		 * If the page is being written, but hasn't been
 		 * copied to the copy-object, we have to copy it there.
 		 */
-		if ((fault_type & VM_PROT_WRITE) == 0) {
-			*protection &= ~VM_PROT_WRITE;
-			break;
-		}
+        if ((fault_type & VM_PROT_WRITE) == 0) {
+            *protection &= ~VM_PROT_WRITE;
+            break;
+        }
 
-		/*
+        /*
 		 * If the page was guaranteed to be resident,
 		 * we must have already performed the copy.
 		 */
-		if (must_be_resident)
-			break;
+        if (must_be_resident)
+            break;
 
-		/*
+        /*
 		 * Try to get the lock on the copy_object.
 		 */
-		if (!vm_object_lock_try(copy_object)) {
+        if (!vm_object_lock_try(copy_object)) {
 
-			vm_object_unlock(object);
-			try_failed_count++;
+            vm_object_unlock(object);
+            try_failed_count++;
 
-			mutex_pause(try_failed_count);	/* wait a bit */
-			vm_object_lock(object);
+            mutex_pause(try_failed_count); /* wait a bit */
+            vm_object_lock(object);
 
-			continue;
-		}
-		try_failed_count = 0;
+            continue;
+        }
+        try_failed_count = 0;
 
-		/*
+        /*
 		 * Make another reference to the copy-object,
 		 * to keep it from disappearing during the
 		 * copy.
 		 */
-		vm_object_reference_locked(copy_object);
+        vm_object_reference_locked(copy_object);
 
-		/*
+        /*
 		 * Does the page exist in the copy?
 		 */
-		copy_offset = first_offset - copy_object->vo_shadow_offset;
+        copy_offset = first_offset - copy_object->vo_shadow_offset;
 
-		if (copy_object->vo_size <= copy_offset)
-			/*
+        if (copy_object->vo_size <= copy_offset)
+            /*
 			 * Copy object doesn't cover this page -- do nothing.
 			 */
-			;
-		else if ((copy_m = vm_page_lookup(copy_object, copy_offset)) != VM_PAGE_NULL) {
-			/*
+            ;
+        else if ((copy_m = vm_page_lookup(copy_object, copy_offset)) != VM_PAGE_NULL) {
+            /*
 			 * Page currently exists in the copy object
 			 */
-			if (copy_m->busy) {
-				/*
+            if (copy_m->busy) {
+                /*
 				 * If the page is being brought
 				 * in, wait for it and then retry.
 				 */
-				RELEASE_PAGE(m);
+                RELEASE_PAGE(m);
 
-				/*
+                /*
 				 * take an extra ref so object won't die
 				 */
-				vm_object_reference_locked(copy_object);
-				vm_object_unlock(copy_object);
-				vm_fault_cleanup(object, first_m);
-				counter(c_vm_fault_page_block_backoff_kernel++);
+                vm_object_reference_locked(copy_object);
+                vm_object_unlock(copy_object);
+                vm_fault_cleanup(object, first_m);
+                counter(c_vm_fault_page_block_backoff_kernel++);
 
-				vm_object_lock(copy_object);
-				assert(copy_object->ref_count > 0);
-				VM_OBJ_RES_DECR(copy_object);
-				vm_object_lock_assert_exclusive(copy_object);
-				copy_object->ref_count--;
-				assert(copy_object->ref_count > 0);
-				copy_m = vm_page_lookup(copy_object, copy_offset);
-				/*
+                vm_object_lock(copy_object);
+                assert(copy_object->ref_count > 0);
+                VM_OBJ_RES_DECR(copy_object);
+                vm_object_lock_assert_exclusive(copy_object);
+                copy_object->ref_count--;
+                assert(copy_object->ref_count > 0);
+                copy_m = vm_page_lookup(copy_object, copy_offset);
+                /*
 				 * ENCRYPTED SWAP:
 				 * it's OK if the "copy_m" page is encrypted,
 				 * because we're not moving it nor handling its
 				 * contents.
 				 */
-				if (copy_m != VM_PAGE_NULL && copy_m->busy) {
-					PAGE_ASSERT_WAIT(copy_m, interruptible);
+                if (copy_m != VM_PAGE_NULL && copy_m->busy) {
+                    PAGE_ASSERT_WAIT(copy_m, interruptible);
 
-					vm_object_unlock(copy_object);
-					wait_result = thread_block(THREAD_CONTINUE_NULL);
-					vm_object_deallocate(copy_object);
+                    vm_object_unlock(copy_object);
+                    wait_result = thread_block(THREAD_CONTINUE_NULL);
+                    vm_object_deallocate(copy_object);
 
-					goto backoff;
-				} else {
-					vm_object_unlock(copy_object);
-					vm_object_deallocate(copy_object);
-					thread_interrupt_level(interruptible_state);
+                    goto backoff;
+                } else {
+                    vm_object_unlock(copy_object);
+                    vm_object_deallocate(copy_object);
+                    thread_interrupt_level(interruptible_state);
 
-					return (VM_FAULT_RETRY);
-				}
-			}
-		}
-		else if (!PAGED_OUT(copy_object, copy_offset)) {
-			/*
+                    return (VM_FAULT_RETRY);
+                }
+            }
+        } else if (!PAGED_OUT(copy_object, copy_offset)) {
+            /*
 			 * If PAGED_OUT is TRUE, then the page used to exist
 			 * in the copy-object, and has already been paged out.
 			 * We don't need to repeat this. If PAGED_OUT is
@@ -2003,191 +1951,190 @@ dont_look_for_page:
 			 * We must copy the page to the copy object.
 			 */
 
-			if (vm_backing_store_low) {
-			        /*
+            if (vm_backing_store_low) {
+                /*
 				 * we are protecting the system from
 				 * backing store exhaustion.  If so
 				 * sleep unless we are privileged.
 				 */
-				if (!(current_task()->priv_flags & VM_BACKING_STORE_PRIV)) {
-					assert_wait((event_t)&vm_backing_store_low, THREAD_UNINT);
+                if (!(current_task()->priv_flags & VM_BACKING_STORE_PRIV)) {
+                    assert_wait((event_t)&vm_backing_store_low, THREAD_UNINT);
 
-					RELEASE_PAGE(m);
-					VM_OBJ_RES_DECR(copy_object);
-					vm_object_lock_assert_exclusive(copy_object);
-					copy_object->ref_count--;
-					assert(copy_object->ref_count > 0);
+                    RELEASE_PAGE(m);
+                    VM_OBJ_RES_DECR(copy_object);
+                    vm_object_lock_assert_exclusive(copy_object);
+                    copy_object->ref_count--;
+                    assert(copy_object->ref_count > 0);
 
-					vm_object_unlock(copy_object);
-					vm_fault_cleanup(object, first_m);
-					thread_block(THREAD_CONTINUE_NULL);
-					thread_interrupt_level(interruptible_state);
+                    vm_object_unlock(copy_object);
+                    vm_fault_cleanup(object, first_m);
+                    thread_block(THREAD_CONTINUE_NULL);
+                    thread_interrupt_level(interruptible_state);
 
-					return (VM_FAULT_RETRY);
-				}
-			}
-			/*
+                    return (VM_FAULT_RETRY);
+                }
+            }
+            /*
 			 * Allocate a page for the copy
 			 */
-			copy_m = vm_page_alloc(copy_object, copy_offset);
+            copy_m = vm_page_alloc(copy_object, copy_offset);
 
-			if (copy_m == VM_PAGE_NULL) {
-				RELEASE_PAGE(m);
+            if (copy_m == VM_PAGE_NULL) {
+                RELEASE_PAGE(m);
 
-				VM_OBJ_RES_DECR(copy_object);
-				vm_object_lock_assert_exclusive(copy_object);
-				copy_object->ref_count--;
-				assert(copy_object->ref_count > 0);
+                VM_OBJ_RES_DECR(copy_object);
+                vm_object_lock_assert_exclusive(copy_object);
+                copy_object->ref_count--;
+                assert(copy_object->ref_count > 0);
 
-				vm_object_unlock(copy_object);
-				vm_fault_cleanup(object, first_m);
-				thread_interrupt_level(interruptible_state);
+                vm_object_unlock(copy_object);
+                vm_fault_cleanup(object, first_m);
+                thread_interrupt_level(interruptible_state);
 
-				return (VM_FAULT_MEMORY_SHORTAGE);
-			}
-			/*
+                return (VM_FAULT_MEMORY_SHORTAGE);
+            }
+            /*
 			 * Must copy page into copy-object.
 			 */
-			vm_page_copy(m, copy_m);
-			
-			/*
+            vm_page_copy(m, copy_m);
+
+            /*
 			 * If the old page was in use by any users
 			 * of the copy-object, it must be removed
 			 * from all pmaps.  (We can't know which
 			 * pmaps use it.)
 			 */
-			if (m->pmapped)
-			        pmap_disconnect(m->phys_page);
+            if (m->pmapped)
+                pmap_disconnect(m->phys_page);
 
-			/*
+            /*
 			 * If there's a pager, then immediately
 			 * page out this page, using the "initialize"
 			 * option.  Else, we use the copy.
 			 */
-		 	if ((!copy_object->pager_created)
+            if ((!copy_object->pager_created)
 #if MACH_PAGEMAP
-			    || vm_external_state_get(copy_object->existence_map, copy_offset) == VM_EXTERNAL_STATE_ABSENT
+                || vm_external_state_get(copy_object->existence_map, copy_offset) ==
+                       VM_EXTERNAL_STATE_ABSENT
 #endif
-			    ) {
+            ) {
 
-				vm_page_lockspin_queues();
-				assert(!m->cleaning);
-				vm_page_activate(copy_m);
-				vm_page_unlock_queues();
+                vm_page_lockspin_queues();
+                assert(!m->cleaning);
+                vm_page_activate(copy_m);
+                vm_page_unlock_queues();
 
-				SET_PAGE_DIRTY(copy_m, TRUE);
-				PAGE_WAKEUP_DONE(copy_m);
+                SET_PAGE_DIRTY(copy_m, TRUE);
+                PAGE_WAKEUP_DONE(copy_m);
 
-			} else if (copy_object->internal) {
-				/*
+            } else if (copy_object->internal) {
+                /*
 				 * For internal objects check with the pager to see
 				 * if the page already exists in the backing store.
 				 * If yes, then we can drop the copy page. If not,
 				 * then we'll activate it, mark it dirty and keep it
 				 * around.
 				 */
-				
-				kern_return_t kr = KERN_SUCCESS;
 
-				memory_object_t	copy_pager = copy_object->pager;
-				assert(copy_pager != MEMORY_OBJECT_NULL);
-				vm_object_paging_begin(copy_object);
+                kern_return_t kr = KERN_SUCCESS;
 
-				vm_object_unlock(copy_object);
+                memory_object_t copy_pager = copy_object->pager;
+                assert(copy_pager != MEMORY_OBJECT_NULL);
+                vm_object_paging_begin(copy_object);
 
-				kr = memory_object_data_request(
-					copy_pager,
-					copy_offset + copy_object->paging_offset,
-					0, /* Only query the pager. */
-					VM_PROT_READ,
-					NULL);
-				
-				vm_object_lock(copy_object);
+                vm_object_unlock(copy_object);
 
-				vm_object_paging_end(copy_object);
+                kr =
+                    memory_object_data_request(copy_pager, copy_offset + copy_object->paging_offset,
+                                               0, /* Only query the pager. */
+                                               VM_PROT_READ, NULL);
 
-				/*
+                vm_object_lock(copy_object);
+
+                vm_object_paging_end(copy_object);
+
+                /*
 				 * Since we dropped the copy_object's lock,
 				 * check whether we'll have to deallocate 
 				 * the hard way.
 				 */
-				if ((copy_object->shadow != object) || (copy_object->ref_count == 1)) {
-					vm_object_unlock(copy_object);
-					vm_object_deallocate(copy_object);
-					vm_object_lock(object);
+                if ((copy_object->shadow != object) || (copy_object->ref_count == 1)) {
+                    vm_object_unlock(copy_object);
+                    vm_object_deallocate(copy_object);
+                    vm_object_lock(object);
 
-					continue;
-				}
-				if (kr == KERN_SUCCESS) {
-					/*
+                    continue;
+                }
+                if (kr == KERN_SUCCESS) {
+                    /*
 					 * The pager has the page. We don't want to overwrite
 					 * that page by sending this one out to the backing store.
 					 * So we drop the copy page.
 					 */
-					VM_PAGE_FREE(copy_m);
+                    VM_PAGE_FREE(copy_m);
 
-				} else {
-					/*
+                } else {
+                    /*
 					 * The pager doesn't have the page. We'll keep this one
 					 * around in the copy object. It might get sent out to 
 					 * the backing store under memory pressure.	 
 					 */
-					vm_page_lockspin_queues();
-					assert(!m->cleaning);
-					vm_page_activate(copy_m);
-					vm_page_unlock_queues();
+                    vm_page_lockspin_queues();
+                    assert(!m->cleaning);
+                    vm_page_activate(copy_m);
+                    vm_page_unlock_queues();
 
-					SET_PAGE_DIRTY(copy_m, TRUE);
-					PAGE_WAKEUP_DONE(copy_m);
-				} 
-			} else {
-				
-				assert(copy_m->busy == TRUE);
-				assert(!m->cleaning);
+                    SET_PAGE_DIRTY(copy_m, TRUE);
+                    PAGE_WAKEUP_DONE(copy_m);
+                }
+            } else {
 
-				/*
+                assert(copy_m->busy == TRUE);
+                assert(!m->cleaning);
+
+                /*
 				 * dirty is protected by the object lock
 				 */
-				SET_PAGE_DIRTY(copy_m, TRUE);
+                SET_PAGE_DIRTY(copy_m, TRUE);
 
-				/*
+                /*
 				 * The page is already ready for pageout:
 				 * not on pageout queues and busy.
 				 * Unlock everything except the
 				 * copy_object itself.
 				 */
-				vm_object_unlock(object);
+                vm_object_unlock(object);
 
-				/*
+                /*
 				 * Write the page to the copy-object,
 				 * flushing it from the kernel.
 				 */
-				vm_pageout_initialize_page(copy_m);
+                vm_pageout_initialize_page(copy_m);
 
-				/*
+                /*
 				 * Since the pageout may have
 				 * temporarily dropped the
 				 * copy_object's lock, we
 				 * check whether we'll have
 				 * to deallocate the hard way.
 				 */
-				if ((copy_object->shadow != object) || (copy_object->ref_count == 1)) {
-					vm_object_unlock(copy_object);
-					vm_object_deallocate(copy_object);
-					vm_object_lock(object);
+                if ((copy_object->shadow != object) || (copy_object->ref_count == 1)) {
+                    vm_object_unlock(copy_object);
+                    vm_object_deallocate(copy_object);
+                    vm_object_lock(object);
 
-					continue;
-				}
-				/*
+                    continue;
+                }
+                /*
 				 * Pick back up the old object's
 				 * lock.  [It is safe to do so,
 				 * since it must be deeper in the
 				 * object tree.]
 				 */
-				vm_object_lock(object);
-			}
+                vm_object_lock(object);
+            }
 
-			/*
+            /*
 			 * Because we're pushing a page upward
 			 * in the object tree, we must restart
 			 * any faults that are waiting here.
@@ -2196,88 +2143,85 @@ dont_look_for_page:
 			 * wait result].  Can't turn off the page's
 			 * busy bit because we're not done with it.
 			 */
-			if (m->wanted) {
-				m->wanted = FALSE;
-				thread_wakeup_with_result((event_t) m, THREAD_RESTART);
-			}
-		}
-		/*
+            if (m->wanted) {
+                m->wanted = FALSE;
+                thread_wakeup_with_result((event_t)m, THREAD_RESTART);
+            }
+        }
+        /*
 		 * The reference count on copy_object must be
 		 * at least 2: one for our extra reference,
 		 * and at least one from the outside world
 		 * (we checked that when we last locked
 		 * copy_object).
 		 */
-		vm_object_lock_assert_exclusive(copy_object);
-		copy_object->ref_count--;
-		assert(copy_object->ref_count > 0);
+        vm_object_lock_assert_exclusive(copy_object);
+        copy_object->ref_count--;
+        assert(copy_object->ref_count > 0);
 
-		VM_OBJ_RES_DECR(copy_object);	
-		vm_object_unlock(copy_object);
+        VM_OBJ_RES_DECR(copy_object);
+        vm_object_unlock(copy_object);
 
-		break;
-	}
+        break;
+    }
 
 done:
-	*result_page = m;
-	*top_page = first_m;
+    *result_page = m;
+    *top_page = first_m;
 
-	XPR(XPR_VM_FAULT,
-		"vm_f_page: DONE obj 0x%X, offset 0x%X, m 0x%X, first_m 0x%X\n",
-		object, offset, m, first_m, 0);
+    XPR(XPR_VM_FAULT, "vm_f_page: DONE obj 0x%X, offset 0x%X, m 0x%X, first_m 0x%X\n", object,
+        offset, m, first_m, 0);
 
-	if (m != VM_PAGE_NULL) {
-		retval = VM_FAULT_SUCCESS;
-		if (my_fault == DBG_PAGEIN_FAULT) {
+    if (m != VM_PAGE_NULL) {
+        retval = VM_FAULT_SUCCESS;
+        if (my_fault == DBG_PAGEIN_FAULT) {
 
-			VM_STAT_INCR(pageins);
-			DTRACE_VM2(pgin, int, 1, (uint64_t *), NULL);
-			DTRACE_VM2(maj_fault, int, 1, (uint64_t *), NULL);
-			current_task()->pageins++;
+            VM_STAT_INCR(pageins);
+            DTRACE_VM2(pgin, int, 1, (uint64_t *), NULL);
+            DTRACE_VM2(maj_fault, int, 1, (uint64_t *), NULL);
+            current_task()->pageins++;
 
-			if (m->object->internal) {
-				DTRACE_VM2(anonpgin, int, 1, (uint64_t *), NULL);
-				my_fault = DBG_PAGEIND_FAULT;
-			} else {
-				DTRACE_VM2(fspgin, int, 1, (uint64_t *), NULL);
-				my_fault = DBG_PAGEINV_FAULT;
-			}
+            if (m->object->internal) {
+                DTRACE_VM2(anonpgin, int, 1, (uint64_t *), NULL);
+                my_fault = DBG_PAGEIND_FAULT;
+            } else {
+                DTRACE_VM2(fspgin, int, 1, (uint64_t *), NULL);
+                my_fault = DBG_PAGEINV_FAULT;
+            }
 
-		        /*
+            /*
 			 * evaluate access pattern and update state
 			 * vm_fault_deactivate_behind depends on the
 			 * state being up to date
 			 */
-		        vm_fault_is_sequential(object, offset, fault_info->behavior);
+            vm_fault_is_sequential(object, offset, fault_info->behavior);
 
-			vm_fault_deactivate_behind(object, offset, fault_info->behavior);
-		}
-		if (type_of_fault)
-		        *type_of_fault = my_fault;
-	} else {
-		retval = VM_FAULT_SUCCESS_NO_VM_PAGE;
-		assert(first_m == VM_PAGE_NULL);
-		assert(object == first_object);
-	}
+            vm_fault_deactivate_behind(object, offset, fault_info->behavior);
+        }
+        if (type_of_fault)
+            *type_of_fault = my_fault;
+    } else {
+        retval = VM_FAULT_SUCCESS_NO_VM_PAGE;
+        assert(first_m == VM_PAGE_NULL);
+        assert(object == first_object);
+    }
 
-	thread_interrupt_level(interruptible_state);
+    thread_interrupt_level(interruptible_state);
 
 #if TRACEFAULTPAGE
-	dbgTrace(0xBEEF001A, (unsigned int) VM_FAULT_SUCCESS, 0);	/* (TEST/DEBUG) */
+    dbgTrace(0xBEEF001A, (unsigned int)VM_FAULT_SUCCESS, 0); /* (TEST/DEBUG) */
 #endif
-	return retval;
+    return retval;
 
 backoff:
-	thread_interrupt_level(interruptible_state);
+    thread_interrupt_level(interruptible_state);
 
-	if (wait_result == THREAD_INTERRUPTED)
-		return (VM_FAULT_INTERRUPTED);
-	return (VM_FAULT_RETRY);
+    if (wait_result == THREAD_INTERRUPTED)
+        return (VM_FAULT_INTERRUPTED);
+    return (VM_FAULT_RETRY);
 
-#undef	RELEASE_PAGE
+#undef RELEASE_PAGE
 }
-
-
 
 /*
  * CODE SIGNING:
@@ -2287,12 +2231,9 @@ backoff:
  * 3. the page belongs to a code-signed object
  * 4. the page has not been validated yet or has been mapped for write.
  */
-#define VM_FAULT_NEED_CS_VALIDATION(pmap, page)				\
-	((pmap) != kernel_pmap /*1*/ &&					\
-	 !(page)->cs_tainted /*2*/ &&					\
-	 (page)->object->code_signed /*3*/ &&				\
-	 (!(page)->cs_validated || (page)->wpmapped /*4*/))
-
+#define VM_FAULT_NEED_CS_VALIDATION(pmap, page)                  \
+    ((pmap) != kernel_pmap /*1*/ && !(page)->cs_tainted /*2*/ && \
+     (page)->object->code_signed /*3*/ && (!(page)->cs_validated || (page)->wpmapped /*4*/))
 
 /*
  * page queue lock must NOT be held
@@ -2305,40 +2246,32 @@ backoff:
  */
 unsigned long cs_enter_tainted_rejected = 0;
 unsigned long cs_enter_tainted_accepted = 0;
-kern_return_t
-vm_fault_enter(vm_page_t m,
-	       pmap_t pmap,
-	       vm_map_offset_t vaddr,
-	       vm_prot_t prot,
-	       vm_prot_t fault_type,
-	       boolean_t wired,
-	       boolean_t change_wiring,
-	       boolean_t no_cache,
-	       boolean_t cs_bypass,
-	       boolean_t *need_retry,
-	       int *type_of_fault)
+kern_return_t vm_fault_enter(vm_page_t m, pmap_t pmap, vm_map_offset_t vaddr, vm_prot_t prot,
+                             vm_prot_t fault_type, boolean_t wired, boolean_t change_wiring,
+                             boolean_t no_cache, boolean_t cs_bypass, boolean_t *need_retry,
+                             int *type_of_fault)
 {
-	kern_return_t	kr, pe_result;
-	boolean_t	previously_pmapped = m->pmapped;
-	boolean_t	must_disconnect = 0;
-	boolean_t	map_is_switched, map_is_switch_protected;
-	
-	vm_object_lock_assert_held(m->object);
+    kern_return_t kr, pe_result;
+    boolean_t previously_pmapped = m->pmapped;
+    boolean_t must_disconnect = 0;
+    boolean_t map_is_switched, map_is_switch_protected;
+
+    vm_object_lock_assert_held(m->object);
 #if DEBUG
-	lck_mtx_assert(&vm_page_queue_lock, LCK_MTX_ASSERT_NOTOWNED);
+    lck_mtx_assert(&vm_page_queue_lock, LCK_MTX_ASSERT_NOTOWNED);
 #endif /* DEBUG */
 
-	if (m->phys_page == vm_page_guard_addr) {
-		assert(m->fictitious);
-		return KERN_SUCCESS;
-	}
+    if (m->phys_page == vm_page_guard_addr) {
+        assert(m->fictitious);
+        return KERN_SUCCESS;
+    }
 
-	if (*type_of_fault == DBG_ZERO_FILL_FAULT) {
+    if (*type_of_fault == DBG_ZERO_FILL_FAULT) {
 
-		vm_object_lock_assert_exclusive(m->object);
+        vm_object_lock_assert_exclusive(m->object);
 
-	} else if ((fault_type & VM_PROT_WRITE) == 0) {
-		/*
+    } else if ((fault_type & VM_PROT_WRITE) == 0) {
+        /*
 		 * This is not a "write" fault, so we
 		 * might not have taken the object lock
 		 * exclusively and we might not be able
@@ -2349,62 +2282,61 @@ vm_fault_enter(vm_page_t m,
 		 * soft-fault again if we need write
 		 * access later...
 		 */
-		prot &= ~VM_PROT_WRITE;
-	}       
-	if (m->pmapped == FALSE) {
+        prot &= ~VM_PROT_WRITE;
+    }
+    if (m->pmapped == FALSE) {
 
-		if ((*type_of_fault == DBG_CACHE_HIT_FAULT) && m->clustered) {
-		        /*
+        if ((*type_of_fault == DBG_CACHE_HIT_FAULT) && m->clustered) {
+            /*
 			 * found it in the cache, but this
 			 * is the first fault-in of the page (m->pmapped == FALSE)
 			 * so it must have come in as part of
 			 * a cluster... account 1 pagein against it
 			 */
-		        VM_STAT_INCR(pageins);
-			DTRACE_VM2(pgin, int, 1, (uint64_t *), NULL);
+            VM_STAT_INCR(pageins);
+            DTRACE_VM2(pgin, int, 1, (uint64_t *), NULL);
 
-			if (m->object->internal) {
-				DTRACE_VM2(anonpgin, int, 1, (uint64_t *), NULL);
-				*type_of_fault = DBG_PAGEIND_FAULT;
-			} else {
-				DTRACE_VM2(fspgin, int, 1, (uint64_t *), NULL);
-				*type_of_fault = DBG_PAGEINV_FAULT;
-			}
+            if (m->object->internal) {
+                DTRACE_VM2(anonpgin, int, 1, (uint64_t *), NULL);
+                *type_of_fault = DBG_PAGEIND_FAULT;
+            } else {
+                DTRACE_VM2(fspgin, int, 1, (uint64_t *), NULL);
+                *type_of_fault = DBG_PAGEINV_FAULT;
+            }
 
-			current_task()->pageins++;
-		}
-		VM_PAGE_CONSUME_CLUSTERED(m);
+            current_task()->pageins++;
+        }
+        VM_PAGE_CONSUME_CLUSTERED(m);
+    }
 
-	}
+    if (*type_of_fault != DBG_COW_FAULT) {
+        DTRACE_VM2(as_fault, int, 1, (uint64_t *), NULL);
 
-	if (*type_of_fault != DBG_COW_FAULT) {
-		DTRACE_VM2(as_fault, int, 1, (uint64_t *), NULL);
+        if (pmap == kernel_pmap) {
+            DTRACE_VM2(kernel_asflt, int, 1, (uint64_t *), NULL);
+        }
+    }
 
-		if (pmap == kernel_pmap) {
-			DTRACE_VM2(kernel_asflt, int, 1, (uint64_t *), NULL);
-		}
-	}
+    /* Validate code signature if necessary. */
+    if (VM_FAULT_NEED_CS_VALIDATION(pmap, m)) {
+        vm_object_lock_assert_exclusive(m->object);
 
-	/* Validate code signature if necessary. */
-	if (VM_FAULT_NEED_CS_VALIDATION(pmap, m)) {
-		vm_object_lock_assert_exclusive(m->object);
+        if (m->cs_validated) {
+            vm_cs_revalidates++;
+        }
 
-		if (m->cs_validated) {
-			vm_cs_revalidates++;
-		}
-
-		/* VM map is locked, so 1 ref will remain on VM object - 
+        /* VM map is locked, so 1 ref will remain on VM object - 
 		 * so no harm if vm_page_validate_cs drops the object lock */
-		vm_page_validate_cs(m);
-	}
+        vm_page_validate_cs(m);
+    }
 
-#define page_immutable(m,prot) ((m)->cs_validated /*&& ((prot) & VM_PROT_EXECUTE)*/)
+#define page_immutable(m, prot) ((m)->cs_validated /*&& ((prot) & VM_PROT_EXECUTE)*/)
 
-	map_is_switched = ((pmap != vm_map_pmap(current_task()->map)) &&
-			   (pmap == vm_map_pmap(current_thread()->map)));
-	map_is_switch_protected = current_thread()->map->switch_protect;
-	
-	/* If the map is switched, and is switch-protected, we must protect
+    map_is_switched = ((pmap != vm_map_pmap(current_task()->map)) &&
+                       (pmap == vm_map_pmap(current_thread()->map)));
+    map_is_switch_protected = current_thread()->map->switch_protect;
+
+    /* If the map is switched, and is switch-protected, we must protect
 	 * some pages from being write-faulted: immutable pages because by 
 	 * definition they may not be written, and executable pages because that
 	 * would provide a way to inject unsigned code.
@@ -2414,14 +2346,12 @@ vm_fault_enter(vm_page_t m,
 	 * from the current map. We do that below right before we do the 
 	 * PMAP_ENTER.
 	 */
-	if(!cs_enforcement_disable && map_is_switched && 
-	   map_is_switch_protected && page_immutable(m, prot) && 
-	   (prot & VM_PROT_WRITE))
-	{
-		return KERN_CODESIGN_ERROR;
-	}
+    if (!cs_enforcement_disable && map_is_switched && map_is_switch_protected &&
+        page_immutable(m, prot) && (prot & VM_PROT_WRITE)) {
+        return KERN_CODESIGN_ERROR;
+    }
 
-	/* A page could be tainted, or pose a risk of being tainted later.
+    /* A page could be tainted, or pose a risk of being tainted later.
 	 * Check whether the receiving process wants it, and make it feel
 	 * the consequences (that hapens in cs_invalid_page()).
 	 * For CS Enforcement, two other conditions will 
@@ -2431,11 +2361,10 @@ vm_fault_enter(vm_page_t m,
 	 *   can be changed without the kernel noticing, therefore unsigned
 	 *   code can be created
 	 */
-	if (m->cs_tainted ||
-	    (( !cs_enforcement_disable && !cs_bypass ) &&
-	     (/* The page is unsigned and wants to be executable */
-	      (!m->cs_validated && (prot & VM_PROT_EXECUTE))  ||
-	      /* The page should be immutable, but is in danger of being modified
+    if (m->cs_tainted || ((!cs_enforcement_disable && !cs_bypass) &&
+                          (/* The page is unsigned and wants to be executable */
+                           (!m->cs_validated && (prot & VM_PROT_EXECUTE)) ||
+                           /* The page should be immutable, but is in danger of being modified
 		* This is the case where we want policy from the code directory -
 		* is the page immutable or not? For now we have to assume that 
 		* code pages will be immutable, data pages not.
@@ -2448,59 +2377,56 @@ vm_fault_enter(vm_page_t m,
 		* later, we will disconnect it from this pmap so we'll notice
 		* the change.
 		*/
-	      (page_immutable(m, prot) && ((prot & VM_PROT_WRITE) || m->wpmapped))
-	      ))
-		) 
-	{
-		/* We will have a tainted page. Have to handle the special case
+                           (page_immutable(m, prot) && ((prot & VM_PROT_WRITE) || m->wpmapped))))) {
+        /* We will have a tainted page. Have to handle the special case
 		 * of a switched map now. If the map is not switched, standard
 		 * procedure applies - call cs_invalid_page().
 		 * If the map is switched, the real owner is invalid already.
 		 * There is no point in invalidating the switching process since
 		 * it will not be executing from the map. So we don't call
 		 * cs_invalid_page() in that case. */
-		boolean_t reject_page;
-		if(map_is_switched) { 
-			assert(pmap==vm_map_pmap(current_thread()->map));
-			assert(!(prot & VM_PROT_WRITE) || (map_is_switch_protected == FALSE));
-			reject_page = FALSE;
-		} else {
-			reject_page = cs_invalid_page((addr64_t) vaddr);
-		}
-		
-		if (reject_page) {
-			/* reject the tainted page: abort the page fault */
-			kr = KERN_CODESIGN_ERROR;
-			cs_enter_tainted_rejected++;
-		} else {
-			/* proceed with the tainted page */
-			kr = KERN_SUCCESS;
-			/* Page might have been tainted before or not; now it
+        boolean_t reject_page;
+        if (map_is_switched) {
+            assert(pmap == vm_map_pmap(current_thread()->map));
+            assert(!(prot & VM_PROT_WRITE) || (map_is_switch_protected == FALSE));
+            reject_page = FALSE;
+        } else {
+            reject_page = cs_invalid_page((addr64_t)vaddr);
+        }
+
+        if (reject_page) {
+            /* reject the tainted page: abort the page fault */
+            kr = KERN_CODESIGN_ERROR;
+            cs_enter_tainted_rejected++;
+        } else {
+            /* proceed with the tainted page */
+            kr = KERN_SUCCESS;
+            /* Page might have been tainted before or not; now it
 			 * definitively is. If the page wasn't tainted, we must
 			 * disconnect it from all pmaps later. */
-			must_disconnect = !m->cs_tainted;
-			m->cs_tainted = TRUE;
-			cs_enter_tainted_accepted++;
-		}
-		if (cs_debug || kr != KERN_SUCCESS) {
-			printf("CODESIGNING: vm_fault_enter(0x%llx): "
-			       "page %p obj %p off 0x%llx *** INVALID PAGE ***\n",
-			       (long long)vaddr, m, m->object, m->offset);
-		}
-		
-	} else {
-		/* proceed with the valid page */
-		kr = KERN_SUCCESS;
-	}
+            must_disconnect = !m->cs_tainted;
+            m->cs_tainted = TRUE;
+            cs_enter_tainted_accepted++;
+        }
+        if (cs_debug || kr != KERN_SUCCESS) {
+            printf("CODESIGNING: vm_fault_enter(0x%llx): "
+                   "page %p obj %p off 0x%llx *** INVALID PAGE ***\n",
+                   (long long)vaddr, m, m->object, m->offset);
+        }
 
-	/* If we have a KERN_SUCCESS from the previous checks, we either have
+    } else {
+        /* proceed with the valid page */
+        kr = KERN_SUCCESS;
+    }
+
+    /* If we have a KERN_SUCCESS from the previous checks, we either have
 	 * a good page, or a tainted page that has been accepted by the process.
 	 * In both cases the page will be entered into the pmap.
 	 * If the page is writeable, we need to disconnect it from other pmaps
 	 * now so those processes can take note.
 	 */
-	if (kr == KERN_SUCCESS) {
-	        /*
+    if (kr == KERN_SUCCESS) {
+        /*
 		 * NOTE: we may only hold the vm_object lock SHARED
 		 * at this point, but the update of pmapped is ok
 		 * since this is the ONLY bit updated behind the SHARED
@@ -2509,41 +2435,41 @@ vm_fault_enter(vm_page_t m,
 		 * now I don't know how to coerce 'C' to give me the offset info
 		 * that's needed for an AtomicCompareAndSwap
 		 */
-		m->pmapped = TRUE;
-		if(vm_page_is_slideable(m)) {
-			boolean_t was_busy = m->busy;
-			m->busy = TRUE;
-			kr = vm_page_slide(m, 0);
-			assert(m->busy);
-			if(!was_busy) {
-				PAGE_WAKEUP_DONE(m);
-			}
-			if (kr != KERN_SUCCESS) {
-				/*
+        m->pmapped = TRUE;
+        if (vm_page_is_slideable(m)) {
+            boolean_t was_busy = m->busy;
+            m->busy = TRUE;
+            kr = vm_page_slide(m, 0);
+            assert(m->busy);
+            if (!was_busy) {
+                PAGE_WAKEUP_DONE(m);
+            }
+            if (kr != KERN_SUCCESS) {
+                /*
 				 * This page has not been slid correctly,
 				 * do not do the pmap_enter() !
 				 * Let vm_fault_enter() return the error
 				 * so the caller can fail the fault.
 				 */
-				goto after_the_pmap_enter;
-			}
-		}
+                goto after_the_pmap_enter;
+            }
+        }
 
-		if (fault_type & VM_PROT_WRITE) {
+        if (fault_type & VM_PROT_WRITE) {
 
-			if (m->wpmapped == FALSE) {
-				vm_object_lock_assert_exclusive(m->object);
+            if (m->wpmapped == FALSE) {
+                vm_object_lock_assert_exclusive(m->object);
 
-				m->wpmapped = TRUE;
-			}
-			if (must_disconnect) {
-				/*
+                m->wpmapped = TRUE;
+            }
+            if (must_disconnect) {
+                /*
 				 * We can only get here 
 				 * because of the CSE logic
 				 */
-				assert(cs_enforcement_disable == FALSE);
-				pmap_disconnect(m->phys_page);
-				/* 
+                assert(cs_enforcement_disable == FALSE);
+                pmap_disconnect(m->phys_page);
+                /* 
 				 * If we are faulting for a write, we can clear
 				 * the execute bit - that will ensure the page is
 				 * checked again before being executable, which
@@ -2552,22 +2478,22 @@ vm_fault_enter(vm_page_t m,
 				 * gets tainted, so we won't get stuck here 
 				 * to make an already writeable page executable.
 				 */
-				if (!cs_bypass){
-					prot &= ~VM_PROT_EXECUTE;
-				}
-			}
-		}
+                if (!cs_bypass) {
+                    prot &= ~VM_PROT_EXECUTE;
+                }
+            }
+        }
 
-		/* Prevent a deadlock by not
+        /* Prevent a deadlock by not
 		 * holding the object lock if we need to wait for a page in
 		 * pmap_enter() - <rdar://problem/7138958> */
-		PMAP_ENTER_OPTIONS(pmap, vaddr, m, prot, fault_type, 0,
-				  wired, PMAP_OPTIONS_NOWAIT, pe_result);
+        PMAP_ENTER_OPTIONS(pmap, vaddr, m, prot, fault_type, 0, wired, PMAP_OPTIONS_NOWAIT,
+                           pe_result);
 
-		if(pe_result == KERN_RESOURCE_SHORTAGE) {
+        if (pe_result == KERN_RESOURCE_SHORTAGE) {
 
-			if (need_retry) {
-				/*
+            if (need_retry) {
+                /*
 				 * this will be non-null in the case where we hold the lock
 				 * on the top-object in this chain... we can't just drop
 				 * the lock on the object we're inserting the page into
@@ -2578,65 +2504,67 @@ vm_fault_enter(vm_page_t m,
 				 * is to deal with it at a higher level where we can 
 				 * drop both locks.
 				 */
-				*need_retry = TRUE;
-				vm_pmap_enter_retried++;
-				goto after_the_pmap_enter;
-			}
-			/* The nonblocking version of pmap_enter did not succeed.
+                *need_retry = TRUE;
+                vm_pmap_enter_retried++;
+                goto after_the_pmap_enter;
+            }
+            /* The nonblocking version of pmap_enter did not succeed.
 			 * and we don't need to drop other locks and retry
 			 * at the level above us, so 
 			 * use the blocking version instead. Requires marking
 			 * the page busy and unlocking the object */
-			boolean_t was_busy = m->busy;
-			m->busy = TRUE;
-			vm_object_unlock(m->object);
-			
-			PMAP_ENTER(pmap, vaddr, m, prot, fault_type, 0, wired);
-				
-			/* Take the object lock again. */
-			vm_object_lock(m->object);
-			
-			/* If the page was busy, someone else will wake it up.
+            boolean_t was_busy = m->busy;
+            m->busy = TRUE;
+            vm_object_unlock(m->object);
+
+            PMAP_ENTER(pmap, vaddr, m, prot, fault_type, 0, wired);
+
+            /* Take the object lock again. */
+            vm_object_lock(m->object);
+
+            /* If the page was busy, someone else will wake it up.
 			 * Otherwise, we have to do it now. */
-			assert(m->busy);
-			if(!was_busy) {
-				PAGE_WAKEUP_DONE(m);
-			}
-			vm_pmap_enter_blocked++;
-		}
-	}
+            assert(m->busy);
+            if (!was_busy) {
+                PAGE_WAKEUP_DONE(m);
+            }
+            vm_pmap_enter_blocked++;
+        }
+    }
 
 after_the_pmap_enter:
-	/*
+    /*
 	 * Hold queues lock to manipulate
 	 * the page queues.  Change wiring
 	 * case is obvious.
 	 */
-	if (change_wiring) {
-	        vm_page_lockspin_queues();
+    if (change_wiring) {
+        vm_page_lockspin_queues();
 
-		if (wired) {
-			if (kr == KERN_SUCCESS) {
-				vm_page_wire(m);
-			}
-		} else {
-		        vm_page_unwire(m, TRUE);
-		}
-		vm_page_unlock_queues();
+        if (wired) {
+            if (kr == KERN_SUCCESS) {
+                vm_page_wire(m);
+            }
+        } else {
+            vm_page_unwire(m, TRUE);
+        }
+        vm_page_unlock_queues();
 
-	} else {
-	        if (kr != KERN_SUCCESS) {
-		        vm_page_lockspin_queues();
-		        vm_page_deactivate(m);
-		        vm_page_unlock_queues();
-		} else {
-		        if (((!m->active && !m->inactive) || m->clean_queue || no_cache) && !VM_PAGE_WIRED(m) && !m->throttled) {
+    } else {
+        if (kr != KERN_SUCCESS) {
+            vm_page_lockspin_queues();
+            vm_page_deactivate(m);
+            vm_page_unlock_queues();
+        } else {
+            if (((!m->active && !m->inactive) || m->clean_queue || no_cache) && !VM_PAGE_WIRED(m) &&
+                !m->throttled) {
 
-				if ( vm_page_local_q && !no_cache && (*type_of_fault == DBG_COW_FAULT || *type_of_fault == DBG_ZERO_FILL_FAULT) ) {
-					struct vpl	*lq;
-					uint32_t	lid;
+                if (vm_page_local_q && !no_cache &&
+                    (*type_of_fault == DBG_COW_FAULT || *type_of_fault == DBG_ZERO_FILL_FAULT)) {
+                    struct vpl *lq;
+                    uint32_t lid;
 
-					/*
+                    /*
 					 * we got a local queue to stuff this new page on...
 					 * its safe to manipulate local and local_id at this point
 					 * since we're behind an exclusive object lock and the
@@ -2647,21 +2575,21 @@ after_the_pmap_enter:
 					 * going to behind the local queue's lock to do the real 
 					 * work
 					 */
-					lid = cpu_number();
+                    lid = cpu_number();
 
-					lq = &vm_page_local_q[lid].vpl_un.vpl;
+                    lq = &vm_page_local_q[lid].vpl_un.vpl;
 
-					VPL_LOCK(&lq->vpl_lock);
+                    VPL_LOCK(&lq->vpl_lock);
 
-					queue_enter(&lq->vpl_queue, m, vm_page_t, pageq);
-					m->local = TRUE;
-					m->local_id = lid;
-					lq->vpl_count++;
-					
-					VPL_UNLOCK(&lq->vpl_lock);
+                    queue_enter(&lq->vpl_queue, m, vm_page_t, pageq);
+                    m->local = TRUE;
+                    m->local_id = lid;
+                    lq->vpl_count++;
 
-					if (lq->vpl_count > vm_page_local_q_soft_limit) {
-						/*
+                    VPL_UNLOCK(&lq->vpl_lock);
+
+                    if (lq->vpl_count > vm_page_local_q_soft_limit) {
+                        /*
 						 * we're beyond the soft limit for the local queue
 						 * vm_page_reactivate_local will 'try' to take
 						 * the global page queue lock... if it can't that's
@@ -2671,25 +2599,25 @@ after_the_pmap_enter:
 						 * transfer all of the pages from the local queue
 						 * to the global active queue
 						 */
-						vm_page_reactivate_local(lid, FALSE, FALSE);
-					}
-					return kr;
-				}
+                        vm_page_reactivate_local(lid, FALSE, FALSE);
+                    }
+                    return kr;
+                }
 
-			        vm_page_lockspin_queues();
-				/*
+                vm_page_lockspin_queues();
+                /*
 				 * test again now that we hold the page queue lock
 				 */
-				if (!VM_PAGE_WIRED(m)) {
-					if (m->clean_queue) {
-						VM_PAGE_QUEUES_REMOVE(m);
+                if (!VM_PAGE_WIRED(m)) {
+                    if (m->clean_queue) {
+                        VM_PAGE_QUEUES_REMOVE(m);
 
-						vm_pageout_cleaned_reactivated++;
-						vm_pageout_cleaned_fault_reactivated++;
-					}
+                        vm_pageout_cleaned_reactivated++;
+                        vm_pageout_cleaned_fault_reactivated++;
+                    }
 
-					if ((!m->active && !m->inactive) || no_cache) {
-						/*
+                    if ((!m->active && !m->inactive) || no_cache) {
+                        /*
 						 * If this is a no_cache mapping and the page has never been
 						 * mapped before or was previously a no_cache page, then we
 						 * want to leave pages in the speculative state so that they
@@ -2697,25 +2625,24 @@ after_the_pmap_enter:
 						 * the page is activated as normal. 
 						 */
 
-						if (no_cache && (!previously_pmapped || m->no_cache)) {
-							m->no_cache = TRUE;
+                        if (no_cache && (!previously_pmapped || m->no_cache)) {
+                            m->no_cache = TRUE;
 
-							if (!m->speculative) 
-								vm_page_speculate(m, FALSE);
+                            if (!m->speculative)
+                                vm_page_speculate(m, FALSE);
 
-						} else if (!m->active && !m->inactive) {
+                        } else if (!m->active && !m->inactive) {
 
-							vm_page_activate(m);
-						}
-					}
-				}
-				vm_page_unlock_queues();
-			}
-		}
-	}
-	return kr;
+                            vm_page_activate(m);
+                        }
+                    }
+                }
+                vm_page_unlock_queues();
+            }
+        }
+    }
+    return kr;
 }
-
 
 /*
  *	Routine:	vm_fault
@@ -2736,144 +2663,124 @@ extern int _map_enter_debug;
 unsigned long vm_fault_collapse_total = 0;
 unsigned long vm_fault_collapse_skipped = 0;
 
-kern_return_t
-vm_fault(
-	vm_map_t	map,
-	vm_map_offset_t	vaddr,
-	vm_prot_t	fault_type,
-	boolean_t	change_wiring,
-	int		interruptible,
-	pmap_t		caller_pmap,
-	vm_map_offset_t	caller_pmap_addr)
+kern_return_t vm_fault(vm_map_t map, vm_map_offset_t vaddr, vm_prot_t fault_type,
+                       boolean_t change_wiring, int interruptible, pmap_t caller_pmap,
+                       vm_map_offset_t caller_pmap_addr)
 {
-	vm_map_version_t	version;	/* Map version for verificiation */
-	boolean_t		wired;		/* Should mapping be wired down? */
-	vm_object_t		object;		/* Top-level object */
-	vm_object_offset_t	offset;		/* Top-level offset */
-	vm_prot_t		prot;		/* Protection for mapping */
-	vm_object_t		old_copy_object; /* Saved copy object */
-	vm_page_t		result_page;	/* Result of vm_fault_page */
-	vm_page_t		top_page;	/* Placeholder page */
-	kern_return_t		kr;
+    vm_map_version_t version;    /* Map version for verificiation */
+    boolean_t wired;             /* Should mapping be wired down? */
+    vm_object_t object;          /* Top-level object */
+    vm_object_offset_t offset;   /* Top-level offset */
+    vm_prot_t prot;              /* Protection for mapping */
+    vm_object_t old_copy_object; /* Saved copy object */
+    vm_page_t result_page;       /* Result of vm_fault_page */
+    vm_page_t top_page;          /* Placeholder page */
+    kern_return_t kr;
 
-	vm_page_t		m;	/* Fast access to result_page */
-	kern_return_t		error_code;
-	vm_object_t		cur_object;
-	vm_object_offset_t	cur_offset;
-	vm_page_t		cur_m;
-	vm_object_t		new_object;
-	int                     type_of_fault;
-	pmap_t			pmap;
-	boolean_t		interruptible_state;
-	vm_map_t		real_map = map;
-	vm_map_t		original_map = map;
-	vm_prot_t		original_fault_type;
-	struct vm_object_fault_info fault_info;
-	boolean_t		need_collapse = FALSE;
-	boolean_t		need_retry = FALSE;
-	int			object_lock_type = 0;
-	int			cur_object_lock_type;
-	vm_object_t		top_object = VM_OBJECT_NULL;
-	int			throttle_delay;
+    vm_page_t m; /* Fast access to result_page */
+    kern_return_t error_code;
+    vm_object_t cur_object;
+    vm_object_offset_t cur_offset;
+    vm_page_t cur_m;
+    vm_object_t new_object;
+    int type_of_fault;
+    pmap_t pmap;
+    boolean_t interruptible_state;
+    vm_map_t real_map = map;
+    vm_map_t original_map = map;
+    vm_prot_t original_fault_type;
+    struct vm_object_fault_info fault_info;
+    boolean_t need_collapse = FALSE;
+    boolean_t need_retry = FALSE;
+    int object_lock_type = 0;
+    int cur_object_lock_type;
+    vm_object_t top_object = VM_OBJECT_NULL;
+    int throttle_delay;
 
+    KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, (MACHDBG_CODE(DBG_MACH_VM, 2)) | DBG_FUNC_START,
+                              (int)((uint64_t)vaddr >> 32), (int)vaddr, (map == kernel_map), 0, 0);
 
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, 
-	              (MACHDBG_CODE(DBG_MACH_VM, 2)) | DBG_FUNC_START,
-			      (int)((uint64_t)vaddr >> 32),
-			      (int)vaddr,
-			      (map == kernel_map),
-			      0,
-			      0);
+    if (get_preemption_level() != 0) {
+        KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, (MACHDBG_CODE(DBG_MACH_VM, 2)) | DBG_FUNC_END,
+                                  (int)((uint64_t)vaddr >> 32), (int)vaddr, KERN_FAILURE, 0, 0);
 
-	if (get_preemption_level() != 0) {
-	        KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, 
-				      (MACHDBG_CODE(DBG_MACH_VM, 2)) | DBG_FUNC_END,
-				      (int)((uint64_t)vaddr >> 32),
-				      (int)vaddr,
-				      KERN_FAILURE,
-				      0,
-				      0);
+        return (KERN_FAILURE);
+    }
 
-		return (KERN_FAILURE);
-	}
-	
-	interruptible_state = thread_interrupt_level(interruptible);
+    interruptible_state = thread_interrupt_level(interruptible);
 
-	VM_STAT_INCR(faults);
-	current_task()->faults++;
-	original_fault_type = fault_type;
+    VM_STAT_INCR(faults);
+    current_task()->faults++;
+    original_fault_type = fault_type;
 
-	if (fault_type & VM_PROT_WRITE)
-	        object_lock_type = OBJECT_LOCK_EXCLUSIVE;
-	else
-	        object_lock_type = OBJECT_LOCK_SHARED;
+    if (fault_type & VM_PROT_WRITE)
+        object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+    else
+        object_lock_type = OBJECT_LOCK_SHARED;
 
-	cur_object_lock_type = OBJECT_LOCK_SHARED;
+    cur_object_lock_type = OBJECT_LOCK_SHARED;
 
 RetryFault:
-	/*
+    /*
 	 * assume we will hit a page in the cache
 	 * otherwise, explicitly override with
 	 * the real fault type once we determine it
 	 */
-	type_of_fault = DBG_CACHE_HIT_FAULT;
+    type_of_fault = DBG_CACHE_HIT_FAULT;
 
-	/*
+    /*
 	 *	Find the backing store object and offset into
 	 *	it to begin the search.
 	 */
-	fault_type = original_fault_type;
-	map = original_map;
-	vm_map_lock_read(map);
+    fault_type = original_fault_type;
+    map = original_map;
+    vm_map_lock_read(map);
 
-	kr = vm_map_lookup_locked(&map, vaddr, fault_type,
-				  object_lock_type, &version,
-				  &object, &offset, &prot, &wired,
-				  &fault_info,
-				  &real_map);
+    kr = vm_map_lookup_locked(&map, vaddr, fault_type, object_lock_type, &version, &object, &offset,
+                              &prot, &wired, &fault_info, &real_map);
 
-	if (kr != KERN_SUCCESS) {
-		vm_map_unlock_read(map);
-		goto done;
-	}
-	pmap = real_map->pmap;
-	fault_info.interruptible = interruptible;
-	fault_info.stealth = FALSE;
-	fault_info.io_sync = FALSE;
-	fault_info.mark_zf_absent = FALSE;
-	fault_info.batch_pmap_op = FALSE;
+    if (kr != KERN_SUCCESS) {
+        vm_map_unlock_read(map);
+        goto done;
+    }
+    pmap = real_map->pmap;
+    fault_info.interruptible = interruptible;
+    fault_info.stealth = FALSE;
+    fault_info.io_sync = FALSE;
+    fault_info.mark_zf_absent = FALSE;
+    fault_info.batch_pmap_op = FALSE;
 
-	/*
+    /*
 	 * If the page is wired, we must fault for the current protection
 	 * value, to avoid further faults.
 	 */
-	if (wired) {
-		fault_type = prot | VM_PROT_WRITE;
-		/*
+    if (wired) {
+        fault_type = prot | VM_PROT_WRITE;
+        /*
 		 * since we're treating this fault as a 'write'
 		 * we must hold the top object lock exclusively
 		 */
-		if (object_lock_type == OBJECT_LOCK_SHARED) {
+        if (object_lock_type == OBJECT_LOCK_SHARED) {
 
-		        object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+            object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-			if (vm_object_lock_upgrade(object) == FALSE) {
-			        /*
+            if (vm_object_lock_upgrade(object) == FALSE) {
+                /*
 				 * couldn't upgrade, so explictly
 				 * take the lock exclusively
 				 */
-			        vm_object_lock(object);
-			}
-		}
-	}
+                vm_object_lock(object);
+            }
+        }
+    }
 
-#if	VM_FAULT_CLASSIFY
-	/*
+#if VM_FAULT_CLASSIFY
+    /*
 	 *	Temporary data gathering code
 	 */
-	vm_fault_classify(object, offset, fault_type);
+    vm_fault_classify(object, offset, fault_type);
 #endif
-	/*
+    /*
 	 *	Fast fault code.  The basic idea is to do as much as
 	 *	possible while holding the map lock and object locks.
 	 *      Busy pages are not used until the object lock has to
@@ -2905,70 +2812,68 @@ RetryFault:
 	 *
 	 */
 
-
-	/*
+    /*
 	 * If this page is to be inserted in a copy delay object
 	 * for writing, and if the object has a copy, then the
 	 * copy delay strategy is implemented in the slow fault page.
 	 */
-	if (object->copy_strategy == MEMORY_OBJECT_COPY_DELAY &&
-	    object->copy != VM_OBJECT_NULL && (fault_type & VM_PROT_WRITE))
-	        goto handle_copy_delay;
+    if (object->copy_strategy == MEMORY_OBJECT_COPY_DELAY && object->copy != VM_OBJECT_NULL &&
+        (fault_type & VM_PROT_WRITE))
+        goto handle_copy_delay;
 
-	cur_object = object;
-	cur_offset = offset;
+    cur_object = object;
+    cur_offset = offset;
 
-	while (TRUE) {
-		if (!cur_object->pager_created &&
-		    cur_object->phys_contiguous) /* superpage */
-			break;
+    while (TRUE) {
+        if (!cur_object->pager_created && cur_object->phys_contiguous) /* superpage */
+            break;
 
-		if (cur_object->blocked_access) {
-			/*
+        if (cur_object->blocked_access) {
+            /*
 			 * Access to this VM object has been blocked.
 			 * Let the slow path handle it.
 			 */
-			break;
-		}
+            break;
+        }
 
-		m = vm_page_lookup(cur_object, cur_offset);
+        m = vm_page_lookup(cur_object, cur_offset);
 
-		if (m != VM_PAGE_NULL) {
-			if (m->busy) {
-			        wait_result_t	result;
+        if (m != VM_PAGE_NULL) {
+            if (m->busy) {
+                wait_result_t result;
 
-				/*
+                /*
 				 * in order to do the PAGE_ASSERT_WAIT, we must
 				 * have object that 'm' belongs to locked exclusively
 				 */
-				if (object != cur_object) {
-				        vm_object_unlock(object);
+                if (object != cur_object) {
+                    vm_object_unlock(object);
 
-					if (cur_object_lock_type == OBJECT_LOCK_SHARED) {
+                    if (cur_object_lock_type == OBJECT_LOCK_SHARED) {
 
-					        cur_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                        cur_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-						if (vm_object_lock_upgrade(cur_object) == FALSE) {
-						        /*
+                        if (vm_object_lock_upgrade(cur_object) == FALSE) {
+                            /*
 							 * couldn't upgrade so go do a full retry
 							 * immediately since we've already dropped
 							 * the top object lock associated with this page
 							 * and the current one got dropped due to the
 							 * failed upgrade... the state is no longer valid
 							 */
-						        vm_map_unlock_read(map);
-							if (real_map != map)
-							        vm_map_unlock(real_map);
+                            vm_map_unlock_read(map);
+                            if (real_map != map)
+                                vm_map_unlock(real_map);
 
-							goto RetryFault;
-						}
-					}
-				} else if (object_lock_type == OBJECT_LOCK_SHARED) {
+                            goto RetryFault;
+                        }
+                    }
+                } else if (object_lock_type == OBJECT_LOCK_SHARED) {
 
-				        object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                    object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-					if (vm_object_lock_upgrade(object) == FALSE) {
-					        /*
+                    if (vm_object_lock_upgrade(object) == FALSE) {
+                        /*
 						 * couldn't upgrade, so explictly take the lock
 						 * exclusively and go relookup the page since we
 						 * will have dropped the object lock and
@@ -2977,51 +2882,51 @@ RetryFault:
 						 * no need for a full retry since we're
 						 * at the top level of the object chain
 						 */
-					        vm_object_lock(object);
+                        vm_object_lock(object);
 
-						continue;
-					}
-				}
-				vm_map_unlock_read(map);
-				if (real_map != map)
-				        vm_map_unlock(real_map);
+                        continue;
+                    }
+                }
+                vm_map_unlock_read(map);
+                if (real_map != map)
+                    vm_map_unlock(real_map);
 
-				result = PAGE_ASSERT_WAIT(m, interruptible);
+                result = PAGE_ASSERT_WAIT(m, interruptible);
 
-				vm_object_unlock(cur_object);
+                vm_object_unlock(cur_object);
 
-				if (result == THREAD_WAITING) {
-				        result = thread_block(THREAD_CONTINUE_NULL);
+                if (result == THREAD_WAITING) {
+                    result = thread_block(THREAD_CONTINUE_NULL);
 
-					counter(c_vm_fault_page_block_busy_kernel++);
-				}
-				if (result == THREAD_AWAKENED || result == THREAD_RESTART)
-				        goto RetryFault;
+                    counter(c_vm_fault_page_block_busy_kernel++);
+                }
+                if (result == THREAD_AWAKENED || result == THREAD_RESTART)
+                    goto RetryFault;
 
-				kr = KERN_ABORTED;
-				goto done;
-			}
-			if (m->laundry) {
-				if (object != cur_object) {
-					if (cur_object_lock_type == OBJECT_LOCK_SHARED) {
-						cur_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                kr = KERN_ABORTED;
+                goto done;
+            }
+            if (m->laundry) {
+                if (object != cur_object) {
+                    if (cur_object_lock_type == OBJECT_LOCK_SHARED) {
+                        cur_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-						vm_object_unlock(object);
-						vm_object_unlock(cur_object);
+                        vm_object_unlock(object);
+                        vm_object_unlock(cur_object);
 
-						vm_map_unlock_read(map);
-						if (real_map != map)
-							vm_map_unlock(real_map);
+                        vm_map_unlock_read(map);
+                        if (real_map != map)
+                            vm_map_unlock(real_map);
 
-						goto RetryFault;
-					}
+                        goto RetryFault;
+                    }
 
-				} else if (object_lock_type == OBJECT_LOCK_SHARED) {
+                } else if (object_lock_type == OBJECT_LOCK_SHARED) {
 
-					object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                    object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-					if (vm_object_lock_upgrade(object) == FALSE) {
-						/*
+                    if (vm_object_lock_upgrade(object) == FALSE) {
+                        /*
 						 * couldn't upgrade, so explictly take the lock
 						 * exclusively and go relookup the page since we
 						 * will have dropped the object lock and
@@ -3030,41 +2935,41 @@ RetryFault:
 						 * no need for a full retry since we're
 						 * at the top level of the object chain
 						 */
-						vm_object_lock(object);
+                        vm_object_lock(object);
 
-						continue;
-					}
-				}
-				m->pageout = FALSE;
-				
-				vm_pageout_steal_laundry(m, FALSE);
-			}
+                        continue;
+                    }
+                }
+                m->pageout = FALSE;
 
-			if (m->phys_page == vm_page_guard_addr) {
-				/*
+                vm_pageout_steal_laundry(m, FALSE);
+            }
+
+            if (m->phys_page == vm_page_guard_addr) {
+                /*
 				 * Guard page: let the slow path deal with it
 				 */
-				break;
-			}
-			if (m->unusual && (m->error || m->restart || m->private || m->absent)) {
-			        /*
+                break;
+            }
+            if (m->unusual && (m->error || m->restart || m->private || m->absent)) {
+                /*
 				 * Unusual case... let the slow path deal with it
 				 */
-				break;
-			}
-			if (VM_OBJECT_PURGEABLE_FAULT_ERROR(m->object)) {
-				if (object != cur_object)
-					vm_object_unlock(object);
-				vm_map_unlock_read(map);
-				if (real_map != map)
-				        vm_map_unlock(real_map);
-				vm_object_unlock(cur_object);
-				kr = KERN_MEMORY_ERROR;
-				goto done;
-			}
+                break;
+            }
+            if (VM_OBJECT_PURGEABLE_FAULT_ERROR(m->object)) {
+                if (object != cur_object)
+                    vm_object_unlock(object);
+                vm_map_unlock_read(map);
+                if (real_map != map)
+                    vm_map_unlock(real_map);
+                vm_object_unlock(cur_object);
+                kr = KERN_MEMORY_ERROR;
+                goto done;
+            }
 
-			if (m->encrypted) {
-				/*
+            if (m->encrypted) {
+                /*
 				 * ENCRYPTED SWAP:
 				 * We've soft-faulted (because it's not in the page
 				 * table) on an encrypted page.
@@ -3076,34 +2981,34 @@ RetryFault:
 				 * in order to set 'busy' on 'm', we must
 				 * have object that 'm' belongs to locked exclusively
 				 */
-			        if (object != cur_object) {
-					vm_object_unlock(object);
+                if (object != cur_object) {
+                    vm_object_unlock(object);
 
-					if (cur_object_lock_type == OBJECT_LOCK_SHARED) {
+                    if (cur_object_lock_type == OBJECT_LOCK_SHARED) {
 
-					        cur_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                        cur_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-						if (vm_object_lock_upgrade(cur_object) == FALSE) {
-						        /*
+                        if (vm_object_lock_upgrade(cur_object) == FALSE) {
+                            /*
 							 * couldn't upgrade so go do a full retry
 							 * immediately since we've already dropped
 							 * the top object lock associated with this page
 							 * and the current one got dropped due to the
 							 * failed upgrade... the state is no longer valid
 							 */
-						        vm_map_unlock_read(map);
-							if (real_map != map)
-							        vm_map_unlock(real_map);
+                            vm_map_unlock_read(map);
+                            if (real_map != map)
+                                vm_map_unlock(real_map);
 
-							goto RetryFault;
-						}
-					}
-				} else if (object_lock_type == OBJECT_LOCK_SHARED) {
+                            goto RetryFault;
+                        }
+                    }
+                } else if (object_lock_type == OBJECT_LOCK_SHARED) {
 
-				        object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                    object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-					if (vm_object_lock_upgrade(object) == FALSE) {
-					        /*
+                    if (vm_object_lock_upgrade(object) == FALSE) {
+                        /*
 						 * couldn't upgrade, so explictly take the lock
 						 * exclusively and go relookup the page since we
 						 * will have dropped the object lock and
@@ -3112,85 +3017,85 @@ RetryFault:
 						 * no need for a full retry since we're
 						 * at the top level of the object chain
 						 */
-					        vm_object_lock(object);
+                        vm_object_lock(object);
 
-						continue;
-					}
-				}
-				m->busy = TRUE;
+                        continue;
+                    }
+                }
+                m->busy = TRUE;
 
-				vm_map_unlock_read(map);
-				if (real_map != map) 
-					vm_map_unlock(real_map);
+                vm_map_unlock_read(map);
+                if (real_map != map)
+                    vm_map_unlock(real_map);
 
-				vm_page_decrypt(m, 0);
+                vm_page_decrypt(m, 0);
 
-				assert(m->busy);
-				PAGE_WAKEUP_DONE(m);
+                assert(m->busy);
+                PAGE_WAKEUP_DONE(m);
 
-				vm_object_unlock(cur_object);
-				/*
+                vm_object_unlock(cur_object);
+                /*
 				 * Retry from the top, in case anything
 				 * changed while we were decrypting...
 				 */
-				goto RetryFault;
-			}
-			ASSERT_PAGE_DECRYPTED(m);
+                goto RetryFault;
+            }
+            ASSERT_PAGE_DECRYPTED(m);
 
-			if(vm_page_is_slideable(m)) {
-				/*
+            if (vm_page_is_slideable(m)) {
+                /*
 				 * We might need to slide this page, and so,
 				 * we want to hold the VM object exclusively.
 				 */
-			        if (object != cur_object) {
-					if (cur_object_lock_type == OBJECT_LOCK_SHARED) {
-						vm_object_unlock(object);
-						vm_object_unlock(cur_object);
+                if (object != cur_object) {
+                    if (cur_object_lock_type == OBJECT_LOCK_SHARED) {
+                        vm_object_unlock(object);
+                        vm_object_unlock(cur_object);
 
-					        cur_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                        cur_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-						vm_map_unlock_read(map);
-						if (real_map != map)
-							vm_map_unlock(real_map);
+                        vm_map_unlock_read(map);
+                        if (real_map != map)
+                            vm_map_unlock(real_map);
 
-						goto RetryFault;
-					}
-				} else if (object_lock_type == OBJECT_LOCK_SHARED) {
+                        goto RetryFault;
+                    }
+                } else if (object_lock_type == OBJECT_LOCK_SHARED) {
 
-					vm_object_unlock(object);
-				        object_lock_type = OBJECT_LOCK_EXCLUSIVE;
-					vm_map_unlock_read(map);
-					goto RetryFault;
-				}
-			}
+                    vm_object_unlock(object);
+                    object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                    vm_map_unlock_read(map);
+                    goto RetryFault;
+                }
+            }
 
-			if (VM_FAULT_NEED_CS_VALIDATION(map->pmap, m)) {
-upgrade_for_validation:
-				/*
+            if (VM_FAULT_NEED_CS_VALIDATION(map->pmap, m)) {
+            upgrade_for_validation:
+                /*
 				 * We might need to validate this page
 				 * against its code signature, so we
 				 * want to hold the VM object exclusively.
 				 */
-			        if (object != cur_object) {
-					if (cur_object_lock_type == OBJECT_LOCK_SHARED) {
-						vm_object_unlock(object);
-						vm_object_unlock(cur_object);
+                if (object != cur_object) {
+                    if (cur_object_lock_type == OBJECT_LOCK_SHARED) {
+                        vm_object_unlock(object);
+                        vm_object_unlock(cur_object);
 
-					        cur_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                        cur_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-						vm_map_unlock_read(map);
-						if (real_map != map)
-							vm_map_unlock(real_map);
+                        vm_map_unlock_read(map);
+                        if (real_map != map)
+                            vm_map_unlock(real_map);
 
-						goto RetryFault;
-					}
+                        goto RetryFault;
+                    }
 
-				} else if (object_lock_type == OBJECT_LOCK_SHARED) {
+                } else if (object_lock_type == OBJECT_LOCK_SHARED) {
 
-				        object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                    object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-					if (vm_object_lock_upgrade(object) == FALSE) {
-					        /*
+                    if (vm_object_lock_upgrade(object) == FALSE) {
+                        /*
 						 * couldn't upgrade, so explictly take the lock
 						 * exclusively and go relookup the page since we
 						 * will have dropped the object lock and
@@ -3199,28 +3104,28 @@ upgrade_for_validation:
 						 * no need for a full retry since we're
 						 * at the top level of the object chain
 						 */
-					        vm_object_lock(object);
+                        vm_object_lock(object);
 
-						continue;
-					}
-				}
-			}
-			/*
+                        continue;
+                    }
+                }
+            }
+            /*
 			 *	Two cases of map in faults:
 			 *	    - At top level w/o copy object.
 			 *	    - Read fault anywhere.
 			 *		--> must disallow write.
 			 */
 
-			if (object == cur_object && object->copy == VM_OBJECT_NULL) {
+            if (object == cur_object && object->copy == VM_OBJECT_NULL) {
 
-				goto FastPmapEnter;
-			}
+                goto FastPmapEnter;
+            }
 
-			if ((fault_type & VM_PROT_WRITE) == 0) {
+            if ((fault_type & VM_PROT_WRITE) == 0) {
 
-			  	if (object != cur_object) {
-				        /*
+                if (object != cur_object) {
+                    /*
 					 * We still need to hold the top object
 					 * lock here to prevent a race between
 					 * a read fault (taking only "shared"
@@ -3238,16 +3143,16 @@ upgrade_for_validation:
 					 * Let's just record what the top object
 					 * is and we'll release it later.
 					 */
-					top_object = object;
+                    top_object = object;
 
-					/*
+                    /*
 					 * switch to the object that has the new page
 					 */
-					object = cur_object;
-					object_lock_type = cur_object_lock_type;
-				}
-FastPmapEnter:
-				/*
+                    object = cur_object;
+                    object_lock_type = cur_object_lock_type;
+                }
+            FastPmapEnter:
+                /*
 				 * prepare for the pmap_enter...
 				 * object and map are both locked
 				 * m contains valid data
@@ -3255,34 +3160,20 @@ FastPmapEnter:
 				 * cur_object == NULL or it's been unlocked
 				 * no paging references on either object or cur_object
 				 */
-				if (caller_pmap) {
-				        kr = vm_fault_enter(m,
-							    caller_pmap,
-							    caller_pmap_addr,
-							    prot,
-							    fault_type,
-							    wired,
-							    change_wiring,
-							    fault_info.no_cache,
-							    fault_info.cs_bypass,
-							    (top_object != VM_OBJECT_NULL ? &need_retry : NULL),
-							    &type_of_fault);
-				} else {
-				        kr = vm_fault_enter(m,
-							    pmap,
-							    vaddr,
-							    prot,
-							    fault_type,
-							    wired,
-							    change_wiring,
-							    fault_info.no_cache,
-							    fault_info.cs_bypass,
-							    (top_object != VM_OBJECT_NULL ? &need_retry : NULL),
-							    &type_of_fault);
-				}
+                if (caller_pmap) {
+                    kr = vm_fault_enter(m, caller_pmap, caller_pmap_addr, prot, fault_type, wired,
+                                        change_wiring, fault_info.no_cache, fault_info.cs_bypass,
+                                        (top_object != VM_OBJECT_NULL ? &need_retry : NULL),
+                                        &type_of_fault);
+                } else {
+                    kr = vm_fault_enter(m, pmap, vaddr, prot, fault_type, wired, change_wiring,
+                                        fault_info.no_cache, fault_info.cs_bypass,
+                                        (top_object != VM_OBJECT_NULL ? &need_retry : NULL),
+                                        &type_of_fault);
+                }
 
-				if (top_object != VM_OBJECT_NULL) {
-					/*
+                if (top_object != VM_OBJECT_NULL) {
+                    /*
 					 * It's safe to drop the top object
 					 * now that we've done our
 					 * vm_fault_enter().  Any other fault
@@ -3291,38 +3182,39 @@ FastPmapEnter:
 					 * and translation or put in a new page
 					 * and translation.
 					 */
-					vm_object_unlock(top_object);
-					top_object = VM_OBJECT_NULL;
-				}
+                    vm_object_unlock(top_object);
+                    top_object = VM_OBJECT_NULL;
+                }
 
-				if (need_collapse == TRUE)
-				        vm_object_collapse(object, offset, TRUE);
-				
-				if (need_retry == FALSE &&
-				    (type_of_fault == DBG_PAGEIND_FAULT || type_of_fault == DBG_PAGEINV_FAULT || type_of_fault == DBG_CACHE_HIT_FAULT)) {
-				        /*
+                if (need_collapse == TRUE)
+                    vm_object_collapse(object, offset, TRUE);
+
+                if (need_retry == FALSE &&
+                    (type_of_fault == DBG_PAGEIND_FAULT || type_of_fault == DBG_PAGEINV_FAULT ||
+                     type_of_fault == DBG_CACHE_HIT_FAULT)) {
+                    /*
 					 * evaluate access pattern and update state
 					 * vm_fault_deactivate_behind depends on the
 					 * state being up to date
 					 */
-				        vm_fault_is_sequential(object, cur_offset, fault_info.behavior);
+                    vm_fault_is_sequential(object, cur_offset, fault_info.behavior);
 
-					vm_fault_deactivate_behind(object, cur_offset, fault_info.behavior);
-				}
-				/*
+                    vm_fault_deactivate_behind(object, cur_offset, fault_info.behavior);
+                }
+                /*
 				 * That's it, clean up and return.
 				 */
-				if (m->busy)
-				        PAGE_WAKEUP_DONE(m);
+                if (m->busy)
+                    PAGE_WAKEUP_DONE(m);
 
-				vm_object_unlock(object);
+                vm_object_unlock(object);
 
-				vm_map_unlock_read(map);
-				if (real_map != map)
-					vm_map_unlock(real_map);
+                vm_map_unlock_read(map);
+                if (real_map != map)
+                    vm_map_unlock(real_map);
 
-				if (need_retry == TRUE) {
-					/*
+                if (need_retry == TRUE) {
+                    /*
 					 * vm_fault_enter couldn't complete the PMAP_ENTER...
 					 * at this point we don't hold any locks so it's safe
 					 * to ask the pmap layer to expand the page table to
@@ -3330,70 +3222,69 @@ FastPmapEnter:
 					 * re-drive the fault which should result in vm_fault_enter
 					 * being able to successfully enter the mapping this time around
 					 */
-					(void)pmap_enter_options(pmap, vaddr, 0, 0, 0, 0, 0, PMAP_OPTIONS_NOENTER);
-					
-					need_retry = FALSE;
-					goto RetryFault;
-				}
-				goto done;
-			}
-			/*
+                    (void)pmap_enter_options(pmap, vaddr, 0, 0, 0, 0, 0, PMAP_OPTIONS_NOENTER);
+
+                    need_retry = FALSE;
+                    goto RetryFault;
+                }
+                goto done;
+            }
+            /*
 			 * COPY ON WRITE FAULT
 			 */
-			assert(object_lock_type == OBJECT_LOCK_EXCLUSIVE);
+            assert(object_lock_type == OBJECT_LOCK_EXCLUSIVE);
 
-			if ((throttle_delay = vm_page_throttled())) {
-				/*
+            if ((throttle_delay = vm_page_throttled())) {
+                /*
 				 * drop all of our locks...
 				 * wait until the free queue is
 				 * pumped back up and then
 				 * redrive the fault
 				 */
-				if (object != cur_object)
-					vm_object_unlock(cur_object);
-				vm_object_unlock(object);
-				vm_map_unlock_read(map);
-				if (real_map != map)
-					vm_map_unlock(real_map);
+                if (object != cur_object)
+                    vm_object_unlock(cur_object);
+                vm_object_unlock(object);
+                vm_map_unlock_read(map);
+                if (real_map != map)
+                    vm_map_unlock(real_map);
 
-				VM_DEBUG_EVENT(vmf_cowdelay, VMF_COWDELAY, DBG_FUNC_NONE, throttle_delay, 0, 0, 0);
+                VM_DEBUG_EVENT(vmf_cowdelay, VMF_COWDELAY, DBG_FUNC_NONE, throttle_delay, 0, 0, 0);
 
-				delay(throttle_delay);
+                delay(throttle_delay);
 
-				if (!current_thread_aborted() && vm_page_wait((change_wiring) ? 
-						 THREAD_UNINT :
-						 THREAD_ABORTSAFE))
-					goto RetryFault;
-				kr = KERN_ABORTED;
-				goto done;
-			}
-                        /*
+                if (!current_thread_aborted() &&
+                    vm_page_wait((change_wiring) ? THREAD_UNINT : THREAD_ABORTSAFE))
+                    goto RetryFault;
+                kr = KERN_ABORTED;
+                goto done;
+            }
+            /*
 			 * If objects match, then
 			 * object->copy must not be NULL (else control
 			 * would be in previous code block), and we
 			 * have a potential push into the copy object
 			 * with which we can't cope with here.
 			 */
-			if (cur_object == object) {
-			        /*
+            if (cur_object == object) {
+                /*
 				 * must take the slow path to
 				 * deal with the copy push
 				 */
-				break;
-			}
-			
-			/*
+                break;
+            }
+
+            /*
 			 * This is now a shadow based copy on write
 			 * fault -- it requires a copy up the shadow
 			 * chain.
 			 */
-			
-			if ((cur_object_lock_type == OBJECT_LOCK_SHARED) &&
-			    VM_FAULT_NEED_CS_VALIDATION(NULL, m)) {
-				goto upgrade_for_validation;
-			}
 
-			/*
+            if ((cur_object_lock_type == OBJECT_LOCK_SHARED) &&
+                VM_FAULT_NEED_CS_VALIDATION(NULL, m)) {
+                goto upgrade_for_validation;
+            }
+
+            /*
 			 * Allocate a page in the original top level
 			 * object. Give up if allocate fails.  Also
 			 * need to remember current page, as it's the
@@ -3405,37 +3296,36 @@ FastPmapEnter:
 			 * we don't drop either object lock until
 			 * the page has been copied and inserted
 			 */
-			cur_m = m;
-			m = vm_page_grab();
+            cur_m = m;
+            m = vm_page_grab();
 
-			if (m == VM_PAGE_NULL) {
-			        /*
+            if (m == VM_PAGE_NULL) {
+                /*
 				 * no free page currently available...
 				 * must take the slow path
 				 */
-				break;
-			}
-			/*
+                break;
+            }
+            /*
 			 * Now do the copy.  Mark the source page busy...
 			 *
 			 *	NOTE: This code holds the map lock across
 			 *	the page copy.
 			 */
-			vm_page_copy(cur_m, m);
-			vm_page_insert(m, object, offset);
-			SET_PAGE_DIRTY(m, FALSE);
+            vm_page_copy(cur_m, m);
+            vm_page_insert(m, object, offset);
+            SET_PAGE_DIRTY(m, FALSE);
 
-			/*
+            /*
 			 * Now cope with the source page and object
 			 */
-			if (object->ref_count > 1 && cur_m->pmapped)
-			        pmap_disconnect(cur_m->phys_page);
+            if (object->ref_count > 1 && cur_m->pmapped)
+                pmap_disconnect(cur_m->phys_page);
 
-			need_collapse = TRUE;
+            need_collapse = TRUE;
 
-			if (!cur_object->internal &&
-			    cur_object->copy_strategy == MEMORY_OBJECT_COPY_DELAY) {
-			        /*
+            if (!cur_object->internal && cur_object->copy_strategy == MEMORY_OBJECT_COPY_DELAY) {
+                /*
 				 * The object from which we've just
 				 * copied a page is most probably backed
 				 * by a vnode.  We don't want to waste too
@@ -3443,139 +3333,137 @@ FastPmapEnter:
 				 * and create a bottleneck when several tasks
 				 * map the same file.
 				 */
-			        if (cur_object->copy == object) {
-				        /*
+                if (cur_object->copy == object) {
+                    /*
 					 * Shared mapping or no COW yet.
 					 * We can never collapse a copy
 					 * object into its backing object.
 					 */
-				        need_collapse = FALSE;
-				} else if (cur_object->copy == object->shadow &&
-					   object->shadow->resident_page_count == 0) {
-				        /*
+                    need_collapse = FALSE;
+                } else if (cur_object->copy == object->shadow &&
+                           object->shadow->resident_page_count == 0) {
+                    /*
 					 * Shared mapping after a COW occurred.
 					 */
-				        need_collapse = FALSE;
-				}
-			}
-			vm_object_unlock(cur_object);
+                    need_collapse = FALSE;
+                }
+            }
+            vm_object_unlock(cur_object);
 
-			if (need_collapse == FALSE)
-			        vm_fault_collapse_skipped++;
-			vm_fault_collapse_total++;
+            if (need_collapse == FALSE)
+                vm_fault_collapse_skipped++;
+            vm_fault_collapse_total++;
 
-			type_of_fault = DBG_COW_FAULT;
-			VM_STAT_INCR(cow_faults);
-			DTRACE_VM2(cow_fault, int, 1, (uint64_t *), NULL);
-			current_task()->cow_faults++;
+            type_of_fault = DBG_COW_FAULT;
+            VM_STAT_INCR(cow_faults);
+            DTRACE_VM2(cow_fault, int, 1, (uint64_t *), NULL);
+            current_task()->cow_faults++;
 
-			goto FastPmapEnter;
+            goto FastPmapEnter;
 
-		} else {
-			/*
+        } else {
+            /*
 			 * No page at cur_object, cur_offset... m == NULL
 			 */
-			if (cur_object->pager_created) {
-			        if (MUST_ASK_PAGER(cur_object, cur_offset) == TRUE) {
-				        /*
+            if (cur_object->pager_created) {
+                if (MUST_ASK_PAGER(cur_object, cur_offset) == TRUE) {
+                    /*
 					 * May have to talk to a pager...
 					 * take the slow path.
 					 */
-				        break;
-				}
-				/*
+                    break;
+                }
+                /*
 				 * existence map present and indicates
 				 * that the pager doesn't have this page
 				 */
-			}
-			if (cur_object->shadow == VM_OBJECT_NULL) {
-				/*
+            }
+            if (cur_object->shadow == VM_OBJECT_NULL) {
+                /*
 				 * Zero fill fault.  Page gets
 				 * inserted into the original object.
 				 */
-				if (cur_object->shadow_severed ||
-				    VM_OBJECT_PURGEABLE_FAULT_ERROR(cur_object))
-				{
-					if (object != cur_object)
-					        vm_object_unlock(cur_object);
-					vm_object_unlock(object);
+                if (cur_object->shadow_severed || VM_OBJECT_PURGEABLE_FAULT_ERROR(cur_object)) {
+                    if (object != cur_object)
+                        vm_object_unlock(cur_object);
+                    vm_object_unlock(object);
 
-					vm_map_unlock_read(map);
-					if (real_map != map)
-						vm_map_unlock(real_map);
+                    vm_map_unlock_read(map);
+                    if (real_map != map)
+                        vm_map_unlock(real_map);
 
-					kr = KERN_MEMORY_ERROR;
-					goto done;
-				}
-				if ((throttle_delay = vm_page_throttled())) {
-					/*
+                    kr = KERN_MEMORY_ERROR;
+                    goto done;
+                }
+                if ((throttle_delay = vm_page_throttled())) {
+                    /*
 					 * drop all of our locks...
 					 * wait until the free queue is
 					 * pumped back up and then
 					 * redrive the fault
 					 */
-					if (object != cur_object)
-						vm_object_unlock(cur_object);
-					vm_object_unlock(object);
-					vm_map_unlock_read(map);
-					if (real_map != map)
-						vm_map_unlock(real_map);
+                    if (object != cur_object)
+                        vm_object_unlock(cur_object);
+                    vm_object_unlock(object);
+                    vm_map_unlock_read(map);
+                    if (real_map != map)
+                        vm_map_unlock(real_map);
 
-					VM_DEBUG_EVENT(vmf_zfdelay, VMF_ZFDELAY, DBG_FUNC_NONE, throttle_delay, 0, 0, 0);
+                    VM_DEBUG_EVENT(vmf_zfdelay, VMF_ZFDELAY, DBG_FUNC_NONE, throttle_delay, 0, 0,
+                                   0);
 
-					delay(throttle_delay);
+                    delay(throttle_delay);
 
-					if (!current_thread_aborted() && vm_page_wait((change_wiring) ? 
-							 THREAD_UNINT :
-							 THREAD_ABORTSAFE))
-						goto RetryFault;
-					kr = KERN_ABORTED;
-					goto done;
-				}
-				if (vm_backing_store_low) {
-				        /*
+                    if (!current_thread_aborted() &&
+                        vm_page_wait((change_wiring) ? THREAD_UNINT : THREAD_ABORTSAFE))
+                        goto RetryFault;
+                    kr = KERN_ABORTED;
+                    goto done;
+                }
+                if (vm_backing_store_low) {
+                    /*
 					 * we are protecting the system from
 					 * backing store exhaustion... 
 					 * must take the slow path if we're
 					 * not privileged
 					 */
-					if (!(current_task()->priv_flags & VM_BACKING_STORE_PRIV))
-					        break;
-				}
-			  	if (cur_object != object) {
-					vm_object_unlock(cur_object);
+                    if (!(current_task()->priv_flags & VM_BACKING_STORE_PRIV))
+                        break;
+                }
+                if (cur_object != object) {
+                    vm_object_unlock(cur_object);
 
-					cur_object = object;
-				}
-				if (object_lock_type == OBJECT_LOCK_SHARED) {
+                    cur_object = object;
+                }
+                if (object_lock_type == OBJECT_LOCK_SHARED) {
 
-				        object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                    object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-					if (vm_object_lock_upgrade(object) == FALSE) {
-					        /*
+                    if (vm_object_lock_upgrade(object) == FALSE) {
+                        /*
 						 * couldn't upgrade so do a full retry on the fault
 						 * since we dropped the object lock which
 						 * could allow another thread to insert
 						 * a page at this offset
 						 */
-					        vm_map_unlock_read(map);
-						if (real_map != map)
-						        vm_map_unlock(real_map);
+                        vm_map_unlock_read(map);
+                        if (real_map != map)
+                            vm_map_unlock(real_map);
 
-						goto RetryFault;
-					}
-				}
-				m = vm_page_alloc(object, offset);
+                        goto RetryFault;
+                    }
+                }
+                m = vm_page_alloc(object, offset);
 
-				if (m == VM_PAGE_NULL) {
-				        /*
+                if (m == VM_PAGE_NULL) {
+                    /*
 					 * no free page currently available...
 					 * must take the slow path
 					 */
-					break;
-				}
+                    break;
+                }
 
-				/*
+                /*
 				 * Now zero fill page...
 				 * the page is probably going to 
 				 * be written soon, so don't bother
@@ -3584,84 +3472,81 @@ FastPmapEnter:
 				 *   NOTE: This code holds the map
 				 *   lock across the zero fill.
 				 */
-				type_of_fault = vm_fault_zero_page(m, map->no_zero_fill);
+                type_of_fault = vm_fault_zero_page(m, map->no_zero_fill);
 
-				goto FastPmapEnter;
-		        }
-			/*
+                goto FastPmapEnter;
+            }
+            /*
 			 * On to the next level in the shadow chain
 			 */
-			cur_offset += cur_object->vo_shadow_offset;
-			new_object = cur_object->shadow;
+            cur_offset += cur_object->vo_shadow_offset;
+            new_object = cur_object->shadow;
 
-			/*
+            /*
 			 * take the new_object's lock with the indicated state
 			 */
-			if (cur_object_lock_type == OBJECT_LOCK_SHARED)
-			        vm_object_lock_shared(new_object);
-			else
-			        vm_object_lock(new_object);
+            if (cur_object_lock_type == OBJECT_LOCK_SHARED)
+                vm_object_lock_shared(new_object);
+            else
+                vm_object_lock(new_object);
 
-			if (cur_object != object)
-				vm_object_unlock(cur_object);
+            if (cur_object != object)
+                vm_object_unlock(cur_object);
 
-			cur_object = new_object;
+            cur_object = new_object;
 
-			continue;
-		}
-	}
-	/*
+            continue;
+        }
+    }
+    /*
 	 * Cleanup from fast fault failure.  Drop any object
 	 * lock other than original and drop map lock.
 	 */
-	if (object != cur_object)
-		vm_object_unlock(cur_object);
+    if (object != cur_object)
+        vm_object_unlock(cur_object);
 
-	/*
+    /*
 	 * must own the object lock exclusively at this point
 	 */
-	if (object_lock_type == OBJECT_LOCK_SHARED) {
-	        object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+    if (object_lock_type == OBJECT_LOCK_SHARED) {
+        object_lock_type = OBJECT_LOCK_EXCLUSIVE;
 
-		if (vm_object_lock_upgrade(object) == FALSE) {
-		        /*
+        if (vm_object_lock_upgrade(object) == FALSE) {
+            /*
 			 * couldn't upgrade, so explictly
 			 * take the lock exclusively
 			 * no need to retry the fault at this
 			 * point since "vm_fault_page" will
 			 * completely re-evaluate the state
 			 */
-		        vm_object_lock(object);
-		}
-	}
+            vm_object_lock(object);
+        }
+    }
 
 handle_copy_delay:
-	vm_map_unlock_read(map);
-	if (real_map != map)
-		vm_map_unlock(real_map);
+    vm_map_unlock_read(map);
+    if (real_map != map)
+        vm_map_unlock(real_map);
 
-   	/*
+    /*
 	 * Make a reference to this object to
 	 * prevent its disposal while we are messing with
 	 * it.  Once we have the reference, the map is free
 	 * to be diddled.  Since objects reference their
 	 * shadows (and copies), they will stay around as well.
 	 */
-	vm_object_reference_locked(object);
-	vm_object_paging_begin(object);
+    vm_object_reference_locked(object);
+    vm_object_paging_begin(object);
 
-	XPR(XPR_VM_FAULT,"vm_fault -> vm_fault_page\n",0,0,0,0,0);
+    XPR(XPR_VM_FAULT, "vm_fault -> vm_fault_page\n", 0, 0, 0, 0, 0);
 
-	error_code = 0;
+    error_code = 0;
 
-	kr = vm_fault_page(object, offset, fault_type,
-			   (change_wiring && !wired),
-			   &prot, &result_page, &top_page,
-			   &type_of_fault,
-			   &error_code, map->no_zero_fill,
-			   FALSE, &fault_info);
+    kr = vm_fault_page(object, offset, fault_type, (change_wiring && !wired), &prot, &result_page,
+                       &top_page, &type_of_fault, &error_code, map->no_zero_fill, FALSE,
+                       &fault_info);
 
-	/*
+    /*
 	 * if kr != VM_FAULT_SUCCESS, then the paging reference
 	 * has been dropped and the object unlocked... the ref_count
 	 * is still held
@@ -3675,85 +3560,82 @@ handle_copy_delay:
 	 *	object it belongs to has a paging reference
 	 *	but is returned unlocked
 	 */
-	if (kr != VM_FAULT_SUCCESS &&
-	    kr != VM_FAULT_SUCCESS_NO_VM_PAGE) {
-	        /*
+    if (kr != VM_FAULT_SUCCESS && kr != VM_FAULT_SUCCESS_NO_VM_PAGE) {
+        /*
 		 * we didn't succeed, lose the object reference immediately.
 		 */
-		vm_object_deallocate(object);
+        vm_object_deallocate(object);
 
-		/*
+        /*
 		 * See why we failed, and take corrective action.
 		 */
-		switch (kr) {
-		case VM_FAULT_MEMORY_SHORTAGE:
-			if (vm_page_wait((change_wiring) ? 
-					 THREAD_UNINT :
-					 THREAD_ABORTSAFE))
-				goto RetryFault;
-			/*
+        switch (kr) {
+        case VM_FAULT_MEMORY_SHORTAGE:
+            if (vm_page_wait((change_wiring) ? THREAD_UNINT : THREAD_ABORTSAFE))
+                goto RetryFault;
+            /*
 			 * fall thru
 			 */
-		case VM_FAULT_INTERRUPTED:
-			kr = KERN_ABORTED;
-			goto done;
-		case VM_FAULT_RETRY:
-			goto RetryFault;
-		case VM_FAULT_MEMORY_ERROR:
-			if (error_code)
-				kr = error_code;
-			else
-				kr = KERN_MEMORY_ERROR;
-			goto done;
-		default:
-			panic("vm_fault: unexpected error 0x%x from "
-			      "vm_fault_page()\n", kr);
-		}
-	}
-	m = result_page;
+        case VM_FAULT_INTERRUPTED:
+            kr = KERN_ABORTED;
+            goto done;
+        case VM_FAULT_RETRY:
+            goto RetryFault;
+        case VM_FAULT_MEMORY_ERROR:
+            if (error_code)
+                kr = error_code;
+            else
+                kr = KERN_MEMORY_ERROR;
+            goto done;
+        default:
+            panic("vm_fault: unexpected error 0x%x from "
+                  "vm_fault_page()\n",
+                  kr);
+        }
+    }
+    m = result_page;
 
-	if (m != VM_PAGE_NULL) {
-		assert((change_wiring && !wired) ?
-	   	    (top_page == VM_PAGE_NULL) :
-	   	    ((top_page == VM_PAGE_NULL) == (m->object == object)));
-	}
+    if (m != VM_PAGE_NULL) {
+        assert((change_wiring && !wired) ? (top_page == VM_PAGE_NULL)
+                                         : ((top_page == VM_PAGE_NULL) == (m->object == object)));
+    }
 
-	/*
+    /*
 	 * What to do with the resulting page from vm_fault_page
 	 * if it doesn't get entered into the physical map:
 	 */
-#define RELEASE_PAGE(m)					\
-	MACRO_BEGIN					\
-	PAGE_WAKEUP_DONE(m);				\
-	if (!m->active && !m->inactive && !m->throttled) {		\
-		vm_page_lockspin_queues();				\
-		if (!m->active && !m->inactive && !m->throttled)	\
-			vm_page_activate(m);				\
-		vm_page_unlock_queues();				\
-	}								\
-	MACRO_END
+#define RELEASE_PAGE(m)                                  \
+    MACRO_BEGIN                                          \
+    PAGE_WAKEUP_DONE(m);                                 \
+    if (!m->active && !m->inactive && !m->throttled) {   \
+        vm_page_lockspin_queues();                       \
+        if (!m->active && !m->inactive && !m->throttled) \
+            vm_page_activate(m);                         \
+        vm_page_unlock_queues();                         \
+    }                                                    \
+    MACRO_END
 
-	/*
+    /*
 	 * We must verify that the maps have not changed
 	 * since our last lookup.
 	 */
-	if (m != VM_PAGE_NULL) {
-		old_copy_object = m->object->copy;
-		vm_object_unlock(m->object);
-	} else {
-		old_copy_object = VM_OBJECT_NULL;
-		vm_object_unlock(object);
-	}
+    if (m != VM_PAGE_NULL) {
+        old_copy_object = m->object->copy;
+        vm_object_unlock(m->object);
+    } else {
+        old_copy_object = VM_OBJECT_NULL;
+        vm_object_unlock(object);
+    }
 
-	/*
+    /*
 	 * no object locks are held at this point
 	 */
-	if ((map != original_map) || !vm_map_verify(map, &version)) {
-		vm_object_t		retry_object;
-		vm_object_offset_t	retry_offset;
-		vm_prot_t		retry_prot;
+    if ((map != original_map) || !vm_map_verify(map, &version)) {
+        vm_object_t retry_object;
+        vm_object_offset_t retry_offset;
+        vm_prot_t retry_prot;
 
-		/*
+        /*
 		 * To avoid trying to write_lock the map while another
 		 * thread has it read_locked (in vm_map_pageable), we
 		 * do not try for write permission.  If the page is
@@ -3762,299 +3644,274 @@ handle_copy_delay:
 		 * mapping without write permission, and will merely
 		 * take another fault.
 		 */
-		map = original_map;
-		vm_map_lock_read(map);
+        map = original_map;
+        vm_map_lock_read(map);
 
-		kr = vm_map_lookup_locked(&map, vaddr,
-					  fault_type & ~VM_PROT_WRITE,
-					  OBJECT_LOCK_EXCLUSIVE, &version,
-					  &retry_object, &retry_offset, &retry_prot,
-					  &wired,
-					  &fault_info,
-					  &real_map);
-		pmap = real_map->pmap;
+        kr = vm_map_lookup_locked(&map, vaddr, fault_type & ~VM_PROT_WRITE, OBJECT_LOCK_EXCLUSIVE,
+                                  &version, &retry_object, &retry_offset, &retry_prot, &wired,
+                                  &fault_info, &real_map);
+        pmap = real_map->pmap;
 
-		if (kr != KERN_SUCCESS) {
-			vm_map_unlock_read(map);
+        if (kr != KERN_SUCCESS) {
+            vm_map_unlock_read(map);
 
-			if (m != VM_PAGE_NULL) {
-			        /*
+            if (m != VM_PAGE_NULL) {
+                /*
 				 * retake the lock so that
 				 * we can drop the paging reference
 				 * in vm_fault_cleanup and do the
 				 * PAGE_WAKEUP_DONE in RELEASE_PAGE
 				 */
-				vm_object_lock(m->object);
+                vm_object_lock(m->object);
 
-				RELEASE_PAGE(m);
+                RELEASE_PAGE(m);
 
-				vm_fault_cleanup(m->object, top_page);
-			} else {
-			        /*
+                vm_fault_cleanup(m->object, top_page);
+            } else {
+                /*
 				 * retake the lock so that
 				 * we can drop the paging reference
 				 * in vm_fault_cleanup
 				 */
-			        vm_object_lock(object);
+                vm_object_lock(object);
 
-			        vm_fault_cleanup(object, top_page);
-			}
-			vm_object_deallocate(object);
+                vm_fault_cleanup(object, top_page);
+            }
+            vm_object_deallocate(object);
 
-			goto done;
-		}
-		vm_object_unlock(retry_object);
+            goto done;
+        }
+        vm_object_unlock(retry_object);
 
-		if ((retry_object != object) || (retry_offset != offset)) {
+        if ((retry_object != object) || (retry_offset != offset)) {
 
-			vm_map_unlock_read(map);
-			if (real_map != map)
-				vm_map_unlock(real_map);
+            vm_map_unlock_read(map);
+            if (real_map != map)
+                vm_map_unlock(real_map);
 
-			if (m != VM_PAGE_NULL) {
-			        /*
+            if (m != VM_PAGE_NULL) {
+                /*
 				 * retake the lock so that
 				 * we can drop the paging reference
 				 * in vm_fault_cleanup and do the
 				 * PAGE_WAKEUP_DONE in RELEASE_PAGE
 				 */
-			        vm_object_lock(m->object);
+                vm_object_lock(m->object);
 
-				RELEASE_PAGE(m);
+                RELEASE_PAGE(m);
 
-				vm_fault_cleanup(m->object, top_page);
-			} else {
-			        /*
+                vm_fault_cleanup(m->object, top_page);
+            } else {
+                /*
 				 * retake the lock so that
 				 * we can drop the paging reference
 				 * in vm_fault_cleanup
 				 */
-			        vm_object_lock(object);
+                vm_object_lock(object);
 
-			        vm_fault_cleanup(object, top_page);
-			}
-			vm_object_deallocate(object);
+                vm_fault_cleanup(object, top_page);
+            }
+            vm_object_deallocate(object);
 
-			goto RetryFault;
-		}
-		/*
+            goto RetryFault;
+        }
+        /*
 		 * Check whether the protection has changed or the object
 		 * has been copied while we left the map unlocked.
 		 */
-		prot &= retry_prot;
-	}
-	if (m != VM_PAGE_NULL) {
-		vm_object_lock(m->object);
+        prot &= retry_prot;
+    }
+    if (m != VM_PAGE_NULL) {
+        vm_object_lock(m->object);
 
-		if (m->object->copy != old_copy_object) {
-		        /*
+        if (m->object->copy != old_copy_object) {
+            /*
 			 * The copy object changed while the top-level object
 			 * was unlocked, so take away write permission.
 			 */
-			prot &= ~VM_PROT_WRITE;
-		}
-	} else
-		vm_object_lock(object);
+            prot &= ~VM_PROT_WRITE;
+        }
+    } else
+        vm_object_lock(object);
 
-	/*
+    /*
 	 * If we want to wire down this page, but no longer have
 	 * adequate permissions, we must start all over.
 	 */
-	if (wired && (fault_type != (prot | VM_PROT_WRITE))) {
+    if (wired && (fault_type != (prot | VM_PROT_WRITE))) {
 
-		vm_map_verify_done(map, &version);
-		if (real_map != map)
-			vm_map_unlock(real_map);
+        vm_map_verify_done(map, &version);
+        if (real_map != map)
+            vm_map_unlock(real_map);
 
-		if (m != VM_PAGE_NULL) {
-			RELEASE_PAGE(m);
+        if (m != VM_PAGE_NULL) {
+            RELEASE_PAGE(m);
 
-			vm_fault_cleanup(m->object, top_page);
-		} else
-		        vm_fault_cleanup(object, top_page);
+            vm_fault_cleanup(m->object, top_page);
+        } else
+            vm_fault_cleanup(object, top_page);
 
-		vm_object_deallocate(object);
+        vm_object_deallocate(object);
 
-		goto RetryFault;
-	}
-	if (m != VM_PAGE_NULL) {
-		/*
+        goto RetryFault;
+    }
+    if (m != VM_PAGE_NULL) {
+        /*
 		 * Put this page into the physical map.
 		 * We had to do the unlock above because pmap_enter
 		 * may cause other faults.  The page may be on
 		 * the pageout queues.  If the pageout daemon comes
 		 * across the page, it will remove it from the queues.
 		 */
-		if (caller_pmap) {
-			kr = vm_fault_enter(m,
-					    caller_pmap,
-					    caller_pmap_addr,
-					    prot,
-					    fault_type,
-					    wired,
-					    change_wiring,
-					    fault_info.no_cache,
-					    fault_info.cs_bypass,
-					    NULL,
-					    &type_of_fault);
-		} else {
-			kr = vm_fault_enter(m,
-					    pmap,
-					    vaddr,
-					    prot,
-					    fault_type,
-					    wired,
-					    change_wiring,
-					    fault_info.no_cache,
-					    fault_info.cs_bypass,
-					    NULL,
-					    &type_of_fault);
-		}
-		if (kr != KERN_SUCCESS) {
-			/* abort this page fault */
-			vm_map_verify_done(map, &version);
-			if (real_map != map)
-				vm_map_unlock(real_map);
-			PAGE_WAKEUP_DONE(m);
-			vm_fault_cleanup(m->object, top_page);
-			vm_object_deallocate(object);
-			goto done;
-		}
-	} else {
+        if (caller_pmap) {
+            kr = vm_fault_enter(m, caller_pmap, caller_pmap_addr, prot, fault_type, wired,
+                                change_wiring, fault_info.no_cache, fault_info.cs_bypass, NULL,
+                                &type_of_fault);
+        } else {
+            kr = vm_fault_enter(m, pmap, vaddr, prot, fault_type, wired, change_wiring,
+                                fault_info.no_cache, fault_info.cs_bypass, NULL, &type_of_fault);
+        }
+        if (kr != KERN_SUCCESS) {
+            /* abort this page fault */
+            vm_map_verify_done(map, &version);
+            if (real_map != map)
+                vm_map_unlock(real_map);
+            PAGE_WAKEUP_DONE(m);
+            vm_fault_cleanup(m->object, top_page);
+            vm_object_deallocate(object);
+            goto done;
+        }
+    } else {
 
-		vm_map_entry_t		entry;
-		vm_map_offset_t		laddr;
-		vm_map_offset_t		ldelta, hdelta;
+        vm_map_entry_t entry;
+        vm_map_offset_t laddr;
+        vm_map_offset_t ldelta, hdelta;
 
-		/* 
+        /* 
 		 * do a pmap block mapping from the physical address
 		 * in the object 
 		 */
 
 #ifdef ppc
-		/* While we do not worry about execution protection in   */
-		/* general, certian pages may have instruction execution */
-		/* disallowed.  We will check here, and if not allowed   */
-		/* to execute, we return with a protection failure.      */
+        /* While we do not worry about execution protection in   */
+        /* general, certian pages may have instruction execution */
+        /* disallowed.  We will check here, and if not allowed   */
+        /* to execute, we return with a protection failure.      */
 
-		if ((fault_type & VM_PROT_EXECUTE) &&
-			(!pmap_eligible_for_execute((ppnum_t)(object->vo_shadow_offset >> 12)))) {
+        if ((fault_type & VM_PROT_EXECUTE) &&
+            (!pmap_eligible_for_execute((ppnum_t)(object->vo_shadow_offset >> 12)))) {
 
-			vm_map_verify_done(map, &version);
+            vm_map_verify_done(map, &version);
 
-			if (real_map != map)
-				vm_map_unlock(real_map);
+            if (real_map != map)
+                vm_map_unlock(real_map);
 
-			vm_fault_cleanup(object, top_page);
-			vm_object_deallocate(object);
+            vm_fault_cleanup(object, top_page);
+            vm_object_deallocate(object);
 
-			kr = KERN_PROTECTION_FAILURE;
-			goto done;
-		}
-#endif	/* ppc */
+            kr = KERN_PROTECTION_FAILURE;
+            goto done;
+        }
+#endif /* ppc */
 
-		if (real_map != map)
-			vm_map_unlock(real_map);
+        if (real_map != map)
+            vm_map_unlock(real_map);
 
-		if (original_map != map) {
-			vm_map_unlock_read(map);
-			vm_map_lock_read(original_map);
-			map = original_map;
-		}
-		real_map = map;
+        if (original_map != map) {
+            vm_map_unlock_read(map);
+            vm_map_lock_read(original_map);
+            map = original_map;
+        }
+        real_map = map;
 
-		laddr = vaddr;
-		hdelta = 0xFFFFF000;
-		ldelta = 0xFFFFF000;
+        laddr = vaddr;
+        hdelta = 0xFFFFF000;
+        ldelta = 0xFFFFF000;
 
-		while (vm_map_lookup_entry(map, laddr, &entry)) {
-			if (ldelta > (laddr - entry->vme_start))
-				ldelta = laddr - entry->vme_start;
-			if (hdelta > (entry->vme_end - laddr))
-				hdelta = entry->vme_end - laddr;
-			if (entry->is_sub_map) {
-				
-				laddr = (laddr - entry->vme_start) 
-							+ entry->offset;
-				vm_map_lock_read(entry->object.sub_map);
+        while (vm_map_lookup_entry(map, laddr, &entry)) {
+            if (ldelta > (laddr - entry->vme_start))
+                ldelta = laddr - entry->vme_start;
+            if (hdelta > (entry->vme_end - laddr))
+                hdelta = entry->vme_end - laddr;
+            if (entry->is_sub_map) {
 
-				if (map != real_map)
-					vm_map_unlock_read(map);
-				if (entry->use_pmap) {
-					vm_map_unlock_read(real_map);
-					real_map = entry->object.sub_map;
-				}
-				map = entry->object.sub_map;
-				
-			} else {
-				break;
-			}
-		}
+                laddr = (laddr - entry->vme_start) + entry->offset;
+                vm_map_lock_read(entry->object.sub_map);
 
-		if (vm_map_lookup_entry(map, laddr, &entry) && 
-					(entry->object.vm_object != NULL) &&
-					(entry->object.vm_object == object)) {
+                if (map != real_map)
+                    vm_map_unlock_read(map);
+                if (entry->use_pmap) {
+                    vm_map_unlock_read(real_map);
+                    real_map = entry->object.sub_map;
+                }
+                map = entry->object.sub_map;
 
-			int superpage = (!object->pager_created && object->phys_contiguous)? VM_MEM_SUPERPAGE : 0;
-			if (caller_pmap) {
-				/*
+            } else {
+                break;
+            }
+        }
+
+        if (vm_map_lookup_entry(map, laddr, &entry) && (entry->object.vm_object != NULL) &&
+            (entry->object.vm_object == object)) {
+
+            int superpage =
+                (!object->pager_created && object->phys_contiguous) ? VM_MEM_SUPERPAGE : 0;
+            if (caller_pmap) {
+                /*
 				 * Set up a block mapped area
 				 */
-				assert((uint32_t)((ldelta + hdelta) >> 12) == ((ldelta + hdelta) >> 12));
-				pmap_map_block(caller_pmap, 
-					       (addr64_t)(caller_pmap_addr - ldelta), 
-					       (ppnum_t)((((vm_map_offset_t) (entry->object.vm_object->vo_shadow_offset)) +
-							  entry->offset + (laddr - entry->vme_start) - ldelta) >> 12),
-					       (uint32_t)((ldelta + hdelta) >> 12), prot, 
-					       (VM_WIMG_MASK & (int)object->wimg_bits) | superpage, 0);
-			} else { 
-				/*
+                assert((uint32_t)((ldelta + hdelta) >> 12) == ((ldelta + hdelta) >> 12));
+                pmap_map_block(
+                    caller_pmap, (addr64_t)(caller_pmap_addr - ldelta),
+                    (ppnum_t)((((vm_map_offset_t)(entry->object.vm_object->vo_shadow_offset)) +
+                               entry->offset + (laddr - entry->vme_start) - ldelta) >>
+                              12),
+                    (uint32_t)((ldelta + hdelta) >> 12), prot,
+                    (VM_WIMG_MASK & (int)object->wimg_bits) | superpage, 0);
+            } else {
+                /*
 				 * Set up a block mapped area
 				 */
-				assert((uint32_t)((ldelta + hdelta) >> 12) == ((ldelta + hdelta) >> 12));
-				pmap_map_block(real_map->pmap, 
-					       (addr64_t)(vaddr - ldelta), 
-					       (ppnum_t)((((vm_map_offset_t)(entry->object.vm_object->vo_shadow_offset)) +
-							  entry->offset + (laddr - entry->vme_start) - ldelta) >> 12),
-					       (uint32_t)((ldelta + hdelta) >> 12), prot, 
-					       (VM_WIMG_MASK & (int)object->wimg_bits) | superpage, 0);
-			}
-		}
-	}
+                assert((uint32_t)((ldelta + hdelta) >> 12) == ((ldelta + hdelta) >> 12));
+                pmap_map_block(
+                    real_map->pmap, (addr64_t)(vaddr - ldelta),
+                    (ppnum_t)((((vm_map_offset_t)(entry->object.vm_object->vo_shadow_offset)) +
+                               entry->offset + (laddr - entry->vme_start) - ldelta) >>
+                              12),
+                    (uint32_t)((ldelta + hdelta) >> 12), prot,
+                    (VM_WIMG_MASK & (int)object->wimg_bits) | superpage, 0);
+            }
+        }
+    }
 
-	/*
+    /*
 	 * Unlock everything, and return
 	 */
-	vm_map_verify_done(map, &version);
-	if (real_map != map)
-		vm_map_unlock(real_map);
+    vm_map_verify_done(map, &version);
+    if (real_map != map)
+        vm_map_unlock(real_map);
 
-	if (m != VM_PAGE_NULL) {
-		PAGE_WAKEUP_DONE(m);
+    if (m != VM_PAGE_NULL) {
+        PAGE_WAKEUP_DONE(m);
 
-		vm_fault_cleanup(m->object, top_page);
-	} else
-	        vm_fault_cleanup(object, top_page);
+        vm_fault_cleanup(m->object, top_page);
+    } else
+        vm_fault_cleanup(object, top_page);
 
-	vm_object_deallocate(object);
+    vm_object_deallocate(object);
 
-#undef	RELEASE_PAGE
+#undef RELEASE_PAGE
 
-	kr = KERN_SUCCESS;
+    kr = KERN_SUCCESS;
 done:
-	thread_interrupt_level(interruptible_state);
+    thread_interrupt_level(interruptible_state);
 
-	throttle_lowpri_io(TRUE);
+    throttle_lowpri_io(TRUE);
 
-	KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, 
-			      (MACHDBG_CODE(DBG_MACH_VM, 2)) | DBG_FUNC_END,
-			      (int)((uint64_t)vaddr >> 32),
-			      (int)vaddr,
-			      kr,
-			      type_of_fault,
-			      0);
+    KERNEL_DEBUG_CONSTANT_IST(KDEBUG_TRACE, (MACHDBG_CODE(DBG_MACH_VM, 2)) | DBG_FUNC_END,
+                              (int)((uint64_t)vaddr >> 32), (int)vaddr, kr, type_of_fault, 0);
 
-	return (kr);
+    return (kr);
 }
 
 /*
@@ -4062,64 +3919,54 @@ done:
  *
  *	Wire down a range of virtual addresses in a map.
  */
-kern_return_t
-vm_fault_wire(
-	vm_map_t	map,
-	vm_map_entry_t	entry,
-	pmap_t		pmap,
-	vm_map_offset_t	pmap_addr)
+kern_return_t vm_fault_wire(vm_map_t map, vm_map_entry_t entry, pmap_t pmap,
+                            vm_map_offset_t pmap_addr)
 {
 
-	register vm_map_offset_t	va;
-	register vm_map_offset_t	end_addr = entry->vme_end;
-	register kern_return_t	rc;
+    register vm_map_offset_t va;
+    register vm_map_offset_t end_addr = entry->vme_end;
+    register kern_return_t rc;
 
-	assert(entry->in_transition);
+    assert(entry->in_transition);
 
-	if ((entry->object.vm_object != NULL) && 
-			!entry->is_sub_map && 
-			entry->object.vm_object->phys_contiguous) {
-		return KERN_SUCCESS;
-	}
+    if ((entry->object.vm_object != NULL) && !entry->is_sub_map &&
+        entry->object.vm_object->phys_contiguous) {
+        return KERN_SUCCESS;
+    }
 
-	/*
+    /*
 	 *	Inform the physical mapping system that the
 	 *	range of addresses may not fault, so that
 	 *	page tables and such can be locked down as well.
 	 */
 
-	pmap_pageable(pmap, pmap_addr, 
-		pmap_addr + (end_addr - entry->vme_start), FALSE);
+    pmap_pageable(pmap, pmap_addr, pmap_addr + (end_addr - entry->vme_start), FALSE);
 
-	/*
+    /*
 	 *	We simulate a fault to get the page and enter it
 	 *	in the physical map.
 	 */
 
-	for (va = entry->vme_start; va < end_addr; va += PAGE_SIZE) {
-		if ((rc = vm_fault_wire_fast(
-			map, va, entry, pmap, 
-			pmap_addr + (va - entry->vme_start)
-			)) != KERN_SUCCESS) {
-			rc = vm_fault(map, va, VM_PROT_NONE, TRUE, 
-			  	(pmap == kernel_pmap) ? 
-					THREAD_UNINT : THREAD_ABORTSAFE, 
-				pmap, pmap_addr + (va - entry->vme_start));
-			DTRACE_VM2(softlock, int, 1, (uint64_t *), NULL);
-		}
+    for (va = entry->vme_start; va < end_addr; va += PAGE_SIZE) {
+        if ((rc = vm_fault_wire_fast(map, va, entry, pmap, pmap_addr + (va - entry->vme_start))) !=
+            KERN_SUCCESS) {
+            rc = vm_fault(map, va, VM_PROT_NONE, TRUE,
+                          (pmap == kernel_pmap) ? THREAD_UNINT : THREAD_ABORTSAFE, pmap,
+                          pmap_addr + (va - entry->vme_start));
+            DTRACE_VM2(softlock, int, 1, (uint64_t *), NULL);
+        }
 
-		if (rc != KERN_SUCCESS) {
-			struct vm_map_entry	tmp_entry = *entry;
+        if (rc != KERN_SUCCESS) {
+            struct vm_map_entry tmp_entry = *entry;
 
-			/* unwire wired pages */
-			tmp_entry.vme_end = va;
-			vm_fault_unwire(map, 
-				&tmp_entry, FALSE, pmap, pmap_addr);
+            /* unwire wired pages */
+            tmp_entry.vme_end = va;
+            vm_fault_unwire(map, &tmp_entry, FALSE, pmap, pmap_addr);
 
-			return rc;
-		}
-	}
-	return KERN_SUCCESS;
+            return rc;
+        }
+    }
+    return KERN_SUCCESS;
 }
 
 /*
@@ -4127,91 +3974,76 @@ vm_fault_wire(
  *
  *	Unwire a range of virtual addresses in a map.
  */
-void
-vm_fault_unwire(
-	vm_map_t	map,
-	vm_map_entry_t	entry,
-	boolean_t	deallocate,
-	pmap_t		pmap,
-	vm_map_offset_t	pmap_addr)
+void vm_fault_unwire(vm_map_t map, vm_map_entry_t entry, boolean_t deallocate, pmap_t pmap,
+                     vm_map_offset_t pmap_addr)
 {
-	register vm_map_offset_t	va;
-	register vm_map_offset_t	end_addr = entry->vme_end;
-	vm_object_t		object;
-	struct vm_object_fault_info fault_info;
+    register vm_map_offset_t va;
+    register vm_map_offset_t end_addr = entry->vme_end;
+    vm_object_t object;
+    struct vm_object_fault_info fault_info;
 
-	object = (entry->is_sub_map)
-			? VM_OBJECT_NULL : entry->object.vm_object;
+    object = (entry->is_sub_map) ? VM_OBJECT_NULL : entry->object.vm_object;
 
-	/*
+    /*
 	 * If it's marked phys_contiguous, then vm_fault_wire() didn't actually
 	 * do anything since such memory is wired by default.  So we don't have
 	 * anything to undo here.
 	 */
 
-	if (object != VM_OBJECT_NULL && object->phys_contiguous)
-		return;
+    if (object != VM_OBJECT_NULL && object->phys_contiguous)
+        return;
 
-	fault_info.interruptible = THREAD_UNINT;
-	fault_info.behavior = entry->behavior;
-	fault_info.user_tag = entry->alias;
-	fault_info.lo_offset = entry->offset;
-	fault_info.hi_offset = (entry->vme_end - entry->vme_start) + entry->offset;
-	fault_info.no_cache = entry->no_cache;
-	fault_info.stealth = TRUE;
-	fault_info.io_sync = FALSE;
-	fault_info.cs_bypass = FALSE;
-	fault_info.mark_zf_absent = FALSE;
-	fault_info.batch_pmap_op = FALSE;
+    fault_info.interruptible = THREAD_UNINT;
+    fault_info.behavior = entry->behavior;
+    fault_info.user_tag = entry->alias;
+    fault_info.lo_offset = entry->offset;
+    fault_info.hi_offset = (entry->vme_end - entry->vme_start) + entry->offset;
+    fault_info.no_cache = entry->no_cache;
+    fault_info.stealth = TRUE;
+    fault_info.io_sync = FALSE;
+    fault_info.cs_bypass = FALSE;
+    fault_info.mark_zf_absent = FALSE;
+    fault_info.batch_pmap_op = FALSE;
 
-	/*
+    /*
 	 *	Since the pages are wired down, we must be able to
 	 *	get their mappings from the physical map system.
 	 */
 
-	for (va = entry->vme_start; va < end_addr; va += PAGE_SIZE) {
+    for (va = entry->vme_start; va < end_addr; va += PAGE_SIZE) {
 
-		if (object == VM_OBJECT_NULL) {
-			if (pmap) {
-				pmap_change_wiring(pmap, 
-						   pmap_addr + (va - entry->vme_start), FALSE);
-			}
-			(void) vm_fault(map, va, VM_PROT_NONE, 
-					TRUE, THREAD_UNINT, pmap, pmap_addr);
-		} else {
-		 	vm_prot_t	prot;
-			vm_page_t	result_page;
-			vm_page_t	top_page;
-			vm_object_t	result_object;
-			vm_fault_return_t result;
+        if (object == VM_OBJECT_NULL) {
+            if (pmap) {
+                pmap_change_wiring(pmap, pmap_addr + (va - entry->vme_start), FALSE);
+            }
+            (void)vm_fault(map, va, VM_PROT_NONE, TRUE, THREAD_UNINT, pmap, pmap_addr);
+        } else {
+            vm_prot_t prot;
+            vm_page_t result_page;
+            vm_page_t top_page;
+            vm_object_t result_object;
+            vm_fault_return_t result;
 
-			if (end_addr - va > (vm_size_t) -1) {
-				/* 32-bit overflow */
-				fault_info.cluster_size = (vm_size_t) (0 - PAGE_SIZE);
-			} else {
-				fault_info.cluster_size = (vm_size_t) (end_addr - va);
-				assert(fault_info.cluster_size == end_addr - va);
-			}
+            if (end_addr - va > (vm_size_t)-1) {
+                /* 32-bit overflow */
+                fault_info.cluster_size = (vm_size_t)(0 - PAGE_SIZE);
+            } else {
+                fault_info.cluster_size = (vm_size_t)(end_addr - va);
+                assert(fault_info.cluster_size == end_addr - va);
+            }
 
-			do {
-				prot = VM_PROT_NONE;
+            do {
+                prot = VM_PROT_NONE;
 
-				vm_object_lock(object);
-				vm_object_paging_begin(object);
-				XPR(XPR_VM_FAULT,
-					"vm_fault_unwire -> vm_fault_page\n",
-					0,0,0,0,0);
-			 	result = vm_fault_page(
-					object,
-					entry->offset + (va - entry->vme_start),
-					VM_PROT_NONE, TRUE,
-					&prot, &result_page, &top_page,
-					(int *)0,
-					NULL, map->no_zero_fill, 
-					FALSE, &fault_info);
-			} while (result == VM_FAULT_RETRY);
+                vm_object_lock(object);
+                vm_object_paging_begin(object);
+                XPR(XPR_VM_FAULT, "vm_fault_unwire -> vm_fault_page\n", 0, 0, 0, 0, 0);
+                result = vm_fault_page(object, entry->offset + (va - entry->vme_start),
+                                       VM_PROT_NONE, TRUE, &prot, &result_page, &top_page, (int *)0,
+                                       NULL, map->no_zero_fill, FALSE, &fault_info);
+            } while (result == VM_FAULT_RETRY);
 
-			/*
+            /*
 			 * If this was a mapping to a file on a device that has been forcibly
 			 * unmounted, then we won't get a page back from vm_fault_page().  Just
 			 * move on to the next one in case the remaining pages are mapped from
@@ -4221,50 +4053,45 @@ vm_fault_unwire(
 			 * eject, so we don't want to panic in that situation.
 			 */
 
-			if (result == VM_FAULT_MEMORY_ERROR && !object->alive)
-				continue;
+            if (result == VM_FAULT_MEMORY_ERROR && !object->alive)
+                continue;
 
-			if (result != VM_FAULT_SUCCESS)
-				panic("vm_fault_unwire: failure");
+            if (result != VM_FAULT_SUCCESS)
+                panic("vm_fault_unwire: failure");
 
-			result_object = result_page->object;
+            result_object = result_page->object;
 
-			if (deallocate) {
-				assert(result_page->phys_page !=
-				       vm_page_fictitious_addr);
-				pmap_disconnect(result_page->phys_page);
-				VM_PAGE_FREE(result_page);
-			} else {
-				if ((pmap) && (result_page->phys_page != vm_page_guard_addr))
-					pmap_change_wiring(pmap, 
-					    pmap_addr + (va - entry->vme_start), FALSE);
+            if (deallocate) {
+                assert(result_page->phys_page != vm_page_fictitious_addr);
+                pmap_disconnect(result_page->phys_page);
+                VM_PAGE_FREE(result_page);
+            } else {
+                if ((pmap) && (result_page->phys_page != vm_page_guard_addr))
+                    pmap_change_wiring(pmap, pmap_addr + (va - entry->vme_start), FALSE);
 
+                if (VM_PAGE_WIRED(result_page)) {
+                    vm_page_lockspin_queues();
+                    vm_page_unwire(result_page, TRUE);
+                    vm_page_unlock_queues();
+                }
+                if (entry->zero_wired_pages) {
+                    pmap_zero_page(result_page->phys_page);
+                    entry->zero_wired_pages = FALSE;
+                }
 
-				if (VM_PAGE_WIRED(result_page)) {
-					vm_page_lockspin_queues();
-					vm_page_unwire(result_page, TRUE);
-					vm_page_unlock_queues();
-				}
-				if(entry->zero_wired_pages) {
-					pmap_zero_page(result_page->phys_page);
-					entry->zero_wired_pages = FALSE;
-				}
+                PAGE_WAKEUP_DONE(result_page);
+            }
+            vm_fault_cleanup(result_object, top_page);
+        }
+    }
 
-				PAGE_WAKEUP_DONE(result_page);
-			}
-			vm_fault_cleanup(result_object, top_page);
-		}
-	}
-
-	/*
+    /*
 	 *	Inform the physical mapping system that the range
 	 *	of addresses may fault, so that page tables and
 	 *	such may be unwired themselves.
 	 */
 
-	pmap_pageable(pmap, pmap_addr, 
-		pmap_addr + (end_addr - entry->vme_start), TRUE);
-
+    pmap_pageable(pmap, pmap_addr, pmap_addr + (end_addr - entry->vme_start), TRUE);
 }
 
 /*
@@ -4287,85 +4114,82 @@ vm_fault_unwire(
  *	other than the common case will return KERN_FAILURE, and the caller
  *	is expected to call vm_fault().
  */
-kern_return_t
-vm_fault_wire_fast(
-	__unused vm_map_t	map,
-	vm_map_offset_t	va,
-	vm_map_entry_t	entry,
-	pmap_t			pmap,
-	vm_map_offset_t	pmap_addr)
+kern_return_t vm_fault_wire_fast(__unused vm_map_t map, vm_map_offset_t va, vm_map_entry_t entry,
+                                 pmap_t pmap, vm_map_offset_t pmap_addr)
 {
-	vm_object_t		object;
-	vm_object_offset_t	offset;
-	register vm_page_t	m;
-	vm_prot_t		prot;
-	thread_t           	thread = current_thread();
-	int			type_of_fault;
-	kern_return_t		kr;
+    vm_object_t object;
+    vm_object_offset_t offset;
+    register vm_page_t m;
+    vm_prot_t prot;
+    thread_t thread = current_thread();
+    int type_of_fault;
+    kern_return_t kr;
 
-	VM_STAT_INCR(faults);
+    VM_STAT_INCR(faults);
 
-	if (thread != THREAD_NULL && thread->task != TASK_NULL)
-	  thread->task->faults++;
+    if (thread != THREAD_NULL && thread->task != TASK_NULL)
+        thread->task->faults++;
 
-/*
+    /*
  *	Recovery actions
  */
 
-#undef	RELEASE_PAGE
-#define RELEASE_PAGE(m)	{				\
-	PAGE_WAKEUP_DONE(m);				\
-	vm_page_lockspin_queues();			\
-	vm_page_unwire(m, TRUE);			\
-	vm_page_unlock_queues();			\
-}
+#undef RELEASE_PAGE
+#define RELEASE_PAGE(m)            \
+    {                              \
+        PAGE_WAKEUP_DONE(m);       \
+        vm_page_lockspin_queues(); \
+        vm_page_unwire(m, TRUE);   \
+        vm_page_unlock_queues();   \
+    }
 
+#undef UNLOCK_THINGS
+#define UNLOCK_THINGS                 \
+    {                                 \
+        vm_object_paging_end(object); \
+        vm_object_unlock(object);     \
+    }
 
-#undef	UNLOCK_THINGS
-#define UNLOCK_THINGS	{				\
-	vm_object_paging_end(object);			   \
-	vm_object_unlock(object);			   \
-}
-
-#undef	UNLOCK_AND_DEALLOCATE
-#define UNLOCK_AND_DEALLOCATE	{			\
-	UNLOCK_THINGS;					\
-	vm_object_deallocate(object);			\
-}
-/*
+#undef UNLOCK_AND_DEALLOCATE
+#define UNLOCK_AND_DEALLOCATE         \
+    {                                 \
+        UNLOCK_THINGS;                \
+        vm_object_deallocate(object); \
+    }
+    /*
  *	Give up and have caller do things the hard way.
  */
 
-#define GIVE_UP {					\
-	UNLOCK_AND_DEALLOCATE;				\
-	return(KERN_FAILURE);				\
-}
+#define GIVE_UP                \
+    {                          \
+        UNLOCK_AND_DEALLOCATE; \
+        return (KERN_FAILURE); \
+    }
 
-
-	/*
+    /*
 	 *	If this entry is not directly to a vm_object, bail out.
 	 */
-	if (entry->is_sub_map)
-		return(KERN_FAILURE);
+    if (entry->is_sub_map)
+        return (KERN_FAILURE);
 
-	/*
+    /*
 	 *	Find the backing store object and offset into it.
 	 */
 
-	object = entry->object.vm_object;
-	offset = (va - entry->vme_start) + entry->offset;
-	prot = entry->protection;
+    object = entry->object.vm_object;
+    offset = (va - entry->vme_start) + entry->offset;
+    prot = entry->protection;
 
-   	/*
+    /*
 	 *	Make a reference to this object to prevent its
 	 *	disposal while we are messing with it.
 	 */
 
-	vm_object_lock(object);
-	vm_object_reference_locked(object);
-	vm_object_paging_begin(object);
+    vm_object_lock(object);
+    vm_object_reference_locked(object);
+    vm_object_paging_begin(object);
 
-	/*
+    /*
 	 *	INVARIANTS (through entire routine):
 	 *
 	 *	1)	At all times, we must either have the object
@@ -4379,80 +4203,69 @@ vm_fault_wire_fast(
 	 *
 	 */
 
-	/*
+    /*
 	 *	Look for page in top-level object.  If it's not there or
 	 *	there's something going on, give up.
 	 * ENCRYPTED SWAP: use the slow fault path, since we'll need to
 	 * decrypt the page before wiring it down.
 	 */
-	m = vm_page_lookup(object, offset);
-	if ((m == VM_PAGE_NULL) || (m->busy) || (m->encrypted) ||
-	    (m->unusual && ( m->error || m->restart || m->absent))) {
+    m = vm_page_lookup(object, offset);
+    if ((m == VM_PAGE_NULL) || (m->busy) || (m->encrypted) ||
+        (m->unusual && (m->error || m->restart || m->absent))) {
 
-		GIVE_UP;
-	}
-	ASSERT_PAGE_DECRYPTED(m);
+        GIVE_UP;
+    }
+    ASSERT_PAGE_DECRYPTED(m);
 
-	if (m->fictitious &&
-	    m->phys_page == vm_page_guard_addr) {
-		/*
+    if (m->fictitious && m->phys_page == vm_page_guard_addr) {
+        /*
 		 * Guard pages are fictitious pages and are never
 		 * entered into a pmap, so let's say it's been wired...
 		 */
-		kr = KERN_SUCCESS;
-		goto done;
-	}
+        kr = KERN_SUCCESS;
+        goto done;
+    }
 
-	/*
+    /*
 	 *	Wire the page down now.  All bail outs beyond this
 	 *	point must unwire the page.  
 	 */
 
-	vm_page_lockspin_queues();
-	vm_page_wire(m);
-	vm_page_unlock_queues();
+    vm_page_lockspin_queues();
+    vm_page_wire(m);
+    vm_page_unlock_queues();
 
-	/*
+    /*
 	 *	Mark page busy for other threads.
 	 */
-	assert(!m->busy);
-	m->busy = TRUE;
-	assert(!m->absent);
+    assert(!m->busy);
+    m->busy = TRUE;
+    assert(!m->absent);
 
-	/*
+    /*
 	 *	Give up if the page is being written and there's a copy object
 	 */
-	if ((object->copy != VM_OBJECT_NULL) && (prot & VM_PROT_WRITE)) {
-		RELEASE_PAGE(m);
-		GIVE_UP;
-	}
+    if ((object->copy != VM_OBJECT_NULL) && (prot & VM_PROT_WRITE)) {
+        RELEASE_PAGE(m);
+        GIVE_UP;
+    }
 
-	/*
+    /*
 	 *	Put this page into the physical map.
 	 */
-	type_of_fault = DBG_CACHE_HIT_FAULT;
-	kr = vm_fault_enter(m,
-			    pmap,
-			    pmap_addr,
-			    prot,
-			    prot,
-			    TRUE,
-			    FALSE,
-			    FALSE,
-			    FALSE,
-			    NULL,
-			    &type_of_fault);
+    type_of_fault = DBG_CACHE_HIT_FAULT;
+    kr = vm_fault_enter(m, pmap, pmap_addr, prot, prot, TRUE, FALSE, FALSE, FALSE, NULL,
+                        &type_of_fault);
 
 done:
-	/*
+    /*
 	 *	Unlock everything, and return
 	 */
 
-	PAGE_WAKEUP_DONE(m);
-	UNLOCK_AND_DEALLOCATE;
+    PAGE_WAKEUP_DONE(m);
+    UNLOCK_AND_DEALLOCATE;
 
-	return kr;
-
+    return kr;
 }
 
 /*
@@ -4461,39 +4274,34 @@ done:
  *		Release a page used by vm_fault_copy.
  */
 
-void
-vm_fault_copy_cleanup(
-	vm_page_t	page,
-	vm_page_t	top_page)
+void vm_fault_copy_cleanup(vm_page_t page, vm_page_t top_page)
 {
-	vm_object_t	object = page->object;
+    vm_object_t object = page->object;
 
-	vm_object_lock(object);
-	PAGE_WAKEUP_DONE(page);
-	if (!page->active && !page->inactive && !page->throttled) {
-		vm_page_lockspin_queues();
-		if (!page->active && !page->inactive && !page->throttled)
-			vm_page_activate(page);
-		vm_page_unlock_queues();
-	}
-	vm_fault_cleanup(object, top_page);
+    vm_object_lock(object);
+    PAGE_WAKEUP_DONE(page);
+    if (!page->active && !page->inactive && !page->throttled) {
+        vm_page_lockspin_queues();
+        if (!page->active && !page->inactive && !page->throttled)
+            vm_page_activate(page);
+        vm_page_unlock_queues();
+    }
+    vm_fault_cleanup(object, top_page);
 }
 
-void
-vm_fault_copy_dst_cleanup(
-	vm_page_t	page)
+void vm_fault_copy_dst_cleanup(vm_page_t page)
 {
-	vm_object_t	object;
+    vm_object_t object;
 
-	if (page != VM_PAGE_NULL) {
-		object = page->object;
-		vm_object_lock(object);
-		vm_page_lockspin_queues();
-		vm_page_unwire(page, TRUE);
-		vm_page_unlock_queues();
-		vm_object_paging_end(object);	
-		vm_object_unlock(object);
-	}
+    if (page != VM_PAGE_NULL) {
+        object = page->object;
+        vm_object_lock(object);
+        vm_page_lockspin_queues();
+        vm_page_unwire(page, TRUE);
+        vm_page_unlock_queues();
+        vm_object_paging_end(object);
+        vm_object_unlock(object);
+    }
 }
 
 /*
@@ -4523,136 +4331,126 @@ vm_fault_copy_dst_cleanup(
  *		verification failed, this amount may be less than the amount
  *		requested.
  */
-kern_return_t
-vm_fault_copy(
-	vm_object_t		src_object,
-	vm_object_offset_t	src_offset,
-	vm_map_size_t		*copy_size,		/* INOUT */
-	vm_object_t		dst_object,
-	vm_object_offset_t	dst_offset,
-	vm_map_t		dst_map,
-	vm_map_version_t	 *dst_version,
-	int			interruptible)
+kern_return_t vm_fault_copy(vm_object_t src_object, vm_object_offset_t src_offset,
+                            vm_map_size_t *copy_size, /* INOUT */
+                            vm_object_t dst_object, vm_object_offset_t dst_offset, vm_map_t dst_map,
+                            vm_map_version_t *dst_version, int interruptible)
 {
-	vm_page_t		result_page;
-	
-	vm_page_t		src_page;
-	vm_page_t		src_top_page;
-	vm_prot_t		src_prot;
+    vm_page_t result_page;
 
-	vm_page_t		dst_page;
-	vm_page_t		dst_top_page;
-	vm_prot_t		dst_prot;
+    vm_page_t src_page;
+    vm_page_t src_top_page;
+    vm_prot_t src_prot;
 
-	vm_map_size_t		amount_left;
-	vm_object_t		old_copy_object;
-	kern_return_t		error = 0;
-	vm_fault_return_t	result;
+    vm_page_t dst_page;
+    vm_page_t dst_top_page;
+    vm_prot_t dst_prot;
 
-	vm_map_size_t		part_size;
-	struct vm_object_fault_info fault_info_src;
-	struct vm_object_fault_info fault_info_dst;
+    vm_map_size_t amount_left;
+    vm_object_t old_copy_object;
+    kern_return_t error = 0;
+    vm_fault_return_t result;
 
-	/*
+    vm_map_size_t part_size;
+    struct vm_object_fault_info fault_info_src;
+    struct vm_object_fault_info fault_info_dst;
+
+    /*
 	 * In order not to confuse the clustered pageins, align
 	 * the different offsets on a page boundary.
 	 */
 
-#define	RETURN(x)					\
-	MACRO_BEGIN					\
-	*copy_size -= amount_left;			\
-	MACRO_RETURN(x);				\
-	MACRO_END
+#define RETURN(x)              \
+    MACRO_BEGIN                \
+    *copy_size -= amount_left; \
+    MACRO_RETURN(x);           \
+    MACRO_END
 
-	amount_left = *copy_size;
+    amount_left = *copy_size;
 
-	fault_info_src.interruptible = interruptible;
-	fault_info_src.behavior = VM_BEHAVIOR_SEQUENTIAL;
-	fault_info_src.user_tag  = 0;
-	fault_info_src.lo_offset = vm_object_trunc_page(src_offset);
-	fault_info_src.hi_offset = fault_info_src.lo_offset + amount_left;
-	fault_info_src.no_cache   = FALSE;
-	fault_info_src.stealth = TRUE;
-	fault_info_src.io_sync = FALSE;
-	fault_info_src.cs_bypass = FALSE;
-	fault_info_src.mark_zf_absent = FALSE;
-	fault_info_src.batch_pmap_op = FALSE;
+    fault_info_src.interruptible = interruptible;
+    fault_info_src.behavior = VM_BEHAVIOR_SEQUENTIAL;
+    fault_info_src.user_tag = 0;
+    fault_info_src.lo_offset = vm_object_trunc_page(src_offset);
+    fault_info_src.hi_offset = fault_info_src.lo_offset + amount_left;
+    fault_info_src.no_cache = FALSE;
+    fault_info_src.stealth = TRUE;
+    fault_info_src.io_sync = FALSE;
+    fault_info_src.cs_bypass = FALSE;
+    fault_info_src.mark_zf_absent = FALSE;
+    fault_info_src.batch_pmap_op = FALSE;
 
-	fault_info_dst.interruptible = interruptible;
-	fault_info_dst.behavior = VM_BEHAVIOR_SEQUENTIAL;
-	fault_info_dst.user_tag  = 0;
-	fault_info_dst.lo_offset = vm_object_trunc_page(dst_offset);
-	fault_info_dst.hi_offset = fault_info_dst.lo_offset + amount_left;
-	fault_info_dst.no_cache   = FALSE;
-	fault_info_dst.stealth = TRUE;
-	fault_info_dst.io_sync = FALSE;
-	fault_info_dst.cs_bypass = FALSE;
-	fault_info_dst.mark_zf_absent = FALSE;
-	fault_info_dst.batch_pmap_op = FALSE;
+    fault_info_dst.interruptible = interruptible;
+    fault_info_dst.behavior = VM_BEHAVIOR_SEQUENTIAL;
+    fault_info_dst.user_tag = 0;
+    fault_info_dst.lo_offset = vm_object_trunc_page(dst_offset);
+    fault_info_dst.hi_offset = fault_info_dst.lo_offset + amount_left;
+    fault_info_dst.no_cache = FALSE;
+    fault_info_dst.stealth = TRUE;
+    fault_info_dst.io_sync = FALSE;
+    fault_info_dst.cs_bypass = FALSE;
+    fault_info_dst.mark_zf_absent = FALSE;
+    fault_info_dst.batch_pmap_op = FALSE;
 
-	do { /* while (amount_left > 0) */
-		/*
+    do { /* while (amount_left > 0) */
+         /*
 		 * There may be a deadlock if both source and destination
 		 * pages are the same. To avoid this deadlock, the copy must
 		 * start by getting the destination page in order to apply
 		 * COW semantics if any.
 		 */
 
-	RetryDestinationFault: ;
+    RetryDestinationFault:;
 
-		dst_prot = VM_PROT_WRITE|VM_PROT_READ;
+        dst_prot = VM_PROT_WRITE | VM_PROT_READ;
 
-		vm_object_lock(dst_object);
-		vm_object_paging_begin(dst_object);
+        vm_object_lock(dst_object);
+        vm_object_paging_begin(dst_object);
 
-		if (amount_left > (vm_size_t) -1) {
-			/* 32-bit overflow */
-			fault_info_dst.cluster_size = (vm_size_t) (0 - PAGE_SIZE);
-		} else {
-			fault_info_dst.cluster_size = (vm_size_t) amount_left;
-			assert(fault_info_dst.cluster_size == amount_left);
-		}
+        if (amount_left > (vm_size_t)-1) {
+            /* 32-bit overflow */
+            fault_info_dst.cluster_size = (vm_size_t)(0 - PAGE_SIZE);
+        } else {
+            fault_info_dst.cluster_size = (vm_size_t)amount_left;
+            assert(fault_info_dst.cluster_size == amount_left);
+        }
 
-		XPR(XPR_VM_FAULT,"vm_fault_copy -> vm_fault_page\n",0,0,0,0,0);
-		result = vm_fault_page(dst_object,
-				       vm_object_trunc_page(dst_offset),
-				       VM_PROT_WRITE|VM_PROT_READ,
-				       FALSE,
-				       &dst_prot, &dst_page, &dst_top_page,
-				       (int *)0,
-				       &error,
-				       dst_map->no_zero_fill,
-				       FALSE, &fault_info_dst);
-		switch (result) {
-		case VM_FAULT_SUCCESS:
-			break;
-		case VM_FAULT_RETRY:
-			goto RetryDestinationFault;
-		case VM_FAULT_MEMORY_SHORTAGE:
-			if (vm_page_wait(interruptible))
-				goto RetryDestinationFault;
-			/* fall thru */
-		case VM_FAULT_INTERRUPTED:
-			RETURN(MACH_SEND_INTERRUPTED);
-		case VM_FAULT_SUCCESS_NO_VM_PAGE:
-			/* success but no VM page: fail the copy */
-			vm_object_paging_end(dst_object);
-			vm_object_unlock(dst_object);
-			/*FALLTHROUGH*/
-		case VM_FAULT_MEMORY_ERROR:
-			if (error)
-				return (error);
-			else
-				return(KERN_MEMORY_ERROR);
-		default:
-			panic("vm_fault_copy: unexpected error 0x%x from "
-			      "vm_fault_page()\n", result);
-		}
-		assert ((dst_prot & VM_PROT_WRITE) != VM_PROT_NONE);
+        XPR(XPR_VM_FAULT, "vm_fault_copy -> vm_fault_page\n", 0, 0, 0, 0, 0);
+        result =
+            vm_fault_page(dst_object, vm_object_trunc_page(dst_offset),
+                          VM_PROT_WRITE | VM_PROT_READ, FALSE, &dst_prot, &dst_page, &dst_top_page,
+                          (int *)0, &error, dst_map->no_zero_fill, FALSE, &fault_info_dst);
+        switch (result) {
+        case VM_FAULT_SUCCESS:
+            break;
+        case VM_FAULT_RETRY:
+            goto RetryDestinationFault;
+        case VM_FAULT_MEMORY_SHORTAGE:
+            if (vm_page_wait(interruptible))
+                goto RetryDestinationFault;
+            /* fall thru */
+        case VM_FAULT_INTERRUPTED:
+            RETURN(MACH_SEND_INTERRUPTED);
+        case VM_FAULT_SUCCESS_NO_VM_PAGE:
+            /* success but no VM page: fail the copy */
+            vm_object_paging_end(dst_object);
+            vm_object_unlock(dst_object);
+            /*FALLTHROUGH*/
+        case VM_FAULT_MEMORY_ERROR:
+            if (error)
+                return (error);
+            else
+                return (KERN_MEMORY_ERROR);
+        default:
+            panic("vm_fault_copy: unexpected error 0x%x from "
+                  "vm_fault_page()\n",
+                  result);
+        }
+        assert((dst_prot & VM_PROT_WRITE) != VM_PROT_NONE);
 
-		old_copy_object = dst_page->object->copy;
+        old_copy_object = dst_page->object->copy;
 
-		/*
+        /*
 		 * There exists the possiblity that the source and
 		 * destination page are the same.  But we can't
 		 * easily determine that now.  If they are the
@@ -4664,479 +4462,443 @@ vm_fault_copy(
 		 * holding the dest page so it doesn't go away.
 		 */
 
-		vm_page_lockspin_queues();
-		vm_page_wire(dst_page);
-		vm_page_unlock_queues();
-		PAGE_WAKEUP_DONE(dst_page);
-		vm_object_unlock(dst_page->object);
+        vm_page_lockspin_queues();
+        vm_page_wire(dst_page);
+        vm_page_unlock_queues();
+        PAGE_WAKEUP_DONE(dst_page);
+        vm_object_unlock(dst_page->object);
 
-		if (dst_top_page != VM_PAGE_NULL) {
-			vm_object_lock(dst_object);
-			VM_PAGE_FREE(dst_top_page);
-			vm_object_paging_end(dst_object);
-			vm_object_unlock(dst_object);
-		}
+        if (dst_top_page != VM_PAGE_NULL) {
+            vm_object_lock(dst_object);
+            VM_PAGE_FREE(dst_top_page);
+            vm_object_paging_end(dst_object);
+            vm_object_unlock(dst_object);
+        }
 
-	RetrySourceFault: ;
+    RetrySourceFault:;
 
-		if (src_object == VM_OBJECT_NULL) {
-			/*
+        if (src_object == VM_OBJECT_NULL) {
+            /*
 			 *	No source object.  We will just
 			 *	zero-fill the page in dst_object.
 			 */
-			src_page = VM_PAGE_NULL;
-			result_page = VM_PAGE_NULL;
-		} else {
-			vm_object_lock(src_object);
-			src_page = vm_page_lookup(src_object,
-						  vm_object_trunc_page(src_offset));
-			if (src_page == dst_page) {
-				src_prot = dst_prot;
-				result_page = VM_PAGE_NULL;
-			} else {
-				src_prot = VM_PROT_READ;
-				vm_object_paging_begin(src_object);
+            src_page = VM_PAGE_NULL;
+            result_page = VM_PAGE_NULL;
+        } else {
+            vm_object_lock(src_object);
+            src_page = vm_page_lookup(src_object, vm_object_trunc_page(src_offset));
+            if (src_page == dst_page) {
+                src_prot = dst_prot;
+                result_page = VM_PAGE_NULL;
+            } else {
+                src_prot = VM_PROT_READ;
+                vm_object_paging_begin(src_object);
 
-				if (amount_left > (vm_size_t) -1) {
-					/* 32-bit overflow */
-					fault_info_src.cluster_size = (vm_size_t) (0 - PAGE_SIZE);
-				} else {
-					fault_info_src.cluster_size = (vm_size_t) amount_left;
-					assert(fault_info_src.cluster_size == amount_left);
-				}
+                if (amount_left > (vm_size_t)-1) {
+                    /* 32-bit overflow */
+                    fault_info_src.cluster_size = (vm_size_t)(0 - PAGE_SIZE);
+                } else {
+                    fault_info_src.cluster_size = (vm_size_t)amount_left;
+                    assert(fault_info_src.cluster_size == amount_left);
+                }
 
-				XPR(XPR_VM_FAULT,
-					"vm_fault_copy(2) -> vm_fault_page\n",
-					0,0,0,0,0);
-				result = vm_fault_page(
-					src_object, 
-					vm_object_trunc_page(src_offset),
-					VM_PROT_READ, FALSE,
-					&src_prot, 
-					&result_page, &src_top_page,
-					(int *)0, &error, FALSE,
-					FALSE, &fault_info_src);
+                XPR(XPR_VM_FAULT, "vm_fault_copy(2) -> vm_fault_page\n", 0, 0, 0, 0, 0);
+                result = vm_fault_page(src_object, vm_object_trunc_page(src_offset), VM_PROT_READ,
+                                       FALSE, &src_prot, &result_page, &src_top_page, (int *)0,
+                                       &error, FALSE, FALSE, &fault_info_src);
 
-				switch (result) {
-				case VM_FAULT_SUCCESS:
-					break;
-				case VM_FAULT_RETRY:
-					goto RetrySourceFault;
-				case VM_FAULT_MEMORY_SHORTAGE:
-					if (vm_page_wait(interruptible))
-						goto RetrySourceFault;
-					/* fall thru */
-				case VM_FAULT_INTERRUPTED:
-					vm_fault_copy_dst_cleanup(dst_page);
-					RETURN(MACH_SEND_INTERRUPTED);
-				case VM_FAULT_SUCCESS_NO_VM_PAGE:
-					/* success but no VM page: fail */
-					vm_object_paging_end(src_object);
-					vm_object_unlock(src_object);
-					/*FALLTHROUGH*/
-				case VM_FAULT_MEMORY_ERROR:
-					vm_fault_copy_dst_cleanup(dst_page);
-					if (error)
-						return (error);
-					else
-						return(KERN_MEMORY_ERROR);
-				default:
-					panic("vm_fault_copy(2): unexpected "
-					      "error 0x%x from "
-					      "vm_fault_page()\n", result);
-				}
+                switch (result) {
+                case VM_FAULT_SUCCESS:
+                    break;
+                case VM_FAULT_RETRY:
+                    goto RetrySourceFault;
+                case VM_FAULT_MEMORY_SHORTAGE:
+                    if (vm_page_wait(interruptible))
+                        goto RetrySourceFault;
+                    /* fall thru */
+                case VM_FAULT_INTERRUPTED:
+                    vm_fault_copy_dst_cleanup(dst_page);
+                    RETURN(MACH_SEND_INTERRUPTED);
+                case VM_FAULT_SUCCESS_NO_VM_PAGE:
+                    /* success but no VM page: fail */
+                    vm_object_paging_end(src_object);
+                    vm_object_unlock(src_object);
+                    /*FALLTHROUGH*/
+                case VM_FAULT_MEMORY_ERROR:
+                    vm_fault_copy_dst_cleanup(dst_page);
+                    if (error)
+                        return (error);
+                    else
+                        return (KERN_MEMORY_ERROR);
+                default:
+                    panic("vm_fault_copy(2): unexpected "
+                          "error 0x%x from "
+                          "vm_fault_page()\n",
+                          result);
+                }
 
+                assert((src_top_page == VM_PAGE_NULL) == (result_page->object == src_object));
+            }
+            assert((src_prot & VM_PROT_READ) != VM_PROT_NONE);
+            vm_object_unlock(result_page->object);
+        }
 
-				assert((src_top_page == VM_PAGE_NULL) ==
-				       (result_page->object == src_object));
-			}
-			assert ((src_prot & VM_PROT_READ) != VM_PROT_NONE);
-			vm_object_unlock(result_page->object);
-		}
+        if (!vm_map_verify(dst_map, dst_version)) {
+            if (result_page != VM_PAGE_NULL && src_page != dst_page)
+                vm_fault_copy_cleanup(result_page, src_top_page);
+            vm_fault_copy_dst_cleanup(dst_page);
+            break;
+        }
 
-		if (!vm_map_verify(dst_map, dst_version)) {
-			if (result_page != VM_PAGE_NULL && src_page != dst_page)
-				vm_fault_copy_cleanup(result_page, src_top_page);
-			vm_fault_copy_dst_cleanup(dst_page);
-			break;
-		}
+        vm_object_lock(dst_page->object);
 
-		vm_object_lock(dst_page->object);
+        if (dst_page->object->copy != old_copy_object) {
+            vm_object_unlock(dst_page->object);
+            vm_map_verify_done(dst_map, dst_version);
+            if (result_page != VM_PAGE_NULL && src_page != dst_page)
+                vm_fault_copy_cleanup(result_page, src_top_page);
+            vm_fault_copy_dst_cleanup(dst_page);
+            break;
+        }
+        vm_object_unlock(dst_page->object);
 
-		if (dst_page->object->copy != old_copy_object) {
-			vm_object_unlock(dst_page->object);
-			vm_map_verify_done(dst_map, dst_version);
-			if (result_page != VM_PAGE_NULL && src_page != dst_page)
-				vm_fault_copy_cleanup(result_page, src_top_page);
-			vm_fault_copy_dst_cleanup(dst_page);
-			break;
-		}
-		vm_object_unlock(dst_page->object);
-
-		/*
+        /*
 		 *	Copy the page, and note that it is dirty
 		 *	immediately.
 		 */
 
-		if (!page_aligned(src_offset) ||
-			!page_aligned(dst_offset) ||
-			!page_aligned(amount_left)) {
+        if (!page_aligned(src_offset) || !page_aligned(dst_offset) || !page_aligned(amount_left)) {
 
-			vm_object_offset_t	src_po,
-						dst_po;
+            vm_object_offset_t src_po, dst_po;
 
-			src_po = src_offset - vm_object_trunc_page(src_offset);
-			dst_po = dst_offset - vm_object_trunc_page(dst_offset);
+            src_po = src_offset - vm_object_trunc_page(src_offset);
+            dst_po = dst_offset - vm_object_trunc_page(dst_offset);
 
-			if (dst_po > src_po) {
-				part_size = PAGE_SIZE - dst_po;
-			} else {
-				part_size = PAGE_SIZE - src_po;
-			}
-			if (part_size > (amount_left)){
-				part_size = amount_left;
-			}
+            if (dst_po > src_po) {
+                part_size = PAGE_SIZE - dst_po;
+            } else {
+                part_size = PAGE_SIZE - src_po;
+            }
+            if (part_size > (amount_left)) {
+                part_size = amount_left;
+            }
 
-			if (result_page == VM_PAGE_NULL) {
-				assert((vm_offset_t) dst_po == dst_po);
-				assert((vm_size_t) part_size == part_size);
-				vm_page_part_zero_fill(dst_page,
-						       (vm_offset_t) dst_po,
-						       (vm_size_t) part_size);
-			} else {
-				assert((vm_offset_t) src_po == src_po);
-				assert((vm_offset_t) dst_po == dst_po);
-				assert((vm_size_t) part_size == part_size);
-				vm_page_part_copy(result_page,
-						  (vm_offset_t) src_po,
-						  dst_page,
-						  (vm_offset_t) dst_po,
-						  (vm_size_t)part_size);
-				if(!dst_page->dirty){
-					vm_object_lock(dst_object);
-					SET_PAGE_DIRTY(dst_page, TRUE);
-					vm_object_unlock(dst_page->object);
-				}
+            if (result_page == VM_PAGE_NULL) {
+                assert((vm_offset_t)dst_po == dst_po);
+                assert((vm_size_t)part_size == part_size);
+                vm_page_part_zero_fill(dst_page, (vm_offset_t)dst_po, (vm_size_t)part_size);
+            } else {
+                assert((vm_offset_t)src_po == src_po);
+                assert((vm_offset_t)dst_po == dst_po);
+                assert((vm_size_t)part_size == part_size);
+                vm_page_part_copy(result_page, (vm_offset_t)src_po, dst_page, (vm_offset_t)dst_po,
+                                  (vm_size_t)part_size);
+                if (!dst_page->dirty) {
+                    vm_object_lock(dst_object);
+                    SET_PAGE_DIRTY(dst_page, TRUE);
+                    vm_object_unlock(dst_page->object);
+                }
+            }
+        } else {
+            part_size = PAGE_SIZE;
 
-			}
-		} else {
-			part_size = PAGE_SIZE;
+            if (result_page == VM_PAGE_NULL)
+                vm_page_zero_fill(dst_page);
+            else {
+                vm_object_lock(result_page->object);
+                vm_page_copy(result_page, dst_page);
+                vm_object_unlock(result_page->object);
 
-			if (result_page == VM_PAGE_NULL)
-				vm_page_zero_fill(dst_page);
-			else{
-				vm_object_lock(result_page->object);
-				vm_page_copy(result_page, dst_page);
-				vm_object_unlock(result_page->object);
+                if (!dst_page->dirty) {
+                    vm_object_lock(dst_object);
+                    SET_PAGE_DIRTY(dst_page, TRUE);
+                    vm_object_unlock(dst_page->object);
+                }
+            }
+        }
 
-				if(!dst_page->dirty){
-					vm_object_lock(dst_object);
-					SET_PAGE_DIRTY(dst_page, TRUE);
-					vm_object_unlock(dst_page->object);
-				}
-			}
-
-		}
-
-		/*
+        /*
 		 *	Unlock everything, and return
 		 */
 
-		vm_map_verify_done(dst_map, dst_version);
+        vm_map_verify_done(dst_map, dst_version);
 
-		if (result_page != VM_PAGE_NULL && src_page != dst_page)
-			vm_fault_copy_cleanup(result_page, src_top_page);
-		vm_fault_copy_dst_cleanup(dst_page);
+        if (result_page != VM_PAGE_NULL && src_page != dst_page)
+            vm_fault_copy_cleanup(result_page, src_top_page);
+        vm_fault_copy_dst_cleanup(dst_page);
 
-		amount_left -= part_size;
-		src_offset += part_size;
-		dst_offset += part_size;
-	} while (amount_left > 0);
+        amount_left -= part_size;
+        src_offset += part_size;
+        dst_offset += part_size;
+    } while (amount_left > 0);
 
-	RETURN(KERN_SUCCESS);
-#undef	RETURN
+    RETURN(KERN_SUCCESS);
+#undef RETURN
 
-	/*NOTREACHED*/	
+    /*NOTREACHED*/
 }
 
-#if	VM_FAULT_CLASSIFY
-/*
+#if VM_FAULT_CLASSIFY
+    /*
  *	Temporary statistics gathering support.
  */
 
-/*
+    /*
  *	Statistics arrays:
  */
-#define VM_FAULT_TYPES_MAX	5
-#define	VM_FAULT_LEVEL_MAX	8
+    #define VM_FAULT_TYPES_MAX 5
+    #define VM_FAULT_LEVEL_MAX 8
 
-int	vm_fault_stats[VM_FAULT_TYPES_MAX][VM_FAULT_LEVEL_MAX];
+int vm_fault_stats[VM_FAULT_TYPES_MAX][VM_FAULT_LEVEL_MAX];
 
-#define	VM_FAULT_TYPE_ZERO_FILL	0
-#define	VM_FAULT_TYPE_MAP_IN	1
-#define	VM_FAULT_TYPE_PAGER	2
-#define	VM_FAULT_TYPE_COPY	3
-#define	VM_FAULT_TYPE_OTHER	4
+    #define VM_FAULT_TYPE_ZERO_FILL 0
+    #define VM_FAULT_TYPE_MAP_IN 1
+    #define VM_FAULT_TYPE_PAGER 2
+    #define VM_FAULT_TYPE_COPY 3
+    #define VM_FAULT_TYPE_OTHER 4
 
-
-void
-vm_fault_classify(vm_object_t		object,
-		  vm_object_offset_t	offset,
-		  vm_prot_t		fault_type)
+void vm_fault_classify(vm_object_t object, vm_object_offset_t offset, vm_prot_t fault_type)
 {
-	int		type, level = 0;
-	vm_page_t	m;
+    int type, level = 0;
+    vm_page_t m;
 
-	while (TRUE) {
-		m = vm_page_lookup(object, offset);
-		if (m != VM_PAGE_NULL) {		
-		        if (m->busy || m->error || m->restart || m->absent) {
-				type = VM_FAULT_TYPE_OTHER;
-				break;
-			}
-			if (((fault_type & VM_PROT_WRITE) == 0) ||
-			    ((level == 0) && object->copy == VM_OBJECT_NULL)) {
-				type = VM_FAULT_TYPE_MAP_IN;
-				break;	
-			}
-			type = VM_FAULT_TYPE_COPY;
-			break;
-		}
-		else {
-			if (object->pager_created) {
-				type = VM_FAULT_TYPE_PAGER;
-				break;
-			}
-			if (object->shadow == VM_OBJECT_NULL) {
-				type = VM_FAULT_TYPE_ZERO_FILL;
-				break;
-		        }
+    while (TRUE) {
+        m = vm_page_lookup(object, offset);
+        if (m != VM_PAGE_NULL) {
+            if (m->busy || m->error || m->restart || m->absent) {
+                type = VM_FAULT_TYPE_OTHER;
+                break;
+            }
+            if (((fault_type & VM_PROT_WRITE) == 0) ||
+                ((level == 0) && object->copy == VM_OBJECT_NULL)) {
+                type = VM_FAULT_TYPE_MAP_IN;
+                break;
+            }
+            type = VM_FAULT_TYPE_COPY;
+            break;
+        } else {
+            if (object->pager_created) {
+                type = VM_FAULT_TYPE_PAGER;
+                break;
+            }
+            if (object->shadow == VM_OBJECT_NULL) {
+                type = VM_FAULT_TYPE_ZERO_FILL;
+                break;
+            }
 
-			offset += object->vo_shadow_offset;
-			object = object->shadow;
-			level++;
-			continue;
-		}
-	}
+            offset += object->vo_shadow_offset;
+            object = object->shadow;
+            level++;
+            continue;
+        }
+    }
 
-	if (level > VM_FAULT_LEVEL_MAX)
-		level = VM_FAULT_LEVEL_MAX;
+    if (level > VM_FAULT_LEVEL_MAX)
+        level = VM_FAULT_LEVEL_MAX;
 
-	vm_fault_stats[type][level] += 1;
+    vm_fault_stats[type][level] += 1;
 
-	return;
+    return;
 }
 
 /* cleanup routine to call from debugger */
 
-void
-vm_fault_classify_init(void)
+void vm_fault_classify_init(void)
 {
-	int type, level;
+    int type, level;
 
-	for (type = 0; type < VM_FAULT_TYPES_MAX; type++) {
-		for (level = 0; level < VM_FAULT_LEVEL_MAX; level++) {
-			vm_fault_stats[type][level] = 0;
-		}
-	}
+    for (type = 0; type < VM_FAULT_TYPES_MAX; type++) {
+        for (level = 0; level < VM_FAULT_LEVEL_MAX; level++) {
+            vm_fault_stats[type][level] = 0;
+        }
+    }
 
-	return;
+    return;
 }
-#endif	/* VM_FAULT_CLASSIFY */
-
+#endif /* VM_FAULT_CLASSIFY */
 
 extern int cs_validation;
 
-void
-vm_page_validate_cs_mapped(
-	vm_page_t	page,
-	const void 	*kaddr)
+void vm_page_validate_cs_mapped(vm_page_t page, const void *kaddr)
 {
-	vm_object_t		object;
-	vm_object_offset_t	offset;
-	kern_return_t		kr;
-	memory_object_t		pager;
-	void			*blobs;
-	boolean_t		validated, tainted;
+    vm_object_t object;
+    vm_object_offset_t offset;
+    kern_return_t kr;
+    memory_object_t pager;
+    void *blobs;
+    boolean_t validated, tainted;
 
-	assert(page->busy);
-	vm_object_lock_assert_exclusive(page->object);
+    assert(page->busy);
+    vm_object_lock_assert_exclusive(page->object);
 
-	if (!cs_validation) {
-		return;
-	}
+    if (!cs_validation) {
+        return;
+    }
 
-	if (page->wpmapped && !page->cs_tainted) {
-		/*
+    if (page->wpmapped && !page->cs_tainted) {
+        /*
 		 * This page was mapped for "write" access sometime in the
 		 * past and could still be modifiable in the future.
 		 * Consider it tainted.
 		 * [ If the page was already found to be "tainted", no
 		 * need to re-validate. ]
 		 */
-		page->cs_validated = TRUE;
-		page->cs_tainted = TRUE;
-		if (cs_debug) {
-			printf("CODESIGNING: vm_page_validate_cs: "
-			       "page %p obj %p off 0x%llx "
-			       "was modified\n",
-			       page, page->object, page->offset);
-		}
-		vm_cs_validated_dirtied++;
-	}
+        page->cs_validated = TRUE;
+        page->cs_tainted = TRUE;
+        if (cs_debug) {
+            printf("CODESIGNING: vm_page_validate_cs: "
+                   "page %p obj %p off 0x%llx "
+                   "was modified\n",
+                   page, page->object, page->offset);
+        }
+        vm_cs_validated_dirtied++;
+    }
 
-	if (page->cs_validated) {
-		return;
-	}
+    if (page->cs_validated) {
+        return;
+    }
 
-	vm_cs_validates++;
+    vm_cs_validates++;
 
-	object = page->object;
-	assert(object->code_signed);
-	offset = page->offset;
+    object = page->object;
+    assert(object->code_signed);
+    offset = page->offset;
 
-	if (!object->alive || object->terminating || object->pager == NULL) {
-		/*
+    if (!object->alive || object->terminating || object->pager == NULL) {
+        /*
 		 * The object is terminating and we don't have its pager
 		 * so we can't validate the data...
 		 */
-		return;
-	}
-	/*
+        return;
+    }
+    /*
 	 * Since we get here to validate a page that was brought in by
 	 * the pager, we know that this pager is all setup and ready
 	 * by now.
 	 */
-	assert(!object->internal);
-	assert(object->pager != NULL);
-	assert(object->pager_ready);
+    assert(!object->internal);
+    assert(object->pager != NULL);
+    assert(object->pager_ready);
 
-	pager = object->pager;
-	assert(object->paging_in_progress);
-	kr = vnode_pager_get_object_cs_blobs(pager, &blobs);
-	if (kr != KERN_SUCCESS) {
-		blobs = NULL;
-	}
+    pager = object->pager;
+    assert(object->paging_in_progress);
+    kr = vnode_pager_get_object_cs_blobs(pager, &blobs);
+    if (kr != KERN_SUCCESS) {
+        blobs = NULL;
+    }
 
-	/* verify the SHA1 hash for this page */
-	validated = cs_validate_page(blobs,
-				     pager,
-				     offset + object->paging_offset,
-				     (const void *)kaddr,
-				     &tainted);
+    /* verify the SHA1 hash for this page */
+    validated = cs_validate_page(blobs, pager, offset + object->paging_offset, (const void *)kaddr,
+                                 &tainted);
 
-	page->cs_validated = validated;
-	if (validated) {
-		page->cs_tainted = tainted;
-	}
+    page->cs_validated = validated;
+    if (validated) {
+        page->cs_tainted = tainted;
+    }
 }
 
-void
-vm_page_validate_cs(
-	vm_page_t	page)
+void vm_page_validate_cs(vm_page_t page)
 {
-	vm_object_t		object;
-	vm_object_offset_t	offset;
-	vm_map_offset_t		koffset;
-	vm_map_size_t		ksize;
-	vm_offset_t		kaddr;
-	kern_return_t		kr;
-	boolean_t		busy_page;
+    vm_object_t object;
+    vm_object_offset_t offset;
+    vm_map_offset_t koffset;
+    vm_map_size_t ksize;
+    vm_offset_t kaddr;
+    kern_return_t kr;
+    boolean_t busy_page;
 
-	vm_object_lock_assert_held(page->object);
+    vm_object_lock_assert_held(page->object);
 
-	if (!cs_validation) {
-		return;
-	}
+    if (!cs_validation) {
+        return;
+    }
 
-	if (page->wpmapped && !page->cs_tainted) {
-		vm_object_lock_assert_exclusive(page->object);
+    if (page->wpmapped && !page->cs_tainted) {
+        vm_object_lock_assert_exclusive(page->object);
 
-		/*
+        /*
 		 * This page was mapped for "write" access sometime in the
 		 * past and could still be modifiable in the future.
 		 * Consider it tainted.
 		 * [ If the page was already found to be "tainted", no
 		 * need to re-validate. ]
 		 */
-		page->cs_validated = TRUE;
-		page->cs_tainted = TRUE;
-		if (cs_debug) {
-			printf("CODESIGNING: vm_page_validate_cs: "
-			       "page %p obj %p off 0x%llx "
-			       "was modified\n",
-			       page, page->object, page->offset);
-		}
-		vm_cs_validated_dirtied++;
-	}
+        page->cs_validated = TRUE;
+        page->cs_tainted = TRUE;
+        if (cs_debug) {
+            printf("CODESIGNING: vm_page_validate_cs: "
+                   "page %p obj %p off 0x%llx "
+                   "was modified\n",
+                   page, page->object, page->offset);
+        }
+        vm_cs_validated_dirtied++;
+    }
 
-	if (page->cs_validated) {
-		return;
-	}
+    if (page->cs_validated) {
+        return;
+    }
 
-#if CHECK_CS_VALIDATION_BITMAP	
-	if ( vnode_pager_cs_check_validation_bitmap( page->object->pager, trunc_page(page->offset + page->object->paging_offset), CS_BITMAP_CHECK ) == KERN_SUCCESS) {
-		page->cs_validated = TRUE;
-		page->cs_tainted = FALSE;
-		vm_cs_bitmap_validated++;
-		return;
-	}
+#if CHECK_CS_VALIDATION_BITMAP
+    if (vnode_pager_cs_check_validation_bitmap(
+            page->object->pager, trunc_page(page->offset + page->object->paging_offset),
+            CS_BITMAP_CHECK) == KERN_SUCCESS) {
+        page->cs_validated = TRUE;
+        page->cs_tainted = FALSE;
+        vm_cs_bitmap_validated++;
+        return;
+    }
 #endif
-	vm_object_lock_assert_exclusive(page->object);
+    vm_object_lock_assert_exclusive(page->object);
 
-	object = page->object;
-	assert(object->code_signed);
-	offset = page->offset;
+    object = page->object;
+    assert(object->code_signed);
+    offset = page->offset;
 
-	busy_page = page->busy;
-	if (!busy_page) {
-		/* keep page busy while we map (and unlock) the VM object */
-		page->busy = TRUE;
-	}
-	
-	/*
+    busy_page = page->busy;
+    if (!busy_page) {
+        /* keep page busy while we map (and unlock) the VM object */
+        page->busy = TRUE;
+    }
+
+    /*
 	 * Take a paging reference on the VM object
 	 * to protect it from collapse or bypass,
 	 * and keep it from disappearing too.
 	 */
-	vm_object_paging_begin(object);
+    vm_object_paging_begin(object);
 
-	/* map the page in the kernel address space */
-	koffset = 0;
-	ksize = PAGE_SIZE_64;
-	kr = vm_paging_map_object(&koffset,
-				  page,
-				  object,
-				  offset,
-				  &ksize,
-				  VM_PROT_READ,
-				  FALSE); /* can't unlock object ! */
-	if (kr != KERN_SUCCESS) {
-		panic("vm_page_validate_cs: could not map page: 0x%x\n", kr);
-	}
-	kaddr = CAST_DOWN(vm_offset_t, koffset);
+    /* map the page in the kernel address space */
+    koffset = 0;
+    ksize = PAGE_SIZE_64;
+    kr = vm_paging_map_object(&koffset, page, object, offset, &ksize, VM_PROT_READ,
+                              FALSE); /* can't unlock object ! */
+    if (kr != KERN_SUCCESS) {
+        panic("vm_page_validate_cs: could not map page: 0x%x\n", kr);
+    }
+    kaddr = CAST_DOWN(vm_offset_t, koffset);
 
-	/* validate the mapped page */
-	vm_page_validate_cs_mapped(page, (const void *) kaddr);
+    /* validate the mapped page */
+    vm_page_validate_cs_mapped(page, (const void *)kaddr);
 
-#if CHECK_CS_VALIDATION_BITMAP	
-	if ( page->cs_validated == TRUE && page->cs_tainted == FALSE ) {
-		vnode_pager_cs_check_validation_bitmap( object->pager, trunc_page( offset + object->paging_offset), CS_BITMAP_SET );
-	}
+#if CHECK_CS_VALIDATION_BITMAP
+    if (page->cs_validated == TRUE && page->cs_tainted == FALSE) {
+        vnode_pager_cs_check_validation_bitmap(
+            object->pager, trunc_page(offset + object->paging_offset), CS_BITMAP_SET);
+    }
 #endif
-	assert(page->busy);
-	assert(object == page->object);
-	vm_object_lock_assert_exclusive(object);
+    assert(page->busy);
+    assert(object == page->object);
+    vm_object_lock_assert_exclusive(object);
 
-	if (!busy_page) {
-		PAGE_WAKEUP_DONE(page);
-	}
-	if (koffset != 0) {
-		/* unmap the map from the kernel address space */
-		vm_paging_unmap_object(object, koffset, koffset + ksize);
-		koffset = 0;
-		ksize = 0;
-		kaddr = 0;
-	}
-	vm_object_paging_end(object);
+    if (!busy_page) {
+        PAGE_WAKEUP_DONE(page);
+    }
+    if (koffset != 0) {
+        /* unmap the map from the kernel address space */
+        vm_paging_unmap_object(object, koffset, koffset + ksize);
+        koffset = 0;
+        ksize = 0;
+        kaddr = 0;
+    }
+    vm_object_paging_end(object);
 }

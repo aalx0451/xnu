@@ -65,7 +65,6 @@
 #include <sys/tty.h>
 #include <sys/malloc.h>
 
-
 /*
  * At compile time, choose:
  * There are two ways the TTY_QUOTE bit can be stored. If QBITS is
@@ -82,231 +81,218 @@
 #define QBITS
 
 #ifdef QBITS
-#define QMEM(n)		((((n)-1)/NBBY)+1)
+    #define QMEM(n) ((((n) - 1) / NBBY) + 1)
 #else
-#define QMEM(n)		(n)
+    #define QMEM(n) (n)
 #endif
-
 
 /*
  * Initialize clists.
  */
-void
-cinit(void)
-{
-}
+void cinit(void) {}
 
 /*
  * Initialize a particular clist. Ok, they are really ring buffers,
  * of the specified length, with/without quoting support.
  */
-int
-clalloc(struct clist *clp, int size, int quot)
+int clalloc(struct clist *clp, int size, int quot)
 {
-	MALLOC_ZONE(clp->c_cs, u_char *, size, M_TTYS, M_WAITOK);
-	if (!clp->c_cs)
-		return (-1);
-	bzero(clp->c_cs, size);
+    MALLOC_ZONE(clp->c_cs, u_char *, size, M_TTYS, M_WAITOK);
+    if (!clp->c_cs)
+        return (-1);
+    bzero(clp->c_cs, size);
 
-	if(quot) {
-		MALLOC_ZONE(clp->c_cq, u_char *, QMEM(size), M_TTYS, M_WAITOK);
-		if (!clp->c_cq) {
-			FREE_ZONE(clp->c_cs, size, M_TTYS);
-			return (-1);
-		}
-		bzero(clp->c_cs, QMEM(size));
-	} else
-		clp->c_cq = (u_char *)0;
+    if (quot) {
+        MALLOC_ZONE(clp->c_cq, u_char *, QMEM(size), M_TTYS, M_WAITOK);
+        if (!clp->c_cq) {
+            FREE_ZONE(clp->c_cs, size, M_TTYS);
+            return (-1);
+        }
+        bzero(clp->c_cs, QMEM(size));
+    } else
+        clp->c_cq = (u_char *)0;
 
-	clp->c_cf = clp->c_cl = (u_char *)0;
-	clp->c_ce = clp->c_cs + size;
-	clp->c_cn = size;
-	clp->c_cc = 0;
-	return (0);
+    clp->c_cf = clp->c_cl = (u_char *)0;
+    clp->c_ce = clp->c_cs + size;
+    clp->c_cn = size;
+    clp->c_cc = 0;
+    return (0);
 }
 
-void
-clfree(struct clist *clp)
+void clfree(struct clist *clp)
 {
-	if(clp->c_cs)
-		FREE_ZONE(clp->c_cs, clp->c_cn, M_TTYS);
-	if(clp->c_cq)
-		FREE_ZONE(clp->c_cq, QMEM(clp->c_cn), M_TTYS);
-	clp->c_cs = clp->c_cq = (u_char *)0;
+    if (clp->c_cs)
+        FREE_ZONE(clp->c_cs, clp->c_cn, M_TTYS);
+    if (clp->c_cq)
+        FREE_ZONE(clp->c_cq, QMEM(clp->c_cn), M_TTYS);
+    clp->c_cs = clp->c_cq = (u_char *)0;
 }
-
 
 /*
  * Get a character from a clist.
  */
-int
-getc(struct clist *clp)
+int getc(struct clist *clp)
 {
-	int c = -1;
+    int c = -1;
 
-	if (clp->c_cc == 0)
-		goto out;
+    if (clp->c_cc == 0)
+        goto out;
 
-	c = *clp->c_cf & 0xff;
-	if (clp->c_cq) {
+    c = *clp->c_cf & 0xff;
+    if (clp->c_cq) {
 #ifdef QBITS
-		if (isset(clp->c_cq, clp->c_cf - clp->c_cs) )
-			c |= TTY_QUOTE;
+        if (isset(clp->c_cq, clp->c_cf - clp->c_cs))
+            c |= TTY_QUOTE;
 #else
-		if (*(clp->c_cf - clp->c_cs + clp->c_cq))
-			c |= TTY_QUOTE;
+        if (*(clp->c_cf - clp->c_cs + clp->c_cq))
+            c |= TTY_QUOTE;
 #endif
-	}
-	if (++clp->c_cf == clp->c_ce)
-		clp->c_cf = clp->c_cs;
-	if (--clp->c_cc == 0)
-		clp->c_cf = clp->c_cl = (u_char *)0;
+    }
+    if (++clp->c_cf == clp->c_ce)
+        clp->c_cf = clp->c_cs;
+    if (--clp->c_cc == 0)
+        clp->c_cf = clp->c_cl = (u_char *)0;
 out:
-	return c;
+    return c;
 }
 
 /*
  * Copy clist to buffer.
  * Return number of bytes moved.
  */
-int
-q_to_b(struct clist *clp, u_char *cp, int count)
+int q_to_b(struct clist *clp, u_char *cp, int count)
 {
-	int cc;
-	u_char *p = cp;
+    int cc;
+    u_char *p = cp;
 
-	/* optimize this while loop */
-	while (count > 0 && clp->c_cc > 0) {
-		cc = clp->c_cl - clp->c_cf;
-		if (clp->c_cf >= clp->c_cl)
-			cc = clp->c_ce - clp->c_cf;
-		if (cc > count)
-			cc = count;
-		bcopy(clp->c_cf, p, cc);
-		count -= cc;
-		p += cc;
-		clp->c_cc -= cc;
-		clp->c_cf += cc;
-		if (clp->c_cf == clp->c_ce)
-			clp->c_cf = clp->c_cs;
-	}
-	if (clp->c_cc == 0)
-		clp->c_cf = clp->c_cl = (u_char *)0;
-	return p - cp;
+    /* optimize this while loop */
+    while (count > 0 && clp->c_cc > 0) {
+        cc = clp->c_cl - clp->c_cf;
+        if (clp->c_cf >= clp->c_cl)
+            cc = clp->c_ce - clp->c_cf;
+        if (cc > count)
+            cc = count;
+        bcopy(clp->c_cf, p, cc);
+        count -= cc;
+        p += cc;
+        clp->c_cc -= cc;
+        clp->c_cf += cc;
+        if (clp->c_cf == clp->c_ce)
+            clp->c_cf = clp->c_cs;
+    }
+    if (clp->c_cc == 0)
+        clp->c_cf = clp->c_cl = (u_char *)0;
+    return p - cp;
 }
 
 /*
  * Return count of contiguous characters in clist.
  * Stop counting if flag&character is non-null.
  */
-int
-ndqb(struct clist *clp, int flag)
+int ndqb(struct clist *clp, int flag)
 {
-	int count = 0;
-	register int i;
-	register int cc;
+    int count = 0;
+    register int i;
+    register int cc;
 
-	if ((cc = clp->c_cc) == 0)
-		goto out;
+    if ((cc = clp->c_cc) == 0)
+        goto out;
 
-	if (flag == 0) {
-		count = clp->c_cl - clp->c_cf;
-		if (count <= 0)
-			count = clp->c_ce - clp->c_cf;
-		goto out;
-	}
+    if (flag == 0) {
+        count = clp->c_cl - clp->c_cf;
+        if (count <= 0)
+            count = clp->c_ce - clp->c_cf;
+        goto out;
+    }
 
-	i = clp->c_cf - clp->c_cs;
-	if (flag & TTY_QUOTE) {
-		while (cc-- > 0 && !(clp->c_cs[i++] & (flag & ~TTY_QUOTE) ||
-		    isset(clp->c_cq, i))) {
-			count++;
-			if (i == clp->c_cn)
-				break;
-		}
-	} else {
-		while (cc-- > 0 && !(clp->c_cs[i++] & flag)) {
-			count++;
-			if (i == clp->c_cn)
-				break;
-		}
-	}
+    i = clp->c_cf - clp->c_cs;
+    if (flag & TTY_QUOTE) {
+        while (cc-- > 0 && !(clp->c_cs[i++] & (flag & ~TTY_QUOTE) || isset(clp->c_cq, i))) {
+            count++;
+            if (i == clp->c_cn)
+                break;
+        }
+    } else {
+        while (cc-- > 0 && !(clp->c_cs[i++] & flag)) {
+            count++;
+            if (i == clp->c_cn)
+                break;
+        }
+    }
 out:
-	return count;
+    return count;
 }
 
 /*
  * Flush count bytes from clist.
  */
-void
-ndflush(struct clist *clp, int count)
+void ndflush(struct clist *clp, int count)
 {
-	int cc;
+    int cc;
 
-	if (count == clp->c_cc) {
-		clp->c_cc = 0;
-		clp->c_cf = clp->c_cl = (u_char *)0;
-		return;
-	}
-	/* optimize this while loop */
-	while (count > 0 && clp->c_cc > 0) {
-		cc = clp->c_cl - clp->c_cf;
-		if (clp->c_cf >= clp->c_cl)
-			cc = clp->c_ce - clp->c_cf;
-		if (cc > count)
-			cc = count;
-		count -= cc;
-		clp->c_cc -= cc;
-		clp->c_cf += cc;
-		if (clp->c_cf == clp->c_ce)
-			clp->c_cf = clp->c_cs;
-	}
-	if (clp->c_cc == 0)
-		clp->c_cf = clp->c_cl = (u_char *)0;
+    if (count == clp->c_cc) {
+        clp->c_cc = 0;
+        clp->c_cf = clp->c_cl = (u_char *)0;
+        return;
+    }
+    /* optimize this while loop */
+    while (count > 0 && clp->c_cc > 0) {
+        cc = clp->c_cl - clp->c_cf;
+        if (clp->c_cf >= clp->c_cl)
+            cc = clp->c_ce - clp->c_cf;
+        if (cc > count)
+            cc = count;
+        count -= cc;
+        clp->c_cc -= cc;
+        clp->c_cf += cc;
+        if (clp->c_cf == clp->c_ce)
+            clp->c_cf = clp->c_cs;
+    }
+    if (clp->c_cc == 0)
+        clp->c_cf = clp->c_cl = (u_char *)0;
 }
 
 /*
  * Put a character into the output queue.
  */
-int
-putc(int c, struct clist *clp)
+int putc(int c, struct clist *clp)
 {
-	register int i;
+    register int i;
 
-	if (clp->c_cc == 0) {
-		if (!clp->c_cs) {
+    if (clp->c_cc == 0) {
+        if (!clp->c_cs) {
 #if DIAGNOSTIC
-			//printf("putc: required clalloc\n");
+            //printf("putc: required clalloc\n");
 #endif
-			if(clalloc(clp, 1024, 1)) {
-out:
-				return -1;
-			}
-		}
-		clp->c_cf = clp->c_cl = clp->c_cs;
-	}
+            if (clalloc(clp, 1024, 1)) {
+            out:
+                return -1;
+            }
+        }
+        clp->c_cf = clp->c_cl = clp->c_cs;
+    }
 
-	if (clp->c_cc == clp->c_cn)
-		goto out;
+    if (clp->c_cc == clp->c_cn)
+        goto out;
 
-	*clp->c_cl = c & 0xff;
-	i = clp->c_cl - clp->c_cs;
-	if (clp->c_cq) {
+    *clp->c_cl = c & 0xff;
+    i = clp->c_cl - clp->c_cs;
+    if (clp->c_cq) {
 #ifdef QBITS
-		if (c & TTY_QUOTE)
-			setbit(clp->c_cq, i); 
-		else
-			clrbit(clp->c_cq, i);
+        if (c & TTY_QUOTE)
+            setbit(clp->c_cq, i);
+        else
+            clrbit(clp->c_cq, i);
 #else
-		q = clp->c_cq + i;
-		*q = (c & TTY_QUOTE) ? 1 : 0;
+        q = clp->c_cq + i;
+        *q = (c & TTY_QUOTE) ? 1 : 0;
 #endif
-	}
-	clp->c_cc++;
-	clp->c_cl++;
-	if (clp->c_cl == clp->c_ce)
-		clp->c_cl = clp->c_cs;
-	return 0;
+    }
+    clp->c_cc++;
+    clp->c_cl++;
+    if (clp->c_cl == clp->c_ce)
+        clp->c_cl = clp->c_cs;
+    return 0;
 }
 
 #ifdef QBITS
@@ -316,37 +302,36 @@ out:
  * for (i = 0; i < len; i++)
  *	clrbit(cp, off + len);
  */
-void
-clrbits(u_char *cp, int off, int len)
+void clrbits(u_char *cp, int off, int len)
 {
-	int sby, sbi, eby, ebi;
-	register int i;
-	u_char mask;
+    int sby, sbi, eby, ebi;
+    register int i;
+    u_char mask;
 
-	if(len==1) {
-		clrbit(cp, off);
-		return;
-	}
+    if (len == 1) {
+        clrbit(cp, off);
+        return;
+    }
 
-	sby = off / NBBY;
-	sbi = off % NBBY;
-	eby = (off+len) / NBBY;
-	ebi = (off+len) % NBBY;
-	if (sby == eby) {
-		mask = ((1 << (ebi - sbi)) - 1) << sbi;
-		cp[sby] &= ~mask;
-	} else {
-		mask = (1<<sbi) - 1;
-		cp[sby++] &= mask;
+    sby = off / NBBY;
+    sbi = off % NBBY;
+    eby = (off + len) / NBBY;
+    ebi = (off + len) % NBBY;
+    if (sby == eby) {
+        mask = ((1 << (ebi - sbi)) - 1) << sbi;
+        cp[sby] &= ~mask;
+    } else {
+        mask = (1 << sbi) - 1;
+        cp[sby++] &= mask;
 
-		mask = (1<<ebi) - 1;
-		/* handle remainder bits, if any, for a non-0 ebi value */
-		if (mask)
-			cp[eby] &= ~mask;
+        mask = (1 << ebi) - 1;
+        /* handle remainder bits, if any, for a non-0 ebi value */
+        if (mask)
+            cp[eby] &= ~mask;
 
-		for (i = sby; i < eby; i++)
-			cp[i] = 0x00;
-	}
+        for (i = sby; i < eby; i++)
+            cp[i] = 0x00;
+    }
 }
 #endif
 
@@ -354,54 +339,52 @@ clrbits(u_char *cp, int off, int len)
  * Copy buffer to clist.
  * Return number of bytes not transfered.
  */
-int
-b_to_q(const u_char *cp, int count, struct clist *clp)
+int b_to_q(const u_char *cp, int count, struct clist *clp)
 {
-	int cc;
-	const u_char *p = cp;
+    int cc;
+    const u_char *p = cp;
 
-	if (count <= 0)
-		return 0;
+    if (count <= 0)
+        return 0;
 
-
-	if (clp->c_cc == 0) {
-		if (!clp->c_cs) {
+    if (clp->c_cc == 0) {
+        if (!clp->c_cs) {
 #if DIAGNOSTIC
-			printf("b_to_q: required clalloc\n");
+            printf("b_to_q: required clalloc\n");
 #endif
-			if(clalloc(clp, 1024, 1))
-				goto out;
-		}
-		clp->c_cf = clp->c_cl = clp->c_cs;
-	}
+            if (clalloc(clp, 1024, 1))
+                goto out;
+        }
+        clp->c_cf = clp->c_cl = clp->c_cs;
+    }
 
-	if (clp->c_cc == clp->c_cn)
-		goto out;
+    if (clp->c_cc == clp->c_cn)
+        goto out;
 
-	/* optimize this while loop */
-	while (count > 0 && clp->c_cc < clp->c_cn) {
-		cc = clp->c_ce - clp->c_cl;
-		if (clp->c_cf > clp->c_cl)
-			cc = clp->c_cf - clp->c_cl;
-		if (cc > count)
-			cc = count;
-		bcopy(p, clp->c_cl, cc);
-		if (clp->c_cq) {
+    /* optimize this while loop */
+    while (count > 0 && clp->c_cc < clp->c_cn) {
+        cc = clp->c_ce - clp->c_cl;
+        if (clp->c_cf > clp->c_cl)
+            cc = clp->c_cf - clp->c_cl;
+        if (cc > count)
+            cc = count;
+        bcopy(p, clp->c_cl, cc);
+        if (clp->c_cq) {
 #ifdef QBITS
-			clrbits(clp->c_cq, clp->c_cl - clp->c_cs, cc);
+            clrbits(clp->c_cq, clp->c_cl - clp->c_cs, cc);
 #else
-			bzero(clp->c_cl - clp->c_cs + clp->c_cq, cc);
+            bzero(clp->c_cl - clp->c_cs + clp->c_cq, cc);
 #endif
-		}
-		p += cc;
-		count -= cc;
-		clp->c_cc += cc;
-		clp->c_cl += cc;
-		if (clp->c_cl == clp->c_ce)
-			clp->c_cl = clp->c_cs;
-	}
+        }
+        p += cc;
+        count -= cc;
+        clp->c_cc += cc;
+        clp->c_cl += cc;
+        if (clp->c_cl == clp->c_ce)
+            clp->c_cl = clp->c_cs;
+    }
 out:
-	return count;
+    return count;
 }
 
 static int cc;
@@ -414,32 +397,31 @@ static int cc;
  * so that the pointer becomes invalid.  Note that interrupts are NOT
  * masked.
  */
-u_char *
-nextc(struct clist *clp, u_char *cp, int *c)
+u_char *nextc(struct clist *clp, u_char *cp, int *c)
 {
-	if (clp->c_cf == cp) {
-		/*
+    if (clp->c_cf == cp) {
+        /*
 		 * First time initialization.
 		 */
-		cc = clp->c_cc;
-	}
-	if (cc == 0 || cp == NULL)
-		return NULL;
-	if (--cc == 0)
-		return NULL;
-	if (++cp == clp->c_ce)
-		cp = clp->c_cs;
-	*c = *cp & 0xff;
-	if (clp->c_cq) {
+        cc = clp->c_cc;
+    }
+    if (cc == 0 || cp == NULL)
+        return NULL;
+    if (--cc == 0)
+        return NULL;
+    if (++cp == clp->c_ce)
+        cp = clp->c_cs;
+    *c = *cp & 0xff;
+    if (clp->c_cq) {
 #ifdef QBITS
-		if (isset(clp->c_cq, cp - clp->c_cs))
-			*c |= TTY_QUOTE;
+        if (isset(clp->c_cq, cp - clp->c_cs))
+            *c |= TTY_QUOTE;
 #else
-		if (*(clp->c_cf - clp->c_cs + clp->c_cq))
-			*c |= TTY_QUOTE;
+        if (*(clp->c_cf - clp->c_cs + clp->c_cq))
+            *c |= TTY_QUOTE;
 #endif
-	}
-	return cp;
+    }
+    return cp;
 }
 
 /*
@@ -452,69 +434,66 @@ nextc(struct clist *clp, u_char *cp, int *c)
  *
  * *c is set to the NEXT character
  */
-u_char *
-firstc(struct clist *clp, int *c)
+u_char *firstc(struct clist *clp, int *c)
 {
-	u_char *cp;
+    u_char *cp;
 
-	cc = clp->c_cc;
-	if (cc == 0)
-		return NULL;
-	cp = clp->c_cf;
-	*c = *cp & 0xff;
-	if(clp->c_cq) {
+    cc = clp->c_cc;
+    if (cc == 0)
+        return NULL;
+    cp = clp->c_cf;
+    *c = *cp & 0xff;
+    if (clp->c_cq) {
 #ifdef QBITS
-		if (isset(clp->c_cq, cp - clp->c_cs))
-			*c |= TTY_QUOTE;
+        if (isset(clp->c_cq, cp - clp->c_cs))
+            *c |= TTY_QUOTE;
 #else
-		if (*(cp - clp->c_cs + clp->c_cq))
-			*c |= TTY_QUOTE;
+        if (*(cp - clp->c_cs + clp->c_cq))
+            *c |= TTY_QUOTE;
 #endif
-	}
-	return clp->c_cf;
+    }
+    return clp->c_cf;
 }
 
 /*
  * Remove the last character in the clist and return it.
  */
-int
-unputc(struct clist *clp)
+int unputc(struct clist *clp)
 {
-	unsigned int c = -1;
+    unsigned int c = -1;
 
-	if (clp->c_cc == 0)
-		goto out;
+    if (clp->c_cc == 0)
+        goto out;
 
-	if (clp->c_cl == clp->c_cs)
-		clp->c_cl = clp->c_ce - 1;
-	else
-		--clp->c_cl;
-	clp->c_cc--;
+    if (clp->c_cl == clp->c_cs)
+        clp->c_cl = clp->c_ce - 1;
+    else
+        --clp->c_cl;
+    clp->c_cc--;
 
-	c = *clp->c_cl & 0xff;
-	if (clp->c_cq) {
+    c = *clp->c_cl & 0xff;
+    if (clp->c_cq) {
 #ifdef QBITS
-		if (isset(clp->c_cq, clp->c_cl - clp->c_cs))
-			c |= TTY_QUOTE;
+        if (isset(clp->c_cq, clp->c_cl - clp->c_cs))
+            c |= TTY_QUOTE;
 #else
-		if (*(clp->c_cf - clp->c_cs + clp->c_cq))
-			c |= TTY_QUOTE;
+        if (*(clp->c_cf - clp->c_cs + clp->c_cq))
+            c |= TTY_QUOTE;
 #endif
-	}
-	if (clp->c_cc == 0)
-		clp->c_cf = clp->c_cl = (u_char *)0;
+    }
+    if (clp->c_cc == 0)
+        clp->c_cf = clp->c_cl = (u_char *)0;
 out:
-	return c;
+    return c;
 }
 
 /*
  * Put the chars in the from queue on the end of the to queue.
  */
-void
-catq(struct clist *from, struct clist *to)
+void catq(struct clist *from, struct clist *to)
 {
-	int c;
+    int c;
 
-	while ((c = getc(from)) != -1)
-		putc(c, to);
+    while ((c = getc(from)) != -1)
+        putc(c, to);
 }

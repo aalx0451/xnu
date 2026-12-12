@@ -54,49 +54,41 @@
  * the rights to redistribute these changes.
  */
 
-#ifdef	KERNEL_PRIVATE
+#ifdef KERNEL_PRIVATE
 
-#ifndef	_KERN_KALLOC_H_
-#define _KERN_KALLOC_H_
+    #ifndef _KERN_KALLOC_H_
+        #define _KERN_KALLOC_H_
 
-#include <mach/machine/vm_types.h>
-#include <sys/cdefs.h>
+        #include <mach/machine/vm_types.h>
+        #include <sys/cdefs.h>
 
 __BEGIN_DECLS
 
-extern void *kalloc(vm_size_t	size);
+extern void *kalloc(vm_size_t size);
 
-extern void *kalloc_noblock(vm_size_t	size);
+extern void *kalloc_noblock(vm_size_t size);
 
-extern void kfree(void		*data,
-		  vm_size_t	size);
+extern void kfree(void *data, vm_size_t size);
 
 __END_DECLS
 
-#ifdef	MACH_KERNEL_PRIVATE
+        #ifdef MACH_KERNEL_PRIVATE
 
-#include <kern/lock.h>
+            #include <kern/lock.h>
 
-extern void		kalloc_init(void) __attribute__((section("__TEXT, initcode")));
+extern void kalloc_init(void) __attribute__((section("__TEXT, initcode")));
 
-extern void		kalloc_fake_zone_init( int );
+extern void kalloc_fake_zone_init(int);
 
-extern void		kalloc_fake_zone_info(
-				int		*count,
-				vm_size_t	*cur_size,
-				vm_size_t	*max_size,
-				vm_size_t	*elem_size,
-				vm_size_t	*alloc_size,
-				uint64_t	*sum_size,
-				int		*collectable,
-				int		*exhaustable,
-				int		*caller_acct);
+extern void kalloc_fake_zone_info(int *count, vm_size_t *cur_size, vm_size_t *max_size,
+                                  vm_size_t *elem_size, vm_size_t *alloc_size, uint64_t *sum_size,
+                                  int *collectable, int *exhaustable, int *caller_acct);
 
 extern vm_size_t kalloc_max_prerounded;
 extern vm_size_t kalloc_large_total;
 
-#endif	/* MACH_KERNEL_PRIVATE */
+        #endif /* MACH_KERNEL_PRIVATE */
 
-#endif	/* _KERN_KALLOC_H_ */
+    #endif /* _KERN_KALLOC_H_ */
 
-#endif	/* KERNEL_PRIVATE */
+#endif /* KERNEL_PRIVATE */

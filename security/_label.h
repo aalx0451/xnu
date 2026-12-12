@@ -62,23 +62,23 @@
  * $FreeBSD: src/sys/sys/_label.h,v 1.4 2003/05/08 19:49:42 rwatson Exp $
  */
 #ifndef _SECURITY_LABEL_H_
-#define	_SECURITY_LABEL_H_
+#define _SECURITY_LABEL_H_
 
 /*
  * XXXMAC: This shouldn't be exported to userland, but is because of ucred.h
  * and various other messes.
  */
 
-#define	MAC_MAX_SLOTS	7
+#define MAC_MAX_SLOTS 7
 
-#define	MAC_FLAG_INITIALIZED	0x0000001	/* Is initialized for use. */
+#define MAC_FLAG_INITIALIZED 0x0000001 /* Is initialized for use. */
 
 struct label {
-	int	l_flags;
-	union {
-		void	*l_ptr;
-		long	 l_long;
-	}	l_perpolicy[MAC_MAX_SLOTS];
+    int l_flags;
+    union {
+        void *l_ptr;
+        long l_long;
+    } l_perpolicy[MAC_MAX_SLOTS];
 };
 
 #endif /* !_SECURITY_LABEL_H_ */

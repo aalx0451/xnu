@@ -172,39 +172,27 @@
  */
 
 /* Forward declarations for internal functions. */
-static kern_return_t	vm_object_terminate(
-				vm_object_t	object);
+static kern_return_t vm_object_terminate(vm_object_t object);
 
-extern void		vm_object_remove(
-				vm_object_t	object);
+extern void vm_object_remove(vm_object_t object);
 
-static kern_return_t	vm_object_copy_call(
-				vm_object_t		src_object,
-				vm_object_offset_t	src_offset,
-				vm_object_size_t	size,
-				vm_object_t		*_result_object);
+static kern_return_t vm_object_copy_call(vm_object_t src_object, vm_object_offset_t src_offset,
+                                         vm_object_size_t size, vm_object_t *_result_object);
 
-static void		vm_object_do_collapse(
-				vm_object_t	object,
-				vm_object_t	backing_object);
+static void vm_object_do_collapse(vm_object_t object, vm_object_t backing_object);
 
-static void		vm_object_do_bypass(
-				vm_object_t	object,
-				vm_object_t	backing_object);
+static void vm_object_do_bypass(vm_object_t object, vm_object_t backing_object);
 
-static void		vm_object_release_pager(
-	                        memory_object_t	pager,
-				boolean_t	hashed);
+static void vm_object_release_pager(memory_object_t pager, boolean_t hashed);
 
-static zone_t		vm_object_zone;		/* vm backing store zone */
+static zone_t vm_object_zone; /* vm backing store zone */
 
 /*
  *	All wired-down kernel memory belongs to a single virtual
  *	memory object (kernel_object) to avoid wasting data structures.
  */
-static struct vm_object			kernel_object_store;
-vm_object_t						kernel_object;
-
+static struct vm_object kernel_object_store;
+vm_object_t kernel_object;
 
 /*
  *	The submap object is used as a placeholder for vm_map_submap
@@ -212,7 +200,7 @@ vm_object_t						kernel_object;
  *	is exported by the vm_map module.  The storage is declared
  *	here because it must be initialized here.
  */
-static struct vm_object			vm_submap_object_store;
+static struct vm_object vm_submap_object_store;
 
 /*
  *	Virtual memory objects are initialized from
@@ -222,7 +210,7 @@ static struct vm_object			vm_submap_object_store;
  *	object structure, be sure to add initialization
  *	(see _vm_object_allocate()).
  */
-static struct vm_object			vm_object_template;
+static struct vm_object vm_object_template;
 
 unsigned int vm_page_purged_wired = 0;
 unsigned int vm_page_purged_busy = 0;
@@ -257,145 +245,125 @@ unsigned int vm_page_purged_others = 0;
  *	from the reference mechanism, so that the lock need
  *	not be held to make simple references.
  */
-static vm_object_t	vm_object_cache_trim(
-				boolean_t called_from_vm_object_deallocate);
+static vm_object_t vm_object_cache_trim(boolean_t called_from_vm_object_deallocate);
 
-static void		vm_object_deactivate_all_pages(
-				vm_object_t	object);
+static void vm_object_deactivate_all_pages(vm_object_t object);
 
-static int		vm_object_cached_high;	/* highest # cached objects */
-static int		vm_object_cached_max = 512;	/* may be patched*/
+static int vm_object_cached_high;      /* highest # cached objects */
+static int vm_object_cached_max = 512; /* may be patched*/
 
-#define vm_object_cache_lock()		\
-		lck_mtx_lock(&vm_object_cached_lock_data)
-#define vm_object_cache_lock_try()		\
-		lck_mtx_try_lock(&vm_object_cached_lock_data)
+    #define vm_object_cache_lock() lck_mtx_lock(&vm_object_cached_lock_data)
+    #define vm_object_cache_lock_try() lck_mtx_try_lock(&vm_object_cached_lock_data)
 
-#endif	/* VM_OBJECT_CACHE */
+#endif /* VM_OBJECT_CACHE */
 
-static queue_head_t	vm_object_cached_list;
-static uint32_t		vm_object_cache_pages_freed = 0;
-static uint32_t		vm_object_cache_pages_moved = 0;
-static uint32_t		vm_object_cache_pages_skipped = 0;
-static uint32_t		vm_object_cache_adds = 0;
-static uint32_t		vm_object_cached_count = 0;
-static lck_mtx_t	vm_object_cached_lock_data;
-static lck_mtx_ext_t	vm_object_cached_lock_data_ext;
+static queue_head_t vm_object_cached_list;
+static uint32_t vm_object_cache_pages_freed = 0;
+static uint32_t vm_object_cache_pages_moved = 0;
+static uint32_t vm_object_cache_pages_skipped = 0;
+static uint32_t vm_object_cache_adds = 0;
+static uint32_t vm_object_cached_count = 0;
+static lck_mtx_t vm_object_cached_lock_data;
+static lck_mtx_ext_t vm_object_cached_lock_data_ext;
 
-static uint32_t		vm_object_page_grab_failed = 0;
-static uint32_t		vm_object_page_grab_skipped = 0;
-static uint32_t		vm_object_page_grab_returned = 0;
-static uint32_t		vm_object_page_grab_pmapped = 0;
-static uint32_t		vm_object_page_grab_reactivations = 0;
+static uint32_t vm_object_page_grab_failed = 0;
+static uint32_t vm_object_page_grab_skipped = 0;
+static uint32_t vm_object_page_grab_returned = 0;
+static uint32_t vm_object_page_grab_pmapped = 0;
+static uint32_t vm_object_page_grab_reactivations = 0;
 
-#define vm_object_cache_lock_spin()		\
-		lck_mtx_lock_spin(&vm_object_cached_lock_data)
-#define vm_object_cache_unlock()	\
-		lck_mtx_unlock(&vm_object_cached_lock_data)
+#define vm_object_cache_lock_spin() lck_mtx_lock_spin(&vm_object_cached_lock_data)
+#define vm_object_cache_unlock() lck_mtx_unlock(&vm_object_cached_lock_data)
 
-static void	vm_object_cache_remove_locked(vm_object_t);
+static void vm_object_cache_remove_locked(vm_object_t);
 
+#define VM_OBJECT_HASH_COUNT 1024
+#define VM_OBJECT_HASH_LOCK_COUNT 512
 
-#define	VM_OBJECT_HASH_COUNT		1024
-#define	VM_OBJECT_HASH_LOCK_COUNT	512
+static lck_mtx_t vm_object_hashed_lock_data[VM_OBJECT_HASH_LOCK_COUNT];
+static lck_mtx_ext_t vm_object_hashed_lock_data_ext[VM_OBJECT_HASH_LOCK_COUNT];
 
-static lck_mtx_t	vm_object_hashed_lock_data[VM_OBJECT_HASH_LOCK_COUNT];
-static lck_mtx_ext_t	vm_object_hashed_lock_data_ext[VM_OBJECT_HASH_LOCK_COUNT];
-
-static queue_head_t	vm_object_hashtable[VM_OBJECT_HASH_COUNT];
-static struct zone	*vm_object_hash_zone;
+static queue_head_t vm_object_hashtable[VM_OBJECT_HASH_COUNT];
+static struct zone *vm_object_hash_zone;
 
 struct vm_object_hash_entry {
-	queue_chain_t		hash_link;	/* hash chain link */
-	memory_object_t	pager;		/* pager we represent */
-	vm_object_t		object;		/* corresponding object */
-	boolean_t		waiting;	/* someone waiting for
+    queue_chain_t hash_link; /* hash chain link */
+    memory_object_t pager;   /* pager we represent */
+    vm_object_t object;      /* corresponding object */
+    boolean_t waiting;       /* someone waiting for
 						 * termination */
 };
 
-typedef struct vm_object_hash_entry	*vm_object_hash_entry_t;
-#define VM_OBJECT_HASH_ENTRY_NULL	((vm_object_hash_entry_t) 0)
+typedef struct vm_object_hash_entry *vm_object_hash_entry_t;
+#define VM_OBJECT_HASH_ENTRY_NULL ((vm_object_hash_entry_t)0)
 
-#define VM_OBJECT_HASH_SHIFT	5
+#define VM_OBJECT_HASH_SHIFT 5
 #define vm_object_hash(pager) \
-	((int)((((uintptr_t)pager) >> VM_OBJECT_HASH_SHIFT) % VM_OBJECT_HASH_COUNT))
+    ((int)((((uintptr_t)pager) >> VM_OBJECT_HASH_SHIFT) % VM_OBJECT_HASH_COUNT))
 
 #define vm_object_lock_hash(pager) \
-	((int)((((uintptr_t)pager) >> VM_OBJECT_HASH_SHIFT) % VM_OBJECT_HASH_LOCK_COUNT))
+    ((int)((((uintptr_t)pager) >> VM_OBJECT_HASH_SHIFT) % VM_OBJECT_HASH_LOCK_COUNT))
 
-void vm_object_hash_entry_free(
-	vm_object_hash_entry_t	entry);
+void vm_object_hash_entry_free(vm_object_hash_entry_t entry);
 
 static void vm_object_reap(vm_object_t object);
 static void vm_object_reap_async(vm_object_t object);
 static void vm_object_reaper_thread(void);
 
-static lck_mtx_t	vm_object_reaper_lock_data;
-static lck_mtx_ext_t	vm_object_reaper_lock_data_ext;
+static lck_mtx_t vm_object_reaper_lock_data;
+static lck_mtx_ext_t vm_object_reaper_lock_data_ext;
 
 static queue_head_t vm_object_reaper_queue; /* protected by vm_object_reaper_lock() */
 unsigned int vm_object_reap_count = 0;
 unsigned int vm_object_reap_count_async = 0;
 
-#define vm_object_reaper_lock()		\
-		lck_mtx_lock(&vm_object_reaper_lock_data)
-#define vm_object_reaper_lock_spin()		\
-		lck_mtx_lock_spin(&vm_object_reaper_lock_data)
-#define vm_object_reaper_unlock()	\
-		lck_mtx_unlock(&vm_object_reaper_lock_data)
+#define vm_object_reaper_lock() lck_mtx_lock(&vm_object_reaper_lock_data)
+#define vm_object_reaper_lock_spin() lck_mtx_lock_spin(&vm_object_reaper_lock_data)
+#define vm_object_reaper_unlock() lck_mtx_unlock(&vm_object_reaper_lock_data)
 
 #if 0
-#undef KERNEL_DEBUG
-#define KERNEL_DEBUG KERNEL_DEBUG_CONSTANT
+    #undef KERNEL_DEBUG
+    #define KERNEL_DEBUG KERNEL_DEBUG_CONSTANT
 #endif
 
-
-static lck_mtx_t *
-vm_object_hash_lock_spin(
-	memory_object_t	pager)
+static lck_mtx_t *vm_object_hash_lock_spin(memory_object_t pager)
 {
-	int	index;
+    int index;
 
-	index = vm_object_lock_hash(pager);
+    index = vm_object_lock_hash(pager);
 
-	lck_mtx_lock_spin(&vm_object_hashed_lock_data[index]);
+    lck_mtx_lock_spin(&vm_object_hashed_lock_data[index]);
 
-	return (&vm_object_hashed_lock_data[index]);
+    return (&vm_object_hashed_lock_data[index]);
 }
 
-static void
-vm_object_hash_unlock(lck_mtx_t *lck)
+static void vm_object_hash_unlock(lck_mtx_t *lck)
 {
-	lck_mtx_unlock(lck);
+    lck_mtx_unlock(lck);
 }
-
 
 /*
  *	vm_object_hash_lookup looks up a pager in the hashtable
  *	and returns the corresponding entry, with optional removal.
  */
-static vm_object_hash_entry_t
-vm_object_hash_lookup(
-	memory_object_t	pager,
-	boolean_t	remove_entry)
+static vm_object_hash_entry_t vm_object_hash_lookup(memory_object_t pager, boolean_t remove_entry)
 {
-	queue_t			bucket;
-	vm_object_hash_entry_t	entry;
+    queue_t bucket;
+    vm_object_hash_entry_t entry;
 
-	bucket = &vm_object_hashtable[vm_object_hash(pager)];
+    bucket = &vm_object_hashtable[vm_object_hash(pager)];
 
-	entry = (vm_object_hash_entry_t)queue_first(bucket);
-	while (!queue_end(bucket, (queue_entry_t)entry)) {
-		if (entry->pager == pager) {
-			if (remove_entry) {
-				queue_remove(bucket, entry,
-					     vm_object_hash_entry_t, hash_link);
-			}
-			return(entry);
-		}
-		entry = (vm_object_hash_entry_t)queue_next(&entry->hash_link);
-	}
-	return(VM_OBJECT_HASH_ENTRY_NULL);
+    entry = (vm_object_hash_entry_t)queue_first(bucket);
+    while (!queue_end(bucket, (queue_entry_t)entry)) {
+        if (entry->pager == pager) {
+            if (remove_entry) {
+                queue_remove(bucket, entry, vm_object_hash_entry_t, hash_link);
+            }
+            return (entry);
+        }
+        entry = (vm_object_hash_entry_t)queue_next(&entry->hash_link);
+    }
+    return (VM_OBJECT_HASH_ENTRY_NULL);
 }
 
 /*
@@ -403,40 +371,33 @@ vm_object_hash_lookup(
  *	pager / cache object association in the hashtable.
  */
 
-static void
-vm_object_hash_insert(
-	vm_object_hash_entry_t	entry,
-	vm_object_t		object)
+static void vm_object_hash_insert(vm_object_hash_entry_t entry, vm_object_t object)
 {
-	queue_t		bucket;
+    queue_t bucket;
 
-	bucket = &vm_object_hashtable[vm_object_hash(entry->pager)];
+    bucket = &vm_object_hashtable[vm_object_hash(entry->pager)];
 
-	queue_enter(bucket, entry, vm_object_hash_entry_t, hash_link);
+    queue_enter(bucket, entry, vm_object_hash_entry_t, hash_link);
 
-	entry->object = object;
-	object->hashed = TRUE;
+    entry->object = object;
+    object->hashed = TRUE;
 }
 
-static vm_object_hash_entry_t
-vm_object_hash_entry_alloc(
-	memory_object_t	pager)
+static vm_object_hash_entry_t vm_object_hash_entry_alloc(memory_object_t pager)
 {
-	vm_object_hash_entry_t	entry;
+    vm_object_hash_entry_t entry;
 
-	entry = (vm_object_hash_entry_t)zalloc(vm_object_hash_zone);
-	entry->pager = pager;
-	entry->object = VM_OBJECT_NULL;
-	entry->waiting = FALSE;
+    entry = (vm_object_hash_entry_t)zalloc(vm_object_hash_zone);
+    entry->pager = pager;
+    entry->object = VM_OBJECT_NULL;
+    entry->waiting = FALSE;
 
-	return(entry);
+    return (entry);
 }
 
-void
-vm_object_hash_entry_free(
-	vm_object_hash_entry_t	entry)
+void vm_object_hash_entry_free(vm_object_hash_entry_t entry)
 {
-	zfree(vm_object_hash_zone, entry);
+    zfree(vm_object_hash_zone, entry);
 }
 
 /*
@@ -445,106 +406,86 @@ vm_object_hash_entry_free(
  *	Returns a new object with the given size.
  */
 
-__private_extern__ void
-_vm_object_allocate(
-	vm_object_size_t	size,
-	vm_object_t		object)
+__private_extern__ void _vm_object_allocate(vm_object_size_t size, vm_object_t object)
 {
-	XPR(XPR_VM_OBJECT,
-		"vm_object_allocate, object 0x%X size 0x%X\n",
-		object, size, 0,0,0);
+    XPR(XPR_VM_OBJECT, "vm_object_allocate, object 0x%X size 0x%X\n", object, size, 0, 0, 0);
 
-	*object = vm_object_template;
-	queue_init(&object->memq);
-	queue_init(&object->msr_q);
+    *object = vm_object_template;
+    queue_init(&object->memq);
+    queue_init(&object->msr_q);
 #if UPL_DEBUG
-	queue_init(&object->uplq);
+    queue_init(&object->uplq);
 #endif /* UPL_DEBUG */
-	vm_object_lock_init(object);
-	object->vo_size = size;
+    vm_object_lock_init(object);
+    object->vo_size = size;
 }
 
-__private_extern__ vm_object_t
-vm_object_allocate(
-	vm_object_size_t	size)
+__private_extern__ vm_object_t vm_object_allocate(vm_object_size_t size)
 {
-	register vm_object_t object;
+    register vm_object_t object;
 
-	object = (vm_object_t) zalloc(vm_object_zone);
-	
-//	dbgLog(object, size, 0, 2);			/* (TEST/DEBUG) */
+    object = (vm_object_t)zalloc(vm_object_zone);
 
-	if (object != VM_OBJECT_NULL)
-		_vm_object_allocate(size, object);
+    //	dbgLog(object, size, 0, 2);			/* (TEST/DEBUG) */
 
-	return object;
+    if (object != VM_OBJECT_NULL)
+        _vm_object_allocate(size, object);
+
+    return object;
 }
 
-
-lck_grp_t		vm_object_lck_grp;
-lck_grp_t		vm_object_cache_lck_grp;
-lck_grp_attr_t		vm_object_lck_grp_attr;
-lck_attr_t		vm_object_lck_attr;
-lck_attr_t		kernel_object_lck_attr;
+lck_grp_t vm_object_lck_grp;
+lck_grp_t vm_object_cache_lck_grp;
+lck_grp_attr_t vm_object_lck_grp_attr;
+lck_attr_t vm_object_lck_attr;
+lck_attr_t kernel_object_lck_attr;
 
 /*
  *	vm_object_bootstrap:
  *
  *	Initialize the VM objects module.
  */
-__private_extern__ void
-vm_object_bootstrap(void)
+__private_extern__ void vm_object_bootstrap(void)
 {
-	register int	i;
+    register int i;
 
-	vm_object_zone = zinit((vm_size_t) sizeof(struct vm_object),
-				round_page(512*1024),
-				round_page(12*1024),
-				"vm objects");
-	zone_change(vm_object_zone, Z_CALLERACCT, FALSE); /* don't charge caller */
-	zone_change(vm_object_zone, Z_NOENCRYPT, TRUE);
+    vm_object_zone = zinit((vm_size_t)sizeof(struct vm_object), round_page(512 * 1024),
+                           round_page(12 * 1024), "vm objects");
+    zone_change(vm_object_zone, Z_CALLERACCT, FALSE); /* don't charge caller */
+    zone_change(vm_object_zone, Z_NOENCRYPT, TRUE);
 
-	vm_object_init_lck_grp();
+    vm_object_init_lck_grp();
 
-	queue_init(&vm_object_cached_list);
+    queue_init(&vm_object_cached_list);
 
-	lck_mtx_init_ext(&vm_object_cached_lock_data,
-		&vm_object_cached_lock_data_ext,
-		&vm_object_cache_lck_grp,
-		&vm_object_lck_attr);
+    lck_mtx_init_ext(&vm_object_cached_lock_data, &vm_object_cached_lock_data_ext,
+                     &vm_object_cache_lck_grp, &vm_object_lck_attr);
 
-	queue_init(&vm_object_reaper_queue);
+    queue_init(&vm_object_reaper_queue);
 
-	for (i = 0; i < VM_OBJECT_HASH_LOCK_COUNT; i++) {
-		lck_mtx_init_ext(&vm_object_hashed_lock_data[i],
-				 &vm_object_hashed_lock_data_ext[i],
-				 &vm_object_lck_grp,
-				 &vm_object_lck_attr);
-	}
-	lck_mtx_init_ext(&vm_object_reaper_lock_data,
-		&vm_object_reaper_lock_data_ext,
-		&vm_object_lck_grp,
-		&vm_object_lck_attr);
+    for (i = 0; i < VM_OBJECT_HASH_LOCK_COUNT; i++) {
+        lck_mtx_init_ext(&vm_object_hashed_lock_data[i], &vm_object_hashed_lock_data_ext[i],
+                         &vm_object_lck_grp, &vm_object_lck_attr);
+    }
+    lck_mtx_init_ext(&vm_object_reaper_lock_data, &vm_object_reaper_lock_data_ext,
+                     &vm_object_lck_grp, &vm_object_lck_attr);
 
-	vm_object_hash_zone =
-			zinit((vm_size_t) sizeof (struct vm_object_hash_entry),
-			      round_page(512*1024),
-			      round_page(12*1024),
-			      "vm object hash entries");
-	zone_change(vm_object_hash_zone, Z_CALLERACCT, FALSE);
-	zone_change(vm_object_hash_zone, Z_NOENCRYPT, TRUE);
+    vm_object_hash_zone =
+        zinit((vm_size_t)sizeof(struct vm_object_hash_entry), round_page(512 * 1024),
+              round_page(12 * 1024), "vm object hash entries");
+    zone_change(vm_object_hash_zone, Z_CALLERACCT, FALSE);
+    zone_change(vm_object_hash_zone, Z_NOENCRYPT, TRUE);
 
-	for (i = 0; i < VM_OBJECT_HASH_COUNT; i++)
-		queue_init(&vm_object_hashtable[i]);
+    for (i = 0; i < VM_OBJECT_HASH_COUNT; i++)
+        queue_init(&vm_object_hashtable[i]);
 
-
-	/*
+    /*
 	 *	Fill in a template object, for quick initialization
 	 */
 
-	/* memq; Lock; init after allocation */
-	vm_object_template.memq.prev = NULL;
-	vm_object_template.memq.next = NULL;
+    /* memq; Lock; init after allocation */
+    vm_object_template.memq.prev = NULL;
+    vm_object_template.memq.next = NULL;
 #if 0
 	/*
 	 * We can't call vm_object_lock_init() here because that will
@@ -555,186 +496,174 @@ vm_object_bootstrap(void)
 	 */
 	vm_object_lock_init(&vm_object_template);
 #endif
-	vm_object_template.vo_size = 0;
-	vm_object_template.memq_hint = VM_PAGE_NULL;
-	vm_object_template.ref_count = 1;
-#if	TASK_SWAPPER
-	vm_object_template.res_count = 1;
-#endif	/* TASK_SWAPPER */
-	vm_object_template.resident_page_count = 0;
-	vm_object_template.wired_page_count = 0;
-	vm_object_template.reusable_page_count = 0;
-	vm_object_template.copy = VM_OBJECT_NULL;
-	vm_object_template.shadow = VM_OBJECT_NULL;
-	vm_object_template.vo_shadow_offset = (vm_object_offset_t) 0;
-	vm_object_template.pager = MEMORY_OBJECT_NULL;
-	vm_object_template.paging_offset = 0;
-	vm_object_template.pager_control = MEMORY_OBJECT_CONTROL_NULL;
-	vm_object_template.copy_strategy = MEMORY_OBJECT_COPY_SYMMETRIC;
-	vm_object_template.paging_in_progress = 0;
-	vm_object_template.activity_in_progress = 0;
+    vm_object_template.vo_size = 0;
+    vm_object_template.memq_hint = VM_PAGE_NULL;
+    vm_object_template.ref_count = 1;
+#if TASK_SWAPPER
+    vm_object_template.res_count = 1;
+#endif /* TASK_SWAPPER */
+    vm_object_template.resident_page_count = 0;
+    vm_object_template.wired_page_count = 0;
+    vm_object_template.reusable_page_count = 0;
+    vm_object_template.copy = VM_OBJECT_NULL;
+    vm_object_template.shadow = VM_OBJECT_NULL;
+    vm_object_template.vo_shadow_offset = (vm_object_offset_t)0;
+    vm_object_template.pager = MEMORY_OBJECT_NULL;
+    vm_object_template.paging_offset = 0;
+    vm_object_template.pager_control = MEMORY_OBJECT_CONTROL_NULL;
+    vm_object_template.copy_strategy = MEMORY_OBJECT_COPY_SYMMETRIC;
+    vm_object_template.paging_in_progress = 0;
+    vm_object_template.activity_in_progress = 0;
 
-	/* Begin bitfields */
-	vm_object_template.all_wanted = 0; /* all bits FALSE */
-	vm_object_template.pager_created = FALSE;
-	vm_object_template.pager_initialized = FALSE;
-	vm_object_template.pager_ready = FALSE;
-	vm_object_template.pager_trusted = FALSE;
-	vm_object_template.can_persist = FALSE;
-	vm_object_template.internal = TRUE;
-	vm_object_template.temporary = TRUE;
-	vm_object_template.private = FALSE;
-	vm_object_template.pageout = FALSE;
-	vm_object_template.alive = TRUE;
-	vm_object_template.purgable = VM_PURGABLE_DENY;
-	vm_object_template.shadowed = FALSE;
-	vm_object_template.silent_overwrite = FALSE;
-	vm_object_template.advisory_pageout = FALSE;
-	vm_object_template.true_share = FALSE;
-	vm_object_template.terminating = FALSE;
-	vm_object_template.named = FALSE;
-	vm_object_template.shadow_severed = FALSE;
-	vm_object_template.phys_contiguous = FALSE;
-	vm_object_template.nophyscache = FALSE;
-	/* End bitfields */
+    /* Begin bitfields */
+    vm_object_template.all_wanted = 0; /* all bits FALSE */
+    vm_object_template.pager_created = FALSE;
+    vm_object_template.pager_initialized = FALSE;
+    vm_object_template.pager_ready = FALSE;
+    vm_object_template.pager_trusted = FALSE;
+    vm_object_template.can_persist = FALSE;
+    vm_object_template.internal = TRUE;
+    vm_object_template.temporary = TRUE;
+    vm_object_template.private = FALSE;
+    vm_object_template.pageout = FALSE;
+    vm_object_template.alive = TRUE;
+    vm_object_template.purgable = VM_PURGABLE_DENY;
+    vm_object_template.shadowed = FALSE;
+    vm_object_template.silent_overwrite = FALSE;
+    vm_object_template.advisory_pageout = FALSE;
+    vm_object_template.true_share = FALSE;
+    vm_object_template.terminating = FALSE;
+    vm_object_template.named = FALSE;
+    vm_object_template.shadow_severed = FALSE;
+    vm_object_template.phys_contiguous = FALSE;
+    vm_object_template.nophyscache = FALSE;
+    /* End bitfields */
 
-	vm_object_template.cached_list.prev = NULL;
-	vm_object_template.cached_list.next = NULL;
-	vm_object_template.msr_q.prev = NULL;
-	vm_object_template.msr_q.next = NULL;
-	
-	vm_object_template.last_alloc = (vm_object_offset_t) 0;
-	vm_object_template.sequential = (vm_object_offset_t) 0;
-	vm_object_template.pages_created = 0;
-	vm_object_template.pages_used = 0;
-	vm_object_template.scan_collisions = 0;
+    vm_object_template.cached_list.prev = NULL;
+    vm_object_template.cached_list.next = NULL;
+    vm_object_template.msr_q.prev = NULL;
+    vm_object_template.msr_q.next = NULL;
 
-#if	MACH_PAGEMAP
-	vm_object_template.existence_map = VM_EXTERNAL_NULL;
-#endif	/* MACH_PAGEMAP */
-	vm_object_template.cow_hint = ~(vm_offset_t)0;
-#if	MACH_ASSERT
-	vm_object_template.paging_object = VM_OBJECT_NULL;
-#endif	/* MACH_ASSERT */
+    vm_object_template.last_alloc = (vm_object_offset_t)0;
+    vm_object_template.sequential = (vm_object_offset_t)0;
+    vm_object_template.pages_created = 0;
+    vm_object_template.pages_used = 0;
+    vm_object_template.scan_collisions = 0;
 
-	/* cache bitfields */
-	vm_object_template.wimg_bits = VM_WIMG_USE_DEFAULT;
-	vm_object_template.set_cache_attr = FALSE;
-	vm_object_template.code_signed = FALSE;
-	vm_object_template.hashed = FALSE;
-	vm_object_template.transposed = FALSE;
-	vm_object_template.mapping_in_progress = FALSE;
-	vm_object_template.volatile_empty = FALSE;
-	vm_object_template.volatile_fault = FALSE;
-	vm_object_template.all_reusable = FALSE;
-	vm_object_template.blocked_access = FALSE;
-	vm_object_template.__object2_unused_bits = 0;
+#if MACH_PAGEMAP
+    vm_object_template.existence_map = VM_EXTERNAL_NULL;
+#endif /* MACH_PAGEMAP */
+    vm_object_template.cow_hint = ~(vm_offset_t)0;
+#if MACH_ASSERT
+    vm_object_template.paging_object = VM_OBJECT_NULL;
+#endif /* MACH_ASSERT */
+
+    /* cache bitfields */
+    vm_object_template.wimg_bits = VM_WIMG_USE_DEFAULT;
+    vm_object_template.set_cache_attr = FALSE;
+    vm_object_template.code_signed = FALSE;
+    vm_object_template.hashed = FALSE;
+    vm_object_template.transposed = FALSE;
+    vm_object_template.mapping_in_progress = FALSE;
+    vm_object_template.volatile_empty = FALSE;
+    vm_object_template.volatile_fault = FALSE;
+    vm_object_template.all_reusable = FALSE;
+    vm_object_template.blocked_access = FALSE;
+    vm_object_template.__object2_unused_bits = 0;
 #if UPL_DEBUG
-	vm_object_template.uplq.prev = NULL;
-	vm_object_template.uplq.next = NULL;
+    vm_object_template.uplq.prev = NULL;
+    vm_object_template.uplq.next = NULL;
 #endif /* UPL_DEBUG */
 #ifdef VM_PIP_DEBUG
-	bzero(&vm_object_template.pip_holders,
-	      sizeof (vm_object_template.pip_holders));
+    bzero(&vm_object_template.pip_holders, sizeof(vm_object_template.pip_holders));
 #endif /* VM_PIP_DEBUG */
 
-	vm_object_template.objq.next=NULL;
-	vm_object_template.objq.prev=NULL;
+    vm_object_template.objq.next = NULL;
+    vm_object_template.objq.prev = NULL;
 
-	vm_object_template.vo_cache_ts = 0;
-	
-	/*
+    vm_object_template.vo_cache_ts = 0;
+
+    /*
 	 *	Initialize the "kernel object"
 	 */
 
-	kernel_object = &kernel_object_store;
+    kernel_object = &kernel_object_store;
 
-/*
+    /*
  *	Note that in the following size specifications, we need to add 1 because 
  *	VM_MAX_KERNEL_ADDRESS (vm_last_addr) is a maximum address, not a size.
  */
 
 #ifdef ppc
-	_vm_object_allocate(vm_last_addr + 1,
-			    kernel_object);
+    _vm_object_allocate(vm_last_addr + 1, kernel_object);
 #else
-	_vm_object_allocate(VM_MAX_KERNEL_ADDRESS + 1,
-			    kernel_object);
+    _vm_object_allocate(VM_MAX_KERNEL_ADDRESS + 1, kernel_object);
 #endif
-	kernel_object->copy_strategy = MEMORY_OBJECT_COPY_NONE;
+    kernel_object->copy_strategy = MEMORY_OBJECT_COPY_NONE;
 
-	/*
+    /*
 	 *	Initialize the "submap object".  Make it as large as the
 	 *	kernel object so that no limit is imposed on submap sizes.
 	 */
 
-	vm_submap_object = &vm_submap_object_store;
+    vm_submap_object = &vm_submap_object_store;
 #ifdef ppc
-	_vm_object_allocate(vm_last_addr + 1,
-			    vm_submap_object);
+    _vm_object_allocate(vm_last_addr + 1, vm_submap_object);
 #else
-	_vm_object_allocate(VM_MAX_KERNEL_ADDRESS + 1,
-			    vm_submap_object);
+    _vm_object_allocate(VM_MAX_KERNEL_ADDRESS + 1, vm_submap_object);
 #endif
-	vm_submap_object->copy_strategy = MEMORY_OBJECT_COPY_NONE;
+    vm_submap_object->copy_strategy = MEMORY_OBJECT_COPY_NONE;
 
-	/*
+    /*
 	 * Create an "extra" reference to this object so that we never
 	 * try to deallocate it; zfree doesn't like to be called with
 	 * non-zone memory.
 	 */
-	vm_object_reference(vm_submap_object);
+    vm_object_reference(vm_submap_object);
 
-#if	MACH_PAGEMAP
-	vm_external_module_initialize();
-#endif	/* MACH_PAGEMAP */
+#if MACH_PAGEMAP
+    vm_external_module_initialize();
+#endif /* MACH_PAGEMAP */
 }
 
-void
-vm_object_reaper_init(void)
+void vm_object_reaper_init(void)
 {
-	kern_return_t	kr;
-	thread_t	thread;
+    kern_return_t kr;
+    thread_t thread;
 
-	kr = kernel_thread_start_priority(
-		(thread_continue_t) vm_object_reaper_thread,
-		NULL,
-		BASEPRI_PREEMPT - 1,
-		&thread);
-	if (kr != KERN_SUCCESS) {
-		panic("failed to launch vm_object_reaper_thread kr=0x%x", kr);
-	}
-	thread_deallocate(thread);
+    kr = kernel_thread_start_priority((thread_continue_t)vm_object_reaper_thread, NULL,
+                                      BASEPRI_PREEMPT - 1, &thread);
+    if (kr != KERN_SUCCESS) {
+        panic("failed to launch vm_object_reaper_thread kr=0x%x", kr);
+    }
+    thread_deallocate(thread);
 }
 
-__private_extern__ void
-vm_object_init(void)
+__private_extern__ void vm_object_init(void)
 {
-	/*
+    /*
 	 *	Finish initializing the kernel object.
 	 */
 }
 
-
-__private_extern__ void
-vm_object_init_lck_grp(void)
+__private_extern__ void vm_object_init_lck_grp(void)
 {
-	/*
+    /*
 	 * initialze the vm_object lock world
 	 */
-	lck_grp_attr_setdefault(&vm_object_lck_grp_attr);
-	lck_grp_init(&vm_object_lck_grp, "vm_object", &vm_object_lck_grp_attr);
-	lck_grp_init(&vm_object_cache_lck_grp, "vm_object_cache", &vm_object_lck_grp_attr);
-	lck_attr_setdefault(&vm_object_lck_attr);
-	lck_attr_setdefault(&kernel_object_lck_attr);
-	lck_attr_cleardebug(&kernel_object_lck_attr);
+    lck_grp_attr_setdefault(&vm_object_lck_grp_attr);
+    lck_grp_init(&vm_object_lck_grp, "vm_object", &vm_object_lck_grp_attr);
+    lck_grp_init(&vm_object_cache_lck_grp, "vm_object_cache", &vm_object_lck_grp_attr);
+    lck_attr_setdefault(&vm_object_lck_attr);
+    lck_attr_setdefault(&kernel_object_lck_attr);
+    lck_attr_cleardebug(&kernel_object_lck_attr);
 }
 
 #if VM_OBJECT_CACHE
-#define	MIGHT_NOT_CACHE_SHADOWS		1
-#if	MIGHT_NOT_CACHE_SHADOWS
+    #define MIGHT_NOT_CACHE_SHADOWS 1
+    #if MIGHT_NOT_CACHE_SHADOWS
 static int cache_shadows = TRUE;
-#endif	/* MIGHT_NOT_CACHE_SHADOWS */
+    #endif /* MIGHT_NOT_CACHE_SHADOWS */
 #endif
 
 /*
@@ -751,41 +680,38 @@ static int cache_shadows = TRUE;
 unsigned long vm_object_deallocate_shared_successes = 0;
 unsigned long vm_object_deallocate_shared_failures = 0;
 unsigned long vm_object_deallocate_shared_swap_failures = 0;
-__private_extern__ void
-vm_object_deallocate(
-	register vm_object_t	object)
+__private_extern__ void vm_object_deallocate(register vm_object_t object)
 {
 #if VM_OBJECT_CACHE
-	boolean_t	retry_cache_trim = FALSE;
-	uint32_t	try_failed_count = 0;
+    boolean_t retry_cache_trim = FALSE;
+    uint32_t try_failed_count = 0;
 #endif
-	vm_object_t	shadow = VM_OBJECT_NULL;
-	
-//	if(object)dbgLog(object, object->ref_count, object->can_persist, 3);	/* (TEST/DEBUG) */
-//	else dbgLog(object, 0, 0, 3);	/* (TEST/DEBUG) */
+    vm_object_t shadow = VM_OBJECT_NULL;
 
-	if (object == VM_OBJECT_NULL)
-	        return;
+    //	if(object)dbgLog(object, object->ref_count, object->can_persist, 3);	/* (TEST/DEBUG) */
+    //	else dbgLog(object, 0, 0, 3);	/* (TEST/DEBUG) */
 
-	if (object == kernel_object) {
-		vm_object_lock_shared(object);
+    if (object == VM_OBJECT_NULL)
+        return;
 
-		OSAddAtomic(-1, &object->ref_count);
+    if (object == kernel_object) {
+        vm_object_lock_shared(object);
 
-		if (object->ref_count == 0) {
-			panic("vm_object_deallocate: losing kernel_object\n");
-		}
-		vm_object_unlock(object);
-		return;
-	}
+        OSAddAtomic(-1, &object->ref_count);
 
-	if (object->ref_count > 2 ||
-	    (!object->named && object->ref_count > 1)) {
-		UInt32		original_ref_count;
-		volatile UInt32	*ref_count_p;
-		Boolean		atomic_swap;
+        if (object->ref_count == 0) {
+            panic("vm_object_deallocate: losing kernel_object\n");
+        }
+        vm_object_unlock(object);
+        return;
+    }
 
-		/*
+    if (object->ref_count > 2 || (!object->named && object->ref_count > 1)) {
+        UInt32 original_ref_count;
+        volatile UInt32 *ref_count_p;
+        Boolean atomic_swap;
+
+        /*
 		 * The object currently looks like it is not being
 		 * kept alive solely by the reference we're about to release.
 		 * Let's try and release our reference without taking
@@ -794,75 +720,72 @@ vm_object_deallocate(
 		 * Lock the object "shared" to make sure we don't race with
 		 * anyone holding it "exclusive".
 		 */
-	        vm_object_lock_shared(object);
-		ref_count_p = (volatile UInt32 *) &object->ref_count;
-		original_ref_count = object->ref_count;
-		/*
+        vm_object_lock_shared(object);
+        ref_count_p = (volatile UInt32 *)&object->ref_count;
+        original_ref_count = object->ref_count;
+        /*
 		 * Test again as "ref_count" could have changed.
 		 * "named" shouldn't change.
 		 */
-		if (original_ref_count > 2 ||
-		    (!object->named && original_ref_count > 1)) {
-			atomic_swap = OSCompareAndSwap(
-				original_ref_count,
-				original_ref_count - 1,
-				(UInt32 *) &object->ref_count);
-			if (atomic_swap == FALSE) {
-				vm_object_deallocate_shared_swap_failures++;
-			}
+        if (original_ref_count > 2 || (!object->named && original_ref_count > 1)) {
+            atomic_swap = OSCompareAndSwap(original_ref_count, original_ref_count - 1,
+                                           (UInt32 *)&object->ref_count);
+            if (atomic_swap == FALSE) {
+                vm_object_deallocate_shared_swap_failures++;
+            }
 
-		} else {
-			atomic_swap = FALSE;
-		}
-		vm_object_unlock(object);
+        } else {
+            atomic_swap = FALSE;
+        }
+        vm_object_unlock(object);
 
-		if (atomic_swap) {
-			/*
+        if (atomic_swap) {
+            /*
 			 * ref_count was updated atomically !
 			 */
-			vm_object_deallocate_shared_successes++;
-			return;
-		}
+            vm_object_deallocate_shared_successes++;
+            return;
+        }
 
-		/*
+        /*
 		 * Someone else updated the ref_count at the same
 		 * time and we lost the race.  Fall back to the usual
 		 * slow but safe path...
 		 */
-		vm_object_deallocate_shared_failures++;
-	}
+        vm_object_deallocate_shared_failures++;
+    }
 
-	while (object != VM_OBJECT_NULL) {
+    while (object != VM_OBJECT_NULL) {
 
-		vm_object_lock(object);
+        vm_object_lock(object);
 
-		assert(object->ref_count > 0);
+        assert(object->ref_count > 0);
 
-		/*
+        /*
 		 *	If the object has a named reference, and only
 		 *	that reference would remain, inform the pager
 		 *	about the last "mapping" reference going away.
 		 */
-		if ((object->ref_count == 2)  && (object->named)) {
-			memory_object_t	pager = object->pager;
+        if ((object->ref_count == 2) && (object->named)) {
+            memory_object_t pager = object->pager;
 
-			/* Notify the Pager that there are no */
-			/* more mappers for this object */
+            /* Notify the Pager that there are no */
+            /* more mappers for this object */
 
-			if (pager != MEMORY_OBJECT_NULL) {
-				vm_object_mapping_wait(object, THREAD_UNINT);
-				vm_object_mapping_begin(object);
-				vm_object_unlock(object);
+            if (pager != MEMORY_OBJECT_NULL) {
+                vm_object_mapping_wait(object, THREAD_UNINT);
+                vm_object_mapping_begin(object);
+                vm_object_unlock(object);
 
-				memory_object_last_unmap(pager);
+                memory_object_last_unmap(pager);
 
-				vm_object_lock(object);
-				vm_object_mapping_end(object);
-			}
-			assert(object->ref_count > 0);
-		}
+                vm_object_lock(object);
+                vm_object_mapping_end(object);
+            }
+            assert(object->ref_count > 0);
+        }
 
-		/*
+        /*
 		 *	Lose the reference. If other references
 		 *	remain, then we are done, unless we need
 		 *	to retry a cache trim.
@@ -870,18 +793,17 @@ vm_object_deallocate(
 		 *	until any pending initialization is completed.
 		 */
 
-		/* if the object is terminating, it cannot go into */
-		/* the cache and we obviously should not call      */
-		/* terminate again.  */
+        /* if the object is terminating, it cannot go into */
+        /* the cache and we obviously should not call      */
+        /* terminate again.  */
 
-		if ((object->ref_count > 1) || object->terminating) {
-			vm_object_lock_assert_exclusive(object);
-			object->ref_count--;
-			vm_object_res_deallocate(object);
+        if ((object->ref_count > 1) || object->terminating) {
+            vm_object_lock_assert_exclusive(object);
+            object->ref_count--;
+            vm_object_res_deallocate(object);
 
-			if (object->ref_count == 1 &&
-			    object->shadow != VM_OBJECT_NULL) {
-				/*
+            if (object->ref_count == 1 && object->shadow != VM_OBJECT_NULL) {
+                /*
 				 * There's only one reference left on this
 				 * VM object.  We can't tell if it's a valid
 				 * one (from a mapping for example) or if this
@@ -897,37 +819,33 @@ vm_object_deallocate(
 				 * don't know if this last reference on it is
 				 * meaningful or not.
 				 */
-				vm_object_collapse(object, 0, FALSE);
-			}
-			vm_object_unlock(object); 
+                vm_object_collapse(object, 0, FALSE);
+            }
+            vm_object_unlock(object);
 #if VM_OBJECT_CACHE
-			if (retry_cache_trim &&
-			    ((object = vm_object_cache_trim(TRUE)) !=
-			     VM_OBJECT_NULL)) {
-				continue;
-			}
+            if (retry_cache_trim && ((object = vm_object_cache_trim(TRUE)) != VM_OBJECT_NULL)) {
+                continue;
+            }
 #endif
-			return;
-		}
+            return;
+        }
 
-		/*
+        /*
 		 *	We have to wait for initialization
 		 *	before destroying or caching the object.
 		 */
-		
-		if (object->pager_created && ! object->pager_initialized) {
-			assert(! object->can_persist);
-			vm_object_assert_wait(object,
-					      VM_OBJECT_EVENT_INITIALIZED,
-					      THREAD_UNINT);
-			vm_object_unlock(object);
 
-			thread_block(THREAD_CONTINUE_NULL);
-			continue;
-		}
+        if (object->pager_created && !object->pager_initialized) {
+            assert(!object->can_persist);
+            vm_object_assert_wait(object, VM_OBJECT_EVENT_INITIALIZED, THREAD_UNINT);
+            vm_object_unlock(object);
+
+            thread_block(THREAD_CONTINUE_NULL);
+            continue;
+        }
 
 #if VM_OBJECT_CACHE
-		/*
+        /*
 		 *	If this object can persist, then enter it in
 		 *	the cache. Otherwise, terminate it.
 		 *
@@ -937,94 +855,87 @@ vm_object_deallocate(
 		 *	way (can do it in-line, mostly).
 		 */
 
-		if ((object->can_persist) && (object->alive)) {
-			/*
+        if ((object->can_persist) && (object->alive)) {
+            /*
 			 *	Now it is safe to decrement reference count,
 			 *	and to return if reference count is > 0.
 			 */
 
-			vm_object_lock_assert_exclusive(object);
-			if (--object->ref_count > 0) {
-				vm_object_res_deallocate(object);
-				vm_object_unlock(object);
+            vm_object_lock_assert_exclusive(object);
+            if (--object->ref_count > 0) {
+                vm_object_res_deallocate(object);
+                vm_object_unlock(object);
 
-				if (retry_cache_trim &&
-				    ((object = vm_object_cache_trim(TRUE)) !=
-				     VM_OBJECT_NULL)) {
-					continue;
-				}
-				return;
-			}
+                if (retry_cache_trim && ((object = vm_object_cache_trim(TRUE)) != VM_OBJECT_NULL)) {
+                    continue;
+                }
+                return;
+            }
 
-#if	MIGHT_NOT_CACHE_SHADOWS
-			/*
+    #if MIGHT_NOT_CACHE_SHADOWS
+            /*
 			 *	Remove shadow now if we don't
 			 *	want to cache shadows.
 			 */
-			if (! cache_shadows) {
-				shadow = object->shadow;
-				object->shadow = VM_OBJECT_NULL;
-			}
-#endif	/* MIGHT_NOT_CACHE_SHADOWS */
+            if (!cache_shadows) {
+                shadow = object->shadow;
+                object->shadow = VM_OBJECT_NULL;
+            }
+    #endif /* MIGHT_NOT_CACHE_SHADOWS */
 
-			/*
+            /*
 			 *	Enter the object onto the queue of
 			 *	cached objects, and deactivate
 			 *	all of its pages.
 			 */
-			assert(object->shadow == VM_OBJECT_NULL);
-			VM_OBJ_RES_DECR(object);
-			XPR(XPR_VM_OBJECT,
-		      "vm_o_deallocate: adding %x to cache, queue = (%x, %x)\n",
-				object,
-				vm_object_cached_list.next,
-				vm_object_cached_list.prev,0,0);
+            assert(object->shadow == VM_OBJECT_NULL);
+            VM_OBJ_RES_DECR(object);
+            XPR(XPR_VM_OBJECT, "vm_o_deallocate: adding %x to cache, queue = (%x, %x)\n", object,
+                vm_object_cached_list.next, vm_object_cached_list.prev, 0, 0);
 
+            vm_object_unlock(object);
 
-			vm_object_unlock(object);
+            try_failed_count = 0;
+            for (;;) {
+                vm_object_cache_lock();
 
-			try_failed_count = 0;
-			for (;;) {
-				vm_object_cache_lock();
-
-				/*
+                /*
 				 * if we try to take a regular lock here
 				 * we risk deadlocking against someone
 				 * holding a lock on this object while
 				 * trying to vm_object_deallocate a different
 				 * object
 				 */
-				if (vm_object_lock_try(object))
-					break;
-				vm_object_cache_unlock();
-				try_failed_count++;
+                if (vm_object_lock_try(object))
+                    break;
+                vm_object_cache_unlock();
+                try_failed_count++;
 
-				mutex_pause(try_failed_count);  /* wait a bit */
-			}
-			vm_object_cached_count++;
-			if (vm_object_cached_count > vm_object_cached_high)
-				vm_object_cached_high = vm_object_cached_count;
-			queue_enter(&vm_object_cached_list, object,
-				vm_object_t, cached_list);
-			vm_object_cache_unlock();
+                mutex_pause(try_failed_count); /* wait a bit */
+            }
+            vm_object_cached_count++;
+            if (vm_object_cached_count > vm_object_cached_high)
+                vm_object_cached_high = vm_object_cached_count;
+            queue_enter(&vm_object_cached_list, object, vm_object_t, cached_list);
+            vm_object_cache_unlock();
 
-			vm_object_deactivate_all_pages(object);
-			vm_object_unlock(object);
+            vm_object_deactivate_all_pages(object);
+            vm_object_unlock(object);
 
-#if	MIGHT_NOT_CACHE_SHADOWS
-			/*
+    #if MIGHT_NOT_CACHE_SHADOWS
+            /*
 			 *	If we have a shadow that we need
 			 *	to deallocate, do so now, remembering
 			 *	to trim the cache later.
 			 */
-			if (! cache_shadows && shadow != VM_OBJECT_NULL) {
-				object = shadow;
-				retry_cache_trim = TRUE;
-				continue;
-			}
-#endif	/* MIGHT_NOT_CACHE_SHADOWS */
+            if (!cache_shadows && shadow != VM_OBJECT_NULL) {
+                object = shadow;
+                retry_cache_trim = TRUE;
+                continue;
+            }
+    #endif /* MIGHT_NOT_CACHE_SHADOWS */
 
-			/*
+            /*
 			 *	Trim the cache. If the cache trim
 			 *	returns with a shadow for us to deallocate,
 			 *	then remember to retry the cache trim
@@ -1032,25 +943,24 @@ vm_object_deallocate(
 			 *	Otherwise, we are done.
 			 */
 
-			object = vm_object_cache_trim(TRUE);
-			if (object == VM_OBJECT_NULL) {
-				return;
-			}
-			retry_cache_trim = TRUE;
-		} else
-#endif	/* VM_OBJECT_CACHE */
-		{
-			/*
+            object = vm_object_cache_trim(TRUE);
+            if (object == VM_OBJECT_NULL) {
+                return;
+            }
+            retry_cache_trim = TRUE;
+        } else
+#endif /* VM_OBJECT_CACHE */
+        {
+            /*
 			 *	This object is not cachable; terminate it.
 			 */
-			XPR(XPR_VM_OBJECT,
-	 "vm_o_deallocate: !cacheable 0x%X res %d paging_ops %d thread 0x%p ref %d\n",
-			    object, object->resident_page_count,
-			    object->paging_in_progress,
-			    (void *)current_thread(),object->ref_count);
+            XPR(XPR_VM_OBJECT,
+                "vm_o_deallocate: !cacheable 0x%X res %d paging_ops %d thread 0x%p ref %d\n",
+                object, object->resident_page_count, object->paging_in_progress,
+                (void *)current_thread(), object->ref_count);
 
-			VM_OBJ_RES_DECR(object);	/* XXX ? */
-			/*
+            VM_OBJ_RES_DECR(object); /* XXX ? */
+            /*
 			 *	Terminate this object. If it had a shadow,
 			 *	then deallocate it; otherwise, if we need
 			 *	to retry a cache trim, do so now; otherwise,
@@ -1058,276 +968,261 @@ vm_object_deallocate(
 			 *	but maintain a "paging reference" rather than
 			 *	a normal reference.
 			 */
-			shadow = object->pageout?VM_OBJECT_NULL:object->shadow;
+            shadow = object->pageout ? VM_OBJECT_NULL : object->shadow;
 
-			if (vm_object_terminate(object) != KERN_SUCCESS) {
-				return;
-			}
-			if (shadow != VM_OBJECT_NULL) {
-				object = shadow;
-				continue;
-			}
+            if (vm_object_terminate(object) != KERN_SUCCESS) {
+                return;
+            }
+            if (shadow != VM_OBJECT_NULL) {
+                object = shadow;
+                continue;
+            }
 #if VM_OBJECT_CACHE
-			if (retry_cache_trim &&
-			    ((object = vm_object_cache_trim(TRUE)) !=
-			     VM_OBJECT_NULL)) {
-				continue;
-			}
+            if (retry_cache_trim && ((object = vm_object_cache_trim(TRUE)) != VM_OBJECT_NULL)) {
+                continue;
+            }
 #endif
-			return;
-		}
-	}
+            return;
+        }
+    }
 #if VM_OBJECT_CACHE
-	assert(! retry_cache_trim);
+    assert(!retry_cache_trim);
 #endif
 }
 
-
-
-vm_page_t
-vm_object_page_grab(
-	vm_object_t	object)
+vm_page_t vm_object_page_grab(vm_object_t object)
 {
-	vm_page_t	p, next_p;
-	int		p_limit = 0;
-	int		p_skipped = 0;
+    vm_page_t p, next_p;
+    int p_limit = 0;
+    int p_skipped = 0;
 
-	vm_object_lock_assert_exclusive(object);
+    vm_object_lock_assert_exclusive(object);
 
-	next_p = (vm_page_t)queue_first(&object->memq);
-	p_limit = MIN(50, object->resident_page_count);
+    next_p = (vm_page_t)queue_first(&object->memq);
+    p_limit = MIN(50, object->resident_page_count);
 
-	while (!queue_end(&object->memq, (queue_entry_t)next_p) && --p_limit > 0) {
+    while (!queue_end(&object->memq, (queue_entry_t)next_p) && --p_limit > 0) {
 
-		p = next_p;
-		next_p = (vm_page_t)queue_next(&next_p->listq);
+        p = next_p;
+        next_p = (vm_page_t)queue_next(&next_p->listq);
 
-		if (VM_PAGE_WIRED(p) || p->busy || p->cleaning || p->laundry || p->fictitious)
-			goto move_page_in_obj;
+        if (VM_PAGE_WIRED(p) || p->busy || p->cleaning || p->laundry || p->fictitious)
+            goto move_page_in_obj;
 
-		if (p->pmapped || p->dirty || p->precious) {
-			vm_page_lockspin_queues();
+        if (p->pmapped || p->dirty || p->precious) {
+            vm_page_lockspin_queues();
 
-			if (p->pmapped) {
-				int refmod_state;
+            if (p->pmapped) {
+                int refmod_state;
 
-				vm_object_page_grab_pmapped++;
+                vm_object_page_grab_pmapped++;
 
-				if (p->reference == FALSE || p->dirty == FALSE) {
+                if (p->reference == FALSE || p->dirty == FALSE) {
 
-					refmod_state = pmap_get_refmod(p->phys_page);
+                    refmod_state = pmap_get_refmod(p->phys_page);
 
-					if (refmod_state & VM_MEM_REFERENCED)
-						p->reference = TRUE;
-					if (refmod_state & VM_MEM_MODIFIED) {
-						SET_PAGE_DIRTY(p, FALSE);
-					}
-				}
-				if (p->dirty == FALSE && p->precious == FALSE) {
+                    if (refmod_state & VM_MEM_REFERENCED)
+                        p->reference = TRUE;
+                    if (refmod_state & VM_MEM_MODIFIED) {
+                        SET_PAGE_DIRTY(p, FALSE);
+                    }
+                }
+                if (p->dirty == FALSE && p->precious == FALSE) {
 
-					refmod_state = pmap_disconnect(p->phys_page);
+                    refmod_state = pmap_disconnect(p->phys_page);
 
-					if (refmod_state & VM_MEM_REFERENCED)
-						p->reference = TRUE;
-					if (refmod_state & VM_MEM_MODIFIED) {
-						SET_PAGE_DIRTY(p, FALSE);
-					}
+                    if (refmod_state & VM_MEM_REFERENCED)
+                        p->reference = TRUE;
+                    if (refmod_state & VM_MEM_MODIFIED) {
+                        SET_PAGE_DIRTY(p, FALSE);
+                    }
 
-					if (p->dirty == FALSE)
-						goto take_page;
-				}
-			}
-			if (p->inactive && p->reference == TRUE) {
-				vm_page_activate(p);
+                    if (p->dirty == FALSE)
+                        goto take_page;
+                }
+            }
+            if (p->inactive && p->reference == TRUE) {
+                vm_page_activate(p);
 
-				VM_STAT_INCR(reactivations);
-				vm_object_page_grab_reactivations++;
-			}
-			vm_page_unlock_queues();
-move_page_in_obj:
-			queue_remove(&object->memq, p, vm_page_t, listq);
-			queue_enter(&object->memq, p, vm_page_t, listq);
+                VM_STAT_INCR(reactivations);
+                vm_object_page_grab_reactivations++;
+            }
+            vm_page_unlock_queues();
+        move_page_in_obj:
+            queue_remove(&object->memq, p, vm_page_t, listq);
+            queue_enter(&object->memq, p, vm_page_t, listq);
 
-			p_skipped++;
-			continue;
-		}
-		vm_page_lockspin_queues();
-take_page:
-		vm_page_free_prepare_queues(p);
-		vm_object_page_grab_returned++;
-		vm_object_page_grab_skipped += p_skipped;
+            p_skipped++;
+            continue;
+        }
+        vm_page_lockspin_queues();
+    take_page:
+        vm_page_free_prepare_queues(p);
+        vm_object_page_grab_returned++;
+        vm_object_page_grab_skipped += p_skipped;
 
-		vm_page_unlock_queues();
+        vm_page_unlock_queues();
 
-		vm_page_free_prepare_object(p, TRUE);
-		
-		return (p);
-	}
-	vm_object_page_grab_skipped += p_skipped;
-	vm_object_page_grab_failed++;
+        vm_page_free_prepare_object(p, TRUE);
 
-	return (NULL);
+        return (p);
+    }
+    vm_object_page_grab_skipped += p_skipped;
+    vm_object_page_grab_failed++;
+
+    return (NULL);
 }
 
+#define EVICT_PREPARE_LIMIT 64
+#define EVICT_AGE 10
 
+static clock_sec_t vm_object_cache_aging_ts = 0;
 
-#define EVICT_PREPARE_LIMIT	64
-#define EVICT_AGE		10
-
-static	clock_sec_t	vm_object_cache_aging_ts = 0;
-
-static void
-vm_object_cache_remove_locked(
-	vm_object_t	object)
+static void vm_object_cache_remove_locked(vm_object_t object)
 {
-	queue_remove(&vm_object_cached_list, object, vm_object_t, objq);
-	object->objq.next = NULL;
-	object->objq.prev = NULL;
+    queue_remove(&vm_object_cached_list, object, vm_object_t, objq);
+    object->objq.next = NULL;
+    object->objq.prev = NULL;
 
-	vm_object_cached_count--;
+    vm_object_cached_count--;
 }
 
-void
-vm_object_cache_remove(
-	vm_object_t	object)
+void vm_object_cache_remove(vm_object_t object)
 {
-	vm_object_cache_lock_spin();
+    vm_object_cache_lock_spin();
 
-	if (object->objq.next || object->objq.prev)
-		vm_object_cache_remove_locked(object);
+    if (object->objq.next || object->objq.prev)
+        vm_object_cache_remove_locked(object);
 
-	vm_object_cache_unlock();
+    vm_object_cache_unlock();
 }
 
-void
-vm_object_cache_add(
-	vm_object_t	object)
+void vm_object_cache_add(vm_object_t object)
 {
-	clock_sec_t sec;
-	clock_nsec_t nsec;
+    clock_sec_t sec;
+    clock_nsec_t nsec;
 
-	if (object->resident_page_count == 0)
-		return;
-	clock_get_system_nanotime(&sec, &nsec);
+    if (object->resident_page_count == 0)
+        return;
+    clock_get_system_nanotime(&sec, &nsec);
 
-	vm_object_cache_lock_spin();
+    vm_object_cache_lock_spin();
 
-	if (object->objq.next == NULL && object->objq.prev == NULL) {
-		queue_enter(&vm_object_cached_list, object, vm_object_t, objq);
-		object->vo_cache_ts = sec + EVICT_AGE;
-		object->vo_cache_pages_to_scan = object->resident_page_count;
+    if (object->objq.next == NULL && object->objq.prev == NULL) {
+        queue_enter(&vm_object_cached_list, object, vm_object_t, objq);
+        object->vo_cache_ts = sec + EVICT_AGE;
+        object->vo_cache_pages_to_scan = object->resident_page_count;
 
-		vm_object_cached_count++;
-		vm_object_cache_adds++;
-	}
-	vm_object_cache_unlock();
+        vm_object_cached_count++;
+        vm_object_cache_adds++;
+    }
+    vm_object_cache_unlock();
 }
 
-int
-vm_object_cache_evict(
-	int	num_to_evict,
-	int	max_objects_to_examine)
+int vm_object_cache_evict(int num_to_evict, int max_objects_to_examine)
 {
-	vm_object_t	object = VM_OBJECT_NULL;
-	vm_object_t	next_obj = VM_OBJECT_NULL;
-	vm_page_t	local_free_q = VM_PAGE_NULL;
-	vm_page_t	p;
-	vm_page_t	next_p;
-	int		object_cnt = 0;
-	vm_page_t	ep_array[EVICT_PREPARE_LIMIT];
-	int		ep_count;
-	int		ep_limit;
-	int		ep_index;
-	int		ep_freed = 0;
-	int		ep_moved = 0;
-	uint32_t	ep_skipped = 0;
-	clock_sec_t	sec;
-	clock_nsec_t	nsec;
+    vm_object_t object = VM_OBJECT_NULL;
+    vm_object_t next_obj = VM_OBJECT_NULL;
+    vm_page_t local_free_q = VM_PAGE_NULL;
+    vm_page_t p;
+    vm_page_t next_p;
+    int object_cnt = 0;
+    vm_page_t ep_array[EVICT_PREPARE_LIMIT];
+    int ep_count;
+    int ep_limit;
+    int ep_index;
+    int ep_freed = 0;
+    int ep_moved = 0;
+    uint32_t ep_skipped = 0;
+    clock_sec_t sec;
+    clock_nsec_t nsec;
 
-	KERNEL_DEBUG(0x13001ec | DBG_FUNC_START, 0, 0, 0, 0, 0);
-	/*
+    KERNEL_DEBUG(0x13001ec | DBG_FUNC_START, 0, 0, 0, 0, 0);
+    /*
 	 * do a couple of quick checks to see if it's 
 	 * worthwhile grabbing the lock
 	 */
-	if (queue_empty(&vm_object_cached_list)) {
-		KERNEL_DEBUG(0x13001ec | DBG_FUNC_END, 0, 0, 0, 0, 0);
-		return (0);
-	}
-	clock_get_system_nanotime(&sec, &nsec);
+    if (queue_empty(&vm_object_cached_list)) {
+        KERNEL_DEBUG(0x13001ec | DBG_FUNC_END, 0, 0, 0, 0, 0);
+        return (0);
+    }
+    clock_get_system_nanotime(&sec, &nsec);
 
-	/*
+    /*
 	 * the object on the head of the queue has not
 	 * yet sufficiently aged
 	 */
-	if (sec < vm_object_cache_aging_ts) {
-		KERNEL_DEBUG(0x13001ec | DBG_FUNC_END, 0, 0, 0, 0, 0);
-		return (0);
-	}
-	/*
+    if (sec < vm_object_cache_aging_ts) {
+        KERNEL_DEBUG(0x13001ec | DBG_FUNC_END, 0, 0, 0, 0, 0);
+        return (0);
+    }
+    /*
 	 * don't need the queue lock to find 
 	 * and lock an object on the cached list
 	 */
-	vm_page_unlock_queues();
+    vm_page_unlock_queues();
 
-	vm_object_cache_lock_spin();
+    vm_object_cache_lock_spin();
 
-	for (;;) {
-		next_obj = (vm_object_t)queue_first(&vm_object_cached_list);
+    for (;;) {
+        next_obj = (vm_object_t)queue_first(&vm_object_cached_list);
 
-		while (!queue_end(&vm_object_cached_list, (queue_entry_t)next_obj) && object_cnt++ < max_objects_to_examine) {
+        while (!queue_end(&vm_object_cached_list, (queue_entry_t)next_obj) &&
+               object_cnt++ < max_objects_to_examine) {
 
-			object = next_obj;
-			next_obj = (vm_object_t)queue_next(&next_obj->objq);
-			
-			if (sec < object->vo_cache_ts) {
-				KERNEL_DEBUG(0x130020c, object, object->resident_page_count, object->vo_cache_ts, sec, 0);
+            object = next_obj;
+            next_obj = (vm_object_t)queue_next(&next_obj->objq);
 
-				vm_object_cache_aging_ts = object->vo_cache_ts;
-				object = VM_OBJECT_NULL;
-				break;
-			}
-			if (!vm_object_lock_try_scan(object)) {
-				/*
+            if (sec < object->vo_cache_ts) {
+                KERNEL_DEBUG(0x130020c, object, object->resident_page_count, object->vo_cache_ts,
+                             sec, 0);
+
+                vm_object_cache_aging_ts = object->vo_cache_ts;
+                object = VM_OBJECT_NULL;
+                break;
+            }
+            if (!vm_object_lock_try_scan(object)) {
+                /*
 				 * just skip over this guy for now... if we find
 				 * an object to steal pages from, we'll revist in a bit...
 				 * hopefully, the lock will have cleared
 				 */
-				KERNEL_DEBUG(0x13001f8, object, object->resident_page_count, 0, 0, 0);
+                KERNEL_DEBUG(0x13001f8, object, object->resident_page_count, 0, 0, 0);
 
-				object = VM_OBJECT_NULL;
-				continue;
-			}
-			if (queue_empty(&object->memq) || object->vo_cache_pages_to_scan == 0) {
-				/*
+                object = VM_OBJECT_NULL;
+                continue;
+            }
+            if (queue_empty(&object->memq) || object->vo_cache_pages_to_scan == 0) {
+                /*
 				 * this case really shouldn't happen, but it's not fatal
 				 * so deal with it... if we don't remove the object from
 				 * the list, we'll never move past it.
 				 */
-				KERNEL_DEBUG(0x13001fc, object, object->resident_page_count, ep_freed, ep_moved, 0);
-				
-				vm_object_cache_remove_locked(object);
-				vm_object_unlock(object);
-				object = VM_OBJECT_NULL;
-				continue;
-			}
-			/*
+                KERNEL_DEBUG(0x13001fc, object, object->resident_page_count, ep_freed, ep_moved, 0);
+
+                vm_object_cache_remove_locked(object);
+                vm_object_unlock(object);
+                object = VM_OBJECT_NULL;
+                continue;
+            }
+            /*
 			 * we have a locked object with pages...
 			 * time to start harvesting
 			 */
-			break;
-		}
-		vm_object_cache_unlock();
+            break;
+        }
+        vm_object_cache_unlock();
 
-		if (object == VM_OBJECT_NULL)
-			break;
+        if (object == VM_OBJECT_NULL)
+            break;
 
-		/*
+        /*
 		 * object is locked at this point and
 		 * has resident pages
 		 */
-		next_p = (vm_page_t)queue_first(&object->memq);
+        next_p = (vm_page_t)queue_first(&object->memq);
 
-		/*
+        /*
 		 * break the page scan into 2 pieces to minimize the time spent
 		 * behind the page queue lock...
 		 * the list of pages on these unused objects is likely to be cold
@@ -1335,115 +1230,117 @@ vm_object_cache_evict(
 		 * tenfold...  and we may have a 'run' of pages we can't utilize that
 		 * needs to be skipped over...
 		 */
-		if ((ep_limit = num_to_evict - (ep_freed + ep_moved)) > EVICT_PREPARE_LIMIT)
-			ep_limit = EVICT_PREPARE_LIMIT;
-		ep_count = 0;
+        if ((ep_limit = num_to_evict - (ep_freed + ep_moved)) > EVICT_PREPARE_LIMIT)
+            ep_limit = EVICT_PREPARE_LIMIT;
+        ep_count = 0;
 
-		while (!queue_end(&object->memq, (queue_entry_t)next_p) && object->vo_cache_pages_to_scan && ep_count < ep_limit) {
+        while (!queue_end(&object->memq, (queue_entry_t)next_p) && object->vo_cache_pages_to_scan &&
+               ep_count < ep_limit) {
 
-			p = next_p;
-			next_p = (vm_page_t)queue_next(&next_p->listq);
+            p = next_p;
+            next_p = (vm_page_t)queue_next(&next_p->listq);
 
-			object->vo_cache_pages_to_scan--;
+            object->vo_cache_pages_to_scan--;
 
-			if (VM_PAGE_WIRED(p) || p->busy || p->cleaning || p->laundry) {
-				queue_remove(&object->memq, p, vm_page_t, listq);
-				queue_enter(&object->memq, p, vm_page_t, listq);
+            if (VM_PAGE_WIRED(p) || p->busy || p->cleaning || p->laundry) {
+                queue_remove(&object->memq, p, vm_page_t, listq);
+                queue_enter(&object->memq, p, vm_page_t, listq);
 
-				ep_skipped++;
-				continue;
-			}
-			if (p->wpmapped || p->dirty || p->precious) {
-				queue_remove(&object->memq, p, vm_page_t, listq);
-				queue_enter(&object->memq, p, vm_page_t, listq);
+                ep_skipped++;
+                continue;
+            }
+            if (p->wpmapped || p->dirty || p->precious) {
+                queue_remove(&object->memq, p, vm_page_t, listq);
+                queue_enter(&object->memq, p, vm_page_t, listq);
 
-				pmap_clear_reference(p->phys_page);
-			}
-			ep_array[ep_count++] = p;
-		}
-		KERNEL_DEBUG(0x13001f4 | DBG_FUNC_START, object, object->resident_page_count, ep_freed, ep_moved, 0);
+                pmap_clear_reference(p->phys_page);
+            }
+            ep_array[ep_count++] = p;
+        }
+        KERNEL_DEBUG(0x13001f4 | DBG_FUNC_START, object, object->resident_page_count, ep_freed,
+                     ep_moved, 0);
 
-		vm_page_lockspin_queues();
+        vm_page_lockspin_queues();
 
-		for (ep_index = 0; ep_index < ep_count; ep_index++) {
+        for (ep_index = 0; ep_index < ep_count; ep_index++) {
 
-			p = ep_array[ep_index];
+            p = ep_array[ep_index];
 
-			if (p->wpmapped || p->dirty || p->precious) {
-				p->reference = FALSE;
-				p->no_cache = FALSE;
+            if (p->wpmapped || p->dirty || p->precious) {
+                p->reference = FALSE;
+                p->no_cache = FALSE;
 
-				/*
+                /*
 				 * we've already filtered out pages that are in the laundry
 				 * so if we get here, this page can't be on the pageout queue
 				 */
-				assert(!p->pageout_queue);
+                assert(!p->pageout_queue);
 
-				VM_PAGE_QUEUES_REMOVE(p);
-				VM_PAGE_ENQUEUE_INACTIVE(p, TRUE);
+                VM_PAGE_QUEUES_REMOVE(p);
+                VM_PAGE_ENQUEUE_INACTIVE(p, TRUE);
 
-				ep_moved++;
-			} else {
-				vm_page_free_prepare_queues(p);
+                ep_moved++;
+            } else {
+                vm_page_free_prepare_queues(p);
 
-				assert(p->pageq.next == NULL && p->pageq.prev == NULL);
-				/*
+                assert(p->pageq.next == NULL && p->pageq.prev == NULL);
+                /*
 				 * Add this page to our list of reclaimed pages,
 				 * to be freed later.
 				 */
-				p->pageq.next = (queue_entry_t) local_free_q;
-				local_free_q = p;
+                p->pageq.next = (queue_entry_t)local_free_q;
+                local_free_q = p;
 
-				ep_freed++;
-			}
-		}
-		vm_page_unlock_queues();
+                ep_freed++;
+            }
+        }
+        vm_page_unlock_queues();
 
-		KERNEL_DEBUG(0x13001f4 | DBG_FUNC_END, object, object->resident_page_count, ep_freed, ep_moved, 0);
+        KERNEL_DEBUG(0x13001f4 | DBG_FUNC_END, object, object->resident_page_count, ep_freed,
+                     ep_moved, 0);
 
-		if (local_free_q) {
-			vm_page_free_list(local_free_q, TRUE);
-			local_free_q = VM_PAGE_NULL;
-		}
-		if (object->vo_cache_pages_to_scan == 0) {
-			KERNEL_DEBUG(0x1300208, object, object->resident_page_count, ep_freed, ep_moved, 0);
+        if (local_free_q) {
+            vm_page_free_list(local_free_q, TRUE);
+            local_free_q = VM_PAGE_NULL;
+        }
+        if (object->vo_cache_pages_to_scan == 0) {
+            KERNEL_DEBUG(0x1300208, object, object->resident_page_count, ep_freed, ep_moved, 0);
 
-			vm_object_cache_remove(object);
+            vm_object_cache_remove(object);
 
-			KERNEL_DEBUG(0x13001fc, object, object->resident_page_count, ep_freed, ep_moved, 0);
-		}
-		/*
+            KERNEL_DEBUG(0x13001fc, object, object->resident_page_count, ep_freed, ep_moved, 0);
+        }
+        /*
 		 * done with this object
 		 */
-		vm_object_unlock(object);
-		object = VM_OBJECT_NULL;
+        vm_object_unlock(object);
+        object = VM_OBJECT_NULL;
 
-		/*
+        /*
 		 * at this point, we are not holding any locks
 		 */
-		if ((ep_freed + ep_moved) >= num_to_evict) {
-			/*
+        if ((ep_freed + ep_moved) >= num_to_evict) {
+            /*
 			 * we've reached our target for the
 			 * number of pages to evict
 			 */
-			break;
-		}
-		vm_object_cache_lock_spin();
-	}
-	/*
+            break;
+        }
+        vm_object_cache_lock_spin();
+    }
+    /*
 	 * put the page queues lock back to the caller's
 	 * idea of it 
 	 */
-	vm_page_lock_queues();
+    vm_page_lock_queues();
 
-	vm_object_cache_pages_freed += ep_freed;
-	vm_object_cache_pages_moved += ep_moved;
-	vm_object_cache_pages_skipped += ep_skipped;
+    vm_object_cache_pages_freed += ep_freed;
+    vm_object_cache_pages_moved += ep_moved;
+    vm_object_cache_pages_skipped += ep_skipped;
 
-	KERNEL_DEBUG(0x13001ec | DBG_FUNC_END, ep_freed, 0, 0, 0, 0);
-	return (ep_freed);
+    KERNEL_DEBUG(0x13001ec | DBG_FUNC_END, ep_freed, 0, 0, 0, 0);
+    return (ep_freed);
 }
-
 
 #if VM_OBJECT_CACHE
 /*
@@ -1453,66 +1350,61 @@ vm_object_cache_evict(
  *
  *	Called with, and returns with, cache lock unlocked.
  */
-vm_object_t
-vm_object_cache_trim(
-	boolean_t called_from_vm_object_deallocate)
+vm_object_t vm_object_cache_trim(boolean_t called_from_vm_object_deallocate)
 {
-	register vm_object_t object = VM_OBJECT_NULL;
-	vm_object_t shadow;
+    register vm_object_t object = VM_OBJECT_NULL;
+    vm_object_t shadow;
 
-	for (;;) {
+    for (;;) {
 
-		/*
+        /*
 		 *	If we no longer need to trim the cache,
 		 *	then we are done.
 		 */
-		if (vm_object_cached_count <= vm_object_cached_max)
-			return VM_OBJECT_NULL;
+        if (vm_object_cached_count <= vm_object_cached_max)
+            return VM_OBJECT_NULL;
 
-		vm_object_cache_lock();
-		if (vm_object_cached_count <= vm_object_cached_max) {
-			vm_object_cache_unlock();
-			return VM_OBJECT_NULL;
-		}
+        vm_object_cache_lock();
+        if (vm_object_cached_count <= vm_object_cached_max) {
+            vm_object_cache_unlock();
+            return VM_OBJECT_NULL;
+        }
 
-		/*
+        /*
 		 *	We must trim down the cache, so remove
 		 *	the first object in the cache.
 		 */
-		XPR(XPR_VM_OBJECT,
-		"vm_object_cache_trim: removing from front of cache (%x, %x)\n",
-			vm_object_cached_list.next,
-			vm_object_cached_list.prev, 0, 0, 0);
+        XPR(XPR_VM_OBJECT, "vm_object_cache_trim: removing from front of cache (%x, %x)\n",
+            vm_object_cached_list.next, vm_object_cached_list.prev, 0, 0, 0);
 
-		object = (vm_object_t) queue_first(&vm_object_cached_list);
-		if(object == (vm_object_t) &vm_object_cached_list) {
-			/* something's wrong with the calling parameter or */
-			/* the value of vm_object_cached_count, just fix   */
-			/* and return */
-			if(vm_object_cached_max < 0)
-				vm_object_cached_max = 0;
-			vm_object_cached_count = 0;
-			vm_object_cache_unlock();
-			return VM_OBJECT_NULL;
-		}
-		vm_object_lock(object);
-		queue_remove(&vm_object_cached_list, object, vm_object_t,
-			     cached_list);
-		vm_object_cached_count--;
+        object = (vm_object_t)queue_first(&vm_object_cached_list);
+        if (object == (vm_object_t)&vm_object_cached_list) {
+            /* something's wrong with the calling parameter or */
+            /* the value of vm_object_cached_count, just fix   */
+            /* and return */
+            if (vm_object_cached_max < 0)
+                vm_object_cached_max = 0;
+            vm_object_cached_count = 0;
+            vm_object_cache_unlock();
+            return VM_OBJECT_NULL;
+        }
+        vm_object_lock(object);
+        queue_remove(&vm_object_cached_list, object, vm_object_t, cached_list);
+        vm_object_cached_count--;
 
-		vm_object_cache_unlock();
-		/*
+        vm_object_cache_unlock();
+        /*
 		 *	Since this object is in the cache, we know
 		 *	that it is initialized and has no references.
 		 *	Take a reference to avoid recursive deallocations.
 		 */
 
-		assert(object->pager_initialized);
-		assert(object->ref_count == 0);
-		vm_object_lock_assert_exclusive(object);
-		object->ref_count++;
+        assert(object->pager_initialized);
+        assert(object->ref_count == 0);
+        vm_object_lock_assert_exclusive(object);
+        object->ref_count++;
 
-		/*
+        /*
 		 *	Terminate the object.
 		 *	If the object had a shadow, we let vm_object_deallocate
 		 *	deallocate it. "pageout" objects have a shadow, but
@@ -1520,22 +1412,21 @@ vm_object_cache_trim(
 		 *	reference.
 		 *	(We are careful here to limit recursion.)
 		 */
-		shadow = object->pageout?VM_OBJECT_NULL:object->shadow;
+        shadow = object->pageout ? VM_OBJECT_NULL : object->shadow;
 
-		if(vm_object_terminate(object) != KERN_SUCCESS)
-			continue;
+        if (vm_object_terminate(object) != KERN_SUCCESS)
+            continue;
 
-		if (shadow != VM_OBJECT_NULL) {
-			if (called_from_vm_object_deallocate) {
-				return shadow;
-			} else {
-				vm_object_deallocate(shadow);
-			}
-		}
-	}
+        if (shadow != VM_OBJECT_NULL) {
+            if (called_from_vm_object_deallocate) {
+                return shadow;
+            } else {
+                vm_object_deallocate(shadow);
+            }
+        }
+    }
 }
 #endif
-
 
 /*
  *	Routine:	vm_object_terminate
@@ -1554,83 +1445,79 @@ vm_object_cache_trim(
  *		upon exit, the cache will be unlocked, and the
  *		object will cease to exist.
  */
-static kern_return_t
-vm_object_terminate(
-	vm_object_t	object)
+static kern_return_t vm_object_terminate(vm_object_t object)
 {
-	vm_object_t	shadow_object;
+    vm_object_t shadow_object;
 
-	XPR(XPR_VM_OBJECT, "vm_object_terminate, object 0x%X ref %d\n",
-		object, object->ref_count, 0, 0, 0);
+    XPR(XPR_VM_OBJECT, "vm_object_terminate, object 0x%X ref %d\n", object, object->ref_count, 0, 0,
+        0);
 
-	if (!object->pageout && (!object->temporary || object->can_persist) &&
-	    (object->pager != NULL || object->shadow_severed)) {
-		/*
+    if (!object->pageout && (!object->temporary || object->can_persist) &&
+        (object->pager != NULL || object->shadow_severed)) {
+        /*
 		 * Clear pager_trusted bit so that the pages get yanked
 		 * out of the object instead of cleaned in place.  This
 		 * prevents a deadlock in XMM and makes more sense anyway.
 		 */
-		object->pager_trusted = FALSE;
+        object->pager_trusted = FALSE;
 
-		vm_object_reap_pages(object, REAP_TERMINATE);
-	}
-	/*
+        vm_object_reap_pages(object, REAP_TERMINATE);
+    }
+    /*
 	 *	Make sure the object isn't already being terminated
 	 */
-	if (object->terminating) {
-		vm_object_lock_assert_exclusive(object);
-		object->ref_count--;
-		assert(object->ref_count > 0);
-		vm_object_unlock(object);
-		return KERN_FAILURE;
-	}
+    if (object->terminating) {
+        vm_object_lock_assert_exclusive(object);
+        object->ref_count--;
+        assert(object->ref_count > 0);
+        vm_object_unlock(object);
+        return KERN_FAILURE;
+    }
 
-	/*
+    /*
 	 * Did somebody get a reference to the object while we were
 	 * cleaning it?
 	 */
-	if (object->ref_count != 1) {
-		vm_object_lock_assert_exclusive(object);
-		object->ref_count--;
-		assert(object->ref_count > 0);
-		vm_object_res_deallocate(object);
-		vm_object_unlock(object);
-		return KERN_FAILURE;
-	}
+    if (object->ref_count != 1) {
+        vm_object_lock_assert_exclusive(object);
+        object->ref_count--;
+        assert(object->ref_count > 0);
+        vm_object_res_deallocate(object);
+        vm_object_unlock(object);
+        return KERN_FAILURE;
+    }
 
-	/*
+    /*
 	 *	Make sure no one can look us up now.
 	 */
 
-	object->terminating = TRUE;
-	object->alive = FALSE;
+    object->terminating = TRUE;
+    object->alive = FALSE;
 
-	if ( !object->internal && (object->objq.next || object->objq.prev))
-		vm_object_cache_remove(object);
+    if (!object->internal && (object->objq.next || object->objq.prev))
+        vm_object_cache_remove(object);
 
-	if (object->hashed) {
-		lck_mtx_t	*lck;
+    if (object->hashed) {
+        lck_mtx_t *lck;
 
-		lck = vm_object_hash_lock_spin(object->pager);
-		vm_object_remove(object);
-		vm_object_hash_unlock(lck);
-	}
-	/*
+        lck = vm_object_hash_lock_spin(object->pager);
+        vm_object_remove(object);
+        vm_object_hash_unlock(lck);
+    }
+    /*
 	 *	Detach the object from its shadow if we are the shadow's
 	 *	copy. The reference we hold on the shadow must be dropped
 	 *	by our caller.
 	 */
-	if (((shadow_object = object->shadow) != VM_OBJECT_NULL) &&
-	    !(object->pageout)) {
-		vm_object_lock(shadow_object);
-		if (shadow_object->copy == object)
-			shadow_object->copy = VM_OBJECT_NULL;
-		vm_object_unlock(shadow_object);
-	}
+    if (((shadow_object = object->shadow) != VM_OBJECT_NULL) && !(object->pageout)) {
+        vm_object_lock(shadow_object);
+        if (shadow_object->copy == object)
+            shadow_object->copy = VM_OBJECT_NULL;
+        vm_object_unlock(shadow_object);
+    }
 
-	if (object->paging_in_progress != 0 ||
-	    object->activity_in_progress != 0) {
-		/*
+    if (object->paging_in_progress != 0 || object->activity_in_progress != 0) {
+        /*
 		 * There are still some paging_in_progress references
 		 * on this object, meaning that there are some paging
 		 * or other I/O operations in progress for this VM object.
@@ -1651,24 +1538,24 @@ vm_object_terminate(
 		 * No new paging_in_progress should appear now that the
 		 * VM object is "terminating" and not "alive".
 		 */
-		vm_object_reap_async(object);
-		vm_object_unlock(object);
-		/*
+        vm_object_reap_async(object);
+        vm_object_unlock(object);
+        /*
 		 * Return KERN_FAILURE to let the caller know that we
 		 * haven't completed the termination and it can't drop this
 		 * object's reference on its shadow object yet.
 		 * The reaper thread will take care of that once it has
 		 * completed this object's termination.
 		 */
-		return KERN_FAILURE;
-	}
-	/*
+        return KERN_FAILURE;
+    }
+    /*
 	 * complete the VM object termination
 	 */
-	vm_object_reap(object);
-	object = VM_OBJECT_NULL;
+    vm_object_reap(object);
+    object = VM_OBJECT_NULL;
 
-	/*
+    /*
 	 * the object lock was released by vm_object_reap()
 	 *
 	 * KERN_SUCCESS means that this object has been terminated
@@ -1678,9 +1565,8 @@ vm_object_terminate(
 	 * We can't call vm_object_deallocate() here because that
 	 * would create a recursion.
 	 */
-	return KERN_SUCCESS;
+    return KERN_SUCCESS;
 }
-
 
 /*
  * vm_object_reap():
@@ -1691,380 +1577,357 @@ vm_object_terminate(
  * The VM object must be locked by caller.
  * The lock will be released on return and the VM object is no longer valid.
  */
-void
-vm_object_reap(
-	vm_object_t object)
+void vm_object_reap(vm_object_t object)
 {
-	memory_object_t		pager;
+    memory_object_t pager;
 
-	vm_object_lock_assert_exclusive(object);
-	assert(object->paging_in_progress == 0);
-	assert(object->activity_in_progress == 0);
+    vm_object_lock_assert_exclusive(object);
+    assert(object->paging_in_progress == 0);
+    assert(object->activity_in_progress == 0);
 
-	vm_object_reap_count++;
+    vm_object_reap_count++;
 
-	pager = object->pager;
-	object->pager = MEMORY_OBJECT_NULL;
+    pager = object->pager;
+    object->pager = MEMORY_OBJECT_NULL;
 
-	if (pager != MEMORY_OBJECT_NULL)
-		memory_object_control_disable(object->pager_control);
+    if (pager != MEMORY_OBJECT_NULL)
+        memory_object_control_disable(object->pager_control);
 
-	object->ref_count--;
-#if	TASK_SWAPPER
-	assert(object->res_count == 0);
-#endif	/* TASK_SWAPPER */
+    object->ref_count--;
+#if TASK_SWAPPER
+    assert(object->res_count == 0);
+#endif /* TASK_SWAPPER */
 
-	assert (object->ref_count == 0);
+    assert(object->ref_count == 0);
 
-	/*
+    /*
 	 * remove from purgeable queue if it's on
 	 */
-	if (object->internal && (object->objq.next || object->objq.prev)) {
-	        purgeable_q_t queue = vm_purgeable_object_remove(object);
-		assert(queue);
+    if (object->internal && (object->objq.next || object->objq.prev)) {
+        purgeable_q_t queue = vm_purgeable_object_remove(object);
+        assert(queue);
 
-		/* Must take page lock for this - using it to protect token queue */
-		vm_page_lock_queues();
-		vm_purgeable_token_delete_first(queue);
-        
-		assert(queue->debug_count_objects>=0);
-		vm_page_unlock_queues();
-	}
-    
-	/*
+        /* Must take page lock for this - using it to protect token queue */
+        vm_page_lock_queues();
+        vm_purgeable_token_delete_first(queue);
+
+        assert(queue->debug_count_objects >= 0);
+        vm_page_unlock_queues();
+    }
+
+    /*
 	 *	Clean or free the pages, as appropriate.
 	 *	It is possible for us to find busy/absent pages,
 	 *	if some faults on this object were aborted.
 	 */
-	if (object->pageout) {
-		assert(object->shadow != VM_OBJECT_NULL);
+    if (object->pageout) {
+        assert(object->shadow != VM_OBJECT_NULL);
 
-		vm_pageout_object_terminate(object);
+        vm_pageout_object_terminate(object);
 
-	} else if (((object->temporary && !object->can_persist) || (pager == MEMORY_OBJECT_NULL))) {
+    } else if (((object->temporary && !object->can_persist) || (pager == MEMORY_OBJECT_NULL))) {
 
-		vm_object_reap_pages(object, REAP_REAP);
-	}
-	assert(queue_empty(&object->memq));
-	assert(object->paging_in_progress == 0);
-	assert(object->activity_in_progress == 0);
-	assert(object->ref_count == 0);
+        vm_object_reap_pages(object, REAP_REAP);
+    }
+    assert(queue_empty(&object->memq));
+    assert(object->paging_in_progress == 0);
+    assert(object->activity_in_progress == 0);
+    assert(object->ref_count == 0);
 
-	/*
+    /*
 	 * If the pager has not already been released by
 	 * vm_object_destroy, we need to terminate it and
 	 * release our reference to it here.
 	 */
-	if (pager != MEMORY_OBJECT_NULL) {
-		vm_object_unlock(object);
-		vm_object_release_pager(pager, object->hashed);
-		vm_object_lock(object);
-	}
+    if (pager != MEMORY_OBJECT_NULL) {
+        vm_object_unlock(object);
+        vm_object_release_pager(pager, object->hashed);
+        vm_object_lock(object);
+    }
 
-	/* kick off anyone waiting on terminating */
-	object->terminating = FALSE;
-	vm_object_paging_begin(object);
-	vm_object_paging_end(object);
-	vm_object_unlock(object);
+    /* kick off anyone waiting on terminating */
+    object->terminating = FALSE;
+    vm_object_paging_begin(object);
+    vm_object_paging_end(object);
+    vm_object_unlock(object);
 
-#if	MACH_PAGEMAP
-	vm_external_destroy(object->existence_map, object->vo_size);
-#endif	/* MACH_PAGEMAP */
+#if MACH_PAGEMAP
+    vm_external_destroy(object->existence_map, object->vo_size);
+#endif /* MACH_PAGEMAP */
 
-	object->shadow = VM_OBJECT_NULL;
+    object->shadow = VM_OBJECT_NULL;
 
-	vm_object_lock_destroy(object);
-	/*
+    vm_object_lock_destroy(object);
+    /*
 	 *	Free the space for the object.
 	 */
-	zfree(vm_object_zone, object);
-	object = VM_OBJECT_NULL;
+    zfree(vm_object_zone, object);
+    object = VM_OBJECT_NULL;
 }
-
 
 unsigned int vm_max_batch = 256;
 
 #define V_O_R_MAX_BATCH 128
 
-#define BATCH_LIMIT(max) 	(vm_max_batch >= max ? max : vm_max_batch)
+#define BATCH_LIMIT(max) (vm_max_batch >= max ? max : vm_max_batch)
 
+#define VM_OBJ_REAP_FREELIST(_local_free_q, do_disconnect)                             \
+    MACRO_BEGIN                                                                        \
+    if (_local_free_q) {                                                               \
+        if (do_disconnect) {                                                           \
+            vm_page_t m;                                                               \
+            for (m = _local_free_q; m != VM_PAGE_NULL; m = (vm_page_t)m->pageq.next) { \
+                if (m->pmapped) {                                                      \
+                    pmap_disconnect(m->phys_page);                                     \
+                }                                                                      \
+            }                                                                          \
+        }                                                                              \
+        vm_page_free_list(_local_free_q, TRUE);                                        \
+        _local_free_q = VM_PAGE_NULL;                                                  \
+    }                                                                                  \
+    MACRO_END
 
-#define VM_OBJ_REAP_FREELIST(_local_free_q, do_disconnect)		\
-	MACRO_BEGIN							\
-	if (_local_free_q) {						\
-		if (do_disconnect) {					\
-			vm_page_t m;					\
-			for (m = _local_free_q;				\
-			     m != VM_PAGE_NULL;				\
-			     m = (vm_page_t) m->pageq.next) {		\
-				if (m->pmapped) {			\
-					pmap_disconnect(m->phys_page);	\
-				}					\
-			}						\
-		}							\
-		vm_page_free_list(_local_free_q, TRUE);			\
-		_local_free_q = VM_PAGE_NULL;				\
-	}								\
-	MACRO_END
-
-
-void
-vm_object_reap_pages(
-	vm_object_t 	object,
-	int		reap_type)
+void vm_object_reap_pages(vm_object_t object, int reap_type)
 {
-	vm_page_t	p;
-	vm_page_t	next;
-	vm_page_t	local_free_q = VM_PAGE_NULL;
-	int		loop_count;
-	boolean_t	disconnect_on_release;
+    vm_page_t p;
+    vm_page_t next;
+    vm_page_t local_free_q = VM_PAGE_NULL;
+    int loop_count;
+    boolean_t disconnect_on_release;
 
-	if (reap_type == REAP_DATA_FLUSH) {
-		/*
+    if (reap_type == REAP_DATA_FLUSH) {
+        /*
 		 * We need to disconnect pages from all pmaps before
 		 * releasing them to the free list
 		 */
-		disconnect_on_release = TRUE;
-	} else {
-		/*
+        disconnect_on_release = TRUE;
+    } else {
+        /*
 		 * Either the caller has already disconnected the pages
 		 * from all pmaps, or we disconnect them here as we add
 		 * them to out local list of pages to be released.
 		 * No need to re-disconnect them when we release the pages
 		 * to the free list.
 		 */
-		disconnect_on_release = FALSE;
-	}
-		
+        disconnect_on_release = FALSE;
+    }
+
 restart_after_sleep:
-	if (queue_empty(&object->memq))
-		return;
-	loop_count = BATCH_LIMIT(V_O_R_MAX_BATCH);
+    if (queue_empty(&object->memq))
+        return;
+    loop_count = BATCH_LIMIT(V_O_R_MAX_BATCH);
 
-	vm_page_lockspin_queues();
+    vm_page_lockspin_queues();
 
-	next = (vm_page_t)queue_first(&object->memq);
+    next = (vm_page_t)queue_first(&object->memq);
 
-	while (!queue_end(&object->memq, (queue_entry_t)next)) {
+    while (!queue_end(&object->memq, (queue_entry_t)next)) {
 
-		p = next;
-		next = (vm_page_t)queue_next(&next->listq);
+        p = next;
+        next = (vm_page_t)queue_next(&next->listq);
 
-		if (--loop_count == 0) {
-					
-			vm_page_unlock_queues();
+        if (--loop_count == 0) {
 
-			if (local_free_q) {
-				/*
+            vm_page_unlock_queues();
+
+            if (local_free_q) {
+                /*
 				 * Free the pages we reclaimed so far
 				 * and take a little break to avoid
 				 * hogging the page queue lock too long
 				 */
-				VM_OBJ_REAP_FREELIST(local_free_q,
-						     disconnect_on_release);
-			} else
-				mutex_pause(0);
+                VM_OBJ_REAP_FREELIST(local_free_q, disconnect_on_release);
+            } else
+                mutex_pause(0);
 
-			loop_count = BATCH_LIMIT(V_O_R_MAX_BATCH);
+            loop_count = BATCH_LIMIT(V_O_R_MAX_BATCH);
 
-			vm_page_lockspin_queues();
-		}
-		if (reap_type == REAP_DATA_FLUSH || reap_type == REAP_TERMINATE) {
+            vm_page_lockspin_queues();
+        }
+        if (reap_type == REAP_DATA_FLUSH || reap_type == REAP_TERMINATE) {
 
-			if (p->busy || p->cleaning) {
+            if (p->busy || p->cleaning) {
 
-				vm_page_unlock_queues();
-				/*
+                vm_page_unlock_queues();
+                /*
 				 * free the pages reclaimed so far
 				 */
-				VM_OBJ_REAP_FREELIST(local_free_q,
-						     disconnect_on_release);
+                VM_OBJ_REAP_FREELIST(local_free_q, disconnect_on_release);
 
-				PAGE_SLEEP(object, p, THREAD_UNINT);
+                PAGE_SLEEP(object, p, THREAD_UNINT);
 
-				goto restart_after_sleep;
-			}
-			if (p->laundry) {
-				p->pageout = FALSE;
+                goto restart_after_sleep;
+            }
+            if (p->laundry) {
+                p->pageout = FALSE;
 
-				vm_pageout_steal_laundry(p, TRUE);
-			}
-		}
-		switch (reap_type) {
+                vm_pageout_steal_laundry(p, TRUE);
+            }
+        }
+        switch (reap_type) {
 
-		case REAP_DATA_FLUSH:
-			if (VM_PAGE_WIRED(p)) {
-				/*
+        case REAP_DATA_FLUSH:
+            if (VM_PAGE_WIRED(p)) {
+                /*
 				 * this is an odd case... perhaps we should
 				 * zero-fill this page since we're conceptually
 				 * tossing its data at this point, but leaving
 				 * it on the object to honor the 'wire' contract
 				 */
-				continue;
-			}
-			break;
-			
-		case REAP_PURGEABLE:
-			if (VM_PAGE_WIRED(p)) {
-				/*
+                continue;
+            }
+            break;
+
+        case REAP_PURGEABLE:
+            if (VM_PAGE_WIRED(p)) {
+                /*
 				 * can't purge a wired page
 				 */
-				vm_page_purged_wired++;
-				continue;
-			}
-			if (p->laundry && !p->busy && !p->cleaning) {
-				p->pageout = FALSE;
+                vm_page_purged_wired++;
+                continue;
+            }
+            if (p->laundry && !p->busy && !p->cleaning) {
+                p->pageout = FALSE;
 
-				vm_pageout_steal_laundry(p, TRUE);
-			}
-			if (p->cleaning || p->laundry) {
-				/*
+                vm_pageout_steal_laundry(p, TRUE);
+            }
+            if (p->cleaning || p->laundry) {
+                /*
 				 * page is being acted upon,
 				 * so don't mess with it
 				 */
-				vm_page_purged_others++;
-				continue;
-			}
-			if (p->busy) {
-				/*
+                vm_page_purged_others++;
+                continue;
+            }
+            if (p->busy) {
+                /*
 				 * We can't reclaim a busy page but we can
 				 * make it more likely to be paged (it's not wired) to make
 				 * sure that it gets considered by
 				 * vm_pageout_scan() later.
 				 */
-				vm_page_deactivate(p);
-				vm_page_purged_busy++;
-				continue;
-			}
+                vm_page_deactivate(p);
+                vm_page_purged_busy++;
+                continue;
+            }
 
-			assert(p->object != kernel_object);
+            assert(p->object != kernel_object);
 
-			/*
+            /*
 			 * we can discard this page...
 			 */
-			if (p->pmapped == TRUE) {
-				int refmod_state;
-				/*
+            if (p->pmapped == TRUE) {
+                int refmod_state;
+                /*
 				 * unmap the page
 				 */
-				refmod_state = pmap_disconnect(p->phys_page);
-				if (refmod_state & VM_MEM_MODIFIED) {
-					SET_PAGE_DIRTY(p, FALSE);
-				}
-			}
-			if (p->dirty || p->precious) {
-				/*
+                refmod_state = pmap_disconnect(p->phys_page);
+                if (refmod_state & VM_MEM_MODIFIED) {
+                    SET_PAGE_DIRTY(p, FALSE);
+                }
+            }
+            if (p->dirty || p->precious) {
+                /*
 				 * we saved the cost of cleaning this page !
 				 */
-				vm_page_purged_count++;
-			}
+                vm_page_purged_count++;
+            }
 
-			break;
+            break;
 
-		case REAP_TERMINATE:
-			if (p->absent || p->private) {
-				/*
+        case REAP_TERMINATE:
+            if (p->absent || p->private) {
+                /*
 				 *	For private pages, VM_PAGE_FREE just
 				 *	leaves the page structure around for
 				 *	its owner to clean up.  For absent
 				 *	pages, the structure is returned to
 				 *	the appropriate pool.
 				 */
-				break;
-			}
-			if (p->fictitious) {
-				assert (p->phys_page == vm_page_guard_addr);
-				break;
-			}
-			if (!p->dirty && p->wpmapped)
-				p->dirty = pmap_is_modified(p->phys_page);
+                break;
+            }
+            if (p->fictitious) {
+                assert(p->phys_page == vm_page_guard_addr);
+                break;
+            }
+            if (!p->dirty && p->wpmapped)
+                p->dirty = pmap_is_modified(p->phys_page);
 
-			if ((p->dirty || p->precious) && !p->error && object->alive) {
+            if ((p->dirty || p->precious) && !p->error && object->alive) {
 
-				if (!p->laundry) {
-					VM_PAGE_QUEUES_REMOVE(p);
-					/*
+                if (!p->laundry) {
+                    VM_PAGE_QUEUES_REMOVE(p);
+                    /*
 					 * flush page... page will be freed
 					 * upon completion of I/O
 					 */
-					vm_pageout_cluster(p, TRUE);
-				}
-				vm_page_unlock_queues();
-				/*
+                    vm_pageout_cluster(p, TRUE);
+                }
+                vm_page_unlock_queues();
+                /*
 				 * free the pages reclaimed so far
 				 */
-				VM_OBJ_REAP_FREELIST(local_free_q,
-						     disconnect_on_release);
+                VM_OBJ_REAP_FREELIST(local_free_q, disconnect_on_release);
 
-				vm_object_paging_wait(object, THREAD_UNINT);
+                vm_object_paging_wait(object, THREAD_UNINT);
 
-				goto restart_after_sleep;
-			}
-			break;
+                goto restart_after_sleep;
+            }
+            break;
 
-		case REAP_REAP:
-			break;
-		}
-		vm_page_free_prepare_queues(p);
-		assert(p->pageq.next == NULL && p->pageq.prev == NULL);
-		/*
+        case REAP_REAP:
+            break;
+        }
+        vm_page_free_prepare_queues(p);
+        assert(p->pageq.next == NULL && p->pageq.prev == NULL);
+        /*
 		 * Add this page to our list of reclaimed pages,
 		 * to be freed later.
 		 */
-		p->pageq.next = (queue_entry_t) local_free_q;
-		local_free_q = p;
-	}
-	vm_page_unlock_queues();
+        p->pageq.next = (queue_entry_t)local_free_q;
+        local_free_q = p;
+    }
+    vm_page_unlock_queues();
 
-	/*
+    /*
 	 * Free the remaining reclaimed pages
 	 */
-	VM_OBJ_REAP_FREELIST(local_free_q,
-			     disconnect_on_release);
+    VM_OBJ_REAP_FREELIST(local_free_q, disconnect_on_release);
 }
 
-
-void
-vm_object_reap_async(
-	vm_object_t	object)
+void vm_object_reap_async(vm_object_t object)
 {
-	vm_object_lock_assert_exclusive(object);
+    vm_object_lock_assert_exclusive(object);
 
-	vm_object_reaper_lock_spin();
+    vm_object_reaper_lock_spin();
 
-	vm_object_reap_count_async++;
+    vm_object_reap_count_async++;
 
-	/* enqueue the VM object... */
-	queue_enter(&vm_object_reaper_queue, object,
-		    vm_object_t, cached_list);
+    /* enqueue the VM object... */
+    queue_enter(&vm_object_reaper_queue, object, vm_object_t, cached_list);
 
-	vm_object_reaper_unlock();
+    vm_object_reaper_unlock();
 
-	/* ... and wake up the reaper thread */
-	thread_wakeup((event_t) &vm_object_reaper_queue);
+    /* ... and wake up the reaper thread */
+    thread_wakeup((event_t)&vm_object_reaper_queue);
 }
 
-
-void
-vm_object_reaper_thread(void)
+void vm_object_reaper_thread(void)
 {
-	vm_object_t	object, shadow_object;
+    vm_object_t object, shadow_object;
 
-	vm_object_reaper_lock_spin();
+    vm_object_reaper_lock_spin();
 
-	while (!queue_empty(&vm_object_reaper_queue)) {
-		queue_remove_first(&vm_object_reaper_queue,
-				   object,
-				   vm_object_t,
-				   cached_list);
+    while (!queue_empty(&vm_object_reaper_queue)) {
+        queue_remove_first(&vm_object_reaper_queue, object, vm_object_t, cached_list);
 
-		vm_object_reaper_unlock();
-		vm_object_lock(object);
+        vm_object_reaper_unlock();
+        vm_object_lock(object);
 
-		assert(object->terminating);
-		assert(!object->alive);
-		
-		/*
+        assert(object->terminating);
+        assert(!object->alive);
+
+        /*
 		 * The pageout daemon might be playing with our pages.
 		 * Now that the object is dead, it won't touch any more
 		 * pages, but some pages might already be on their way out.
@@ -2072,39 +1935,35 @@ vm_object_reaper_thread(void)
 		 * ceased before we break the association with the pager
 		 * itself.
 		 */
-		while (object->paging_in_progress != 0 ||
-			object->activity_in_progress != 0) {
-			vm_object_wait(object,
-				       VM_OBJECT_EVENT_PAGING_IN_PROGRESS,
-				       THREAD_UNINT);
-			vm_object_lock(object);
-		}
+        while (object->paging_in_progress != 0 || object->activity_in_progress != 0) {
+            vm_object_wait(object, VM_OBJECT_EVENT_PAGING_IN_PROGRESS, THREAD_UNINT);
+            vm_object_lock(object);
+        }
 
-		shadow_object =
-			object->pageout ? VM_OBJECT_NULL : object->shadow;
+        shadow_object = object->pageout ? VM_OBJECT_NULL : object->shadow;
 
-		vm_object_reap(object);
-		/* cache is unlocked and object is no longer valid */
-		object = VM_OBJECT_NULL;
+        vm_object_reap(object);
+        /* cache is unlocked and object is no longer valid */
+        object = VM_OBJECT_NULL;
 
-		if (shadow_object != VM_OBJECT_NULL) {
-			/*
+        if (shadow_object != VM_OBJECT_NULL) {
+            /*
 			 * Drop the reference "object" was holding on
 			 * its shadow object.
 			 */
-			vm_object_deallocate(shadow_object);
-			shadow_object = VM_OBJECT_NULL;
-		}
-		vm_object_reaper_lock_spin();
-	}
+            vm_object_deallocate(shadow_object);
+            shadow_object = VM_OBJECT_NULL;
+        }
+        vm_object_reaper_lock_spin();
+    }
 
-	/* wait for more work... */
-	assert_wait((event_t) &vm_object_reaper_queue, THREAD_UNINT);
+    /* wait for more work... */
+    assert_wait((event_t)&vm_object_reaper_queue, THREAD_UNINT);
 
-	vm_object_reaper_unlock();
+    vm_object_reaper_unlock();
 
-	thread_block((thread_continue_t) vm_object_reaper_thread);
-	/*NOTREACHED*/
+    thread_block((thread_continue_t)vm_object_reaper_thread);
+    /*NOTREACHED*/
 }
 
 /*
@@ -2112,29 +1971,27 @@ vm_object_reaper_thread(void)
  *	Purpose:	Wake up anyone waiting for termination of a pager.
  */
 
-static void
-vm_object_pager_wakeup(
-	memory_object_t	pager)
+static void vm_object_pager_wakeup(memory_object_t pager)
 {
-	vm_object_hash_entry_t	entry;
-	boolean_t		waiting = FALSE;
-	lck_mtx_t		*lck;
+    vm_object_hash_entry_t entry;
+    boolean_t waiting = FALSE;
+    lck_mtx_t *lck;
 
-	/*
+    /*
 	 *	If anyone was waiting for the memory_object_terminate
 	 *	to be queued, wake them up now.
 	 */
-	lck = vm_object_hash_lock_spin(pager);
-	entry = vm_object_hash_lookup(pager, TRUE);
-	if (entry != VM_OBJECT_HASH_ENTRY_NULL)
-		waiting = entry->waiting;
-	vm_object_hash_unlock(lck);
+    lck = vm_object_hash_lock_spin(pager);
+    entry = vm_object_hash_lookup(pager, TRUE);
+    if (entry != VM_OBJECT_HASH_ENTRY_NULL)
+        waiting = entry->waiting;
+    vm_object_hash_unlock(lck);
 
-	if (entry != VM_OBJECT_HASH_ENTRY_NULL) {
-		if (waiting)
-			thread_wakeup((event_t) pager);
-		vm_object_hash_entry_free(entry);
-	}
+    if (entry != VM_OBJECT_HASH_ENTRY_NULL) {
+        if (waiting)
+            thread_wakeup((event_t)pager);
+        vm_object_hash_entry_free(entry);
+    }
 }
 
 /*
@@ -2146,29 +2003,26 @@ vm_object_pager_wakeup(
  *			waiting for termination message to be queued
  *			before calling memory_object_init.
  */
-static void
-vm_object_release_pager(
-	memory_object_t	pager,
-	boolean_t	hashed)
+static void vm_object_release_pager(memory_object_t pager, boolean_t hashed)
 {
 
-	/*
+    /*
 	 *	Terminate the pager.
 	 */
 
-	(void) memory_object_terminate(pager);
+    (void)memory_object_terminate(pager);
 
-	if (hashed == TRUE) {
-		/*
+    if (hashed == TRUE) {
+        /*
 		 *	Wakeup anyone waiting for this terminate
 		 *      and remove the entry from the hash
 		 */
-		vm_object_pager_wakeup(pager);
-	}
-	/*
+        vm_object_pager_wakeup(pager);
+    }
+    /*
 	 *	Release reference to pager.
 	 */
-	memory_object_deallocate(pager);
+    memory_object_deallocate(pager);
 }
 
 /*
@@ -2178,17 +2032,14 @@ vm_object_release_pager(
  *		presence of address map (or other) references
  *		to the vm_object.
  */
-kern_return_t
-vm_object_destroy(
-	vm_object_t		object,
-	__unused kern_return_t		reason)
+kern_return_t vm_object_destroy(vm_object_t object, __unused kern_return_t reason)
 {
-	memory_object_t		old_pager;
+    memory_object_t old_pager;
 
-	if (object == VM_OBJECT_NULL)
-		return(KERN_SUCCESS);
+    if (object == VM_OBJECT_NULL)
+        return (KERN_SUCCESS);
 
-	/*
+    /*
 	 *	Remove the pager association immediately.
 	 *
 	 *	This will prevent the memory manager from further
@@ -2197,60 +2048,58 @@ vm_object_destroy(
 	 *	the destroy call.]
 	 */
 
-	vm_object_lock(object);
-	object->can_persist = FALSE;
-	object->named = FALSE;
-	object->alive = FALSE;
+    vm_object_lock(object);
+    object->can_persist = FALSE;
+    object->named = FALSE;
+    object->alive = FALSE;
 
-	if (object->hashed) {
-		lck_mtx_t	*lck;
-		/*
+    if (object->hashed) {
+        lck_mtx_t *lck;
+        /*
 		 *	Rip out the pager from the vm_object now...
 		 */
-		lck = vm_object_hash_lock_spin(object->pager);
-		vm_object_remove(object);
-		vm_object_hash_unlock(lck);
-	}
-	old_pager = object->pager;
-	object->pager = MEMORY_OBJECT_NULL;
-	if (old_pager != MEMORY_OBJECT_NULL)
-		memory_object_control_disable(object->pager_control);
+        lck = vm_object_hash_lock_spin(object->pager);
+        vm_object_remove(object);
+        vm_object_hash_unlock(lck);
+    }
+    old_pager = object->pager;
+    object->pager = MEMORY_OBJECT_NULL;
+    if (old_pager != MEMORY_OBJECT_NULL)
+        memory_object_control_disable(object->pager_control);
 
-	/*
+    /*
 	 * Wait for the existing paging activity (that got
 	 * through before we nulled out the pager) to subside.
 	 */
 
-	vm_object_paging_wait(object, THREAD_UNINT);
-	vm_object_unlock(object);
+    vm_object_paging_wait(object, THREAD_UNINT);
+    vm_object_unlock(object);
 
-	/*
+    /*
 	 *	Terminate the object now.
 	 */
-	if (old_pager != MEMORY_OBJECT_NULL) {
-		vm_object_release_pager(old_pager, object->hashed);
+    if (old_pager != MEMORY_OBJECT_NULL) {
+        vm_object_release_pager(old_pager, object->hashed);
 
-		/* 
+        /* 
 		 * JMM - Release the caller's reference.  This assumes the
 		 * caller had a reference to release, which is a big (but
 		 * currently valid) assumption if this is driven from the
 		 * vnode pager (it is holding a named reference when making
 		 * this call)..
 		 */
-		vm_object_deallocate(object);
-
-	}
-	return(KERN_SUCCESS);
+        vm_object_deallocate(object);
+    }
+    return (KERN_SUCCESS);
 }
-
 
 #if VM_OBJECT_CACHE
 
-#define VM_OBJ_DEACT_ALL_STATS DEBUG
-#if VM_OBJ_DEACT_ALL_STATS
+    #define VM_OBJ_DEACT_ALL_STATS DEBUG
+    #if VM_OBJ_DEACT_ALL_STATS
 uint32_t vm_object_deactivate_all_pages_batches = 0;
 uint32_t vm_object_deactivate_all_pages_pages = 0;
-#endif /* VM_OBJ_DEACT_ALL_STATS */
+    #endif /* VM_OBJ_DEACT_ALL_STATS */
 /*
  *	vm_object_deactivate_all_pages
  *
@@ -2259,54 +2108,47 @@ uint32_t vm_object_deactivate_all_pages_pages = 0;
  *
  *	The object must be locked.
  */
-static void
-vm_object_deactivate_all_pages(
-	register vm_object_t	object)
+static void vm_object_deactivate_all_pages(register vm_object_t object)
 {
-	register vm_page_t	p;
-	int			loop_count;
-#if VM_OBJ_DEACT_ALL_STATS
-	int			pages_count;
-#endif /* VM_OBJ_DEACT_ALL_STATS */
-#define V_O_D_A_P_MAX_BATCH	256
+    register vm_page_t p;
+    int loop_count;
+    #if VM_OBJ_DEACT_ALL_STATS
+    int pages_count;
+    #endif /* VM_OBJ_DEACT_ALL_STATS */
+    #define V_O_D_A_P_MAX_BATCH 256
 
-	loop_count = BATCH_LIMIT(V_O_D_A_P_MAX_BATCH);
-#if VM_OBJ_DEACT_ALL_STATS
-	pages_count = 0;
-#endif /* VM_OBJ_DEACT_ALL_STATS */
-	vm_page_lock_queues();
-	queue_iterate(&object->memq, p, vm_page_t, listq) {
-		if (--loop_count == 0) {
-#if VM_OBJ_DEACT_ALL_STATS
-			hw_atomic_add(&vm_object_deactivate_all_pages_batches,
-				      1);
-			hw_atomic_add(&vm_object_deactivate_all_pages_pages,
-				      pages_count);
-			pages_count = 0;
-#endif /* VM_OBJ_DEACT_ALL_STATS */
-			lck_mtx_yield(&vm_page_queue_lock);
-			loop_count = BATCH_LIMIT(V_O_D_A_P_MAX_BATCH);
-		}
-		if (!p->busy && !p->throttled) {
-#if VM_OBJ_DEACT_ALL_STATS
-			pages_count++;
-#endif /* VM_OBJ_DEACT_ALL_STATS */
-			vm_page_deactivate(p);
-		}
-	}
-#if VM_OBJ_DEACT_ALL_STATS
-	if (pages_count) {
-		hw_atomic_add(&vm_object_deactivate_all_pages_batches, 1);
-		hw_atomic_add(&vm_object_deactivate_all_pages_pages,
-			      pages_count);
-		pages_count = 0;
-	}
-#endif /* VM_OBJ_DEACT_ALL_STATS */
-	vm_page_unlock_queues();
+    loop_count = BATCH_LIMIT(V_O_D_A_P_MAX_BATCH);
+    #if VM_OBJ_DEACT_ALL_STATS
+    pages_count = 0;
+    #endif /* VM_OBJ_DEACT_ALL_STATS */
+    vm_page_lock_queues();
+    queue_iterate (&object->memq, p, vm_page_t, listq) {
+        if (--loop_count == 0) {
+    #if VM_OBJ_DEACT_ALL_STATS
+            hw_atomic_add(&vm_object_deactivate_all_pages_batches, 1);
+            hw_atomic_add(&vm_object_deactivate_all_pages_pages, pages_count);
+            pages_count = 0;
+    #endif /* VM_OBJ_DEACT_ALL_STATS */
+            lck_mtx_yield(&vm_page_queue_lock);
+            loop_count = BATCH_LIMIT(V_O_D_A_P_MAX_BATCH);
+        }
+        if (!p->busy && !p->throttled) {
+    #if VM_OBJ_DEACT_ALL_STATS
+            pages_count++;
+    #endif /* VM_OBJ_DEACT_ALL_STATS */
+            vm_page_deactivate(p);
+        }
+    }
+    #if VM_OBJ_DEACT_ALL_STATS
+    if (pages_count) {
+        hw_atomic_add(&vm_object_deactivate_all_pages_batches, 1);
+        hw_atomic_add(&vm_object_deactivate_all_pages_pages, pages_count);
+        pages_count = 0;
+    }
+    #endif /* VM_OBJ_DEACT_ALL_STATS */
+    vm_page_unlock_queues();
 }
-#endif	/* VM_OBJECT_CACHE */
-
-
+#endif /* VM_OBJECT_CACHE */
 
 /*
  * The "chunk" macros are used by routines below when looking for pages to deactivate.  These
@@ -2329,14 +2171,14 @@ vm_object_deactivate_all_pages(
  * out with all the bits set.  The macros below hide all these details from the caller.
  */
 
-#define PAGES_IN_A_CHUNK	64	/* The number of pages in the chunk must */
-					/* be the same as the number of bits in  */
-					/* the chunk_state_t type. We use 64     */
-					/* just for convenience.		 */
+#define PAGES_IN_A_CHUNK 64 /* The number of pages in the chunk must */
+                            /* be the same as the number of bits in  */
+                            /* the chunk_state_t type. We use 64     */
+                            /* just for convenience.		 */
 
-#define CHUNK_SIZE	(PAGES_IN_A_CHUNK * PAGE_SIZE_64)	/* Size of a chunk in bytes */
+#define CHUNK_SIZE (PAGES_IN_A_CHUNK * PAGE_SIZE_64) /* Size of a chunk in bytes */
 
-typedef uint64_t	chunk_state_t;
+typedef uint64_t chunk_state_t;
 
 /*
  * The bit map uses negative logic, so we start out with all 64 bits set to indicate
@@ -2346,107 +2188,92 @@ typedef uint64_t	chunk_state_t;
  * shadow chain.
  */
 
-#define CHUNK_INIT(c, len) 						\
-	MACRO_BEGIN							\
-	uint64_t p;							\
-									\
-	(c) = 0xffffffffffffffffLL; 					\
-									\
-	for (p = (len) / PAGE_SIZE_64; p < PAGES_IN_A_CHUNK; p++)	\
-		MARK_PAGE_HANDLED(c, p);				\
-	MACRO_END
-
+#define CHUNK_INIT(c, len)                                    \
+    MACRO_BEGIN                                               \
+    uint64_t p;                                               \
+                                                              \
+    (c) = 0xffffffffffffffffLL;                               \
+                                                              \
+    for (p = (len) / PAGE_SIZE_64; p < PAGES_IN_A_CHUNK; p++) \
+        MARK_PAGE_HANDLED(c, p);                              \
+    MACRO_END
 
 /*
  * Return true if all pages in the chunk have not yet been processed.
  */
 
-#define CHUNK_NOT_COMPLETE(c)	((c) != 0)
+#define CHUNK_NOT_COMPLETE(c) ((c) != 0)
 
 /*
  * Return true if the page at offset 'p' in the bit map has already been handled
  * while processing a higher level object in the shadow chain.
  */
 
-#define PAGE_ALREADY_HANDLED(c, p)	(((c) & (1LL << (p))) == 0)
+#define PAGE_ALREADY_HANDLED(c, p) (((c) & (1LL << (p))) == 0)
 
 /*
  * Mark the page at offset 'p' in the bit map as having been processed.
  */
 
-#define MARK_PAGE_HANDLED(c, p) \
-MACRO_BEGIN \
-	(c) = (c) & ~(1LL << (p)); \
-MACRO_END
-
+#define MARK_PAGE_HANDLED(c, p)           \
+    MACRO_BEGIN(c) = (c) & ~(1LL << (p)); \
+    MACRO_END
 
 /*
  * Return true if the page at the given offset has been paged out.  Object is
  * locked upon entry and returned locked.
  */
 
-static boolean_t
-page_is_paged_out(
-	vm_object_t		object,
-	vm_object_offset_t	offset)
+static boolean_t page_is_paged_out(vm_object_t object, vm_object_offset_t offset)
 {
-	kern_return_t	kr;
-	memory_object_t	pager;
+    kern_return_t kr;
+    memory_object_t pager;
 
-	/*
+    /*
 	 * Check the existence map for the page if we have one, otherwise
 	 * ask the pager about this page.
 	 */
 
 #if MACH_PAGEMAP
-	if (object->existence_map) {
-		if (vm_external_state_get(object->existence_map, offset)
-		    == VM_EXTERNAL_STATE_EXISTS) {
-			/*
+    if (object->existence_map) {
+        if (vm_external_state_get(object->existence_map, offset) == VM_EXTERNAL_STATE_EXISTS) {
+            /*
 			 * We found the page
 			 */
 
-			return TRUE;
-		}
-	} else
+            return TRUE;
+        }
+    } else
 #endif
-		if (object->internal &&
-		   object->alive &&
-		   !object->terminating &&
-		   object->pager_ready) {
+        if (object->internal && object->alive && !object->terminating && object->pager_ready) {
 
-		/*
+        /*
 		 * We're already holding a "paging in progress" reference
 		 * so the object can't disappear when we release the lock.
 		 */
 
-		assert(object->paging_in_progress);
-		pager = object->pager;
-		vm_object_unlock(object);
+        assert(object->paging_in_progress);
+        pager = object->pager;
+        vm_object_unlock(object);
 
-		kr = memory_object_data_request(
-			pager,
-			offset + object->paging_offset,
-			0,	/* just poke the pager */
-			VM_PROT_READ,
-			NULL);
+        kr = memory_object_data_request(pager, offset + object->paging_offset,
+                                        0, /* just poke the pager */
+                                        VM_PROT_READ, NULL);
 
-		vm_object_lock(object);
+        vm_object_lock(object);
 
-		if (kr == KERN_SUCCESS) {
+        if (kr == KERN_SUCCESS) {
 
-			/*
+            /*
 			 * We found the page
 			 */
 
-			return TRUE;
-		}
-	}
+            return TRUE;
+        }
+    }
 
-	return FALSE;
+    return FALSE;
 }
-
-
 
 /*
  * Deactivate the pages in the specified object and range.  If kill_page is set, also discard any
@@ -2454,154 +2281,149 @@ page_is_paged_out(
  * a size that is less than or equal to the CHUNK_SIZE.
  */
 
-static void
-deactivate_pages_in_object(
-	vm_object_t		object,
-	vm_object_offset_t	offset,
-	vm_object_size_t	size,
-	boolean_t               kill_page,
-	boolean_t		reusable_page,
+static void deactivate_pages_in_object(vm_object_t object, vm_object_offset_t offset,
+                                       vm_object_size_t size, boolean_t kill_page,
+                                       boolean_t reusable_page,
 #if !MACH_ASSERT
-	__unused
+                                       __unused
 #endif
-	boolean_t		all_reusable,
-	chunk_state_t		*chunk_state)
+                                           boolean_t all_reusable,
+                                       chunk_state_t *chunk_state)
 {
-	vm_page_t	m;
-	int		p;
-	struct vm_page_delayed_work	dw_array[DEFAULT_DELAYED_WORK_LIMIT];
-	struct vm_page_delayed_work	*dwp;
-	int		dw_count;
-	int		dw_limit;
-	unsigned int	reusable = 0;
+    vm_page_t m;
+    int p;
+    struct vm_page_delayed_work dw_array[DEFAULT_DELAYED_WORK_LIMIT];
+    struct vm_page_delayed_work *dwp;
+    int dw_count;
+    int dw_limit;
+    unsigned int reusable = 0;
 
-
-	/*
+    /*
 	 * Examine each page in the chunk.  The variable 'p' is the page number relative to the start of the
 	 * chunk.  Since this routine is called once for each level in the shadow chain, the chunk_state may
 	 * have pages marked as having been processed already.  We stop the loop early if we find we've handled
 	 * all the pages in the chunk.
 	 */
 
-	dwp = &dw_array[0];
-	dw_count = 0;
-	dw_limit = DELAYED_WORK_LIMIT(DEFAULT_DELAYED_WORK_LIMIT);
+    dwp = &dw_array[0];
+    dw_count = 0;
+    dw_limit = DELAYED_WORK_LIMIT(DEFAULT_DELAYED_WORK_LIMIT);
 
-	for(p = 0; size && CHUNK_NOT_COMPLETE(*chunk_state); p++, size -= PAGE_SIZE_64, offset += PAGE_SIZE_64) {
+    for (p = 0; size && CHUNK_NOT_COMPLETE(*chunk_state);
+         p++, size -= PAGE_SIZE_64, offset += PAGE_SIZE_64) {
 
-		/*
+        /*
 		 * If this offset has already been found and handled in a higher level object, then don't
 		 * do anything with it in the current shadow object.
 		 */
 
-		if (PAGE_ALREADY_HANDLED(*chunk_state, p))
-			continue;
-	
-		/*
+        if (PAGE_ALREADY_HANDLED(*chunk_state, p))
+            continue;
+
+        /*
 		 * See if the page at this offset is around.  First check to see if the page is resident,
 		 * then if not, check the existence map or with the pager.
 		 */
 
-	        if ((m = vm_page_lookup(object, offset)) != VM_PAGE_NULL) {
+        if ((m = vm_page_lookup(object, offset)) != VM_PAGE_NULL) {
 
-			/*
+            /*
 			 * We found a page we were looking for.  Mark it as "handled" now in the chunk_state
 			 * so that we won't bother looking for a page at this offset again if there are more
 			 * shadow objects.  Then deactivate the page.
 			 */
 
-			MARK_PAGE_HANDLED(*chunk_state, p);
-	
-			if (( !VM_PAGE_WIRED(m)) && (!m->private) && (!m->gobbled) && (!m->busy) && (!m->laundry)) {
-				int	clear_refmod;
-	
-				clear_refmod = VM_MEM_REFERENCED;
-				dwp->dw_mask = DW_clear_reference;
+            MARK_PAGE_HANDLED(*chunk_state, p);
 
-				if ((kill_page) && (object->internal)) {
-			        	m->precious = FALSE;
-				        m->dirty = FALSE;
+            if ((!VM_PAGE_WIRED(m)) && (!m->private) && (!m->gobbled) && (!m->busy) &&
+                (!m->laundry)) {
+                int clear_refmod;
 
-					clear_refmod |= VM_MEM_MODIFIED;
-					if (m->throttled) {
-						/*
+                clear_refmod = VM_MEM_REFERENCED;
+                dwp->dw_mask = DW_clear_reference;
+
+                if ((kill_page) && (object->internal)) {
+                    m->precious = FALSE;
+                    m->dirty = FALSE;
+
+                    clear_refmod |= VM_MEM_MODIFIED;
+                    if (m->throttled) {
+                        /*
 						 * This page is now clean and
 						 * reclaimable.  Move it out
 						 * of the throttled queue, so
 						 * that vm_pageout_scan() can
 						 * find it.
 						 */
-						dwp->dw_mask |= DW_move_page;
-					}
-#if	MACH_PAGEMAP
-					vm_external_state_clr(object->existence_map, offset);
-#endif	/* MACH_PAGEMAP */
+                        dwp->dw_mask |= DW_move_page;
+                    }
+#if MACH_PAGEMAP
+                    vm_external_state_clr(object->existence_map, offset);
+#endif /* MACH_PAGEMAP */
 
-					if (reusable_page && !m->reusable) {
-						assert(!all_reusable);
-						assert(!object->all_reusable);
-						m->reusable = TRUE;
-						object->reusable_page_count++;
-						assert(object->resident_page_count >= object->reusable_page_count);
-						reusable++;
-					}
-				}
-				pmap_clear_refmod(m->phys_page, clear_refmod);
+                    if (reusable_page && !m->reusable) {
+                        assert(!all_reusable);
+                        assert(!object->all_reusable);
+                        m->reusable = TRUE;
+                        object->reusable_page_count++;
+                        assert(object->resident_page_count >= object->reusable_page_count);
+                        reusable++;
+                    }
+                }
+                pmap_clear_refmod(m->phys_page, clear_refmod);
 
-				if (!m->throttled && !(reusable_page || all_reusable))
-					dwp->dw_mask |= DW_move_page;
-				
-				VM_PAGE_ADD_DELAYED_WORK(dwp, m, dw_count);
+                if (!m->throttled && !(reusable_page || all_reusable))
+                    dwp->dw_mask |= DW_move_page;
 
-				if (dw_count >= dw_limit) {
-					if (reusable) {
-						OSAddAtomic(reusable,
-							    &vm_page_stats_reusable.reusable_count);
-						vm_page_stats_reusable.reusable += reusable;
-						reusable = 0;
-					}
-					vm_page_do_delayed_work(object, &dw_array[0], dw_count);
+                VM_PAGE_ADD_DELAYED_WORK(dwp, m, dw_count);
 
-					dwp = &dw_array[0];
-					dw_count = 0;
-				}
-			}
+                if (dw_count >= dw_limit) {
+                    if (reusable) {
+                        OSAddAtomic(reusable, &vm_page_stats_reusable.reusable_count);
+                        vm_page_stats_reusable.reusable += reusable;
+                        reusable = 0;
+                    }
+                    vm_page_do_delayed_work(object, &dw_array[0], dw_count);
 
-		} else {
+                    dwp = &dw_array[0];
+                    dw_count = 0;
+                }
+            }
 
-			/*
+        } else {
+
+            /*
 			 * The page at this offset isn't memory resident, check to see if it's
 			 * been paged out.  If so, mark it as handled so we don't bother looking
 			 * for it in the shadow chain.
 			 */
 
-			if (page_is_paged_out(object, offset)) {
-				MARK_PAGE_HANDLED(*chunk_state, p);
+            if (page_is_paged_out(object, offset)) {
+                MARK_PAGE_HANDLED(*chunk_state, p);
 
-				/*
+                /*
 				 * If we're killing a non-resident page, then clear the page in the existence 
 				 * map so we don't bother paging it back in if it's touched again in the future.
 				 */
 
-				if ((kill_page) && (object->internal)) {
-#if	MACH_PAGEMAP
-					vm_external_state_clr(object->existence_map, offset);
-#endif	/* MACH_PAGEMAP */
-				}
-			}
-		}
-	}
+                if ((kill_page) && (object->internal)) {
+#if MACH_PAGEMAP
+                    vm_external_state_clr(object->existence_map, offset);
+#endif /* MACH_PAGEMAP */
+                }
+            }
+        }
+    }
 
-	if (reusable) {
-		OSAddAtomic(reusable, &vm_page_stats_reusable.reusable_count);
-		vm_page_stats_reusable.reusable += reusable;	
-		reusable = 0;
-	}
-		
-	if (dw_count)
-		vm_page_do_delayed_work(object, &dw_array[0], dw_count);
+    if (reusable) {
+        OSAddAtomic(reusable, &vm_page_stats_reusable.reusable_count);
+        vm_page_stats_reusable.reusable += reusable;
+        reusable = 0;
+    }
+
+    if (dw_count)
+        vm_page_do_delayed_work(object, &dw_array[0], dw_count);
 }
-
 
 /*
  * Deactive a "chunk" of the given range of the object starting at offset.  A "chunk"
@@ -2612,79 +2434,72 @@ deactivate_pages_in_object(
  * to process has been done.
  */
 
-static vm_object_size_t
-deactivate_a_chunk(
-	vm_object_t		orig_object,
-	vm_object_offset_t	offset,
-	vm_object_size_t	size,
-	boolean_t               kill_page,
-	boolean_t		reusable_page,
-	boolean_t		all_reusable)
+static vm_object_size_t deactivate_a_chunk(vm_object_t orig_object, vm_object_offset_t offset,
+                                           vm_object_size_t size, boolean_t kill_page,
+                                           boolean_t reusable_page, boolean_t all_reusable)
 {
-	vm_object_t		object;
-	vm_object_t		tmp_object;
-	vm_object_size_t	length;
-	chunk_state_t		chunk_state;
+    vm_object_t object;
+    vm_object_t tmp_object;
+    vm_object_size_t length;
+    chunk_state_t chunk_state;
 
-
-	/*
+    /*
 	 * Get set to do a chunk.  We'll do up to CHUNK_SIZE, but no more than the
 	 * remaining size the caller asked for.
 	 */
 
-	length = MIN(size, CHUNK_SIZE);
+    length = MIN(size, CHUNK_SIZE);
 
-	/*
+    /*
 	 * The chunk_state keeps track of which pages we've already processed if there's
 	 * a shadow chain on this object.  At this point, we haven't done anything with this
 	 * range of pages yet, so initialize the state to indicate no pages processed yet.
 	 */
 
-	CHUNK_INIT(chunk_state, length);
-	object = orig_object;
+    CHUNK_INIT(chunk_state, length);
+    object = orig_object;
 
-	/*
+    /*
 	 * Start at the top level object and iterate around the loop once for each object
 	 * in the shadow chain.  We stop processing early if we've already found all the pages
 	 * in the range.  Otherwise we stop when we run out of shadow objects.
 	 */
 
-	while (object && CHUNK_NOT_COMPLETE(chunk_state)) {
-		vm_object_paging_begin(object);
+    while (object && CHUNK_NOT_COMPLETE(chunk_state)) {
+        vm_object_paging_begin(object);
 
-		deactivate_pages_in_object(object, offset, length, kill_page, reusable_page, all_reusable, &chunk_state);
+        deactivate_pages_in_object(object, offset, length, kill_page, reusable_page, all_reusable,
+                                   &chunk_state);
 
-		vm_object_paging_end(object);
+        vm_object_paging_end(object);
 
-		/*
+        /*
 		 * We've finished with this object, see if there's a shadow object.  If
 		 * there is, update the offset and lock the new object.  We also turn off
 		 * kill_page at this point since we only kill pages in the top most object.
 		 */
 
-		tmp_object = object->shadow;
+        tmp_object = object->shadow;
 
-		if (tmp_object) {
-			kill_page = FALSE;
-			reusable_page = FALSE;
-			all_reusable = FALSE;
-		        offset += object->vo_shadow_offset;
-		        vm_object_lock(tmp_object);
-		}
+        if (tmp_object) {
+            kill_page = FALSE;
+            reusable_page = FALSE;
+            all_reusable = FALSE;
+            offset += object->vo_shadow_offset;
+            vm_object_lock(tmp_object);
+        }
 
-		if (object != orig_object)
-		        vm_object_unlock(object);
+        if (object != orig_object)
+            vm_object_unlock(object);
 
-		object = tmp_object;
-	}
+        object = tmp_object;
+    }
 
-	if (object && object != orig_object)
-	        vm_object_unlock(object);
+    if (object && object != orig_object)
+        vm_object_unlock(object);
 
-	return length;
+    return length;
 }
-
-
 
 /*
  * Move any resident pages in the specified range to the inactive queue.  If kill_page is set,
@@ -2692,147 +2507,126 @@ deactivate_a_chunk(
  * to the page.
  */
 
-__private_extern__ void
-vm_object_deactivate_pages(
-	vm_object_t		object,
-	vm_object_offset_t	offset,
-	vm_object_size_t	size,
-	boolean_t               kill_page,
-	boolean_t		reusable_page)
+__private_extern__ void vm_object_deactivate_pages(vm_object_t object, vm_object_offset_t offset,
+                                                   vm_object_size_t size, boolean_t kill_page,
+                                                   boolean_t reusable_page)
 {
-	vm_object_size_t	length;
-	boolean_t		all_reusable;
+    vm_object_size_t length;
+    boolean_t all_reusable;
 
-	/*
+    /*
 	 * We break the range up into chunks and do one chunk at a time.  This is for
 	 * efficiency and performance while handling the shadow chains and the locks.	
 	 * The deactivate_a_chunk() function returns how much of the range it processed.
 	 * We keep calling this routine until the given size is exhausted.
 	 */
 
+    all_reusable = FALSE;
+    if (reusable_page && object->internal && object->vo_size != 0 && object->vo_size == size &&
+        object->reusable_page_count == 0) {
+        all_reusable = TRUE;
+        reusable_page = FALSE;
+    }
 
-	all_reusable = FALSE;
-	if (reusable_page &&
-	    object->internal &&
-	    object->vo_size != 0 &&
-	    object->vo_size == size &&
-	    object->reusable_page_count == 0) {
-		all_reusable = TRUE;
-		reusable_page = FALSE;
-	}
-
-	if ((reusable_page || all_reusable) && object->all_reusable) {
-		/* This means MADV_FREE_REUSABLE has been called twice, which 
+    if ((reusable_page || all_reusable) && object->all_reusable) {
+        /* This means MADV_FREE_REUSABLE has been called twice, which 
 		 * is probably illegal. */
-		return;
-	}
+        return;
+    }
 
-	while (size) {
-		length = deactivate_a_chunk(object, offset, size, kill_page, reusable_page, all_reusable);
+    while (size) {
+        length = deactivate_a_chunk(object, offset, size, kill_page, reusable_page, all_reusable);
 
-		size -= length;
-		offset += length;
-	}
+        size -= length;
+        offset += length;
+    }
 
-	if (all_reusable) {
-		if (!object->all_reusable) {
-			unsigned int reusable;
+    if (all_reusable) {
+        if (!object->all_reusable) {
+            unsigned int reusable;
 
-			object->all_reusable = TRUE;
-			assert(object->reusable_page_count == 0);
-			/* update global stats */
-			reusable = object->resident_page_count;
-			OSAddAtomic(reusable,
-				    &vm_page_stats_reusable.reusable_count);
-			vm_page_stats_reusable.reusable += reusable;
-			vm_page_stats_reusable.all_reusable_calls++;
-		}
-	} else if (reusable_page) {
-		vm_page_stats_reusable.partial_reusable_calls++;
-	}
+            object->all_reusable = TRUE;
+            assert(object->reusable_page_count == 0);
+            /* update global stats */
+            reusable = object->resident_page_count;
+            OSAddAtomic(reusable, &vm_page_stats_reusable.reusable_count);
+            vm_page_stats_reusable.reusable += reusable;
+            vm_page_stats_reusable.all_reusable_calls++;
+        }
+    } else if (reusable_page) {
+        vm_page_stats_reusable.partial_reusable_calls++;
+    }
 }
 
-void
-vm_object_reuse_pages(
-	vm_object_t		object,
-	vm_object_offset_t	start_offset,
-	vm_object_offset_t	end_offset,
-	boolean_t		allow_partial_reuse)
+void vm_object_reuse_pages(vm_object_t object, vm_object_offset_t start_offset,
+                           vm_object_offset_t end_offset, boolean_t allow_partial_reuse)
 {
-	vm_object_offset_t	cur_offset;
-	vm_page_t		m;
-	unsigned int		reused, reusable;
+    vm_object_offset_t cur_offset;
+    vm_page_t m;
+    unsigned int reused, reusable;
 
-#define VM_OBJECT_REUSE_PAGE(object, m, reused)				\
-	MACRO_BEGIN							\
-		if ((m) != VM_PAGE_NULL &&				\
-		    (m)->reusable) {					\
-			assert((object)->reusable_page_count <=		\
-			       (object)->resident_page_count);		\
-			assert((object)->reusable_page_count > 0);	\
-			(object)->reusable_page_count--;		\
-			(m)->reusable = FALSE;				\
-			(reused)++;					\
-		}							\
-	MACRO_END
+#define VM_OBJECT_REUSE_PAGE(object, m, reused)                                 \
+    MACRO_BEGIN                                                                 \
+    if ((m) != VM_PAGE_NULL && (m)->reusable) {                                 \
+        assert((object)->reusable_page_count <= (object)->resident_page_count); \
+        assert((object)->reusable_page_count > 0);                              \
+        (object)->reusable_page_count--;                                        \
+        (m)->reusable = FALSE;                                                  \
+        (reused)++;                                                             \
+    }                                                                           \
+    MACRO_END
 
-	reused = 0;
-	reusable = 0;
+    reused = 0;
+    reusable = 0;
 
-	vm_object_lock_assert_exclusive(object);
+    vm_object_lock_assert_exclusive(object);
 
-	if (object->all_reusable) {
-		assert(object->reusable_page_count == 0);
-		object->all_reusable = FALSE;
-		if (end_offset - start_offset == object->vo_size ||
-		    !allow_partial_reuse) {
-			vm_page_stats_reusable.all_reuse_calls++;
-			reused = object->resident_page_count;
-		} else {
-			vm_page_stats_reusable.partial_reuse_calls++;
-			queue_iterate(&object->memq, m, vm_page_t, listq) {
-				if (m->offset < start_offset ||
-				    m->offset >= end_offset) {
-					m->reusable = TRUE;
-					object->reusable_page_count++;
-					assert(object->resident_page_count >= object->reusable_page_count);
-					continue;
-				} else {
-					assert(!m->reusable);
-					reused++;
-				}
-			}
-		}
-	} else if (object->resident_page_count >
-		   ((end_offset - start_offset) >> PAGE_SHIFT)) {
-		vm_page_stats_reusable.partial_reuse_calls++;
-		for (cur_offset = start_offset;
-		     cur_offset < end_offset;
-		     cur_offset += PAGE_SIZE_64) {
-			if (object->reusable_page_count == 0) {
-				break;
-			}
-			m = vm_page_lookup(object, cur_offset);
-			VM_OBJECT_REUSE_PAGE(object, m, reused);
-		}
-	} else {
-		vm_page_stats_reusable.partial_reuse_calls++;
-		queue_iterate(&object->memq, m, vm_page_t, listq) {
-			if (object->reusable_page_count == 0) {
-				break;
-			}
-			if (m->offset < start_offset ||
-			    m->offset >= end_offset) {
-				continue;
-			}
-			VM_OBJECT_REUSE_PAGE(object, m, reused);
-		}
-	}
+    if (object->all_reusable) {
+        assert(object->reusable_page_count == 0);
+        object->all_reusable = FALSE;
+        if (end_offset - start_offset == object->vo_size || !allow_partial_reuse) {
+            vm_page_stats_reusable.all_reuse_calls++;
+            reused = object->resident_page_count;
+        } else {
+            vm_page_stats_reusable.partial_reuse_calls++;
+            queue_iterate (&object->memq, m, vm_page_t, listq) {
+                if (m->offset < start_offset || m->offset >= end_offset) {
+                    m->reusable = TRUE;
+                    object->reusable_page_count++;
+                    assert(object->resident_page_count >= object->reusable_page_count);
+                    continue;
+                } else {
+                    assert(!m->reusable);
+                    reused++;
+                }
+            }
+        }
+    } else if (object->resident_page_count > ((end_offset - start_offset) >> PAGE_SHIFT)) {
+        vm_page_stats_reusable.partial_reuse_calls++;
+        for (cur_offset = start_offset; cur_offset < end_offset; cur_offset += PAGE_SIZE_64) {
+            if (object->reusable_page_count == 0) {
+                break;
+            }
+            m = vm_page_lookup(object, cur_offset);
+            VM_OBJECT_REUSE_PAGE(object, m, reused);
+        }
+    } else {
+        vm_page_stats_reusable.partial_reuse_calls++;
+        queue_iterate (&object->memq, m, vm_page_t, listq) {
+            if (object->reusable_page_count == 0) {
+                break;
+            }
+            if (m->offset < start_offset || m->offset >= end_offset) {
+                continue;
+            }
+            VM_OBJECT_REUSE_PAGE(object, m, reused);
+        }
+    }
 
-	/* update global stats */
-	OSAddAtomic(reusable-reused, &vm_page_stats_reusable.reusable_count);
-	vm_page_stats_reusable.reused += reused;
-	vm_page_stats_reusable.reusable += reusable;
+    /* update global stats */
+    OSAddAtomic(reusable - reused, &vm_page_stats_reusable.reusable_count);
+    vm_page_stats_reusable.reused += reused;
+    vm_page_stats_reusable.reusable += reusable;
 }
 
 /*
@@ -2859,143 +2653,128 @@ vm_object_reuse_pages(
  *              pmap.
  */
 
-__private_extern__ void
-vm_object_pmap_protect(
-	register vm_object_t		object,
-	register vm_object_offset_t	offset,
-	vm_object_size_t		size,
-	pmap_t				pmap,
-	vm_map_offset_t			pmap_start,
-	vm_prot_t			prot)
+__private_extern__ void vm_object_pmap_protect(register vm_object_t object,
+                                               register vm_object_offset_t offset,
+                                               vm_object_size_t size, pmap_t pmap,
+                                               vm_map_offset_t pmap_start, vm_prot_t prot)
 {
-	if (object == VM_OBJECT_NULL)
-	    return;
-	size = vm_object_round_page(size);
-	offset = vm_object_trunc_page(offset);
+    if (object == VM_OBJECT_NULL)
+        return;
+    size = vm_object_round_page(size);
+    offset = vm_object_trunc_page(offset);
 
-	vm_object_lock(object);
+    vm_object_lock(object);
 
-	if (object->phys_contiguous) {
-		if (pmap != NULL) {
-			vm_object_unlock(object);
-			pmap_protect(pmap, pmap_start, pmap_start + size, prot);
-		} else {
-			vm_object_offset_t phys_start, phys_end, phys_addr;
+    if (object->phys_contiguous) {
+        if (pmap != NULL) {
+            vm_object_unlock(object);
+            pmap_protect(pmap, pmap_start, pmap_start + size, prot);
+        } else {
+            vm_object_offset_t phys_start, phys_end, phys_addr;
 
-			phys_start = object->vo_shadow_offset + offset;
-			phys_end = phys_start + size;
-			assert(phys_start <= phys_end);
-			assert(phys_end <= object->vo_shadow_offset + object->vo_size);
-			vm_object_unlock(object);
+            phys_start = object->vo_shadow_offset + offset;
+            phys_end = phys_start + size;
+            assert(phys_start <= phys_end);
+            assert(phys_end <= object->vo_shadow_offset + object->vo_size);
+            vm_object_unlock(object);
 
-			for (phys_addr = phys_start;
-			     phys_addr < phys_end;
-			     phys_addr += PAGE_SIZE_64) {
-				pmap_page_protect((ppnum_t) (phys_addr >> PAGE_SHIFT), prot);
-			}
-		}
-		return;
-	}
+            for (phys_addr = phys_start; phys_addr < phys_end; phys_addr += PAGE_SIZE_64) {
+                pmap_page_protect((ppnum_t)(phys_addr >> PAGE_SHIFT), prot);
+            }
+        }
+        return;
+    }
 
-	assert(object->internal);
+    assert(object->internal);
 
-	while (TRUE) {
-	   if (ptoa_64(object->resident_page_count) > size/2 && pmap != PMAP_NULL) {
-		vm_object_unlock(object);
-		pmap_protect(pmap, pmap_start, pmap_start + size, prot);
-		return;
-	    }
+    while (TRUE) {
+        if (ptoa_64(object->resident_page_count) > size / 2 && pmap != PMAP_NULL) {
+            vm_object_unlock(object);
+            pmap_protect(pmap, pmap_start, pmap_start + size, prot);
+            return;
+        }
 
-	    /* if we are doing large ranges with respect to resident */
-	    /* page count then we should interate over pages otherwise */
-	    /* inverse page look-up will be faster */
-	    if (ptoa_64(object->resident_page_count / 4) <  size) {
-		vm_page_t		p;
-		vm_object_offset_t	end;
+        /* if we are doing large ranges with respect to resident */
+        /* page count then we should interate over pages otherwise */
+        /* inverse page look-up will be faster */
+        if (ptoa_64(object->resident_page_count / 4) < size) {
+            vm_page_t p;
+            vm_object_offset_t end;
 
-		end = offset + size;
+            end = offset + size;
 
-		if (pmap != PMAP_NULL) {
-		  queue_iterate(&object->memq, p, vm_page_t, listq) {
-		    if (!p->fictitious &&
-			(offset <= p->offset) && (p->offset < end)) {
-			vm_map_offset_t start;
+            if (pmap != PMAP_NULL) {
+                queue_iterate (&object->memq, p, vm_page_t, listq) {
+                    if (!p->fictitious && (offset <= p->offset) && (p->offset < end)) {
+                        vm_map_offset_t start;
 
-			start = pmap_start + p->offset - offset;
-			pmap_protect(pmap, start, start + PAGE_SIZE_64, prot);
-		    }
-		  }
-		} else {
-		  queue_iterate(&object->memq, p, vm_page_t, listq) {
-		    if (!p->fictitious &&
-			(offset <= p->offset) && (p->offset < end)) {
+                        start = pmap_start + p->offset - offset;
+                        pmap_protect(pmap, start, start + PAGE_SIZE_64, prot);
+                    }
+                }
+            } else {
+                queue_iterate (&object->memq, p, vm_page_t, listq) {
+                    if (!p->fictitious && (offset <= p->offset) && (p->offset < end)) {
 
-		        pmap_page_protect(p->phys_page, prot);
-		    }
-		  }
-		}
-	   } else {
-		vm_page_t		p;
-		vm_object_offset_t	end;
-		vm_object_offset_t	target_off;
+                        pmap_page_protect(p->phys_page, prot);
+                    }
+                }
+            }
+        } else {
+            vm_page_t p;
+            vm_object_offset_t end;
+            vm_object_offset_t target_off;
 
-		end = offset + size;
+            end = offset + size;
 
-		if (pmap != PMAP_NULL) {
-			for(target_off = offset; 
-			    target_off < end;
-			    target_off += PAGE_SIZE) {
-				p = vm_page_lookup(object, target_off);
-				if (p != VM_PAGE_NULL) {
-					vm_object_offset_t start;
-					start = pmap_start + 
-						(p->offset - offset);
-					pmap_protect(pmap, start, 
-						     start + PAGE_SIZE, prot);
-				}
-		    	}
-		} else {
-			for(target_off = offset; 
-				target_off < end; target_off += PAGE_SIZE) {
-				p = vm_page_lookup(object, target_off);
-				if (p != VM_PAGE_NULL) {
-				        pmap_page_protect(p->phys_page, prot);
-				}
-		    	}
-		}
-	  }
+            if (pmap != PMAP_NULL) {
+                for (target_off = offset; target_off < end; target_off += PAGE_SIZE) {
+                    p = vm_page_lookup(object, target_off);
+                    if (p != VM_PAGE_NULL) {
+                        vm_object_offset_t start;
+                        start = pmap_start + (p->offset - offset);
+                        pmap_protect(pmap, start, start + PAGE_SIZE, prot);
+                    }
+                }
+            } else {
+                for (target_off = offset; target_off < end; target_off += PAGE_SIZE) {
+                    p = vm_page_lookup(object, target_off);
+                    if (p != VM_PAGE_NULL) {
+                        pmap_page_protect(p->phys_page, prot);
+                    }
+                }
+            }
+        }
 
-	    if (prot == VM_PROT_NONE) {
-		/*
+        if (prot == VM_PROT_NONE) {
+            /*
 		 * Must follow shadow chain to remove access
 		 * to pages in shadowed objects.
 		 */
-		register vm_object_t	next_object;
+            register vm_object_t next_object;
 
-		next_object = object->shadow;
-		if (next_object != VM_OBJECT_NULL) {
-		    offset += object->vo_shadow_offset;
-		    vm_object_lock(next_object);
-		    vm_object_unlock(object);
-		    object = next_object;
-		}
-		else {
-		    /*
+            next_object = object->shadow;
+            if (next_object != VM_OBJECT_NULL) {
+                offset += object->vo_shadow_offset;
+                vm_object_lock(next_object);
+                vm_object_unlock(object);
+                object = next_object;
+            } else {
+                /*
 		     * End of chain - we are done.
 		     */
-		    break;
-		}
-	    }
-	    else {
-		/*
+                break;
+            }
+        } else {
+            /*
 		 * Pages in shadowed objects may never have
 		 * write permission - we may stop here.
 		 */
-		break;
-	    }
-	}
+            break;
+        }
+    }
 
-	vm_object_unlock(object);
+    vm_object_unlock(object);
 }
 
 /*
@@ -3028,36 +2807,34 @@ vm_object_pmap_protect(
  *		an error, this parameter will contain the value
  *		VM_OBJECT_NULL.
  */
-__private_extern__ kern_return_t
-vm_object_copy_slowly(
-	register vm_object_t	src_object,
-	vm_object_offset_t	src_offset,
-	vm_object_size_t	size,
-	boolean_t		interruptible,
-	vm_object_t		*_result_object)	/* OUT */
+__private_extern__ kern_return_t vm_object_copy_slowly(register vm_object_t src_object,
+                                                       vm_object_offset_t src_offset,
+                                                       vm_object_size_t size,
+                                                       boolean_t interruptible,
+                                                       vm_object_t *_result_object) /* OUT */
 {
-	vm_object_t		new_object;
-	vm_object_offset_t	new_offset;
+    vm_object_t new_object;
+    vm_object_offset_t new_offset;
 
-	struct vm_object_fault_info fault_info;
+    struct vm_object_fault_info fault_info;
 
-	XPR(XPR_VM_OBJECT, "v_o_c_slowly obj 0x%x off 0x%x size 0x%x\n",
-	    src_object, src_offset, size, 0, 0);
+    XPR(XPR_VM_OBJECT, "v_o_c_slowly obj 0x%x off 0x%x size 0x%x\n", src_object, src_offset, size,
+        0, 0);
 
-	if (size == 0) {
-		vm_object_unlock(src_object);
-		*_result_object = VM_OBJECT_NULL;
-		return(KERN_INVALID_ARGUMENT);
-	}
+    if (size == 0) {
+        vm_object_unlock(src_object);
+        *_result_object = VM_OBJECT_NULL;
+        return (KERN_INVALID_ARGUMENT);
+    }
 
-	/*
+    /*
 	 *	Prevent destruction of the source object while we copy.
 	 */
 
-	vm_object_reference_locked(src_object);
-	vm_object_unlock(src_object);
+    vm_object_reference_locked(src_object);
+    vm_object_unlock(src_object);
 
-	/*
+    /*
 	 *	Create a new object to hold the copied pages.
 	 *	A few notes:
 	 *		We fill the new object starting at offset 0,
@@ -3066,79 +2843,72 @@ vm_object_copy_slowly(
 	 *		 this routine, since we have the only reference.
 	 */
 
-	new_object = vm_object_allocate(size);
-	new_offset = 0;
+    new_object = vm_object_allocate(size);
+    new_offset = 0;
 
-	assert(size == trunc_page_64(size));	/* Will the loop terminate? */
+    assert(size == trunc_page_64(size)); /* Will the loop terminate? */
 
-	fault_info.interruptible = interruptible;
-	fault_info.behavior  = VM_BEHAVIOR_SEQUENTIAL;
-	fault_info.user_tag  = 0;
-	fault_info.lo_offset = src_offset;
-	fault_info.hi_offset = src_offset + size;
-	fault_info.no_cache  = FALSE;
-	fault_info.stealth = TRUE;
-	fault_info.io_sync = FALSE;
-	fault_info.cs_bypass = FALSE;
-	fault_info.mark_zf_absent = FALSE;
-	fault_info.batch_pmap_op = FALSE;
+    fault_info.interruptible = interruptible;
+    fault_info.behavior = VM_BEHAVIOR_SEQUENTIAL;
+    fault_info.user_tag = 0;
+    fault_info.lo_offset = src_offset;
+    fault_info.hi_offset = src_offset + size;
+    fault_info.no_cache = FALSE;
+    fault_info.stealth = TRUE;
+    fault_info.io_sync = FALSE;
+    fault_info.cs_bypass = FALSE;
+    fault_info.mark_zf_absent = FALSE;
+    fault_info.batch_pmap_op = FALSE;
 
-	for ( ;
-	    size != 0 ;
-	    src_offset += PAGE_SIZE_64, 
-			new_offset += PAGE_SIZE_64, size -= PAGE_SIZE_64
-	    ) {
-		vm_page_t	new_page;
-		vm_fault_return_t result;
+    for (; size != 0;
+         src_offset += PAGE_SIZE_64, new_offset += PAGE_SIZE_64, size -= PAGE_SIZE_64) {
+        vm_page_t new_page;
+        vm_fault_return_t result;
 
-		vm_object_lock(new_object);
+        vm_object_lock(new_object);
 
-		while ((new_page = vm_page_alloc(new_object, new_offset))
-				== VM_PAGE_NULL) {
+        while ((new_page = vm_page_alloc(new_object, new_offset)) == VM_PAGE_NULL) {
 
-			vm_object_unlock(new_object);
+            vm_object_unlock(new_object);
 
-			if (!vm_page_wait(interruptible)) {
-				vm_object_deallocate(new_object);
-				vm_object_deallocate(src_object);
-				*_result_object = VM_OBJECT_NULL;
-				return(MACH_SEND_INTERRUPTED);
-			}
-			vm_object_lock(new_object);
-		}
-		vm_object_unlock(new_object);
+            if (!vm_page_wait(interruptible)) {
+                vm_object_deallocate(new_object);
+                vm_object_deallocate(src_object);
+                *_result_object = VM_OBJECT_NULL;
+                return (MACH_SEND_INTERRUPTED);
+            }
+            vm_object_lock(new_object);
+        }
+        vm_object_unlock(new_object);
 
-		do {
-			vm_prot_t	prot = VM_PROT_READ;
-			vm_page_t	_result_page;
-			vm_page_t	top_page;
-			register
-			vm_page_t	result_page;
-			kern_return_t	error_code;
+        do {
+            vm_prot_t prot = VM_PROT_READ;
+            vm_page_t _result_page;
+            vm_page_t top_page;
+            register vm_page_t result_page;
+            kern_return_t error_code;
 
-			vm_object_lock(src_object);
-			vm_object_paging_begin(src_object);
+            vm_object_lock(src_object);
+            vm_object_paging_begin(src_object);
 
-			if (size > (vm_size_t) -1) {
-				/* 32-bit overflow */
-				fault_info.cluster_size = (vm_size_t) (0 - PAGE_SIZE);
-			} else {
-				fault_info.cluster_size = (vm_size_t) size;
-				assert(fault_info.cluster_size == size);
-			}
+            if (size > (vm_size_t)-1) {
+                /* 32-bit overflow */
+                fault_info.cluster_size = (vm_size_t)(0 - PAGE_SIZE);
+            } else {
+                fault_info.cluster_size = (vm_size_t)size;
+                assert(fault_info.cluster_size == size);
+            }
 
-			XPR(XPR_VM_FAULT,"vm_object_copy_slowly -> vm_fault_page",0,0,0,0,0);
-			result = vm_fault_page(src_object, src_offset,
-				VM_PROT_READ, FALSE,
-				&prot, &_result_page, &top_page,
-			        (int *)0,
-				&error_code, FALSE, FALSE, &fault_info);
+            XPR(XPR_VM_FAULT, "vm_object_copy_slowly -> vm_fault_page", 0, 0, 0, 0, 0);
+            result =
+                vm_fault_page(src_object, src_offset, VM_PROT_READ, FALSE, &prot, &_result_page,
+                              &top_page, (int *)0, &error_code, FALSE, FALSE, &fault_info);
 
-			switch(result) {
-			case VM_FAULT_SUCCESS:
-				result_page = _result_page;
+            switch (result) {
+            case VM_FAULT_SUCCESS:
+                result_page = _result_page;
 
-				/*
+                /*
 				 *	Copy the page to the new object.
 				 *
 				 *	POLICY DECISION:
@@ -3147,64 +2917,61 @@ vm_object_copy_slowly(
 				 *		of copying.
 				 */
 
-				vm_page_copy(result_page, new_page);
-				vm_object_unlock(result_page->object);
+                vm_page_copy(result_page, new_page);
+                vm_object_unlock(result_page->object);
 
-				/*
+                /*
 				 *	Let go of both pages (make them
 				 *	not busy, perform wakeup, activate).
 				 */
-				vm_object_lock(new_object);
-				SET_PAGE_DIRTY(new_page, FALSE);
-				PAGE_WAKEUP_DONE(new_page);
-				vm_object_unlock(new_object);
+                vm_object_lock(new_object);
+                SET_PAGE_DIRTY(new_page, FALSE);
+                PAGE_WAKEUP_DONE(new_page);
+                vm_object_unlock(new_object);
 
-				vm_object_lock(result_page->object);
-				PAGE_WAKEUP_DONE(result_page);
+                vm_object_lock(result_page->object);
+                PAGE_WAKEUP_DONE(result_page);
 
-				vm_page_lockspin_queues();
-				if (!result_page->active &&
-				    !result_page->inactive &&
-				    !result_page->throttled)
-					vm_page_activate(result_page);
-				vm_page_activate(new_page);
-				vm_page_unlock_queues();
+                vm_page_lockspin_queues();
+                if (!result_page->active && !result_page->inactive && !result_page->throttled)
+                    vm_page_activate(result_page);
+                vm_page_activate(new_page);
+                vm_page_unlock_queues();
 
-				/*
+                /*
 				 *	Release paging references and
 				 *	top-level placeholder page, if any.
 				 */
 
-				vm_fault_cleanup(result_page->object,
-						 top_page);
+                vm_fault_cleanup(result_page->object, top_page);
 
-				break;
-				
-			case VM_FAULT_RETRY:
-				break;
+                break;
 
-			case VM_FAULT_MEMORY_SHORTAGE:
-				if (vm_page_wait(interruptible))
-					break;
-				/* fall thru */
+            case VM_FAULT_RETRY:
+                break;
 
-			case VM_FAULT_INTERRUPTED:
-				vm_object_lock(new_object);
-				VM_PAGE_FREE(new_page);
-				vm_object_unlock(new_object);
-					
-				vm_object_deallocate(new_object);
-				vm_object_deallocate(src_object);
-				*_result_object = VM_OBJECT_NULL;
-				return(MACH_SEND_INTERRUPTED);
+            case VM_FAULT_MEMORY_SHORTAGE:
+                if (vm_page_wait(interruptible))
+                    break;
+                /* fall thru */
 
-			case VM_FAULT_SUCCESS_NO_VM_PAGE:
-				/* success but no VM page: fail */
-				vm_object_paging_end(src_object);
-				vm_object_unlock(src_object);
-				/*FALLTHROUGH*/
-			case VM_FAULT_MEMORY_ERROR:
-				/*
+            case VM_FAULT_INTERRUPTED:
+                vm_object_lock(new_object);
+                VM_PAGE_FREE(new_page);
+                vm_object_unlock(new_object);
+
+                vm_object_deallocate(new_object);
+                vm_object_deallocate(src_object);
+                *_result_object = VM_OBJECT_NULL;
+                return (MACH_SEND_INTERRUPTED);
+
+            case VM_FAULT_SUCCESS_NO_VM_PAGE:
+                /* success but no VM page: fail */
+                vm_object_paging_end(src_object);
+                vm_object_unlock(src_object);
+                /*FALLTHROUGH*/
+            case VM_FAULT_MEMORY_ERROR:
+                /*
 				 * A policy choice:
 				 *	(a) ignore pages that we can't
 				 *	    copy
@@ -3212,29 +2979,29 @@ vm_object_copy_slowly(
 				 *	    any page fails [chosen]
 				 */
 
-				vm_object_lock(new_object);
-				VM_PAGE_FREE(new_page);
-				vm_object_unlock(new_object);
+                vm_object_lock(new_object);
+                VM_PAGE_FREE(new_page);
+                vm_object_unlock(new_object);
 
-				vm_object_deallocate(new_object);
-				vm_object_deallocate(src_object);
-				*_result_object = VM_OBJECT_NULL;
-				return(error_code ? error_code:
-				       KERN_MEMORY_ERROR);
+                vm_object_deallocate(new_object);
+                vm_object_deallocate(src_object);
+                *_result_object = VM_OBJECT_NULL;
+                return (error_code ? error_code : KERN_MEMORY_ERROR);
 
-			default:
-				panic("vm_object_copy_slowly: unexpected error"
-				      " 0x%x from vm_fault_page()\n", result);
-			}
-		} while (result != VM_FAULT_SUCCESS);
-	}
+            default:
+                panic("vm_object_copy_slowly: unexpected error"
+                      " 0x%x from vm_fault_page()\n",
+                      result);
+            }
+        } while (result != VM_FAULT_SUCCESS);
+    }
 
-	/*
+    /*
 	 *	Lose the extra reference, and return our object.
 	 */
-	vm_object_deallocate(src_object);
-	*_result_object = new_object;
-	return(KERN_SUCCESS);
+    vm_object_deallocate(src_object);
+    *_result_object = new_object;
+    return (KERN_SUCCESS);
 }
 
 /*
@@ -3255,62 +3022,59 @@ vm_object_copy_slowly(
  */
 
 /*ARGSUSED*/
-__private_extern__ boolean_t
-vm_object_copy_quickly(
-	vm_object_t		*_object,		/* INOUT */
-	__unused vm_object_offset_t	offset,	/* IN */
-	__unused vm_object_size_t	size,	/* IN */
-	boolean_t		*_src_needs_copy,	/* OUT */
-	boolean_t		*_dst_needs_copy)	/* OUT */
+__private_extern__ boolean_t vm_object_copy_quickly(vm_object_t *_object,               /* INOUT */
+                                                    __unused vm_object_offset_t offset, /* IN */
+                                                    __unused vm_object_size_t size,     /* IN */
+                                                    boolean_t *_src_needs_copy,         /* OUT */
+                                                    boolean_t *_dst_needs_copy)         /* OUT */
 {
-	vm_object_t	object = *_object;
-	memory_object_copy_strategy_t copy_strategy;
+    vm_object_t object = *_object;
+    memory_object_copy_strategy_t copy_strategy;
 
-	XPR(XPR_VM_OBJECT, "v_o_c_quickly obj 0x%x off 0x%x size 0x%x\n",
-	    *_object, offset, size, 0, 0);
-	if (object == VM_OBJECT_NULL) {
-		*_src_needs_copy = FALSE;
-		*_dst_needs_copy = FALSE;
-		return(TRUE);
-	}
+    XPR(XPR_VM_OBJECT, "v_o_c_quickly obj 0x%x off 0x%x size 0x%x\n", *_object, offset, size, 0, 0);
+    if (object == VM_OBJECT_NULL) {
+        *_src_needs_copy = FALSE;
+        *_dst_needs_copy = FALSE;
+        return (TRUE);
+    }
 
-	vm_object_lock(object);
+    vm_object_lock(object);
 
-	copy_strategy = object->copy_strategy;
+    copy_strategy = object->copy_strategy;
 
-	switch (copy_strategy) {
-	case MEMORY_OBJECT_COPY_SYMMETRIC:
+    switch (copy_strategy) {
+    case MEMORY_OBJECT_COPY_SYMMETRIC:
 
-		/*
+        /*
 		 *	Symmetric copy strategy.
 		 *	Make another reference to the object.
 		 *	Leave object/offset unchanged.
 		 */
 
-		vm_object_reference_locked(object);
-		object->shadowed = TRUE;
-		vm_object_unlock(object);
+        vm_object_reference_locked(object);
+        object->shadowed = TRUE;
+        vm_object_unlock(object);
 
-		/*
+        /*
 		 *	Both source and destination must make
 		 *	shadows, and the source must be made
 		 *	read-only if not already.
 		 */
 
-		*_src_needs_copy = TRUE;
-		*_dst_needs_copy = TRUE;
+        *_src_needs_copy = TRUE;
+        *_dst_needs_copy = TRUE;
 
-		break;
+        break;
 
-	case MEMORY_OBJECT_COPY_DELAY:
-		vm_object_unlock(object);
-		return(FALSE);
+    case MEMORY_OBJECT_COPY_DELAY:
+        vm_object_unlock(object);
+        return (FALSE);
 
-	default:
-		vm_object_unlock(object);
-		return(FALSE);
-	}
-	return(TRUE);
+    default:
+        vm_object_unlock(object);
+        return (FALSE);
+    }
+    return (TRUE);
 }
 
 static int copy_call_count = 0;
@@ -3335,19 +3099,16 @@ static int copy_call_restart_count = 0;
  *		If the return value indicates an error, this parameter
  *		is not valid.
  */
-static kern_return_t
-vm_object_copy_call(
-	vm_object_t		src_object,
-	vm_object_offset_t	src_offset,
-	vm_object_size_t	size,
-	vm_object_t		*_result_object)	/* OUT */
+static kern_return_t vm_object_copy_call(vm_object_t src_object, vm_object_offset_t src_offset,
+                                         vm_object_size_t size,
+                                         vm_object_t *_result_object) /* OUT */
 {
-	kern_return_t	kr;
-	vm_object_t	copy;
-	boolean_t	check_ready = FALSE;
-	uint32_t	try_failed_count = 0;
+    kern_return_t kr;
+    vm_object_t copy;
+    boolean_t check_ready = FALSE;
+    uint32_t try_failed_count = 0;
 
-	/*
+    /*
 	 *	If a copy is already in progress, wait and retry.
 	 *
 	 *	XXX
@@ -3360,24 +3121,23 @@ vm_object_copy_call(
 	 *	thread is obtaining -- is it worth adding to the
 	 *	vm object structure? Depends how common this case it.
 	 */
-	copy_call_count++;
-	while (vm_object_wanted(src_object, VM_OBJECT_EVENT_COPY_CALL)) {
-		vm_object_sleep(src_object, VM_OBJECT_EVENT_COPY_CALL,
-			       THREAD_UNINT);
-		copy_call_restart_count++;
-	}
+    copy_call_count++;
+    while (vm_object_wanted(src_object, VM_OBJECT_EVENT_COPY_CALL)) {
+        vm_object_sleep(src_object, VM_OBJECT_EVENT_COPY_CALL, THREAD_UNINT);
+        copy_call_restart_count++;
+    }
 
-	/*
+    /*
 	 *	Indicate (for the benefit of memory_object_create_copy)
 	 *	that we want a copy for src_object. (Note that we cannot
 	 *	do a real assert_wait before calling memory_object_copy,
 	 *	so we simply set the flag.)
 	 */
 
-	vm_object_set_wanted(src_object, VM_OBJECT_EVENT_COPY_CALL);
-	vm_object_unlock(src_object);
+    vm_object_set_wanted(src_object, VM_OBJECT_EVENT_COPY_CALL);
+    vm_object_unlock(src_object);
 
-	/*
+    /*
 	 *	Ask the memory manager to give us a memory object
 	 *	which represents a copy of the src object.
 	 *	The memory manager may give us a memory object
@@ -3386,55 +3146,54 @@ vm_object_copy_call(
 	 *	via memory_object_create_copy.
 	 */
 
-	kr = KERN_FAILURE;	/* XXX need to change memory_object.defs */
-	if (kr != KERN_SUCCESS) {
-		return kr;
-	}
+    kr = KERN_FAILURE; /* XXX need to change memory_object.defs */
+    if (kr != KERN_SUCCESS) {
+        return kr;
+    }
 
-	/*
+    /*
 	 *	Wait for the copy to arrive.
 	 */
-	vm_object_lock(src_object);
-	while (vm_object_wanted(src_object, VM_OBJECT_EVENT_COPY_CALL)) {
-		vm_object_sleep(src_object, VM_OBJECT_EVENT_COPY_CALL,
-			       THREAD_UNINT);
-		copy_call_sleep_count++;
-	}
+    vm_object_lock(src_object);
+    while (vm_object_wanted(src_object, VM_OBJECT_EVENT_COPY_CALL)) {
+        vm_object_sleep(src_object, VM_OBJECT_EVENT_COPY_CALL, THREAD_UNINT);
+        copy_call_sleep_count++;
+    }
 Retry:
-	assert(src_object->copy != VM_OBJECT_NULL);
-	copy = src_object->copy;
-	if (!vm_object_lock_try(copy)) {
-		vm_object_unlock(src_object);
+    assert(src_object->copy != VM_OBJECT_NULL);
+    copy = src_object->copy;
+    if (!vm_object_lock_try(copy)) {
+        vm_object_unlock(src_object);
 
-		try_failed_count++;
-		mutex_pause(try_failed_count);	/* wait a bit */
+        try_failed_count++;
+        mutex_pause(try_failed_count); /* wait a bit */
 
-		vm_object_lock(src_object);
-		goto Retry;
-	}
-	if (copy->vo_size < src_offset+size)
-		copy->vo_size = src_offset+size;
+        vm_object_lock(src_object);
+        goto Retry;
+    }
+    if (copy->vo_size < src_offset + size)
+        copy->vo_size = src_offset + size;
 
-	if (!copy->pager_ready)
-		check_ready = TRUE;
+    if (!copy->pager_ready)
+        check_ready = TRUE;
 
-	/*
+    /*
 	 *	Return the copy.
 	 */
-	*_result_object = copy;
-	vm_object_unlock(copy);
-	vm_object_unlock(src_object);
+    *_result_object = copy;
+    vm_object_unlock(copy);
+    vm_object_unlock(src_object);
 
-	/* Wait for the copy to be ready. */
-	if (check_ready == TRUE) {
-		vm_object_lock(copy);
-		while (!copy->pager_ready) {
-			vm_object_sleep(copy, VM_OBJECT_EVENT_PAGER_READY, THREAD_UNINT);
-		}
-		vm_object_unlock(copy);
-	}
+    /* Wait for the copy to be ready. */
+    if (check_ready == TRUE) {
+        vm_object_lock(copy);
+        while (!copy->pager_ready) {
+            vm_object_sleep(copy, VM_OBJECT_EVENT_PAGER_READY, THREAD_UNINT);
+        }
+        vm_object_unlock(copy);
+    }
 
-	return KERN_SUCCESS;
+    return KERN_SUCCESS;
 }
 
 static int copy_delayed_lock_collisions = 0;
@@ -3456,21 +3215,18 @@ static int copy_delayed_protect_iterate = 0;
  *		This routine will not block waiting for user-generated
  *		events.  It is not interruptible.
  */
-__private_extern__ vm_object_t
-vm_object_copy_delayed(
-	vm_object_t		src_object,
-	vm_object_offset_t	src_offset,
-	vm_object_size_t	size,
-	boolean_t		src_object_shared)
+__private_extern__ vm_object_t vm_object_copy_delayed(vm_object_t src_object,
+                                                      vm_object_offset_t src_offset,
+                                                      vm_object_size_t size,
+                                                      boolean_t src_object_shared)
 {
-	vm_object_t		new_copy = VM_OBJECT_NULL;
-	vm_object_t		old_copy;
-	vm_page_t		p;
-	vm_object_size_t	copy_size = src_offset + size;
+    vm_object_t new_copy = VM_OBJECT_NULL;
+    vm_object_t old_copy;
+    vm_page_t p;
+    vm_object_size_t copy_size = src_offset + size;
 
-
-	int collisions = 0;
-	/*
+    int collisions = 0;
+    /*
 	 *	The user-level memory manager wants to see all of the changes
 	 *	to this object, but it has promised not to make any changes on
  	 *	its own.
@@ -3509,68 +3265,66 @@ vm_object_copy_delayed(
 	 *	the original object must be done carefully, to avoid deadlock.
 	 */
 
- Retry:
- 
-	/*
+Retry:
+
+    /*
 	 * Wait for paging in progress.
 	 */
-	if (!src_object->true_share &&
-	    (src_object->paging_in_progress != 0 ||
-	     src_object->activity_in_progress != 0)) {
-	        if (src_object_shared == TRUE) {
-		        vm_object_unlock(src_object);
-			vm_object_lock(src_object);
-			src_object_shared = FALSE;
-			goto Retry;
-		}
-		vm_object_paging_wait(src_object, THREAD_UNINT);
-	}
-	/*
+    if (!src_object->true_share &&
+        (src_object->paging_in_progress != 0 || src_object->activity_in_progress != 0)) {
+        if (src_object_shared == TRUE) {
+            vm_object_unlock(src_object);
+            vm_object_lock(src_object);
+            src_object_shared = FALSE;
+            goto Retry;
+        }
+        vm_object_paging_wait(src_object, THREAD_UNINT);
+    }
+    /*
 	 *	See whether we can reuse the result of a previous
 	 *	copy operation.
 	 */
 
-	old_copy = src_object->copy;
-	if (old_copy != VM_OBJECT_NULL) {
-	        int lock_granted;
+    old_copy = src_object->copy;
+    if (old_copy != VM_OBJECT_NULL) {
+        int lock_granted;
 
-		/*
+        /*
 		 *	Try to get the locks (out of order)
 		 */
-		if (src_object_shared == TRUE)
-		        lock_granted = vm_object_lock_try_shared(old_copy);
-		else
-		        lock_granted = vm_object_lock_try(old_copy);
+        if (src_object_shared == TRUE)
+            lock_granted = vm_object_lock_try_shared(old_copy);
+        else
+            lock_granted = vm_object_lock_try(old_copy);
 
-		if (!lock_granted) {
-			vm_object_unlock(src_object);
+        if (!lock_granted) {
+            vm_object_unlock(src_object);
 
-			if (collisions++ == 0)
-				copy_delayed_lock_contention++;
-			mutex_pause(collisions);
+            if (collisions++ == 0)
+                copy_delayed_lock_contention++;
+            mutex_pause(collisions);
 
-			/* Heisenberg Rules */
-			copy_delayed_lock_collisions++;
+            /* Heisenberg Rules */
+            copy_delayed_lock_collisions++;
 
-			if (collisions > copy_delayed_max_collisions)
-				copy_delayed_max_collisions = collisions;
+            if (collisions > copy_delayed_max_collisions)
+                copy_delayed_max_collisions = collisions;
 
-			if (src_object_shared == TRUE)
-			        vm_object_lock_shared(src_object);
-			else
-			        vm_object_lock(src_object);
+            if (src_object_shared == TRUE)
+                vm_object_lock_shared(src_object);
+            else
+                vm_object_lock(src_object);
 
-			goto Retry;
-		}
+            goto Retry;
+        }
 
-		/*
+        /*
 		 *	Determine whether the old copy object has
 		 *	been modified.
 		 */
 
-		if (old_copy->resident_page_count == 0 &&
-		    !old_copy->pager_created) {
-			/*
+        if (old_copy->resident_page_count == 0 && !old_copy->pager_created) {
+            /*
 			 *	It has not been modified.
 			 *
 			 *	Return another reference to
@@ -3579,103 +3333,98 @@ vm_object_copy_delayed(
 			 *	needed).
 			 */
 
-			if (old_copy->vo_size < copy_size) {
-			        if (src_object_shared == TRUE) {
-				        vm_object_unlock(old_copy);
-					vm_object_unlock(src_object);
-				
-					vm_object_lock(src_object);
-					src_object_shared = FALSE;
-					goto Retry;
-				}
-				/*
+            if (old_copy->vo_size < copy_size) {
+                if (src_object_shared == TRUE) {
+                    vm_object_unlock(old_copy);
+                    vm_object_unlock(src_object);
+
+                    vm_object_lock(src_object);
+                    src_object_shared = FALSE;
+                    goto Retry;
+                }
+                /*
 				 * We can't perform a delayed copy if any of the
 				 * pages in the extended range are wired (because
 				 * we can't safely take write permission away from
 				 * wired pages).  If the pages aren't wired, then
 				 * go ahead and protect them.
 				 */
-				copy_delayed_protect_iterate++;
+                copy_delayed_protect_iterate++;
 
-				queue_iterate(&src_object->memq, p, vm_page_t, listq) {
-					if (!p->fictitious && 
-					    p->offset >= old_copy->vo_size && 
-					    p->offset < copy_size) {
-						if (VM_PAGE_WIRED(p)) {
-							vm_object_unlock(old_copy);
-							vm_object_unlock(src_object);
+                queue_iterate (&src_object->memq, p, vm_page_t, listq) {
+                    if (!p->fictitious && p->offset >= old_copy->vo_size && p->offset < copy_size) {
+                        if (VM_PAGE_WIRED(p)) {
+                            vm_object_unlock(old_copy);
+                            vm_object_unlock(src_object);
 
-							if (new_copy != VM_OBJECT_NULL) {
-								vm_object_unlock(new_copy);
-								vm_object_deallocate(new_copy);
-							}
+                            if (new_copy != VM_OBJECT_NULL) {
+                                vm_object_unlock(new_copy);
+                                vm_object_deallocate(new_copy);
+                            }
 
-							return VM_OBJECT_NULL;
-						} else {
-							pmap_page_protect(p->phys_page, 
-									  (VM_PROT_ALL & ~VM_PROT_WRITE));
-						}
-					}
-				}
-				old_copy->vo_size = copy_size;
-			}
-			if (src_object_shared == TRUE)
-			        vm_object_reference_shared(old_copy);
-			else
-			        vm_object_reference_locked(old_copy);
-			vm_object_unlock(old_copy);
-			vm_object_unlock(src_object);
+                            return VM_OBJECT_NULL;
+                        } else {
+                            pmap_page_protect(p->phys_page, (VM_PROT_ALL & ~VM_PROT_WRITE));
+                        }
+                    }
+                }
+                old_copy->vo_size = copy_size;
+            }
+            if (src_object_shared == TRUE)
+                vm_object_reference_shared(old_copy);
+            else
+                vm_object_reference_locked(old_copy);
+            vm_object_unlock(old_copy);
+            vm_object_unlock(src_object);
 
-			if (new_copy != VM_OBJECT_NULL) {
-				vm_object_unlock(new_copy);
-				vm_object_deallocate(new_copy);
-			}
-			return(old_copy);
-		}
-		
-		
+            if (new_copy != VM_OBJECT_NULL) {
+                vm_object_unlock(new_copy);
+                vm_object_deallocate(new_copy);
+            }
+            return (old_copy);
+        }
 
-		/*
+        /*
 		 * Adjust the size argument so that the newly-created 
 		 * copy object will be large enough to back either the
 		 * old copy object or the new mapping.
 		 */
-		if (old_copy->vo_size > copy_size)
-			copy_size = old_copy->vo_size;
+        if (old_copy->vo_size > copy_size)
+            copy_size = old_copy->vo_size;
 
-		if (new_copy == VM_OBJECT_NULL) {
-			vm_object_unlock(old_copy);
-			vm_object_unlock(src_object);
-			new_copy = vm_object_allocate(copy_size);
-			vm_object_lock(src_object);
-			vm_object_lock(new_copy);
+        if (new_copy == VM_OBJECT_NULL) {
+            vm_object_unlock(old_copy);
+            vm_object_unlock(src_object);
+            new_copy = vm_object_allocate(copy_size);
+            vm_object_lock(src_object);
+            vm_object_lock(new_copy);
 
-			src_object_shared = FALSE;
-			goto Retry;
-		}
-		new_copy->vo_size = copy_size;	
+            src_object_shared = FALSE;
+            goto Retry;
+        }
+        new_copy->vo_size = copy_size;
 
-		/*
+        /*
 		 *	The copy-object is always made large enough to
 		 *	completely shadow the original object, since
 		 *	it may have several users who want to shadow
 		 *	the original object at different points.
 		 */
 
-		assert((old_copy->shadow == src_object) &&
-		    (old_copy->vo_shadow_offset == (vm_object_offset_t) 0));
+        assert((old_copy->shadow == src_object) &&
+               (old_copy->vo_shadow_offset == (vm_object_offset_t)0));
 
-	} else if (new_copy == VM_OBJECT_NULL) {
-		vm_object_unlock(src_object);
-		new_copy = vm_object_allocate(copy_size);
-		vm_object_lock(src_object);
-		vm_object_lock(new_copy);
+    } else if (new_copy == VM_OBJECT_NULL) {
+        vm_object_unlock(src_object);
+        new_copy = vm_object_allocate(copy_size);
+        vm_object_lock(src_object);
+        vm_object_lock(new_copy);
 
-		src_object_shared = FALSE;
-		goto Retry;
-	}
+        src_object_shared = FALSE;
+        goto Retry;
+    }
 
-	/*
+    /*
 	 * We now have the src object locked, and the new copy object
 	 * allocated and locked (and potentially the old copy locked).
 	 * Before we go any further, make sure we can still perform
@@ -3686,69 +3435,67 @@ vm_object_copy_delayed(
 	 * write permission away from wired pages).  If the pages aren't
 	 * wired, then go ahead and protect them.
 	 */
-	copy_delayed_protect_iterate++;
+    copy_delayed_protect_iterate++;
 
-	queue_iterate(&src_object->memq, p, vm_page_t, listq) {
-		if (!p->fictitious && p->offset < copy_size) {
-			if (VM_PAGE_WIRED(p)) {
-				if (old_copy)
-					vm_object_unlock(old_copy);
-				vm_object_unlock(src_object);
-				vm_object_unlock(new_copy);
-				vm_object_deallocate(new_copy);
-				return VM_OBJECT_NULL;
-			} else {
-				pmap_page_protect(p->phys_page, 
-						  (VM_PROT_ALL & ~VM_PROT_WRITE));
-			}
-		}
-	}
-	if (old_copy != VM_OBJECT_NULL) {
-		/*
+    queue_iterate (&src_object->memq, p, vm_page_t, listq) {
+        if (!p->fictitious && p->offset < copy_size) {
+            if (VM_PAGE_WIRED(p)) {
+                if (old_copy)
+                    vm_object_unlock(old_copy);
+                vm_object_unlock(src_object);
+                vm_object_unlock(new_copy);
+                vm_object_deallocate(new_copy);
+                return VM_OBJECT_NULL;
+            } else {
+                pmap_page_protect(p->phys_page, (VM_PROT_ALL & ~VM_PROT_WRITE));
+            }
+        }
+    }
+    if (old_copy != VM_OBJECT_NULL) {
+        /*
 		 *	Make the old copy-object shadow the new one.
 		 *	It will receive no more pages from the original
 		 *	object.
 		 */
 
-		/* remove ref. from old_copy */
-		vm_object_lock_assert_exclusive(src_object);
-		src_object->ref_count--;
-		assert(src_object->ref_count > 0);
-		vm_object_lock_assert_exclusive(old_copy);
-		old_copy->shadow = new_copy;
-		vm_object_lock_assert_exclusive(new_copy);
-		assert(new_copy->ref_count > 0);
-		new_copy->ref_count++;		/* for old_copy->shadow ref. */
+        /* remove ref. from old_copy */
+        vm_object_lock_assert_exclusive(src_object);
+        src_object->ref_count--;
+        assert(src_object->ref_count > 0);
+        vm_object_lock_assert_exclusive(old_copy);
+        old_copy->shadow = new_copy;
+        vm_object_lock_assert_exclusive(new_copy);
+        assert(new_copy->ref_count > 0);
+        new_copy->ref_count++; /* for old_copy->shadow ref. */
 
 #if TASK_SWAPPER
-		if (old_copy->res_count) {
-			VM_OBJ_RES_INCR(new_copy);
-			VM_OBJ_RES_DECR(src_object);
-		}
+        if (old_copy->res_count) {
+            VM_OBJ_RES_INCR(new_copy);
+            VM_OBJ_RES_DECR(src_object);
+        }
 #endif
 
-		vm_object_unlock(old_copy);	/* done with old_copy */
-	}
+        vm_object_unlock(old_copy); /* done with old_copy */
+    }
 
-	/*
+    /*
 	 *	Point the new copy at the existing object.
 	 */
-	vm_object_lock_assert_exclusive(new_copy);
-	new_copy->shadow = src_object;
-	new_copy->vo_shadow_offset = 0;
-	new_copy->shadowed = TRUE;	/* caller must set needs_copy */
+    vm_object_lock_assert_exclusive(new_copy);
+    new_copy->shadow = src_object;
+    new_copy->vo_shadow_offset = 0;
+    new_copy->shadowed = TRUE; /* caller must set needs_copy */
 
-	vm_object_lock_assert_exclusive(src_object);
-	vm_object_reference_locked(src_object);
-	src_object->copy = new_copy;
-	vm_object_unlock(src_object);
-	vm_object_unlock(new_copy);
+    vm_object_lock_assert_exclusive(src_object);
+    vm_object_reference_locked(src_object);
+    src_object->copy = new_copy;
+    vm_object_unlock(src_object);
+    vm_object_unlock(new_copy);
 
-	XPR(XPR_VM_OBJECT,
-		"vm_object_copy_delayed: used copy object %X for source %X\n",
-		new_copy, src_object, 0, 0, 0);
+    XPR(XPR_VM_OBJECT, "vm_object_copy_delayed: used copy object %X for source %X\n", new_copy,
+        src_object, 0, 0, 0);
 
-	return new_copy;
+    return new_copy;
 }
 
 /*
@@ -3760,101 +3507,94 @@ vm_object_copy_delayed(
  *		and may be interrupted.
  */
 __private_extern__ kern_return_t
-vm_object_copy_strategically(
-	register vm_object_t	src_object,
-	vm_object_offset_t	src_offset,
-	vm_object_size_t	size,
-	vm_object_t		*dst_object,	/* OUT */
-	vm_object_offset_t	*dst_offset,	/* OUT */
-	boolean_t		*dst_needs_copy) /* OUT */
+vm_object_copy_strategically(register vm_object_t src_object, vm_object_offset_t src_offset,
+                             vm_object_size_t size, vm_object_t *dst_object, /* OUT */
+                             vm_object_offset_t *dst_offset,                 /* OUT */
+                             boolean_t *dst_needs_copy)                      /* OUT */
 {
-	boolean_t	result;
-	boolean_t	interruptible = THREAD_ABORTSAFE; /* XXX */
-	boolean_t	object_lock_shared = FALSE;
-	memory_object_copy_strategy_t copy_strategy;
+    boolean_t result;
+    boolean_t interruptible = THREAD_ABORTSAFE; /* XXX */
+    boolean_t object_lock_shared = FALSE;
+    memory_object_copy_strategy_t copy_strategy;
 
-	assert(src_object != VM_OBJECT_NULL);
+    assert(src_object != VM_OBJECT_NULL);
 
-	copy_strategy = src_object->copy_strategy;
+    copy_strategy = src_object->copy_strategy;
 
-	if (copy_strategy == MEMORY_OBJECT_COPY_DELAY) {
-	        vm_object_lock_shared(src_object);
-		object_lock_shared = TRUE;
-	} else
-	        vm_object_lock(src_object);
+    if (copy_strategy == MEMORY_OBJECT_COPY_DELAY) {
+        vm_object_lock_shared(src_object);
+        object_lock_shared = TRUE;
+    } else
+        vm_object_lock(src_object);
 
-	/*
+    /*
 	 *	The copy strategy is only valid if the memory manager
 	 *	is "ready". Internal objects are always ready.
 	 */
 
-	while (!src_object->internal && !src_object->pager_ready) {
-		wait_result_t wait_result;
+    while (!src_object->internal && !src_object->pager_ready) {
+        wait_result_t wait_result;
 
-		if (object_lock_shared == TRUE) {
-		        vm_object_unlock(src_object);
-			vm_object_lock(src_object);
-			object_lock_shared = FALSE;
-			continue;
-		}
-		wait_result = vm_object_sleep(	src_object,
-						VM_OBJECT_EVENT_PAGER_READY,
-						interruptible);
-		if (wait_result != THREAD_AWAKENED) {
-			vm_object_unlock(src_object);
-			*dst_object = VM_OBJECT_NULL;
-			*dst_offset = 0;
-			*dst_needs_copy = FALSE;
-			return(MACH_SEND_INTERRUPTED);
-		}
-	}
+        if (object_lock_shared == TRUE) {
+            vm_object_unlock(src_object);
+            vm_object_lock(src_object);
+            object_lock_shared = FALSE;
+            continue;
+        }
+        wait_result = vm_object_sleep(src_object, VM_OBJECT_EVENT_PAGER_READY, interruptible);
+        if (wait_result != THREAD_AWAKENED) {
+            vm_object_unlock(src_object);
+            *dst_object = VM_OBJECT_NULL;
+            *dst_offset = 0;
+            *dst_needs_copy = FALSE;
+            return (MACH_SEND_INTERRUPTED);
+        }
+    }
 
-	/*
+    /*
 	 *	Use the appropriate copy strategy.
 	 */
 
-	switch (copy_strategy) {
-	    case MEMORY_OBJECT_COPY_DELAY:
-		*dst_object = vm_object_copy_delayed(src_object,
-						     src_offset, size, object_lock_shared);
-		if (*dst_object != VM_OBJECT_NULL) {
-			*dst_offset = src_offset;
-			*dst_needs_copy = TRUE;
-			result = KERN_SUCCESS;
-			break;
-		}
-		vm_object_lock(src_object);
-		/* fall thru when delayed copy not allowed */
+    switch (copy_strategy) {
+    case MEMORY_OBJECT_COPY_DELAY:
+        *dst_object = vm_object_copy_delayed(src_object, src_offset, size, object_lock_shared);
+        if (*dst_object != VM_OBJECT_NULL) {
+            *dst_offset = src_offset;
+            *dst_needs_copy = TRUE;
+            result = KERN_SUCCESS;
+            break;
+        }
+        vm_object_lock(src_object);
+        /* fall thru when delayed copy not allowed */
 
-	    case MEMORY_OBJECT_COPY_NONE:
-		result = vm_object_copy_slowly(src_object, src_offset, size,
-					       interruptible, dst_object);
-		if (result == KERN_SUCCESS) {
-			*dst_offset = 0;
-			*dst_needs_copy = FALSE;
-		}
-		break;
+    case MEMORY_OBJECT_COPY_NONE:
+        result = vm_object_copy_slowly(src_object, src_offset, size, interruptible, dst_object);
+        if (result == KERN_SUCCESS) {
+            *dst_offset = 0;
+            *dst_needs_copy = FALSE;
+        }
+        break;
 
-	    case MEMORY_OBJECT_COPY_CALL:
-		result = vm_object_copy_call(src_object, src_offset, size,
-				dst_object);
-		if (result == KERN_SUCCESS) {
-			*dst_offset = src_offset;
-			*dst_needs_copy = TRUE;
-		}
-		break;
+    case MEMORY_OBJECT_COPY_CALL:
+        result = vm_object_copy_call(src_object, src_offset, size, dst_object);
+        if (result == KERN_SUCCESS) {
+            *dst_offset = src_offset;
+            *dst_needs_copy = TRUE;
+        }
+        break;
 
-	    case MEMORY_OBJECT_COPY_SYMMETRIC:
-		XPR(XPR_VM_OBJECT, "v_o_c_strategically obj 0x%x off 0x%x size 0x%x\n", src_object, src_offset, size, 0, 0);
-		vm_object_unlock(src_object);
-		result = KERN_MEMORY_RESTART_COPY;
-		break;
+    case MEMORY_OBJECT_COPY_SYMMETRIC:
+        XPR(XPR_VM_OBJECT, "v_o_c_strategically obj 0x%x off 0x%x size 0x%x\n", src_object,
+            src_offset, size, 0, 0);
+        vm_object_unlock(src_object);
+        result = KERN_MEMORY_RESTART_COPY;
+        break;
 
-	    default:
-		panic("copy_strategically: bad strategy");
-		result = KERN_INVALID_ARGUMENT;
-	}
-	return(result);
+    default:
+        panic("copy_strategically: bad strategy");
+        result = KERN_INVALID_ARGUMENT;
+    }
+    return (result);
 }
 
 /*
@@ -3869,19 +3609,17 @@ vm_object_copy_strategically(
  */
 boolean_t vm_object_shadow_check = TRUE;
 
-__private_extern__ boolean_t
-vm_object_shadow(
-	vm_object_t		*object,	/* IN/OUT */
-	vm_object_offset_t	*offset,	/* IN/OUT */
-	vm_object_size_t	length)
+__private_extern__ boolean_t vm_object_shadow(vm_object_t *object,        /* IN/OUT */
+                                              vm_object_offset_t *offset, /* IN/OUT */
+                                              vm_object_size_t length)
 {
-	register vm_object_t	source;
-	register vm_object_t	result;
+    register vm_object_t source;
+    register vm_object_t result;
 
-	source = *object;
-	assert(source != VM_OBJECT_NULL);
-	if (source == VM_OBJECT_NULL)
-		return FALSE;
+    source = *object;
+    assert(source != VM_OBJECT_NULL);
+    if (source == VM_OBJECT_NULL)
+        return FALSE;
 
 #if 0
 	/*
@@ -3900,7 +3638,7 @@ vm_object_shadow(
 	assert(source->copy_strategy == MEMORY_OBJECT_COPY_SYMMETRIC);
 #endif
 
-	/*
+    /*
 	 *	Determine if we really need a shadow.
 	 *
 	 *	If the source object is larger than what we are trying
@@ -3910,46 +3648,42 @@ vm_object_shadow(
 	 *	(freeing up the extra data it might contain and that
 	 *	we don't need).
 	 */
-	if (vm_object_shadow_check &&
-	    source->vo_size == length &&
-	    source->ref_count == 1 &&
-	    (source->shadow == VM_OBJECT_NULL ||
-	     source->shadow->copy == VM_OBJECT_NULL) )
-	{
-		source->shadowed = FALSE;
-		return FALSE;
-	}
+    if (vm_object_shadow_check && source->vo_size == length && source->ref_count == 1 &&
+        (source->shadow == VM_OBJECT_NULL || source->shadow->copy == VM_OBJECT_NULL)) {
+        source->shadowed = FALSE;
+        return FALSE;
+    }
 
-	/*
+    /*
 	 *	Allocate a new object with the given length
 	 */
 
-	if ((result = vm_object_allocate(length)) == VM_OBJECT_NULL)
-		panic("vm_object_shadow: no object for shadowing");
+    if ((result = vm_object_allocate(length)) == VM_OBJECT_NULL)
+        panic("vm_object_shadow: no object for shadowing");
 
-	/*
+    /*
 	 *	The new object shadows the source object, adding
 	 *	a reference to it.  Our caller changes his reference
 	 *	to point to the new object, removing a reference to
 	 *	the source object.  Net result: no change of reference
 	 *	count.
 	 */
-	result->shadow = source;
-	
-	/*
+    result->shadow = source;
+
+    /*
 	 *	Store the offset into the source object,
 	 *	and fix up the offset into the new object.
 	 */
 
-	result->vo_shadow_offset = *offset;
+    result->vo_shadow_offset = *offset;
 
-	/*
+    /*
 	 *	Return the new things
 	 */
 
-	*offset = 0;
-	*object = result;
-	return TRUE;
+    *offset = 0;
+    *object = result;
+    return TRUE;
 }
 
 /*
@@ -4031,7 +3765,6 @@ vm_object_shadow(
  *	termination routines and vm_object_collapse.]
  */
 
-
 /*
  *	Routine:	vm_object_enter
  *	Purpose:
@@ -4039,217 +3772,202 @@ vm_object_shadow(
  *		pager; if no such object exists, create one,
  *		and initialize the pager.
  */
-vm_object_t
-vm_object_enter(
-	memory_object_t		pager,
-	vm_object_size_t	size,
-	boolean_t		internal,
-	boolean_t		init,
-	boolean_t		named)
+vm_object_t vm_object_enter(memory_object_t pager, vm_object_size_t size, boolean_t internal,
+                            boolean_t init, boolean_t named)
 {
-	register vm_object_t	object;
-	vm_object_t		new_object;
-	boolean_t		must_init;
-	vm_object_hash_entry_t	entry, new_entry;
-	uint32_t        try_failed_count = 0;
-	lck_mtx_t	*lck;
+    register vm_object_t object;
+    vm_object_t new_object;
+    boolean_t must_init;
+    vm_object_hash_entry_t entry, new_entry;
+    uint32_t try_failed_count = 0;
+    lck_mtx_t *lck;
 
-	if (pager == MEMORY_OBJECT_NULL)
-		return(vm_object_allocate(size));
+    if (pager == MEMORY_OBJECT_NULL)
+        return (vm_object_allocate(size));
 
-	new_object = VM_OBJECT_NULL;
-	new_entry = VM_OBJECT_HASH_ENTRY_NULL;
-	must_init = init;
+    new_object = VM_OBJECT_NULL;
+    new_entry = VM_OBJECT_HASH_ENTRY_NULL;
+    must_init = init;
 
-	/*
+    /*
 	 *	Look for an object associated with this port.
 	 */
 Retry:
-	lck = vm_object_hash_lock_spin(pager);
-	do {
-		entry = vm_object_hash_lookup(pager, FALSE);
+    lck = vm_object_hash_lock_spin(pager);
+    do {
+        entry = vm_object_hash_lookup(pager, FALSE);
 
-		if (entry == VM_OBJECT_HASH_ENTRY_NULL) {
-			if (new_object == VM_OBJECT_NULL) {
-				/*
+        if (entry == VM_OBJECT_HASH_ENTRY_NULL) {
+            if (new_object == VM_OBJECT_NULL) {
+                /*
 				 *	We must unlock to create a new object;
 				 *	if we do so, we must try the lookup again.
 				 */
-				vm_object_hash_unlock(lck);
-				assert(new_entry == VM_OBJECT_HASH_ENTRY_NULL);
-				new_entry = vm_object_hash_entry_alloc(pager);
-				new_object = vm_object_allocate(size);
-				lck = vm_object_hash_lock_spin(pager);
-			} else {
-				/*
+                vm_object_hash_unlock(lck);
+                assert(new_entry == VM_OBJECT_HASH_ENTRY_NULL);
+                new_entry = vm_object_hash_entry_alloc(pager);
+                new_object = vm_object_allocate(size);
+                lck = vm_object_hash_lock_spin(pager);
+            } else {
+                /*
 				 *	Lookup failed twice, and we have something
 				 *	to insert; set the object.
 				 */
-				vm_object_hash_insert(new_entry, new_object);
-				entry = new_entry;
-				new_entry = VM_OBJECT_HASH_ENTRY_NULL;
-				new_object = VM_OBJECT_NULL;
-				must_init = TRUE;
-			}
-		} else if (entry->object == VM_OBJECT_NULL) {
-			/*
+                vm_object_hash_insert(new_entry, new_object);
+                entry = new_entry;
+                new_entry = VM_OBJECT_HASH_ENTRY_NULL;
+                new_object = VM_OBJECT_NULL;
+                must_init = TRUE;
+            }
+        } else if (entry->object == VM_OBJECT_NULL) {
+            /*
 		 	 *	If a previous object is being terminated,
 			 *	we must wait for the termination message
 			 *	to be queued (and lookup the entry again).
 			 */
-			entry->waiting = TRUE;
-			entry = VM_OBJECT_HASH_ENTRY_NULL;
-			assert_wait((event_t) pager, THREAD_UNINT);
-			vm_object_hash_unlock(lck);
+            entry->waiting = TRUE;
+            entry = VM_OBJECT_HASH_ENTRY_NULL;
+            assert_wait((event_t)pager, THREAD_UNINT);
+            vm_object_hash_unlock(lck);
 
-			thread_block(THREAD_CONTINUE_NULL);
-			lck = vm_object_hash_lock_spin(pager);
-		}
-	} while (entry == VM_OBJECT_HASH_ENTRY_NULL);
+            thread_block(THREAD_CONTINUE_NULL);
+            lck = vm_object_hash_lock_spin(pager);
+        }
+    } while (entry == VM_OBJECT_HASH_ENTRY_NULL);
 
-	object = entry->object;
-	assert(object != VM_OBJECT_NULL);
+    object = entry->object;
+    assert(object != VM_OBJECT_NULL);
 
-	if (!must_init) {
-	        if ( !vm_object_lock_try(object)) {
+    if (!must_init) {
+        if (!vm_object_lock_try(object)) {
 
-		        vm_object_hash_unlock(lck);
+            vm_object_hash_unlock(lck);
 
-		        try_failed_count++;
-			mutex_pause(try_failed_count);  /* wait a bit */
-			goto Retry;
-		}
-		assert(!internal || object->internal);
+            try_failed_count++;
+            mutex_pause(try_failed_count); /* wait a bit */
+            goto Retry;
+        }
+        assert(!internal || object->internal);
 #if VM_OBJECT_CACHE
-		if (object->ref_count == 0) {
-			if ( !vm_object_cache_lock_try()) {
+        if (object->ref_count == 0) {
+            if (!vm_object_cache_lock_try()) {
 
-				vm_object_hash_unlock(lck);
-				vm_object_unlock(object);
+                vm_object_hash_unlock(lck);
+                vm_object_unlock(object);
 
-				try_failed_count++;
-				mutex_pause(try_failed_count);  /* wait a bit */
-				goto Retry;
-			}
-			XPR(XPR_VM_OBJECT_CACHE,
-			    "vm_object_enter: removing %x from cache, head (%x, %x)\n",
-				object,
-				vm_object_cached_list.next,
-				vm_object_cached_list.prev, 0,0);
-			queue_remove(&vm_object_cached_list, object,
-				     vm_object_t, cached_list);
-			vm_object_cached_count--;
+                try_failed_count++;
+                mutex_pause(try_failed_count); /* wait a bit */
+                goto Retry;
+            }
+            XPR(XPR_VM_OBJECT_CACHE, "vm_object_enter: removing %x from cache, head (%x, %x)\n",
+                object, vm_object_cached_list.next, vm_object_cached_list.prev, 0, 0);
+            queue_remove(&vm_object_cached_list, object, vm_object_t, cached_list);
+            vm_object_cached_count--;
 
-			vm_object_cache_unlock();
-		}
+            vm_object_cache_unlock();
+        }
 #endif
-		if (named) {
-			assert(!object->named);
-			object->named = TRUE;
-		}
-		vm_object_lock_assert_exclusive(object);
-		object->ref_count++;
-		vm_object_res_reference(object);
+        if (named) {
+            assert(!object->named);
+            object->named = TRUE;
+        }
+        vm_object_lock_assert_exclusive(object);
+        object->ref_count++;
+        vm_object_res_reference(object);
 
-		vm_object_hash_unlock(lck);
-		vm_object_unlock(object);
+        vm_object_hash_unlock(lck);
+        vm_object_unlock(object);
 
-		VM_STAT_INCR(hits);
-	} else
-		vm_object_hash_unlock(lck);
+        VM_STAT_INCR(hits);
+    } else
+        vm_object_hash_unlock(lck);
 
-	assert(object->ref_count > 0);
+    assert(object->ref_count > 0);
 
-	VM_STAT_INCR(lookups);
+    VM_STAT_INCR(lookups);
 
-	XPR(XPR_VM_OBJECT,
-		"vm_o_enter: pager 0x%x obj 0x%x must_init %d\n",
-		pager, object, must_init, 0, 0);
+    XPR(XPR_VM_OBJECT, "vm_o_enter: pager 0x%x obj 0x%x must_init %d\n", pager, object, must_init,
+        0, 0);
 
-	/*
+    /*
 	 *	If we raced to create a vm_object but lost, let's
 	 *	throw away ours.
 	 */
 
-	if (new_object != VM_OBJECT_NULL)
-		vm_object_deallocate(new_object);
+    if (new_object != VM_OBJECT_NULL)
+        vm_object_deallocate(new_object);
 
-	if (new_entry != VM_OBJECT_HASH_ENTRY_NULL)
-		vm_object_hash_entry_free(new_entry);
+    if (new_entry != VM_OBJECT_HASH_ENTRY_NULL)
+        vm_object_hash_entry_free(new_entry);
 
-	if (must_init) {
-		memory_object_control_t control;
+    if (must_init) {
+        memory_object_control_t control;
 
-		/*
+        /*
 		 *	Allocate request port.
 		 */
 
-		control = memory_object_control_allocate(object);
-		assert (control != MEMORY_OBJECT_CONTROL_NULL);
+        control = memory_object_control_allocate(object);
+        assert(control != MEMORY_OBJECT_CONTROL_NULL);
 
-		vm_object_lock(object);
-		assert(object != kernel_object);
+        vm_object_lock(object);
+        assert(object != kernel_object);
 
-		/*
+        /*
 		 *	Copy the reference we were given.
 		 */
 
-		memory_object_reference(pager);
-		object->pager_created = TRUE;
-		object->pager = pager;
-		object->internal = internal;
-		object->pager_trusted = internal;
-		if (!internal) {
-			/* copy strategy invalid until set by memory manager */
-			object->copy_strategy = MEMORY_OBJECT_COPY_INVALID;
-		}
-		object->pager_control = control;
-		object->pager_ready = FALSE;
+        memory_object_reference(pager);
+        object->pager_created = TRUE;
+        object->pager = pager;
+        object->internal = internal;
+        object->pager_trusted = internal;
+        if (!internal) {
+            /* copy strategy invalid until set by memory manager */
+            object->copy_strategy = MEMORY_OBJECT_COPY_INVALID;
+        }
+        object->pager_control = control;
+        object->pager_ready = FALSE;
 
-		vm_object_unlock(object);
+        vm_object_unlock(object);
 
-		/*
+        /*
 		 *	Let the pager know we're using it.
 		 */
 
-		(void) memory_object_init(pager,
-			object->pager_control,
-			PAGE_SIZE);
+        (void)memory_object_init(pager, object->pager_control, PAGE_SIZE);
 
-		vm_object_lock(object);
-		if (named)
-			object->named = TRUE;
-		if (internal) {
-			object->pager_ready = TRUE;
-			vm_object_wakeup(object, VM_OBJECT_EVENT_PAGER_READY);
-		}
+        vm_object_lock(object);
+        if (named)
+            object->named = TRUE;
+        if (internal) {
+            object->pager_ready = TRUE;
+            vm_object_wakeup(object, VM_OBJECT_EVENT_PAGER_READY);
+        }
 
-		object->pager_initialized = TRUE;
-		vm_object_wakeup(object, VM_OBJECT_EVENT_INITIALIZED);
-	} else {
-		vm_object_lock(object);
-	}
+        object->pager_initialized = TRUE;
+        vm_object_wakeup(object, VM_OBJECT_EVENT_INITIALIZED);
+    } else {
+        vm_object_lock(object);
+    }
 
-	/*
+    /*
 	 *	[At this point, the object must be locked]
 	 */
 
-	/*
+    /*
 	 *	Wait for the work above to be done by the first
 	 *	thread to map this object.
 	 */
 
-	while (!object->pager_initialized) {
-		vm_object_sleep(object,
-				VM_OBJECT_EVENT_INITIALIZED,
-				THREAD_UNINT);
-	}
-	vm_object_unlock(object);
+    while (!object->pager_initialized) {
+        vm_object_sleep(object, VM_OBJECT_EVENT_INITIALIZED, THREAD_UNINT);
+    }
+    vm_object_unlock(object);
 
-	XPR(XPR_VM_OBJECT,
-	    "vm_object_enter: vm_object %x, memory_object %x, internal %d\n",
-	    object, object->pager, internal, 0,0);
-	return(object);
+    XPR(XPR_VM_OBJECT, "vm_object_enter: vm_object %x, memory_object %x, internal %d\n", object,
+        object->pager, internal, 0, 0);
+    return (object);
 }
 
 /*
@@ -4266,120 +3984,113 @@ Retry:
  *		daemon will be using this routine.
  */
 
-void
-vm_object_pager_create(
-	register vm_object_t	object)
+void vm_object_pager_create(register vm_object_t object)
 {
-	memory_object_t		pager;
-	vm_object_hash_entry_t	entry;
-	lck_mtx_t		*lck;
-#if	MACH_PAGEMAP
-	vm_object_size_t	size;
-	vm_external_map_t	map;
-#endif	/* MACH_PAGEMAP */
+    memory_object_t pager;
+    vm_object_hash_entry_t entry;
+    lck_mtx_t *lck;
+#if MACH_PAGEMAP
+    vm_object_size_t size;
+    vm_external_map_t map;
+#endif /* MACH_PAGEMAP */
 
-	XPR(XPR_VM_OBJECT, "vm_object_pager_create, object 0x%X\n",
-		object, 0,0,0,0);
+    XPR(XPR_VM_OBJECT, "vm_object_pager_create, object 0x%X\n", object, 0, 0, 0, 0);
 
-	assert(object != kernel_object);
+    assert(object != kernel_object);
 
-	if (memory_manager_default_check() != KERN_SUCCESS)
-		return;
+    if (memory_manager_default_check() != KERN_SUCCESS)
+        return;
 
-	/*
+    /*
 	 *	Prevent collapse or termination by holding a paging reference
 	 */
 
-	vm_object_paging_begin(object);
-	if (object->pager_created) {
-		/*
+    vm_object_paging_begin(object);
+    if (object->pager_created) {
+        /*
 		 *	Someone else got to it first...
 		 *	wait for them to finish initializing the ports
 		 */
-		while (!object->pager_initialized) {
-			vm_object_sleep(object,
-				        VM_OBJECT_EVENT_INITIALIZED,
-				        THREAD_UNINT);
-		}
-		vm_object_paging_end(object);
-		return;
-	}
+        while (!object->pager_initialized) {
+            vm_object_sleep(object, VM_OBJECT_EVENT_INITIALIZED, THREAD_UNINT);
+        }
+        vm_object_paging_end(object);
+        return;
+    }
 
-	/*
+    /*
 	 *	Indicate that a memory object has been assigned
 	 *	before dropping the lock, to prevent a race.
 	 */
 
-	object->pager_created = TRUE;
-	object->paging_offset = 0;
-		
-#if	MACH_PAGEMAP
-	size = object->vo_size;
-#endif	/* MACH_PAGEMAP */
-	vm_object_unlock(object);
+    object->pager_created = TRUE;
+    object->paging_offset = 0;
 
-#if	MACH_PAGEMAP
-	map = vm_external_create(size);
-	vm_object_lock(object);
-	assert(object->vo_size == size);
-	object->existence_map = map;
-	vm_object_unlock(object);
-#endif	/* MACH_PAGEMAP */
+#if MACH_PAGEMAP
+    size = object->vo_size;
+#endif /* MACH_PAGEMAP */
+    vm_object_unlock(object);
 
-	if ((uint32_t) object->vo_size != object->vo_size) {
-		panic("vm_object_pager_create(): object size 0x%llx >= 4GB\n",
-		      (uint64_t) object->vo_size);
-	}
+#if MACH_PAGEMAP
+    map = vm_external_create(size);
+    vm_object_lock(object);
+    assert(object->vo_size == size);
+    object->existence_map = map;
+    vm_object_unlock(object);
+#endif /* MACH_PAGEMAP */
 
-	/*
+    if ((uint32_t)object->vo_size != object->vo_size) {
+        panic("vm_object_pager_create(): object size 0x%llx >= 4GB\n", (uint64_t)object->vo_size);
+    }
+
+    /*
 	 *	Create the [internal] pager, and associate it with this object.
 	 *
 	 *	We make the association here so that vm_object_enter()
 	 * 	can look up the object to complete initializing it.  No
 	 *	user will ever map this object.
 	 */
-	{
-		memory_object_default_t		dmm;
+    {
+        memory_object_default_t dmm;
 
-		/* acquire a reference for the default memory manager */
-		dmm = memory_manager_default_reference();
+        /* acquire a reference for the default memory manager */
+        dmm = memory_manager_default_reference();
 
-		assert(object->temporary);
+        assert(object->temporary);
 
-		/* create our new memory object */
-		assert((vm_size_t) object->vo_size == object->vo_size);
-		(void) memory_object_create(dmm, (vm_size_t) object->vo_size,
-					    &pager);
+        /* create our new memory object */
+        assert((vm_size_t)object->vo_size == object->vo_size);
+        (void)memory_object_create(dmm, (vm_size_t)object->vo_size, &pager);
 
-		memory_object_default_deallocate(dmm);
-       }
+        memory_object_default_deallocate(dmm);
+    }
 
-	entry = vm_object_hash_entry_alloc(pager);
+    entry = vm_object_hash_entry_alloc(pager);
 
-	lck = vm_object_hash_lock_spin(pager);
-	vm_object_hash_insert(entry, object);
-	vm_object_hash_unlock(lck);
+    lck = vm_object_hash_lock_spin(pager);
+    vm_object_hash_insert(entry, object);
+    vm_object_hash_unlock(lck);
 
-	/*
+    /*
 	 *	A reference was returned by
 	 *	memory_object_create(), and it is
 	 *	copied by vm_object_enter().
 	 */
 
-	if (vm_object_enter(pager, object->vo_size, TRUE, TRUE, FALSE) != object)
-		panic("vm_object_pager_create: mismatch");
+    if (vm_object_enter(pager, object->vo_size, TRUE, TRUE, FALSE) != object)
+        panic("vm_object_pager_create: mismatch");
 
-	/*
+    /*
 	 *	Drop the reference we were passed.
 	 */
-	memory_object_deallocate(pager);
+    memory_object_deallocate(pager);
 
-	vm_object_lock(object);
+    vm_object_lock(object);
 
-	/*
+    /*
 	 *	Release the paging reference
 	 */
-	vm_object_paging_end(object);
+    vm_object_paging_end(object);
 }
 
 /*
@@ -4390,20 +4101,17 @@ vm_object_pager_create(
  *	Conditions:
  *		The object cache must be locked.
  */
-__private_extern__ void
-vm_object_remove(
-	vm_object_t	object)
+__private_extern__ void vm_object_remove(vm_object_t object)
 {
-	memory_object_t pager;
+    memory_object_t pager;
 
-	if ((pager = object->pager) != MEMORY_OBJECT_NULL) {
-		vm_object_hash_entry_t	entry;
+    if ((pager = object->pager) != MEMORY_OBJECT_NULL) {
+        vm_object_hash_entry_t entry;
 
-		entry = vm_object_hash_lookup(pager, FALSE);
-		if (entry != VM_OBJECT_HASH_ENTRY_NULL)
-			entry->object = VM_OBJECT_NULL;
-	}
-
+        entry = vm_object_hash_lookup(pager, FALSE);
+        if (entry != VM_OBJECT_HASH_ENTRY_NULL)
+            entry->object = VM_OBJECT_NULL;
+    }
 }
 
 /*
@@ -4412,15 +4120,15 @@ vm_object_remove(
  *		Counts for normal collapses and bypasses.
  *		Debugging variables, to watch or disable collapse.
  */
-static long	object_collapses = 0;
-static long	object_bypasses  = 0;
+static long object_collapses = 0;
+static long object_bypasses = 0;
 
-static boolean_t	vm_object_collapse_allowed = TRUE;
-static boolean_t	vm_object_bypass_allowed = TRUE;
+static boolean_t vm_object_collapse_allowed = TRUE;
+static boolean_t vm_object_bypass_allowed = TRUE;
 
 #if MACH_PAGEMAP
-static int	vm_external_discarded;
-static int	vm_external_collapsed;
+static int vm_external_discarded;
+static int vm_external_collapsed;
 #endif
 
 unsigned long vm_object_collapse_encrypted = 0;
@@ -4436,48 +4144,45 @@ unsigned long vm_object_collapse_encrypted = 0;
  *		queues are unlocked.
  *
  */
-static void
-vm_object_do_collapse(
-	vm_object_t object,
-	vm_object_t backing_object)
+static void vm_object_do_collapse(vm_object_t object, vm_object_t backing_object)
 {
-	vm_page_t p, pp;
-	vm_object_offset_t new_offset, backing_offset;
-	vm_object_size_t size;
+    vm_page_t p, pp;
+    vm_object_offset_t new_offset, backing_offset;
+    vm_object_size_t size;
 
-	vm_object_lock_assert_exclusive(object);
-	vm_object_lock_assert_exclusive(backing_object);
+    vm_object_lock_assert_exclusive(object);
+    vm_object_lock_assert_exclusive(backing_object);
 
-	backing_offset = object->vo_shadow_offset;
-	size = object->vo_size;
+    backing_offset = object->vo_shadow_offset;
+    size = object->vo_size;
 
-	/*
+    /*
 	 *	Move all in-memory pages from backing_object
 	 *	to the parent.  Pages that have been paged out
 	 *	will be overwritten by any of the parent's
 	 *	pages that shadow them.
 	 */
-	
-	while (!queue_empty(&backing_object->memq)) {
-		
-		p = (vm_page_t) queue_first(&backing_object->memq);
-		
-		new_offset = (p->offset - backing_offset);
-		
-		assert(!p->busy || p->absent);
 
-		/*
+    while (!queue_empty(&backing_object->memq)) {
+
+        p = (vm_page_t)queue_first(&backing_object->memq);
+
+        new_offset = (p->offset - backing_offset);
+
+        assert(!p->busy || p->absent);
+
+        /*
 		 *	If the parent has a page here, or if
 		 *	this page falls outside the parent,
 		 *	dispose of it.
 		 *
 		 *	Otherwise, move it as planned.
 		 */
-		
-		if (p->offset < backing_offset || new_offset >= size) {
-			VM_PAGE_FREE(p);
-		} else {
-			/*
+
+        if (p->offset < backing_offset || new_offset >= size) {
+            VM_PAGE_FREE(p);
+        } else {
+            /*
 			 * ENCRYPTED SWAP:
 			 * The encryption key includes the "pager" and the
 			 * "paging_offset".  These will not change during the 
@@ -4486,22 +4191,22 @@ vm_object_do_collapse(
 			 * We can't decrypt the page here, since we can't drop
 			 * the object lock.
 			 */
-			if (p->encrypted) {
-				vm_object_collapse_encrypted++;
-			}
-			pp = vm_page_lookup(object, new_offset);
-			if (pp == VM_PAGE_NULL) {
+            if (p->encrypted) {
+                vm_object_collapse_encrypted++;
+            }
+            pp = vm_page_lookup(object, new_offset);
+            if (pp == VM_PAGE_NULL) {
 
-				/*
+                /*
 				 *	Parent now has no page.
 				 *	Move the backing object's page up.
 				 */
 
-				vm_page_rename(p, object, new_offset, TRUE);
-#if	MACH_PAGEMAP
-			} else if (pp->absent) {
+                vm_page_rename(p, object, new_offset, TRUE);
+#if MACH_PAGEMAP
+            } else if (pp->absent) {
 
-				/*
+                /*
 				 *	Parent has an absent page...
 				 *	it's not being paged in, so
 				 *	it must really be missing from
@@ -4513,34 +4218,33 @@ vm_object_do_collapse(
 				 *	one.
 				 */
 
-				VM_PAGE_FREE(pp);
-				vm_page_rename(p, object, new_offset, TRUE);
-#endif	/* MACH_PAGEMAP */
-			} else {
-				assert(! pp->absent);
+                VM_PAGE_FREE(pp);
+                vm_page_rename(p, object, new_offset, TRUE);
+#endif /* MACH_PAGEMAP */
+            } else {
+                assert(!pp->absent);
 
-				/*
+                /*
 				 *	Parent object has a real page.
 				 *	Throw away the backing object's
 				 *	page.
 				 */
-				VM_PAGE_FREE(p);
-			}
-		}
-	}
-	
-#if	!MACH_PAGEMAP
-	assert((!object->pager_created && (object->pager == MEMORY_OBJECT_NULL))
-		|| (!backing_object->pager_created
-		&&  (backing_object->pager == MEMORY_OBJECT_NULL)));
-#else 
-        assert(!object->pager_created && object->pager == MEMORY_OBJECT_NULL);
-#endif	/* !MACH_PAGEMAP */
+                VM_PAGE_FREE(p);
+            }
+        }
+    }
 
-	if (backing_object->pager != MEMORY_OBJECT_NULL) {
-		vm_object_hash_entry_t	entry;
+#if !MACH_PAGEMAP
+    assert((!object->pager_created && (object->pager == MEMORY_OBJECT_NULL)) ||
+           (!backing_object->pager_created && (backing_object->pager == MEMORY_OBJECT_NULL)));
+#else
+    assert(!object->pager_created && object->pager == MEMORY_OBJECT_NULL);
+#endif /* !MACH_PAGEMAP */
 
-		/*
+    if (backing_object->pager != MEMORY_OBJECT_NULL) {
+        vm_object_hash_entry_t entry;
+
+        /*
 		 *	Move the pager from backing_object to object.
 		 *
 		 *	XXX We're only using part of the paging space
@@ -4548,35 +4252,33 @@ vm_object_do_collapse(
 		 *	unused portion.
 		 */
 
-		assert(!object->paging_in_progress);
-		assert(!object->activity_in_progress);
-		object->pager = backing_object->pager;
+        assert(!object->paging_in_progress);
+        assert(!object->activity_in_progress);
+        object->pager = backing_object->pager;
 
-		if (backing_object->hashed) {
-			lck_mtx_t	*lck;
+        if (backing_object->hashed) {
+            lck_mtx_t *lck;
 
-			lck = vm_object_hash_lock_spin(backing_object->pager);
-			entry = vm_object_hash_lookup(object->pager, FALSE);
-			assert(entry != VM_OBJECT_HASH_ENTRY_NULL);
-			entry->object = object;
-			vm_object_hash_unlock(lck);
+            lck = vm_object_hash_lock_spin(backing_object->pager);
+            entry = vm_object_hash_lookup(object->pager, FALSE);
+            assert(entry != VM_OBJECT_HASH_ENTRY_NULL);
+            entry->object = object;
+            vm_object_hash_unlock(lck);
 
-			object->hashed = TRUE;
-		}
-		object->pager_created = backing_object->pager_created;
-		object->pager_control = backing_object->pager_control;
-		object->pager_ready = backing_object->pager_ready;
-		object->pager_initialized = backing_object->pager_initialized;
-		object->paging_offset =
-		    backing_object->paging_offset + backing_offset;
-		if (object->pager_control != MEMORY_OBJECT_CONTROL_NULL) {
-			memory_object_control_collapse(object->pager_control,
-						       object);
-		}
-	}
+            object->hashed = TRUE;
+        }
+        object->pager_created = backing_object->pager_created;
+        object->pager_control = backing_object->pager_control;
+        object->pager_ready = backing_object->pager_ready;
+        object->pager_initialized = backing_object->pager_initialized;
+        object->paging_offset = backing_object->paging_offset + backing_offset;
+        if (object->pager_control != MEMORY_OBJECT_CONTROL_NULL) {
+            memory_object_control_collapse(object->pager_control, object);
+        }
+    }
 
-#if	MACH_PAGEMAP
-	/*
+#if MACH_PAGEMAP
+    /*
 	 *	If the shadow offset is 0, the use the existence map from
 	 *	the backing object if there is one. If the shadow offset is
 	 *	not zero, toss it.
@@ -4588,115 +4290,107 @@ vm_object_do_collapse(
 	 *	that this happens frequently and is a performance hit, then
 	 *	this code should be fixed to salvage the map.
 	 */
-	assert(object->existence_map == VM_EXTERNAL_NULL);
-	if (backing_offset || (size != backing_object->vo_size)) {
-		vm_external_discarded++;
-		vm_external_destroy(backing_object->existence_map,
-			backing_object->vo_size);
-	}
-	else {
-		vm_external_collapsed++;
-		object->existence_map = backing_object->existence_map;
-	}
-	backing_object->existence_map = VM_EXTERNAL_NULL;
-#endif	/* MACH_PAGEMAP */
+    assert(object->existence_map == VM_EXTERNAL_NULL);
+    if (backing_offset || (size != backing_object->vo_size)) {
+        vm_external_discarded++;
+        vm_external_destroy(backing_object->existence_map, backing_object->vo_size);
+    } else {
+        vm_external_collapsed++;
+        object->existence_map = backing_object->existence_map;
+    }
+    backing_object->existence_map = VM_EXTERNAL_NULL;
+#endif /* MACH_PAGEMAP */
 
-	/*
+    /*
 	 *	Object now shadows whatever backing_object did.
 	 *	Note that the reference to backing_object->shadow
 	 *	moves from within backing_object to within object.
 	 */
-	
-	assert(!object->phys_contiguous);
-	assert(!backing_object->phys_contiguous);
-	object->shadow = backing_object->shadow;
-	if (object->shadow) {
-		object->vo_shadow_offset += backing_object->vo_shadow_offset;
-	} else {
-		/* no shadow, therefore no shadow offset... */
-		object->vo_shadow_offset = 0;
-	}
-	assert((object->shadow == VM_OBJECT_NULL) ||
-	       (object->shadow->copy != backing_object));
 
-	/*
+    assert(!object->phys_contiguous);
+    assert(!backing_object->phys_contiguous);
+    object->shadow = backing_object->shadow;
+    if (object->shadow) {
+        object->vo_shadow_offset += backing_object->vo_shadow_offset;
+    } else {
+        /* no shadow, therefore no shadow offset... */
+        object->vo_shadow_offset = 0;
+    }
+    assert((object->shadow == VM_OBJECT_NULL) || (object->shadow->copy != backing_object));
+
+    /*
 	 *	Discard backing_object.
 	 *
 	 *	Since the backing object has no pages, no
 	 *	pager left, and no object references within it,
 	 *	all that is necessary is to dispose of it.
 	 */
-	
-	assert((backing_object->ref_count == 1) &&
-	       (backing_object->resident_page_count == 0) &&
-	       (backing_object->paging_in_progress == 0) &&
-	       (backing_object->activity_in_progress == 0));
 
-	backing_object->alive = FALSE;
-	vm_object_unlock(backing_object);
+    assert((backing_object->ref_count == 1) && (backing_object->resident_page_count == 0) &&
+           (backing_object->paging_in_progress == 0) &&
+           (backing_object->activity_in_progress == 0));
 
-	XPR(XPR_VM_OBJECT, "vm_object_collapse, collapsed 0x%X\n",
-		backing_object, 0,0,0,0);
+    backing_object->alive = FALSE;
+    vm_object_unlock(backing_object);
 
-	vm_object_lock_destroy(backing_object);
+    XPR(XPR_VM_OBJECT, "vm_object_collapse, collapsed 0x%X\n", backing_object, 0, 0, 0, 0);
 
-	zfree(vm_object_zone, backing_object);
-	
-	object_collapses++;
+    vm_object_lock_destroy(backing_object);
+
+    zfree(vm_object_zone, backing_object);
+
+    object_collapses++;
 }
 
-static void
-vm_object_do_bypass(
-	vm_object_t object,
-	vm_object_t backing_object)
+static void vm_object_do_bypass(vm_object_t object, vm_object_t backing_object)
 {
-	/*
+    /*
 	 *	Make the parent shadow the next object
 	 *	in the chain.
 	 */
-	
-	vm_object_lock_assert_exclusive(object);
-	vm_object_lock_assert_exclusive(backing_object);
 
-#if	TASK_SWAPPER
-	/*
+    vm_object_lock_assert_exclusive(object);
+    vm_object_lock_assert_exclusive(backing_object);
+
+#if TASK_SWAPPER
+    /*
 	 *	Do object reference in-line to 
 	 *	conditionally increment shadow's
 	 *	residence count.  If object is not
 	 *	resident, leave residence count
 	 *	on shadow alone.
 	 */
-	if (backing_object->shadow != VM_OBJECT_NULL) {
-		vm_object_lock(backing_object->shadow);
-		vm_object_lock_assert_exclusive(backing_object->shadow);
-		backing_object->shadow->ref_count++;
-		if (object->res_count != 0)
-			vm_object_res_reference(backing_object->shadow);
-		vm_object_unlock(backing_object->shadow);
-	}
-#else	/* TASK_SWAPPER */
-	vm_object_reference(backing_object->shadow);
-#endif	/* TASK_SWAPPER */
+    if (backing_object->shadow != VM_OBJECT_NULL) {
+        vm_object_lock(backing_object->shadow);
+        vm_object_lock_assert_exclusive(backing_object->shadow);
+        backing_object->shadow->ref_count++;
+        if (object->res_count != 0)
+            vm_object_res_reference(backing_object->shadow);
+        vm_object_unlock(backing_object->shadow);
+    }
+#else  /* TASK_SWAPPER */
+    vm_object_reference(backing_object->shadow);
+#endif /* TASK_SWAPPER */
 
-	assert(!object->phys_contiguous);
-	assert(!backing_object->phys_contiguous);
-	object->shadow = backing_object->shadow;
-	if (object->shadow) {
-		object->vo_shadow_offset += backing_object->vo_shadow_offset;
-	} else {
-		/* no shadow, therefore no shadow offset... */
-		object->vo_shadow_offset = 0;
-	}
-	
-	/*
+    assert(!object->phys_contiguous);
+    assert(!backing_object->phys_contiguous);
+    object->shadow = backing_object->shadow;
+    if (object->shadow) {
+        object->vo_shadow_offset += backing_object->vo_shadow_offset;
+    } else {
+        /* no shadow, therefore no shadow offset... */
+        object->vo_shadow_offset = 0;
+    }
+
+    /*
 	 *	Backing object might have had a copy pointer
 	 *	to us.  If it did, clear it. 
 	 */
-	if (backing_object->copy == object) {
-		backing_object->copy = VM_OBJECT_NULL;
-	}
-	
-	/*
+    if (backing_object->copy == object) {
+        backing_object->copy = VM_OBJECT_NULL;
+    }
+
+    /*
 	 *	Drop the reference count on backing_object.
 #if	TASK_SWAPPER
 	 *	Since its ref_count was at least 2, it
@@ -4720,30 +4414,30 @@ vm_object_do_bypass(
 	 *	is temporary and cachable.
 #endif
 	 */
-	if (backing_object->ref_count > 2 ||
-	    (!backing_object->named && backing_object->ref_count > 1)) {
-		vm_object_lock_assert_exclusive(backing_object);
-		backing_object->ref_count--;
-#if	TASK_SWAPPER
-		if (object->res_count != 0)
-			vm_object_res_deallocate(backing_object);
-		assert(backing_object->ref_count > 0);
-#endif	/* TASK_SWAPPER */
-		vm_object_unlock(backing_object);
-	} else {
+    if (backing_object->ref_count > 2 ||
+        (!backing_object->named && backing_object->ref_count > 1)) {
+        vm_object_lock_assert_exclusive(backing_object);
+        backing_object->ref_count--;
+#if TASK_SWAPPER
+        if (object->res_count != 0)
+            vm_object_res_deallocate(backing_object);
+        assert(backing_object->ref_count > 0);
+#endif /* TASK_SWAPPER */
+        vm_object_unlock(backing_object);
+    } else {
 
-		/*
+        /*
 		 *	Drop locks so that we can deallocate
 		 *	the backing object.
 		 */
 
-#if	TASK_SWAPPER
-		if (object->res_count == 0) {
-			/* XXX get a reference for the deallocate below */
-			vm_object_res_reference(backing_object);
-		}
-#endif	/* TASK_SWAPPER */
-		/*
+#if TASK_SWAPPER
+        if (object->res_count == 0) {
+            /* XXX get a reference for the deallocate below */
+            vm_object_res_reference(backing_object);
+        }
+#endif /* TASK_SWAPPER */
+        /*
 		 * vm_object_collapse (the caller of this function) is
 		 * now called from contexts that may not guarantee that a
 		 * valid reference is held on the object... w/o a valid
@@ -4753,27 +4447,26 @@ vm_object_do_bypass(
 		 * The "activity_in_progress" reference will keep the object
 		 * 'stable'.
 		 */
-		vm_object_activity_begin(object);
-		vm_object_unlock(object);
+        vm_object_activity_begin(object);
+        vm_object_unlock(object);
 
-		vm_object_unlock(backing_object);
-		vm_object_deallocate(backing_object);
+        vm_object_unlock(backing_object);
+        vm_object_deallocate(backing_object);
 
-		/*
+        /*
 		 *	Relock object. We don't have to reverify
 		 *	its state since vm_object_collapse will
 		 *	do that for us as it starts at the
 		 *	top of its loop.
 		 */
 
-		vm_object_lock(object);
-		vm_object_activity_end(object);
-	}
-	
-	object_bypasses++;
+        vm_object_lock(object);
+        vm_object_activity_end(object);
+    }
+
+    object_bypasses++;
 }
 
-		
 /*
  *	vm_object_collapse:
  *
@@ -4789,87 +4482,82 @@ static unsigned long vm_object_collapse_objects = 0;
 static unsigned long vm_object_collapse_do_collapse = 0;
 static unsigned long vm_object_collapse_do_bypass = 0;
 
-__private_extern__ void
-vm_object_collapse(
-	register vm_object_t			object,
-	register vm_object_offset_t		hint_offset,
-	boolean_t				can_bypass)
+__private_extern__ void vm_object_collapse(register vm_object_t object,
+                                           register vm_object_offset_t hint_offset,
+                                           boolean_t can_bypass)
 {
-	register vm_object_t			backing_object;
-	register unsigned int			rcount;
-	register unsigned int			size;
-	vm_object_t				original_object;
-	int					object_lock_type;
-	int					backing_object_lock_type;
+    register vm_object_t backing_object;
+    register unsigned int rcount;
+    register unsigned int size;
+    vm_object_t original_object;
+    int object_lock_type;
+    int backing_object_lock_type;
 
-	vm_object_collapse_calls++;
+    vm_object_collapse_calls++;
 
-	if (! vm_object_collapse_allowed &&
-	    ! (can_bypass && vm_object_bypass_allowed)) {
-		return;
-	}
+    if (!vm_object_collapse_allowed && !(can_bypass && vm_object_bypass_allowed)) {
+        return;
+    }
 
-	XPR(XPR_VM_OBJECT, "vm_object_collapse, obj 0x%X\n", 
-		object, 0,0,0,0);
+    XPR(XPR_VM_OBJECT, "vm_object_collapse, obj 0x%X\n", object, 0, 0, 0, 0);
 
-	if (object == VM_OBJECT_NULL)
-		return;
+    if (object == VM_OBJECT_NULL)
+        return;
 
-	original_object = object;
+    original_object = object;
 
-	/*
+    /*
 	 * The top object was locked "exclusive" by the caller.
 	 * In the first pass, to determine if we can collapse the shadow chain,
 	 * take a "shared" lock on the shadow objects.  If we can collapse,
 	 * we'll have to go down the chain again with exclusive locks.
 	 */
-	object_lock_type = OBJECT_LOCK_EXCLUSIVE;
-	backing_object_lock_type = OBJECT_LOCK_SHARED;
+    object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+    backing_object_lock_type = OBJECT_LOCK_SHARED;
 
 retry:
-	object = original_object;
-	vm_object_lock_assert_exclusive(object);
+    object = original_object;
+    vm_object_lock_assert_exclusive(object);
 
-	while (TRUE) {
-		vm_object_collapse_objects++;
-		/*
+    while (TRUE) {
+        vm_object_collapse_objects++;
+        /*
 		 *	Verify that the conditions are right for either
 		 *	collapse or bypass:
 		 */
 
-		/*
+        /*
 		 *	There is a backing object, and
 		 */
-	
-		backing_object = object->shadow;
-		if (backing_object == VM_OBJECT_NULL) {
-			if (object != original_object) {
-				vm_object_unlock(object);
-			}
-			return;
-		}
-		if (backing_object_lock_type == OBJECT_LOCK_SHARED) {
-			vm_object_lock_shared(backing_object);
-		} else {
-			vm_object_lock(backing_object);
-		}
 
-		/*
+        backing_object = object->shadow;
+        if (backing_object == VM_OBJECT_NULL) {
+            if (object != original_object) {
+                vm_object_unlock(object);
+            }
+            return;
+        }
+        if (backing_object_lock_type == OBJECT_LOCK_SHARED) {
+            vm_object_lock_shared(backing_object);
+        } else {
+            vm_object_lock(backing_object);
+        }
+
+        /*
 		 *	No pages in the object are currently
 		 *	being paged out, and
 		 */
-		if (object->paging_in_progress != 0 ||
-		    object->activity_in_progress != 0) {
-			/* try and collapse the rest of the shadow chain */
-			if (object != original_object) {
-				vm_object_unlock(object);
-			}
-			object = backing_object;
-			object_lock_type = backing_object_lock_type;
-			continue;
-		}
+        if (object->paging_in_progress != 0 || object->activity_in_progress != 0) {
+            /* try and collapse the rest of the shadow chain */
+            if (object != original_object) {
+                vm_object_unlock(object);
+            }
+            object = backing_object;
+            object_lock_type = backing_object_lock_type;
+            continue;
+        }
 
-		/*
+        /*
 		 *	...
 		 *		The backing object is not read_only,
 		 *		and no pages in the backing object are
@@ -4877,20 +4565,19 @@ retry:
 		 *		The backing object is internal.
 		 *
 		 */
-	
-		if (!backing_object->internal ||
-		    backing_object->paging_in_progress != 0 ||
-		    backing_object->activity_in_progress != 0) {
-			/* try and collapse the rest of the shadow chain */
-			if (object != original_object) {
-				vm_object_unlock(object);
-			}
-			object = backing_object;
-			object_lock_type = backing_object_lock_type;
-			continue;
-		}
-	
-		/*
+
+        if (!backing_object->internal || backing_object->paging_in_progress != 0 ||
+            backing_object->activity_in_progress != 0) {
+            /* try and collapse the rest of the shadow chain */
+            if (object != original_object) {
+                vm_object_unlock(object);
+            }
+            object = backing_object;
+            object_lock_type = backing_object_lock_type;
+            continue;
+        }
+
+        /*
 		 *	The backing object can't be a copy-object:
 		 *	the shadow_offset for the copy-object must stay
 		 *	as 0.  Furthermore (for the 'we have all the
@@ -4900,18 +4587,18 @@ retry:
 		 *	BOTH into the (former) backing_object and into the
 		 *	parent object.
 		 */
-		if (backing_object->shadow != VM_OBJECT_NULL &&
-		    backing_object->shadow->copy == backing_object) {
-			/* try and collapse the rest of the shadow chain */
-			if (object != original_object) {
-				vm_object_unlock(object);
-			}
-			object = backing_object;
-			object_lock_type = backing_object_lock_type;
-			continue;
-		}
+        if (backing_object->shadow != VM_OBJECT_NULL &&
+            backing_object->shadow->copy == backing_object) {
+            /* try and collapse the rest of the shadow chain */
+            if (object != original_object) {
+                vm_object_unlock(object);
+            }
+            object = backing_object;
+            object_lock_type = backing_object_lock_type;
+            continue;
+        }
 
-		/*
+        /*
 		 *	We can now try to either collapse the backing
 		 *	object (if the parent is the only reference to
 		 *	it) or (perhaps) remove the parent's reference
@@ -4931,18 +4618,19 @@ retry:
 		 *	As long as one of the objects is still not known
 		 *	to the pager, we can collapse them.
 		 */
-		if (backing_object->ref_count == 1 &&
-		    (!object->pager_created 
-#if	!MACH_PAGEMAP
-		     || !backing_object->pager_created
-#endif	/*!MACH_PAGEMAP */
-		    ) && vm_object_collapse_allowed) {
+        if (backing_object->ref_count == 1 &&
+            (!object->pager_created
+#if !MACH_PAGEMAP
+             || !backing_object->pager_created
+#endif /*!MACH_PAGEMAP */
+             ) &&
+            vm_object_collapse_allowed) {
 
-			/*
+            /*
 			 * We need the exclusive lock on the VM objects.
 			 */
-			if (backing_object_lock_type != OBJECT_LOCK_EXCLUSIVE) {
-				/*
+            if (backing_object_lock_type != OBJECT_LOCK_EXCLUSIVE) {
+                /*
 				 * We have an object and its shadow locked 
 				 * "shared".  We can't just upgrade the locks
 				 * to "exclusive", as some other thread might
@@ -4955,117 +4643,113 @@ retry:
 				 * down the shadow chain again (since it could
 				 * have changed) with "exclusive" locking.
 				 */
-				vm_object_unlock(backing_object);
-				if (object != original_object)
-					vm_object_unlock(object);
-				object_lock_type = OBJECT_LOCK_EXCLUSIVE;
-				backing_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
-				goto retry;
-			}
+                vm_object_unlock(backing_object);
+                if (object != original_object)
+                    vm_object_unlock(object);
+                object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                backing_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                goto retry;
+            }
 
-			XPR(XPR_VM_OBJECT, 
-		   "vm_object_collapse: %x to %x, pager %x, pager_control %x\n",
-				backing_object, object,
-				backing_object->pager, 
-				backing_object->pager_control, 0);
+            XPR(XPR_VM_OBJECT, "vm_object_collapse: %x to %x, pager %x, pager_control %x\n",
+                backing_object, object, backing_object->pager, backing_object->pager_control, 0);
 
-			/*
+            /*
 			 *	Collapse the object with its backing
 			 *	object, and try again with the object's
 			 *	new backing object.
 			 */
 
-			vm_object_do_collapse(object, backing_object);
-			vm_object_collapse_do_collapse++;
-			continue;
-		}
+            vm_object_do_collapse(object, backing_object);
+            vm_object_collapse_do_collapse++;
+            continue;
+        }
 
-		/*
+        /*
 		 *	Collapsing the backing object was not possible
 		 *	or permitted, so let's try bypassing it.
 		 */
 
-		if (! (can_bypass && vm_object_bypass_allowed)) {
-			/* try and collapse the rest of the shadow chain */
-			if (object != original_object) {
-				vm_object_unlock(object);
-			}
-			object = backing_object;
-			object_lock_type = backing_object_lock_type;
-			continue;
-		}
+        if (!(can_bypass && vm_object_bypass_allowed)) {
+            /* try and collapse the rest of the shadow chain */
+            if (object != original_object) {
+                vm_object_unlock(object);
+            }
+            object = backing_object;
+            object_lock_type = backing_object_lock_type;
+            continue;
+        }
 
-
-		/*
+        /*
 		 *	If the object doesn't have all its pages present,
 		 *	we have to make sure no pages in the backing object
 		 *	"show through" before bypassing it.
 		 */
-		size = atop(object->vo_size);
-		rcount = object->resident_page_count;
+        size = atop(object->vo_size);
+        rcount = object->resident_page_count;
 
-		if (rcount != size) {
-			vm_object_offset_t	offset;
-			vm_object_offset_t	backing_offset;
-			unsigned int     	backing_rcount;
+        if (rcount != size) {
+            vm_object_offset_t offset;
+            vm_object_offset_t backing_offset;
+            unsigned int backing_rcount;
 
-			/*
+            /*
 			 *	If the backing object has a pager but no pagemap,
 			 *	then we cannot bypass it, because we don't know
 			 *	what pages it has.
 			 */
-			if (backing_object->pager_created
-#if	MACH_PAGEMAP
-			    && (backing_object->existence_map == VM_EXTERNAL_NULL)
-#endif	/* MACH_PAGEMAP */
-				) {
-				/* try and collapse the rest of the shadow chain */
-				if (object != original_object) {
-					vm_object_unlock(object);
-				}
-				object = backing_object;
-				object_lock_type = backing_object_lock_type;
-				continue;
-			}
+            if (backing_object->pager_created
+#if MACH_PAGEMAP
+                && (backing_object->existence_map == VM_EXTERNAL_NULL)
+#endif /* MACH_PAGEMAP */
+            ) {
+                /* try and collapse the rest of the shadow chain */
+                if (object != original_object) {
+                    vm_object_unlock(object);
+                }
+                object = backing_object;
+                object_lock_type = backing_object_lock_type;
+                continue;
+            }
 
-			/*
+            /*
 			 *	If the object has a pager but no pagemap,
 			 *	then we cannot bypass it, because we don't know
 			 *	what pages it has.
 			 */
-			if (object->pager_created
-#if	MACH_PAGEMAP
-			    && (object->existence_map == VM_EXTERNAL_NULL)
-#endif	/* MACH_PAGEMAP */
-				) {
-				/* try and collapse the rest of the shadow chain */
-				if (object != original_object) {
-					vm_object_unlock(object);
-				}
-				object = backing_object;
-				object_lock_type = backing_object_lock_type;
-				continue;
-			}
+            if (object->pager_created
+#if MACH_PAGEMAP
+                && (object->existence_map == VM_EXTERNAL_NULL)
+#endif /* MACH_PAGEMAP */
+            ) {
+                /* try and collapse the rest of the shadow chain */
+                if (object != original_object) {
+                    vm_object_unlock(object);
+                }
+                object = backing_object;
+                object_lock_type = backing_object_lock_type;
+                continue;
+            }
 
-			backing_offset = object->vo_shadow_offset;
-			backing_rcount = backing_object->resident_page_count;
+            backing_offset = object->vo_shadow_offset;
+            backing_rcount = backing_object->resident_page_count;
 
-			if ( (int)backing_rcount - (int)(atop(backing_object->vo_size) - size) > (int)rcount) {
-				/*
+            if ((int)backing_rcount - (int)(atop(backing_object->vo_size) - size) > (int)rcount) {
+                /*
 				 * we have enough pages in the backing object to guarantee that
 				 * at least 1 of them must be 'uncovered' by a resident page
 				 * in the object we're evaluating, so move on and
 				 * try to collapse the rest of the shadow chain
 				 */
-                                if (object != original_object) {
-                                        vm_object_unlock(object);
-                                }
-                                object = backing_object;
-                                object_lock_type = backing_object_lock_type;
-                                continue;
-			}
+                if (object != original_object) {
+                    vm_object_unlock(object);
+                }
+                object = backing_object;
+                object_lock_type = backing_object_lock_type;
+                continue;
+            }
 
-			/*
+            /*
 			 *	If all of the pages in the backing object are
 			 *	shadowed by the parent object, the parent
 			 *	object no longer has to shadow the backing
@@ -5078,41 +4762,40 @@ retry:
 			 *
 			 */
 
-#if	MACH_PAGEMAP
-#define EXISTS_IN_OBJECT(obj, off, rc) \
-	(vm_external_state_get((obj)->existence_map, \
-	 (vm_offset_t)(off)) == VM_EXTERNAL_STATE_EXISTS || \
-	 ((rc) && vm_page_lookup((obj), (off)) != VM_PAGE_NULL && (rc)--))
+#if MACH_PAGEMAP
+    #define EXISTS_IN_OBJECT(obj, off, rc)                                  \
+        (vm_external_state_get((obj)->existence_map, (vm_offset_t)(off)) == \
+             VM_EXTERNAL_STATE_EXISTS ||                                    \
+         ((rc) && vm_page_lookup((obj), (off)) != VM_PAGE_NULL && (rc)--))
 #else
-#define EXISTS_IN_OBJECT(obj, off, rc) \
-	(((rc) && vm_page_lookup((obj), (off)) != VM_PAGE_NULL && (rc)--))
-#endif	/* MACH_PAGEMAP */
+    #define EXISTS_IN_OBJECT(obj, off, rc) \
+        (((rc) && vm_page_lookup((obj), (off)) != VM_PAGE_NULL && (rc)--))
+#endif /* MACH_PAGEMAP */
 
-			/*
+            /*
 			 * Check the hint location first
 			 * (since it is often the quickest way out of here).
 			 */
-			if (object->cow_hint != ~(vm_offset_t)0)
-				hint_offset = (vm_object_offset_t)object->cow_hint;
-			else
-				hint_offset = (hint_offset > 8 * PAGE_SIZE_64) ?
-				              (hint_offset - 8 * PAGE_SIZE_64) : 0;
+            if (object->cow_hint != ~(vm_offset_t)0)
+                hint_offset = (vm_object_offset_t)object->cow_hint;
+            else
+                hint_offset =
+                    (hint_offset > 8 * PAGE_SIZE_64) ? (hint_offset - 8 * PAGE_SIZE_64) : 0;
 
-			if (EXISTS_IN_OBJECT(backing_object, hint_offset +
-			                     backing_offset, backing_rcount) &&
-			    !EXISTS_IN_OBJECT(object, hint_offset, rcount)) {
-				/* dependency right at the hint */
-				object->cow_hint = (vm_offset_t) hint_offset; /* atomic */
-				/* try and collapse the rest of the shadow chain */
-				if (object != original_object) {
-					vm_object_unlock(object);
-				}
-				object = backing_object;
-				object_lock_type = backing_object_lock_type;
-				continue;
-			}
+            if (EXISTS_IN_OBJECT(backing_object, hint_offset + backing_offset, backing_rcount) &&
+                !EXISTS_IN_OBJECT(object, hint_offset, rcount)) {
+                /* dependency right at the hint */
+                object->cow_hint = (vm_offset_t)hint_offset; /* atomic */
+                /* try and collapse the rest of the shadow chain */
+                if (object != original_object) {
+                    vm_object_unlock(object);
+                }
+                object = backing_object;
+                object_lock_type = backing_object_lock_type;
+                continue;
+            }
 
-			/*
+            /*
 			 * If the object's window onto the backing_object
 			 * is large compared to the number of resident
 			 * pages in the backing object, it makes sense to
@@ -5126,107 +4809,104 @@ retry:
 			 * have to run both passes, we need to be careful
 			 * not to decrement 'rcount' in the 1st pass
 			 */
-			if (backing_rcount && backing_rcount < (size / 8)) {
-				unsigned int rc = rcount;
-				vm_page_t p;
+            if (backing_rcount && backing_rcount < (size / 8)) {
+                unsigned int rc = rcount;
+                vm_page_t p;
 
-				backing_rcount = backing_object->resident_page_count;
-				p = (vm_page_t)queue_first(&backing_object->memq);
-				do {
-					offset = (p->offset - backing_offset);
+                backing_rcount = backing_object->resident_page_count;
+                p = (vm_page_t)queue_first(&backing_object->memq);
+                do {
+                    offset = (p->offset - backing_offset);
 
-					if (offset < object->vo_size &&
-					    offset != hint_offset &&
-					    !EXISTS_IN_OBJECT(object, offset, rc)) {
-						/* found a dependency */
-						object->cow_hint = (vm_offset_t) offset; /* atomic */
-						
-						break;
-					}
-					p = (vm_page_t) queue_next(&p->listq);
+                    if (offset < object->vo_size && offset != hint_offset &&
+                        !EXISTS_IN_OBJECT(object, offset, rc)) {
+                        /* found a dependency */
+                        object->cow_hint = (vm_offset_t)offset; /* atomic */
 
-				} while (--backing_rcount);
+                        break;
+                    }
+                    p = (vm_page_t)queue_next(&p->listq);
 
-				if (backing_rcount != 0 ) {
-					/* try and collapse the rest of the shadow chain */
-					if (object != original_object) {
-						vm_object_unlock(object);
-					}
-					object = backing_object;
-					object_lock_type = backing_object_lock_type;
-					continue;
-				}
-			}
+                } while (--backing_rcount);
 
-			/*
+                if (backing_rcount != 0) {
+                    /* try and collapse the rest of the shadow chain */
+                    if (object != original_object) {
+                        vm_object_unlock(object);
+                    }
+                    object = backing_object;
+                    object_lock_type = backing_object_lock_type;
+                    continue;
+                }
+            }
+
+            /*
 			 * Walk through the offsets looking for pages in the
 			 * backing object that show through to the object.
 			 */
-			if (backing_rcount
+            if (backing_rcount
 #if MACH_PAGEMAP
-			    || backing_object->existence_map
-#endif	/* MACH_PAGEMAP */
-				) {
-				offset = hint_offset;
-				
-				while((offset =
-				      (offset + PAGE_SIZE_64 < object->vo_size) ?
-				      (offset + PAGE_SIZE_64) : 0) != hint_offset) {
+                || backing_object->existence_map
+#endif /* MACH_PAGEMAP */
+            ) {
+                offset = hint_offset;
 
-					if (EXISTS_IN_OBJECT(backing_object, offset +
-				            backing_offset, backing_rcount) &&
-					    !EXISTS_IN_OBJECT(object, offset, rcount)) {
-						/* found a dependency */
-						object->cow_hint = (vm_offset_t) offset; /* atomic */
-						break;
-					}
-				}
-				if (offset != hint_offset) {
-					/* try and collapse the rest of the shadow chain */
-					if (object != original_object) {
-						vm_object_unlock(object);
-					}
-					object = backing_object;
-					object_lock_type = backing_object_lock_type;
-					continue;
-				}
-			}
-		}
+                while ((offset = (offset + PAGE_SIZE_64 < object->vo_size) ? (offset + PAGE_SIZE_64)
+                                                                           : 0) != hint_offset) {
 
-		/*
+                    if (EXISTS_IN_OBJECT(backing_object, offset + backing_offset, backing_rcount) &&
+                        !EXISTS_IN_OBJECT(object, offset, rcount)) {
+                        /* found a dependency */
+                        object->cow_hint = (vm_offset_t)offset; /* atomic */
+                        break;
+                    }
+                }
+                if (offset != hint_offset) {
+                    /* try and collapse the rest of the shadow chain */
+                    if (object != original_object) {
+                        vm_object_unlock(object);
+                    }
+                    object = backing_object;
+                    object_lock_type = backing_object_lock_type;
+                    continue;
+                }
+            }
+        }
+
+        /*
 		 * We need "exclusive" locks on the 2 VM objects.
 		 */
-		if (backing_object_lock_type != OBJECT_LOCK_EXCLUSIVE) {
-			vm_object_unlock(backing_object);
-			if (object != original_object)
-				vm_object_unlock(object);
-			object_lock_type = OBJECT_LOCK_EXCLUSIVE;
-			backing_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
-			goto retry;
-		}
+        if (backing_object_lock_type != OBJECT_LOCK_EXCLUSIVE) {
+            vm_object_unlock(backing_object);
+            if (object != original_object)
+                vm_object_unlock(object);
+            object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+            backing_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+            goto retry;
+        }
 
-		/* reset the offset hint for any objects deeper in the chain */
-		object->cow_hint = (vm_offset_t)0;
+        /* reset the offset hint for any objects deeper in the chain */
+        object->cow_hint = (vm_offset_t)0;
 
-		/*
+        /*
 		 *	All interesting pages in the backing object
 		 *	already live in the parent or its pager.
 		 *	Thus we can bypass the backing object.
 		 */
 
-		vm_object_do_bypass(object, backing_object);
-		vm_object_collapse_do_bypass++;
+        vm_object_do_bypass(object, backing_object);
+        vm_object_collapse_do_bypass++;
 
-		/*
+        /*
 		 *	Try again with this object's new backing object.
 		 */
 
-		continue;
-	}
+        continue;
+    }
 
-	if (object != original_object) {
-		vm_object_unlock(object);
-	}
+    if (object != original_object) {
+        vm_object_unlock(object);
+    }
 }
 
 /*
@@ -5243,49 +4923,46 @@ retry:
 unsigned int vm_object_page_remove_lookup = 0;
 unsigned int vm_object_page_remove_iterate = 0;
 
-__private_extern__ void
-vm_object_page_remove(
-	register vm_object_t		object,
-	register vm_object_offset_t	start,
-	register vm_object_offset_t	end)
+__private_extern__ void vm_object_page_remove(register vm_object_t object,
+                                              register vm_object_offset_t start,
+                                              register vm_object_offset_t end)
 {
-	register vm_page_t	p, next;
+    register vm_page_t p, next;
 
-	/*
+    /*
 	 *	One and two page removals are most popular.
 	 *	The factor of 16 here is somewhat arbitrary.
 	 *	It balances vm_object_lookup vs iteration.
 	 */
 
-	if (atop_64(end - start) < (unsigned)object->resident_page_count/16) {
-		vm_object_page_remove_lookup++;
+    if (atop_64(end - start) < (unsigned)object->resident_page_count / 16) {
+        vm_object_page_remove_lookup++;
 
-		for (; start < end; start += PAGE_SIZE_64) {
-			p = vm_page_lookup(object, start);
-			if (p != VM_PAGE_NULL) {
-				assert(!p->cleaning && !p->pageout && !p->laundry);
-				if (!p->fictitious && p->pmapped)
-				        pmap_disconnect(p->phys_page);
-				VM_PAGE_FREE(p);
-			}
-		}
-	} else {
-		vm_object_page_remove_iterate++;
+        for (; start < end; start += PAGE_SIZE_64) {
+            p = vm_page_lookup(object, start);
+            if (p != VM_PAGE_NULL) {
+                assert(!p->cleaning && !p->pageout && !p->laundry);
+                if (!p->fictitious && p->pmapped)
+                    pmap_disconnect(p->phys_page);
+                VM_PAGE_FREE(p);
+            }
+        }
+    } else {
+        vm_object_page_remove_iterate++;
 
-		p = (vm_page_t) queue_first(&object->memq);
-		while (!queue_end(&object->memq, (queue_entry_t) p)) {
-			next = (vm_page_t) queue_next(&p->listq);
-			if ((start <= p->offset) && (p->offset < end)) {
-				assert(!p->cleaning && !p->pageout && !p->laundry);
-				if (!p->fictitious && p->pmapped)
-				        pmap_disconnect(p->phys_page);
-				VM_PAGE_FREE(p);
-			}
-			p = next;
-		}
-	}
+        p = (vm_page_t)queue_first(&object->memq);
+        while (!queue_end(&object->memq, (queue_entry_t)p)) {
+            next = (vm_page_t)queue_next(&p->listq);
+            if ((start <= p->offset) && (p->offset < end)) {
+                assert(!p->cleaning && !p->pageout && !p->laundry);
+                if (!p->fictitious && p->pmapped)
+                    pmap_disconnect(p->phys_page);
+                VM_PAGE_FREE(p);
+            }
+            p = next;
+        }
+    }
 }
-
 
 /*
  *	Routine:	vm_object_coalesce
@@ -5313,40 +4990,35 @@ vm_object_page_remove(
 static int vm_object_coalesce_count = 0;
 
 __private_extern__ boolean_t
-vm_object_coalesce(
-	register vm_object_t		prev_object,
-	vm_object_t			next_object,
-	vm_object_offset_t		prev_offset,
-	__unused vm_object_offset_t next_offset,
-	vm_object_size_t		prev_size,
-	vm_object_size_t		next_size)
+vm_object_coalesce(register vm_object_t prev_object, vm_object_t next_object,
+                   vm_object_offset_t prev_offset, __unused vm_object_offset_t next_offset,
+                   vm_object_size_t prev_size, vm_object_size_t next_size)
 {
-	vm_object_size_t	newsize;
+    vm_object_size_t newsize;
 
-#ifdef	lint
-	next_offset++;
-#endif	/* lint */
+#ifdef lint
+    next_offset++;
+#endif /* lint */
 
-	if (next_object != VM_OBJECT_NULL) {
-		return(FALSE);
-	}
+    if (next_object != VM_OBJECT_NULL) {
+        return (FALSE);
+    }
 
-	if (prev_object == VM_OBJECT_NULL) {
-		return(TRUE);
-	}
+    if (prev_object == VM_OBJECT_NULL) {
+        return (TRUE);
+    }
 
-	XPR(XPR_VM_OBJECT,
-       "vm_object_coalesce: 0x%X prev_off 0x%X prev_size 0x%X next_size 0x%X\n",
-		prev_object, prev_offset, prev_size, next_size, 0);
+    XPR(XPR_VM_OBJECT, "vm_object_coalesce: 0x%X prev_off 0x%X prev_size 0x%X next_size 0x%X\n",
+        prev_object, prev_offset, prev_size, next_size, 0);
 
-	vm_object_lock(prev_object);
+    vm_object_lock(prev_object);
 
-	/*
+    /*
 	 *	Try to collapse the object first
 	 */
-	vm_object_collapse(prev_object, prev_offset, TRUE);
+    vm_object_collapse(prev_object, prev_offset, TRUE);
 
-	/*
+    /*
 	 *	Can't coalesce if pages not mapped to
 	 *	prev_entry may be in use any way:
 	 *	. more than one reference
@@ -5357,35 +5029,30 @@ vm_object_coalesce(
 	 *	. paging references (pages might be in page-list)
 	 */
 
-	if ((prev_object->ref_count > 1) ||
-	    prev_object->pager_created ||
-	    (prev_object->shadow != VM_OBJECT_NULL) ||
-	    (prev_object->copy != VM_OBJECT_NULL) ||
-	    (prev_object->true_share != FALSE) ||
-	    (prev_object->purgable != VM_PURGABLE_DENY) ||
-	    (prev_object->paging_in_progress != 0) ||
-	    (prev_object->activity_in_progress != 0)) {
-		vm_object_unlock(prev_object);
-		return(FALSE);
-	}
+    if ((prev_object->ref_count > 1) || prev_object->pager_created ||
+        (prev_object->shadow != VM_OBJECT_NULL) || (prev_object->copy != VM_OBJECT_NULL) ||
+        (prev_object->true_share != FALSE) || (prev_object->purgable != VM_PURGABLE_DENY) ||
+        (prev_object->paging_in_progress != 0) || (prev_object->activity_in_progress != 0)) {
+        vm_object_unlock(prev_object);
+        return (FALSE);
+    }
 
-	vm_object_coalesce_count++;
+    vm_object_coalesce_count++;
 
-	/*
+    /*
 	 *	Remove any pages that may still be in the object from
 	 *	a previous deallocation.
 	 */
-	vm_object_page_remove(prev_object,
-		prev_offset + prev_size,
-		prev_offset + prev_size + next_size);
+    vm_object_page_remove(prev_object, prev_offset + prev_size,
+                          prev_offset + prev_size + next_size);
 
-	/*
+    /*
 	 *	Extend the object if necessary.
 	 */
-	newsize = prev_offset + prev_size + next_size;
-	if (newsize > prev_object->vo_size) {
-#if	MACH_PAGEMAP
-		/*
+    newsize = prev_offset + prev_size + next_size;
+    if (newsize > prev_object->vo_size) {
+#if MACH_PAGEMAP
+        /*
 		 *	We cannot extend an object that has existence info,
 		 *	since the existence info might then fail to cover
 		 *	the entire object.
@@ -5394,13 +5061,13 @@ vm_object_coalesce(
 		 *	has no pager, and we only create existence info
 		 *	for objects with pagers.
 		 */
-		assert(prev_object->existence_map == VM_EXTERNAL_NULL);
-#endif	/* MACH_PAGEMAP */
-		prev_object->vo_size = newsize;
-	}
+        assert(prev_object->existence_map == VM_EXTERNAL_NULL);
+#endif /* MACH_PAGEMAP */
+        prev_object->vo_size = newsize;
+    }
 
-	vm_object_unlock(prev_object);
-	return(TRUE);
+    vm_object_unlock(prev_object);
+    return (TRUE);
 }
 
 /*
@@ -5410,151 +5077,139 @@ vm_object_coalesce(
  *	The mapping function and its private data are used to obtain the
  *	physical addresses for each page to be mapped.
  */
-void
-vm_object_page_map(
-	vm_object_t		object,
-	vm_object_offset_t	offset,
-	vm_object_size_t	size,
-	vm_object_offset_t	(*map_fn)(void *map_fn_data, 
-		vm_object_offset_t offset),
-		void 		*map_fn_data)	/* private to map_fn */
+void vm_object_page_map(vm_object_t object, vm_object_offset_t offset, vm_object_size_t size,
+                        vm_object_offset_t (*map_fn)(void *map_fn_data, vm_object_offset_t offset),
+                        void *map_fn_data) /* private to map_fn */
 {
-	int64_t	num_pages;
-	int	i;
-	vm_page_t	m;
-	vm_page_t	old_page;
-	vm_object_offset_t	addr;
+    int64_t num_pages;
+    int i;
+    vm_page_t m;
+    vm_page_t old_page;
+    vm_object_offset_t addr;
 
-	num_pages = atop_64(size);
+    num_pages = atop_64(size);
 
-	for (i = 0; i < num_pages; i++, offset += PAGE_SIZE_64) {
+    for (i = 0; i < num_pages; i++, offset += PAGE_SIZE_64) {
 
-	    addr = (*map_fn)(map_fn_data, offset);
+        addr = (*map_fn)(map_fn_data, offset);
 
-	    while ((m = vm_page_grab_fictitious()) == VM_PAGE_NULL)
-		vm_page_more_fictitious();
+        while ((m = vm_page_grab_fictitious()) == VM_PAGE_NULL)
+            vm_page_more_fictitious();
 
-	    vm_object_lock(object);
-	    if ((old_page = vm_page_lookup(object, offset))
-			!= VM_PAGE_NULL)
-	    {
-		    VM_PAGE_FREE(old_page);
-	    }
+        vm_object_lock(object);
+        if ((old_page = vm_page_lookup(object, offset)) != VM_PAGE_NULL) {
+            VM_PAGE_FREE(old_page);
+        }
 
-	    assert((ppnum_t) addr == addr);
-	    vm_page_init(m, (ppnum_t) addr, FALSE);
-	    /*
+        assert((ppnum_t)addr == addr);
+        vm_page_init(m, (ppnum_t)addr, FALSE);
+        /*
 	     * private normally requires lock_queues but since we
 	     * are initializing the page, its not necessary here
 	     */
-	    m->private = TRUE;		/* don`t free page */
-	    m->wire_count = 1;
-	    vm_page_insert(m, object, offset);
+        m->private = TRUE; /* don`t free page */
+        m->wire_count = 1;
+        vm_page_insert(m, object, offset);
 
-	    PAGE_WAKEUP_DONE(m);
-	    vm_object_unlock(object);
-	}
+        PAGE_WAKEUP_DONE(m);
+        vm_object_unlock(object);
+    }
 }
 
-kern_return_t
-vm_object_populate_with_private(
-		vm_object_t		object,
-		vm_object_offset_t	offset,
-		ppnum_t			phys_page,
-		vm_size_t		size)
+kern_return_t vm_object_populate_with_private(vm_object_t object, vm_object_offset_t offset,
+                                              ppnum_t phys_page, vm_size_t size)
 {
-	ppnum_t			base_page;
-	vm_object_offset_t	base_offset;
+    ppnum_t base_page;
+    vm_object_offset_t base_offset;
 
+    if (!object->private)
+        return KERN_FAILURE;
 
-	if (!object->private)
-		return KERN_FAILURE;
+    base_page = phys_page;
 
-	base_page = phys_page;
+    vm_object_lock(object);
 
-	vm_object_lock(object);
+    if (!object->phys_contiguous) {
+        vm_page_t m;
 
-	if (!object->phys_contiguous) {
-		vm_page_t	m;
+        if ((base_offset = trunc_page_64(offset)) != offset) {
+            vm_object_unlock(object);
+            return KERN_FAILURE;
+        }
+        base_offset += object->paging_offset;
 
-		if ((base_offset = trunc_page_64(offset)) != offset) {
-			vm_object_unlock(object);
-			return KERN_FAILURE;
-		}
-		base_offset += object->paging_offset;
+        while (size) {
+            m = vm_page_lookup(object, base_offset);
 
-		while (size) {
-			m = vm_page_lookup(object, base_offset);
+            if (m != VM_PAGE_NULL) {
+                if (m->fictitious) {
+                    if (m->phys_page != vm_page_guard_addr) {
 
-			if (m != VM_PAGE_NULL) {
-				if (m->fictitious) {
-					if (m->phys_page != vm_page_guard_addr) {
+                        vm_page_lockspin_queues();
+                        m->private = TRUE;
+                        vm_page_unlock_queues();
 
-						vm_page_lockspin_queues();
-						m->private = TRUE;
-						vm_page_unlock_queues();
+                        m->fictitious = FALSE;
+                        m->phys_page = base_page;
+                    }
+                } else if (m->phys_page != base_page) {
 
-						m->fictitious = FALSE;
-						m->phys_page = base_page;
-					}
-				} else if (m->phys_page != base_page) {
-
-				        if ( !m->private) {
-						/*
+                    if (!m->private) {
+                        /*
 						 * we'd leak a real page... that can't be right
 						 */
-						panic("vm_object_populate_with_private - %p not private", m);
-					}
-					if (m->pmapped) {
-					        /*
+                        panic("vm_object_populate_with_private - %p not private", m);
+                    }
+                    if (m->pmapped) {
+                        /*
 						 * pmap call to clear old mapping
 						 */
-					        pmap_disconnect(m->phys_page);
-					}
-					m->phys_page = base_page;
-				}
-				if (m->encrypted) {
-					/*
+                        pmap_disconnect(m->phys_page);
+                    }
+                    m->phys_page = base_page;
+                }
+                if (m->encrypted) {
+                    /*
 					 * we should never see this on a ficticious or private page
 					 */
-					panic("vm_object_populate_with_private - %p encrypted", m);
-				}
+                    panic("vm_object_populate_with_private - %p encrypted", m);
+                }
 
-			} else {
-				while ((m = vm_page_grab_fictitious()) == VM_PAGE_NULL)
-                			vm_page_more_fictitious();	
+            } else {
+                while ((m = vm_page_grab_fictitious()) == VM_PAGE_NULL)
+                    vm_page_more_fictitious();
 
-				/*
+                /*
 				 * private normally requires lock_queues but since we
 				 * are initializing the page, its not necessary here
 				 */
-				m->private = TRUE;
-				m->fictitious = FALSE;
-				m->phys_page = base_page;
-				m->unusual = TRUE;
-				m->busy = FALSE;
+                m->private = TRUE;
+                m->fictitious = FALSE;
+                m->phys_page = base_page;
+                m->unusual = TRUE;
+                m->busy = FALSE;
 
-	    			vm_page_insert(m, object, base_offset);
-			}
-			base_page++;									/* Go to the next physical page */
-			base_offset += PAGE_SIZE;
-			size -= PAGE_SIZE;
-		}
-	} else {
-		/* NOTE: we should check the original settings here */
-		/* if we have a size > zero a pmap call should be made */
-		/* to disable the range */	
+                vm_page_insert(m, object, base_offset);
+            }
+            base_page++; /* Go to the next physical page */
+            base_offset += PAGE_SIZE;
+            size -= PAGE_SIZE;
+        }
+    } else {
+        /* NOTE: we should check the original settings here */
+        /* if we have a size > zero a pmap call should be made */
+        /* to disable the range */
 
-		/* pmap_? */
-		
-		/* shadows on contiguous memory are not allowed */
-		/* we therefore can use the offset field */
-		object->vo_shadow_offset = (vm_object_offset_t)phys_page << PAGE_SHIFT;
-		object->vo_size = size;
-	}
-	vm_object_unlock(object);
+        /* pmap_? */
 
-	return KERN_SUCCESS;
+        /* shadows on contiguous memory are not allowed */
+        /* we therefore can use the offset field */
+        object->vo_shadow_offset = (vm_object_offset_t)phys_page << PAGE_SHIFT;
+        object->vo_size = size;
+    }
+    vm_object_unlock(object);
+
+    return KERN_SUCCESS;
 }
 
 /*
@@ -5570,48 +5225,43 @@ vm_object_populate_with_private(
  */
 
 __private_extern__ kern_return_t
-memory_object_free_from_cache(
-	__unused host_t		host,
-	__unused memory_object_pager_ops_t pager_ops,
-	int		*count)
+memory_object_free_from_cache(__unused host_t host, __unused memory_object_pager_ops_t pager_ops,
+                              int *count)
 {
 #if VM_OBJECT_CACHE
-	int	object_released = 0;
+    int object_released = 0;
 
-	register vm_object_t object = VM_OBJECT_NULL;
-	vm_object_t shadow;
+    register vm_object_t object = VM_OBJECT_NULL;
+    vm_object_t shadow;
 
-/*
+    /*
 	if(host == HOST_NULL)
 		return(KERN_INVALID_ARGUMENT);
 */
 
- try_again:
-	vm_object_cache_lock();
+try_again:
+    vm_object_cache_lock();
 
-	queue_iterate(&vm_object_cached_list, object, 
-					vm_object_t, cached_list) {
-		if (object->pager &&
-		    (pager_ops == object->pager->mo_pager_ops)) {
-			vm_object_lock(object);
-			queue_remove(&vm_object_cached_list, object, 
-					vm_object_t, cached_list);
-			vm_object_cached_count--;
+    queue_iterate (&vm_object_cached_list, object, vm_object_t, cached_list) {
+        if (object->pager && (pager_ops == object->pager->mo_pager_ops)) {
+            vm_object_lock(object);
+            queue_remove(&vm_object_cached_list, object, vm_object_t, cached_list);
+            vm_object_cached_count--;
 
-			vm_object_cache_unlock();
-			/*
+            vm_object_cache_unlock();
+            /*
 		 	*	Since this object is in the cache, we know
 		 	*	that it is initialized and has only a pager's
 			*	(implicit) reference. Take a reference to avoid
 			*	recursive deallocations.
 		 	*/
 
-			assert(object->pager_initialized);
-			assert(object->ref_count == 0);
-			vm_object_lock_assert_exclusive(object);
-			object->ref_count++;
+            assert(object->pager_initialized);
+            assert(object->ref_count == 0);
+            vm_object_lock_assert_exclusive(object);
+            object->ref_count++;
 
-			/*
+            /*
 		 	*	Terminate the object.
 		 	*	If the object had a shadow, we let 
 			*	vm_object_deallocate deallocate it. 
@@ -5620,70 +5270,61 @@ memory_object_free_from_cache(
 			*	than a normal reference.
 		 	*	(We are careful here to limit recursion.)
 		 	*/
-			shadow = object->pageout?VM_OBJECT_NULL:object->shadow;
+            shadow = object->pageout ? VM_OBJECT_NULL : object->shadow;
 
-			if ((vm_object_terminate(object) == KERN_SUCCESS)
-					&& (shadow != VM_OBJECT_NULL)) {
-				vm_object_deallocate(shadow);
-			}
-		
-			if(object_released++ == *count)
-				return KERN_SUCCESS;
-			goto try_again;
-		}
-	}
-	vm_object_cache_unlock();
-	*count  = object_released;
+            if ((vm_object_terminate(object) == KERN_SUCCESS) && (shadow != VM_OBJECT_NULL)) {
+                vm_object_deallocate(shadow);
+            }
+
+            if (object_released++ == *count)
+                return KERN_SUCCESS;
+            goto try_again;
+        }
+    }
+    vm_object_cache_unlock();
+    *count = object_released;
 #else
-	*count = 0;
+    *count = 0;
 #endif
-	return KERN_SUCCESS;
+    return KERN_SUCCESS;
 }
 
-
-
-kern_return_t
-memory_object_create_named(
-	memory_object_t	pager,
-	memory_object_offset_t	size,
-	memory_object_control_t		*control)
+kern_return_t memory_object_create_named(memory_object_t pager, memory_object_offset_t size,
+                                         memory_object_control_t *control)
 {
-	vm_object_t 		object;
-	vm_object_hash_entry_t	entry;
-	lck_mtx_t		*lck;
+    vm_object_t object;
+    vm_object_hash_entry_t entry;
+    lck_mtx_t *lck;
 
-	*control = MEMORY_OBJECT_CONTROL_NULL;
-	if (pager == MEMORY_OBJECT_NULL)
-		return KERN_INVALID_ARGUMENT;
+    *control = MEMORY_OBJECT_CONTROL_NULL;
+    if (pager == MEMORY_OBJECT_NULL)
+        return KERN_INVALID_ARGUMENT;
 
-	lck = vm_object_hash_lock_spin(pager);
-	entry = vm_object_hash_lookup(pager, FALSE);
+    lck = vm_object_hash_lock_spin(pager);
+    entry = vm_object_hash_lookup(pager, FALSE);
 
-	if ((entry != VM_OBJECT_HASH_ENTRY_NULL) &&
-			(entry->object != VM_OBJECT_NULL)) {
-		if (entry->object->named == TRUE)
-			panic("memory_object_create_named: caller already holds the right");	}
-	vm_object_hash_unlock(lck);
+    if ((entry != VM_OBJECT_HASH_ENTRY_NULL) && (entry->object != VM_OBJECT_NULL)) {
+        if (entry->object->named == TRUE)
+            panic("memory_object_create_named: caller already holds the right");
+    }
+    vm_object_hash_unlock(lck);
 
-	if ((object = vm_object_enter(pager, size, FALSE, FALSE, TRUE)) == VM_OBJECT_NULL) {
-		return(KERN_INVALID_OBJECT);
-	}
-	
-	/* wait for object (if any) to be ready */
-	if (object != VM_OBJECT_NULL) {
-		vm_object_lock(object);
-		object->named = TRUE;
-		while (!object->pager_ready) {
-			vm_object_sleep(object,
-					VM_OBJECT_EVENT_PAGER_READY,
-					THREAD_UNINT);
-		}
-		*control = object->pager_control;
-		vm_object_unlock(object);
-	}
-	return (KERN_SUCCESS);
+    if ((object = vm_object_enter(pager, size, FALSE, FALSE, TRUE)) == VM_OBJECT_NULL) {
+        return (KERN_INVALID_OBJECT);
+    }
+
+    /* wait for object (if any) to be ready */
+    if (object != VM_OBJECT_NULL) {
+        vm_object_lock(object);
+        object->named = TRUE;
+        while (!object->pager_ready) {
+            vm_object_sleep(object, VM_OBJECT_EVENT_PAGER_READY, THREAD_UNINT);
+        }
+        *control = object->pager_control;
+        vm_object_unlock(object);
+    }
+    return (KERN_SUCCESS);
 }
-
 
 /*
  *	Routine:	memory_object_recover_named [user interface]
@@ -5697,67 +5338,56 @@ memory_object_create_named(
  *		KERN_FAILURE - we could not recover a reference (object dead)
  *		KERN_INVALID_ARGUMENT - bad memory object control
  */
-kern_return_t
-memory_object_recover_named(
-	memory_object_control_t	control,
-	boolean_t		wait_on_terminating)
+kern_return_t memory_object_recover_named(memory_object_control_t control,
+                                          boolean_t wait_on_terminating)
 {
-	vm_object_t		object;
+    vm_object_t object;
 
-	object = memory_object_control_to_vm_object(control);
-	if (object == VM_OBJECT_NULL) {
-		return (KERN_INVALID_ARGUMENT);
-	}
+    object = memory_object_control_to_vm_object(control);
+    if (object == VM_OBJECT_NULL) {
+        return (KERN_INVALID_ARGUMENT);
+    }
 restart:
-	vm_object_lock(object);
+    vm_object_lock(object);
 
-	if (object->terminating && wait_on_terminating) {
-		vm_object_wait(object, 
-			VM_OBJECT_EVENT_PAGING_IN_PROGRESS, 
-			THREAD_UNINT);
-		goto restart;
-	}
+    if (object->terminating && wait_on_terminating) {
+        vm_object_wait(object, VM_OBJECT_EVENT_PAGING_IN_PROGRESS, THREAD_UNINT);
+        goto restart;
+    }
 
-	if (!object->alive) {
-		vm_object_unlock(object);
-		return KERN_FAILURE;
-	}
+    if (!object->alive) {
+        vm_object_unlock(object);
+        return KERN_FAILURE;
+    }
 
-	if (object->named == TRUE) {
-		vm_object_unlock(object);
-		return KERN_SUCCESS;
-	}
+    if (object->named == TRUE) {
+        vm_object_unlock(object);
+        return KERN_SUCCESS;
+    }
 #if VM_OBJECT_CACHE
-	if ((object->ref_count == 0) && (!object->terminating)) {
-		if (!vm_object_cache_lock_try()) {
-			vm_object_unlock(object);
-			goto restart;
-		}
-		queue_remove(&vm_object_cached_list, object,
-				     vm_object_t, cached_list);
-		vm_object_cached_count--;
-		XPR(XPR_VM_OBJECT_CACHE,
-		    "memory_object_recover_named: removing %X, head (%X, %X)\n",
-		    object, 
-		    vm_object_cached_list.next,
-		    vm_object_cached_list.prev, 0,0);
-		
-		vm_object_cache_unlock();
-	}
-#endif
-	object->named = TRUE;
-	vm_object_lock_assert_exclusive(object);
-	object->ref_count++;
-	vm_object_res_reference(object);
-	while (!object->pager_ready) {
-		vm_object_sleep(object,
-				VM_OBJECT_EVENT_PAGER_READY,
-				THREAD_UNINT);
-	}
-	vm_object_unlock(object);
-	return (KERN_SUCCESS);
-}
+    if ((object->ref_count == 0) && (!object->terminating)) {
+        if (!vm_object_cache_lock_try()) {
+            vm_object_unlock(object);
+            goto restart;
+        }
+        queue_remove(&vm_object_cached_list, object, vm_object_t, cached_list);
+        vm_object_cached_count--;
+        XPR(XPR_VM_OBJECT_CACHE, "memory_object_recover_named: removing %X, head (%X, %X)\n",
+            object, vm_object_cached_list.next, vm_object_cached_list.prev, 0, 0);
 
+        vm_object_cache_unlock();
+    }
+#endif
+    object->named = TRUE;
+    vm_object_lock_assert_exclusive(object);
+    object->ref_count++;
+    vm_object_res_reference(object);
+    while (!object->pager_ready) {
+        vm_object_sleep(object, VM_OBJECT_EVENT_PAGER_READY, THREAD_UNINT);
+    }
+    vm_object_unlock(object);
+    return (KERN_SUCCESS);
+}
 
 /*
  *	vm_object_release_name:  
@@ -5776,136 +5406,120 @@ restart:
  *	the reference count is zero, it is simply terminated.
  */
 
-__private_extern__ kern_return_t
-vm_object_release_name(
-	vm_object_t	object,
-	int		flags)
+__private_extern__ kern_return_t vm_object_release_name(vm_object_t object, int flags)
 {
-	vm_object_t	shadow;
-	boolean_t	original_object = TRUE;
+    vm_object_t shadow;
+    boolean_t original_object = TRUE;
 
-	while (object != VM_OBJECT_NULL) {
+    while (object != VM_OBJECT_NULL) {
 
-		vm_object_lock(object);
+        vm_object_lock(object);
 
-		assert(object->alive);
-		if (original_object)
-			assert(object->named);
-		assert(object->ref_count > 0);
+        assert(object->alive);
+        if (original_object)
+            assert(object->named);
+        assert(object->ref_count > 0);
 
-		/*
+        /*
 		 *	We have to wait for initialization before
 		 *	destroying or caching the object.
 		 */
 
-		if (object->pager_created && !object->pager_initialized) {
-			assert(!object->can_persist);
-			vm_object_assert_wait(object,
-					VM_OBJECT_EVENT_INITIALIZED,
-					THREAD_UNINT);
-			vm_object_unlock(object);
-			thread_block(THREAD_CONTINUE_NULL);
-			continue;
-		}
+        if (object->pager_created && !object->pager_initialized) {
+            assert(!object->can_persist);
+            vm_object_assert_wait(object, VM_OBJECT_EVENT_INITIALIZED, THREAD_UNINT);
+            vm_object_unlock(object);
+            thread_block(THREAD_CONTINUE_NULL);
+            continue;
+        }
 
-		if (((object->ref_count > 1)
-			&& (flags & MEMORY_OBJECT_TERMINATE_IDLE))
-			|| (object->terminating)) {
-			vm_object_unlock(object);
-			return KERN_FAILURE;
-		} else {
-			if (flags & MEMORY_OBJECT_RELEASE_NO_OP) {
-				vm_object_unlock(object);
-				return KERN_SUCCESS;
-			}
-		}
-		
-		if ((flags & MEMORY_OBJECT_RESPECT_CACHE) &&
-					(object->ref_count == 1)) {
-			if (original_object)
-				object->named = FALSE;
-			vm_object_unlock(object);
-			/* let vm_object_deallocate push this thing into */
-			/* the cache, if that it is where it is bound */
-			vm_object_deallocate(object);
-			return KERN_SUCCESS;
-		}
-		VM_OBJ_RES_DECR(object);
-		shadow = object->pageout?VM_OBJECT_NULL:object->shadow;
+        if (((object->ref_count > 1) && (flags & MEMORY_OBJECT_TERMINATE_IDLE)) ||
+            (object->terminating)) {
+            vm_object_unlock(object);
+            return KERN_FAILURE;
+        } else {
+            if (flags & MEMORY_OBJECT_RELEASE_NO_OP) {
+                vm_object_unlock(object);
+                return KERN_SUCCESS;
+            }
+        }
 
-		if (object->ref_count == 1) {
-			if (vm_object_terminate(object) != KERN_SUCCESS) {
-				if (original_object) {
-					return KERN_FAILURE;
-				} else {
-					return KERN_SUCCESS;
-				}
-			}
-			if (shadow != VM_OBJECT_NULL) {
-				original_object = FALSE;
-				object = shadow;
-				continue;
-			}
-			return KERN_SUCCESS;
-		} else {
-			vm_object_lock_assert_exclusive(object);
-			object->ref_count--;
-			assert(object->ref_count > 0);
-			if(original_object)
-				object->named = FALSE;
-			vm_object_unlock(object);
-			return KERN_SUCCESS;
-		}
-	}
-	/*NOTREACHED*/
-	assert(0);
-	return KERN_FAILURE;
+        if ((flags & MEMORY_OBJECT_RESPECT_CACHE) && (object->ref_count == 1)) {
+            if (original_object)
+                object->named = FALSE;
+            vm_object_unlock(object);
+            /* let vm_object_deallocate push this thing into */
+            /* the cache, if that it is where it is bound */
+            vm_object_deallocate(object);
+            return KERN_SUCCESS;
+        }
+        VM_OBJ_RES_DECR(object);
+        shadow = object->pageout ? VM_OBJECT_NULL : object->shadow;
+
+        if (object->ref_count == 1) {
+            if (vm_object_terminate(object) != KERN_SUCCESS) {
+                if (original_object) {
+                    return KERN_FAILURE;
+                } else {
+                    return KERN_SUCCESS;
+                }
+            }
+            if (shadow != VM_OBJECT_NULL) {
+                original_object = FALSE;
+                object = shadow;
+                continue;
+            }
+            return KERN_SUCCESS;
+        } else {
+            vm_object_lock_assert_exclusive(object);
+            object->ref_count--;
+            assert(object->ref_count > 0);
+            if (original_object)
+                object->named = FALSE;
+            vm_object_unlock(object);
+            return KERN_SUCCESS;
+        }
+    }
+    /*NOTREACHED*/
+    assert(0);
+    return KERN_FAILURE;
 }
 
-
 __private_extern__ kern_return_t
-vm_object_lock_request(
-	vm_object_t			object,
-	vm_object_offset_t		offset,
-	vm_object_size_t		size,
-	memory_object_return_t		should_return,
-	int				flags,
-	vm_prot_t			prot)
+vm_object_lock_request(vm_object_t object, vm_object_offset_t offset, vm_object_size_t size,
+                       memory_object_return_t should_return, int flags, vm_prot_t prot)
 {
-	__unused boolean_t	should_flush;
+    __unused boolean_t should_flush;
 
-	should_flush = flags & MEMORY_OBJECT_DATA_FLUSH;
+    should_flush = flags & MEMORY_OBJECT_DATA_FLUSH;
 
-        XPR(XPR_MEMORY_OBJECT,
-	    "vm_o_lock_request, obj 0x%X off 0x%X size 0x%X flags %X prot %X\n",
-	    object, offset, size, 
- 	    (((should_return&1)<<1)|should_flush), prot);
+    XPR(XPR_MEMORY_OBJECT, "vm_o_lock_request, obj 0x%X off 0x%X size 0x%X flags %X prot %X\n",
+        object, offset, size, (((should_return & 1) << 1) | should_flush), prot);
 
-	/*
+    /*
 	 *	Check for bogus arguments.
 	 */
-	if (object == VM_OBJECT_NULL)
-		return (KERN_INVALID_ARGUMENT);
+    if (object == VM_OBJECT_NULL)
+        return (KERN_INVALID_ARGUMENT);
 
-	if ((prot & ~VM_PROT_ALL) != 0 && prot != VM_PROT_NO_CHANGE)
-		return (KERN_INVALID_ARGUMENT);
+    if ((prot & ~VM_PROT_ALL) != 0 && prot != VM_PROT_NO_CHANGE)
+        return (KERN_INVALID_ARGUMENT);
 
-	size = round_page_64(size);
+    size = round_page_64(size);
 
-	/*
+    /*
 	 *	Lock the object, and acquire a paging reference to
 	 *	prevent the memory_object reference from being released.
 	 */
-	vm_object_lock(object);
-	vm_object_paging_begin(object);
+    vm_object_lock(object);
+    vm_object_paging_begin(object);
 
-	(void)vm_object_update(object,
-		offset, size, NULL, NULL, should_return, flags, prot);
+    (void)vm_object_update(object, offset, size, NULL, NULL, should_return, flags, prot);
 
-	vm_object_paging_end(object);
-	vm_object_unlock(object);
+    vm_object_paging_end(object);
+    vm_object_unlock(object);
 
-	return (KERN_SUCCESS);
+    return (KERN_SUCCESS);
 }
 
 /*
@@ -5920,41 +5534,33 @@ vm_object_lock_request(
  * On entry the object must be locked and it must be
  * purgeable with no delayed copies pending.
  */
-void
-vm_object_purge(vm_object_t object)
+void vm_object_purge(vm_object_t object)
 {
-        vm_object_lock_assert_exclusive(object);
+    vm_object_lock_assert_exclusive(object);
 
-	if (object->purgable == VM_PURGABLE_DENY)
-		return;
+    if (object->purgable == VM_PURGABLE_DENY)
+        return;
 
-	assert(object->copy == VM_OBJECT_NULL);
-	assert(object->copy_strategy == MEMORY_OBJECT_COPY_NONE);
+    assert(object->copy == VM_OBJECT_NULL);
+    assert(object->copy_strategy == MEMORY_OBJECT_COPY_NONE);
 
-	if(object->purgable == VM_PURGABLE_VOLATILE) {
-		unsigned int delta;
-		assert(object->resident_page_count >=
-		       object->wired_page_count);
-		delta = (object->resident_page_count -
-			 object->wired_page_count);
-		if (delta != 0) {
-			assert(vm_page_purgeable_count >=
-			       delta);
-			OSAddAtomic(-delta,
-				    (SInt32 *)&vm_page_purgeable_count);
-		}
-		if (object->wired_page_count != 0) {
-			assert(vm_page_purgeable_wired_count >=
-			       object->wired_page_count);
-			OSAddAtomic(-object->wired_page_count,
-				    (SInt32 *)&vm_page_purgeable_wired_count);
-		}
-	}
-	object->purgable = VM_PURGABLE_EMPTY;
-	
-	vm_object_reap_pages(object, REAP_PURGEABLE);
+    if (object->purgable == VM_PURGABLE_VOLATILE) {
+        unsigned int delta;
+        assert(object->resident_page_count >= object->wired_page_count);
+        delta = (object->resident_page_count - object->wired_page_count);
+        if (delta != 0) {
+            assert(vm_page_purgeable_count >= delta);
+            OSAddAtomic(-delta, (SInt32 *)&vm_page_purgeable_count);
+        }
+        if (object->wired_page_count != 0) {
+            assert(vm_page_purgeable_wired_count >= object->wired_page_count);
+            OSAddAtomic(-object->wired_page_count, (SInt32 *)&vm_page_purgeable_wired_count);
+        }
+    }
+    object->purgable = VM_PURGABLE_EMPTY;
+
+    vm_object_reap_pages(object, REAP_PURGEABLE);
 }
-				
 
 /*
  * vm_object_purgeable_control() allows the caller to control and investigate the
@@ -6031,163 +5637,144 @@ vm_object_purge(vm_object_t object)
 /*
  * The object must be locked.
  */
-kern_return_t
-vm_object_purgable_control(
-	vm_object_t	object,
-	vm_purgable_t	control,
-	int		*state)
+kern_return_t vm_object_purgable_control(vm_object_t object, vm_purgable_t control, int *state)
 {
-	int		old_state;
-	int		new_state;
+    int old_state;
+    int new_state;
 
-	if (object == VM_OBJECT_NULL) {
-		/*
+    if (object == VM_OBJECT_NULL) {
+        /*
 		 * Object must already be present or it can't be purgeable.
 		 */
-		return KERN_INVALID_ARGUMENT;
-	}
+        return KERN_INVALID_ARGUMENT;
+    }
 
-	/*
+    /*
 	 * Get current state of the purgeable object.
 	 */
-	old_state = object->purgable;
-	if (old_state == VM_PURGABLE_DENY)
-		return KERN_INVALID_ARGUMENT;
-    
-	/* purgeable cant have delayed copies - now or in the future */
-	assert(object->copy == VM_OBJECT_NULL); 
-	assert(object->copy_strategy == MEMORY_OBJECT_COPY_NONE);
+    old_state = object->purgable;
+    if (old_state == VM_PURGABLE_DENY)
+        return KERN_INVALID_ARGUMENT;
 
-	/*
+    /* purgeable cant have delayed copies - now or in the future */
+    assert(object->copy == VM_OBJECT_NULL);
+    assert(object->copy_strategy == MEMORY_OBJECT_COPY_NONE);
+
+    /*
 	 * Execute the desired operation.
 	 */
-	if (control == VM_PURGABLE_GET_STATE) {
-		*state = old_state;
-		return KERN_SUCCESS;
-	}
+    if (control == VM_PURGABLE_GET_STATE) {
+        *state = old_state;
+        return KERN_SUCCESS;
+    }
 
-	if ((*state) & VM_PURGABLE_DEBUG_EMPTY) {
-		object->volatile_empty = TRUE;
-	}
-	if ((*state) & VM_PURGABLE_DEBUG_FAULT) {
-		object->volatile_fault = TRUE;
-	}
+    if ((*state) & VM_PURGABLE_DEBUG_EMPTY) {
+        object->volatile_empty = TRUE;
+    }
+    if ((*state) & VM_PURGABLE_DEBUG_FAULT) {
+        object->volatile_fault = TRUE;
+    }
 
-	new_state = *state & VM_PURGABLE_STATE_MASK;
-	if (new_state == VM_PURGABLE_VOLATILE &&
-	    object->volatile_empty) {
-		new_state = VM_PURGABLE_EMPTY;
-	}
+    new_state = *state & VM_PURGABLE_STATE_MASK;
+    if (new_state == VM_PURGABLE_VOLATILE && object->volatile_empty) {
+        new_state = VM_PURGABLE_EMPTY;
+    }
 
-	switch (new_state) {
-	case VM_PURGABLE_DENY:
-	case VM_PURGABLE_NONVOLATILE:
-		object->purgable = new_state;
+    switch (new_state) {
+    case VM_PURGABLE_DENY:
+    case VM_PURGABLE_NONVOLATILE:
+        object->purgable = new_state;
 
-		if (old_state == VM_PURGABLE_VOLATILE) {
-			unsigned int delta;
+        if (old_state == VM_PURGABLE_VOLATILE) {
+            unsigned int delta;
 
-			assert(object->resident_page_count >=
-			       object->wired_page_count);
-			delta = (object->resident_page_count -
-				 object->wired_page_count);
+            assert(object->resident_page_count >= object->wired_page_count);
+            delta = (object->resident_page_count - object->wired_page_count);
 
-			assert(vm_page_purgeable_count >= delta);
+            assert(vm_page_purgeable_count >= delta);
 
-			if (delta != 0) {
-				OSAddAtomic(-delta,
-					    (SInt32 *)&vm_page_purgeable_count);
-			}
-			if (object->wired_page_count != 0) {
-				assert(vm_page_purgeable_wired_count >=
-				       object->wired_page_count);
-				OSAddAtomic(-object->wired_page_count,
-					    (SInt32 *)&vm_page_purgeable_wired_count);
-			}
+            if (delta != 0) {
+                OSAddAtomic(-delta, (SInt32 *)&vm_page_purgeable_count);
+            }
+            if (object->wired_page_count != 0) {
+                assert(vm_page_purgeable_wired_count >= object->wired_page_count);
+                OSAddAtomic(-object->wired_page_count, (SInt32 *)&vm_page_purgeable_wired_count);
+            }
 
-			vm_page_lock_queues();
+            vm_page_lock_queues();
 
-			assert(object->objq.next != NULL && object->objq.prev != NULL); /* object should be on a queue */
-			purgeable_q_t queue = vm_purgeable_object_remove(object);
-			assert(queue);
+            assert(object->objq.next != NULL &&
+                   object->objq.prev != NULL); /* object should be on a queue */
+            purgeable_q_t queue = vm_purgeable_object_remove(object);
+            assert(queue);
 
-			vm_purgeable_token_delete_last(queue);
-			assert(queue->debug_count_objects>=0);
+            vm_purgeable_token_delete_last(queue);
+            assert(queue->debug_count_objects >= 0);
 
-			vm_page_unlock_queues();
-		}
-		break;
+            vm_page_unlock_queues();
+        }
+        break;
 
-	case VM_PURGABLE_VOLATILE:
-		if (object->volatile_fault) {
-			vm_page_t	p;
-			int		refmod;
+    case VM_PURGABLE_VOLATILE:
+        if (object->volatile_fault) {
+            vm_page_t p;
+            int refmod;
 
-			queue_iterate(&object->memq, p, vm_page_t, listq) {
-				if (p->busy ||
-				    VM_PAGE_WIRED(p) ||
-				    p->fictitious) {
-					continue;
-				}
-				refmod = pmap_disconnect(p->phys_page);
-				if ((refmod & VM_MEM_MODIFIED) &&
-				    !p->dirty) {
-					SET_PAGE_DIRTY(p, FALSE);
-				}
-			}
-		}
-					       
-		if (old_state == VM_PURGABLE_EMPTY &&
-		    object->resident_page_count == 0)
-			break;
+            queue_iterate (&object->memq, p, vm_page_t, listq) {
+                if (p->busy || VM_PAGE_WIRED(p) || p->fictitious) {
+                    continue;
+                }
+                refmod = pmap_disconnect(p->phys_page);
+                if ((refmod & VM_MEM_MODIFIED) && !p->dirty) {
+                    SET_PAGE_DIRTY(p, FALSE);
+                }
+            }
+        }
 
-		purgeable_q_t queue;
-        
-		/* find the correct queue */
-		if ((*state&VM_PURGABLE_ORDERING_MASK) == VM_PURGABLE_ORDERING_OBSOLETE)
-		        queue = &purgeable_queues[PURGEABLE_Q_TYPE_OBSOLETE];
-		else {
-		        if ((*state&VM_PURGABLE_BEHAVIOR_MASK) == VM_PURGABLE_BEHAVIOR_FIFO)
-			        queue = &purgeable_queues[PURGEABLE_Q_TYPE_FIFO];
-			else
-			        queue = &purgeable_queues[PURGEABLE_Q_TYPE_LIFO];
-		}
-        
-		if (old_state == VM_PURGABLE_NONVOLATILE ||
-		    old_state == VM_PURGABLE_EMPTY) {
-			unsigned int delta;
+        if (old_state == VM_PURGABLE_EMPTY && object->resident_page_count == 0)
+            break;
 
-		        /* try to add token... this can fail */
-		        vm_page_lock_queues();
+        purgeable_q_t queue;
 
-			kern_return_t result = vm_purgeable_token_add(queue);
-			if (result != KERN_SUCCESS) {
-			        vm_page_unlock_queues();
-				return result;
-			}
-			vm_page_unlock_queues();
+        /* find the correct queue */
+        if ((*state & VM_PURGABLE_ORDERING_MASK) == VM_PURGABLE_ORDERING_OBSOLETE)
+            queue = &purgeable_queues[PURGEABLE_Q_TYPE_OBSOLETE];
+        else {
+            if ((*state & VM_PURGABLE_BEHAVIOR_MASK) == VM_PURGABLE_BEHAVIOR_FIFO)
+                queue = &purgeable_queues[PURGEABLE_Q_TYPE_FIFO];
+            else
+                queue = &purgeable_queues[PURGEABLE_Q_TYPE_LIFO];
+        }
 
-			assert(object->resident_page_count >=
-			       object->wired_page_count);
-			delta = (object->resident_page_count -
-				 object->wired_page_count);
+        if (old_state == VM_PURGABLE_NONVOLATILE || old_state == VM_PURGABLE_EMPTY) {
+            unsigned int delta;
 
-			if (delta != 0) {
-				OSAddAtomic(delta,
-					    &vm_page_purgeable_count);
-			}
-			if (object->wired_page_count != 0) {
-				OSAddAtomic(object->wired_page_count,
-					    &vm_page_purgeable_wired_count);
-			}
+            /* try to add token... this can fail */
+            vm_page_lock_queues();
 
-			object->purgable = new_state;
+            kern_return_t result = vm_purgeable_token_add(queue);
+            if (result != KERN_SUCCESS) {
+                vm_page_unlock_queues();
+                return result;
+            }
+            vm_page_unlock_queues();
 
-			/* object should not be on a queue */
-			assert(object->objq.next == NULL && object->objq.prev == NULL);
-		}
-		else if (old_state == VM_PURGABLE_VOLATILE) {
-		        /*
+            assert(object->resident_page_count >= object->wired_page_count);
+            delta = (object->resident_page_count - object->wired_page_count);
+
+            if (delta != 0) {
+                OSAddAtomic(delta, &vm_page_purgeable_count);
+            }
+            if (object->wired_page_count != 0) {
+                OSAddAtomic(object->wired_page_count, &vm_page_purgeable_wired_count);
+            }
+
+            object->purgable = new_state;
+
+            /* object should not be on a queue */
+            assert(object->objq.next == NULL && object->objq.prev == NULL);
+        } else if (old_state == VM_PURGABLE_VOLATILE) {
+            /*
 			 * if reassigning priorities / purgeable groups, we don't change the
 			 * token queue. So moving priorities will not make pages stay around longer.
 			 * Reasoning is that the algorithm gives most priority to the most important
@@ -6195,75 +5782,71 @@ vm_object_purgable_control(
 			 * This biases the system already for purgeable queues that move a lot.
 			 * It doesn't seem more biasing is neccessary in this case, where no new object is added.
 			 */
-		        assert(object->objq.next != NULL && object->objq.prev != NULL); /* object should be on a queue */
-            
-			purgeable_q_t old_queue=vm_purgeable_object_remove(object);
-			assert(old_queue);
-            
-			if (old_queue != queue) {
-				kern_return_t result;
+            assert(object->objq.next != NULL &&
+                   object->objq.prev != NULL); /* object should be on a queue */
 
-			        /* Changing queue. Have to move token. */
-			        vm_page_lock_queues();
-				vm_purgeable_token_delete_last(old_queue);
-				result = vm_purgeable_token_add(queue);
-				vm_page_unlock_queues();
+            purgeable_q_t old_queue = vm_purgeable_object_remove(object);
+            assert(old_queue);
 
-				assert(result==KERN_SUCCESS);   /* this should never fail since we just freed a token */
-			}
-		};
-		vm_purgeable_object_add(object, queue, (*state&VM_VOLATILE_GROUP_MASK)>>VM_VOLATILE_GROUP_SHIFT );
+            if (old_queue != queue) {
+                kern_return_t result;
 
-		assert(queue->debug_count_objects>=0);
-        
-		break;
+                /* Changing queue. Have to move token. */
+                vm_page_lock_queues();
+                vm_purgeable_token_delete_last(old_queue);
+                result = vm_purgeable_token_add(queue);
+                vm_page_unlock_queues();
 
+                assert(result ==
+                       KERN_SUCCESS); /* this should never fail since we just freed a token */
+            }
+        };
+        vm_purgeable_object_add(object, queue,
+                                (*state & VM_VOLATILE_GROUP_MASK) >> VM_VOLATILE_GROUP_SHIFT);
 
-	case VM_PURGABLE_EMPTY:
-		if (object->volatile_fault) {
-			vm_page_t	p;
-			int		refmod;
+        assert(queue->debug_count_objects >= 0);
 
-			queue_iterate(&object->memq, p, vm_page_t, listq) {
-				if (p->busy ||
-				    VM_PAGE_WIRED(p) ||
-				    p->fictitious) {
-					continue;
-				}
-				refmod = pmap_disconnect(p->phys_page);
-				if ((refmod & VM_MEM_MODIFIED) &&
-				    !p->dirty) {
-					SET_PAGE_DIRTY(p, FALSE);
-				}
-			}
-		}
+        break;
 
-		if (old_state != new_state) {
-			assert(old_state == VM_PURGABLE_NONVOLATILE ||
-			       old_state == VM_PURGABLE_VOLATILE);
-			if (old_state == VM_PURGABLE_VOLATILE) {
-				purgeable_q_t old_queue;
+    case VM_PURGABLE_EMPTY:
+        if (object->volatile_fault) {
+            vm_page_t p;
+            int refmod;
 
-				/* object should be on a queue */
-				assert(object->objq.next != NULL &&
-				       object->objq.prev != NULL);
-				old_queue = vm_purgeable_object_remove(object);
-				assert(old_queue);
-				vm_page_lock_queues();
-				vm_purgeable_token_delete_last(old_queue);
-				vm_page_unlock_queues();
-			}
-			(void) vm_object_purge(object);
-		}
-		break;
+            queue_iterate (&object->memq, p, vm_page_t, listq) {
+                if (p->busy || VM_PAGE_WIRED(p) || p->fictitious) {
+                    continue;
+                }
+                refmod = pmap_disconnect(p->phys_page);
+                if ((refmod & VM_MEM_MODIFIED) && !p->dirty) {
+                    SET_PAGE_DIRTY(p, FALSE);
+                }
+            }
+        }
 
-	}
-	*state = old_state;
+        if (old_state != new_state) {
+            assert(old_state == VM_PURGABLE_NONVOLATILE || old_state == VM_PURGABLE_VOLATILE);
+            if (old_state == VM_PURGABLE_VOLATILE) {
+                purgeable_q_t old_queue;
 
-	return KERN_SUCCESS;
+                /* object should be on a queue */
+                assert(object->objq.next != NULL && object->objq.prev != NULL);
+                old_queue = vm_purgeable_object_remove(object);
+                assert(old_queue);
+                vm_page_lock_queues();
+                vm_purgeable_token_delete_last(old_queue);
+                vm_page_unlock_queues();
+            }
+            (void)vm_object_purge(object);
+        }
+        break;
+    }
+    *state = old_state;
+
+    return KERN_SUCCESS;
 }
 
-#if	TASK_SWAPPER
+#if TASK_SWAPPER
 /*
  * vm_object_res_deallocate
  *
@@ -6277,33 +5860,31 @@ vm_object_purgable_control(
  * NOTE: this function used to use recursion, rather than iteration.
  */
 
-__private_extern__ void
-vm_object_res_deallocate(
-	vm_object_t	object)
+__private_extern__ void vm_object_res_deallocate(vm_object_t object)
 {
-	vm_object_t orig_object = object;
-	/*
+    vm_object_t orig_object = object;
+    /*
 	 * Object is locked so it can be called directly
 	 * from vm_object_deallocate.  Original object is never
 	 * unlocked.
 	 */
-	assert(object->res_count > 0);
-	while  (--object->res_count == 0) {
-		assert(object->ref_count >= object->res_count);
-		vm_object_deactivate_all_pages(object);
-		/* iterate on shadow, if present */
-		if (object->shadow != VM_OBJECT_NULL) {
-			vm_object_t tmp_object = object->shadow;
-			vm_object_lock(tmp_object);
-			if (object != orig_object)
-				vm_object_unlock(object);
-			object = tmp_object;
-			assert(object->res_count > 0);
-		} else
-			break;
-	}
-	if (object != orig_object)
-		vm_object_unlock(object);
+    assert(object->res_count > 0);
+    while (--object->res_count == 0) {
+        assert(object->ref_count >= object->res_count);
+        vm_object_deactivate_all_pages(object);
+        /* iterate on shadow, if present */
+        if (object->shadow != VM_OBJECT_NULL) {
+            vm_object_t tmp_object = object->shadow;
+            vm_object_lock(tmp_object);
+            if (object != orig_object)
+                vm_object_unlock(object);
+            object = tmp_object;
+            assert(object->res_count > 0);
+        } else
+            break;
+    }
+    if (object != orig_object)
+        vm_object_unlock(object);
 }
 
 /*
@@ -6320,30 +5901,27 @@ vm_object_res_deallocate(
  * NOTE: this function used to use recursion, rather than iteration.
  */
 
-__private_extern__ void
-vm_object_res_reference(
-	vm_object_t	object)
+__private_extern__ void vm_object_res_reference(vm_object_t object)
 {
-	vm_object_t orig_object = object;
-	/* 
+    vm_object_t orig_object = object;
+    /* 
 	 * Object is locked, so this can be called directly
 	 * from vm_object_reference.  This lock is never released.
 	 */
-	while  ((++object->res_count == 1)  && 
-		(object->shadow != VM_OBJECT_NULL)) {
-		vm_object_t tmp_object = object->shadow;
+    while ((++object->res_count == 1) && (object->shadow != VM_OBJECT_NULL)) {
+        vm_object_t tmp_object = object->shadow;
 
-		assert(object->ref_count >= object->res_count);
-		vm_object_lock(tmp_object);
-		if (object != orig_object)
-			vm_object_unlock(object);
-		object = tmp_object;
-	}
-	if (object != orig_object)
-		vm_object_unlock(object);
-	assert(orig_object->ref_count >= orig_object->res_count);
+        assert(object->ref_count >= object->res_count);
+        vm_object_lock(tmp_object);
+        if (object != orig_object)
+            vm_object_unlock(object);
+        object = tmp_object;
+    }
+    if (object != orig_object)
+        vm_object_unlock(object);
+    assert(orig_object->ref_count >= orig_object->res_count);
 }
-#endif	/* TASK_SWAPPER */
+#endif /* TASK_SWAPPER */
 
 /*
  *	vm_object_reference:
@@ -6351,19 +5929,17 @@ vm_object_res_reference(
  *	Gets another reference to the given object.
  */
 #ifdef vm_object_reference
-#undef vm_object_reference
+    #undef vm_object_reference
 #endif
-__private_extern__ void
-vm_object_reference(
-	register vm_object_t	object)
+__private_extern__ void vm_object_reference(register vm_object_t object)
 {
-	if (object == VM_OBJECT_NULL)
-		return;
+    if (object == VM_OBJECT_NULL)
+        return;
 
-	vm_object_lock(object);
-	assert(object->ref_count > 0);
-	vm_object_reference_locked(object);
-	vm_object_unlock(object);
+    vm_object_lock(object);
+    assert(object->ref_count > 0);
+    vm_object_reference_locked(object);
+    vm_object_unlock(object);
 }
 
 #ifdef MACH_BSD
@@ -6377,19 +5953,15 @@ vm_object_reference(
  *
  * This is also needed as number of vnodes can be dynamically scaled.
  */
-kern_return_t
-adjust_vm_object_cache(
-	__unused vm_size_t oval,
-	__unused vm_size_t nval)
+kern_return_t adjust_vm_object_cache(__unused vm_size_t oval, __unused vm_size_t nval)
 {
-#if VM_OBJECT_CACHE
-	vm_object_cached_max = nval;
-	vm_object_cache_trim(FALSE);
-#endif
-	return (KERN_SUCCESS);
+    #if VM_OBJECT_CACHE
+    vm_object_cached_max = nval;
+    vm_object_cache_trim(FALSE);
+    #endif
+    return (KERN_SUCCESS);
 }
 #endif /* MACH_BSD */
-
 
 /*
  * vm_object_transpose
@@ -6402,69 +5974,63 @@ adjust_vm_object_cache(
  * The VM objects must not be locked by caller.
  */
 unsigned int vm_object_transpose_count = 0;
-kern_return_t
-vm_object_transpose(
-	vm_object_t		object1,
-	vm_object_t		object2,
-	vm_object_size_t	transpose_size)
+kern_return_t vm_object_transpose(vm_object_t object1, vm_object_t object2,
+                                  vm_object_size_t transpose_size)
 {
-	vm_object_t		tmp_object;
-	kern_return_t		retval;
-	boolean_t		object1_locked, object2_locked;
-	vm_page_t		page;
-	vm_object_offset_t	page_offset;
-	lck_mtx_t		*hash_lck;
-	vm_object_hash_entry_t	hash_entry;
+    vm_object_t tmp_object;
+    kern_return_t retval;
+    boolean_t object1_locked, object2_locked;
+    vm_page_t page;
+    vm_object_offset_t page_offset;
+    lck_mtx_t *hash_lck;
+    vm_object_hash_entry_t hash_entry;
 
-	tmp_object = VM_OBJECT_NULL;
-	object1_locked = FALSE; object2_locked = FALSE;
+    tmp_object = VM_OBJECT_NULL;
+    object1_locked = FALSE;
+    object2_locked = FALSE;
 
-	if (object1 == object2 ||
-	    object1 == VM_OBJECT_NULL ||
-	    object2 == VM_OBJECT_NULL) {
-		/*
+    if (object1 == object2 || object1 == VM_OBJECT_NULL || object2 == VM_OBJECT_NULL) {
+        /*
 		 * If the 2 VM objects are the same, there's
 		 * no point in exchanging their backing store.
 		 */
-		retval = KERN_INVALID_VALUE;
-		goto done;
-	}
+        retval = KERN_INVALID_VALUE;
+        goto done;
+    }
 
-	/*
+    /*
 	 * Since we need to lock both objects at the same time,
 	 * make sure we always lock them in the same order to
 	 * avoid deadlocks.
 	 */
-	if (object1 >  object2) {
-		tmp_object = object1;
-		object1 = object2;
-		object2 = tmp_object;
-	}
+    if (object1 > object2) {
+        tmp_object = object1;
+        object1 = object2;
+        object2 = tmp_object;
+    }
 
-	/*
+    /*
 	 * Allocate a temporary VM object to hold object1's contents
 	 * while we copy object2 to object1.
 	 */
-	tmp_object = vm_object_allocate(transpose_size);
-	vm_object_lock(tmp_object);
-	tmp_object->can_persist = FALSE;
+    tmp_object = vm_object_allocate(transpose_size);
+    vm_object_lock(tmp_object);
+    tmp_object->can_persist = FALSE;
 
-
-	/*
+    /*
 	 * Grab control of the 1st VM object.
 	 */
-	vm_object_lock(object1);
-	object1_locked = TRUE;
-	if (!object1->alive || object1->terminating ||
-	    object1->copy || object1->shadow || object1->shadowed ||
-	    object1->purgable != VM_PURGABLE_DENY) {
-		/*
+    vm_object_lock(object1);
+    object1_locked = TRUE;
+    if (!object1->alive || object1->terminating || object1->copy || object1->shadow ||
+        object1->shadowed || object1->purgable != VM_PURGABLE_DENY) {
+        /*
 		 * We don't deal with copy or shadow objects (yet).
 		 */
-		retval = KERN_INVALID_VALUE;
-		goto done;
-	}
-	/*
+        retval = KERN_INVALID_VALUE;
+        goto done;
+    }
+    /*
 	 * We're about to mess with the object's backing store and 
 	 * taking a "paging_in_progress" reference wouldn't be enough
 	 * to prevent any paging activity on this object, so the caller should
@@ -6477,25 +6043,22 @@ vm_object_transpose(
 	 * statisfied that there's no more paging in progress, we keep the
 	 * object locked, to guarantee that no one tries to access its pager.
 	 */
-	vm_object_paging_only_wait(object1, THREAD_UNINT);
+    vm_object_paging_only_wait(object1, THREAD_UNINT);
 
-	/*
+    /*
 	 * Same as above for the 2nd object...
 	 */
-	vm_object_lock(object2);
-	object2_locked = TRUE;
-	if (! object2->alive || object2->terminating ||
-	    object2->copy || object2->shadow || object2->shadowed ||
-	    object2->purgable != VM_PURGABLE_DENY) {
-		retval = KERN_INVALID_VALUE;
-		goto done;
-	}
-	vm_object_paging_only_wait(object2, THREAD_UNINT);
+    vm_object_lock(object2);
+    object2_locked = TRUE;
+    if (!object2->alive || object2->terminating || object2->copy || object2->shadow ||
+        object2->shadowed || object2->purgable != VM_PURGABLE_DENY) {
+        retval = KERN_INVALID_VALUE;
+        goto done;
+    }
+    vm_object_paging_only_wait(object2, THREAD_UNINT);
 
-
-	if (object1->vo_size != object2->vo_size ||
-	    object1->vo_size != transpose_size) {
-		/*
+    if (object1->vo_size != object2->vo_size || object1->vo_size != transpose_size) {
+        /*
 		 * If the 2 objects don't have the same size, we can't
 		 * exchange their backing stores or one would overflow.
 		 * If their size doesn't match the caller's
@@ -6503,223 +6066,218 @@ vm_object_transpose(
 		 * transpose operation will affect the entire span of 
 		 * the objects.
 		 */
-		retval = KERN_INVALID_VALUE;
-		goto done;
-	}
+        retval = KERN_INVALID_VALUE;
+        goto done;
+    }
 
-
-	/*
+    /*
 	 * Transpose the lists of resident pages.
 	 * This also updates the resident_page_count and the memq_hint.
 	 */
-	if (object1->phys_contiguous || queue_empty(&object1->memq)) {
-		/*
+    if (object1->phys_contiguous || queue_empty(&object1->memq)) {
+        /*
 		 * No pages in object1, just transfer pages
 		 * from object2 to object1.  No need to go through
 		 * an intermediate object.
 		 */
-		while (!queue_empty(&object2->memq)) {
-			page = (vm_page_t) queue_first(&object2->memq);
-			vm_page_rename(page, object1, page->offset, FALSE);
-		}
-		assert(queue_empty(&object2->memq));
-	} else if (object2->phys_contiguous || queue_empty(&object2->memq)) {
-		/*
+        while (!queue_empty(&object2->memq)) {
+            page = (vm_page_t)queue_first(&object2->memq);
+            vm_page_rename(page, object1, page->offset, FALSE);
+        }
+        assert(queue_empty(&object2->memq));
+    } else if (object2->phys_contiguous || queue_empty(&object2->memq)) {
+        /*
 		 * No pages in object2, just transfer pages
 		 * from object1 to object2.  No need to go through
 		 * an intermediate object.
 		 */
-		while (!queue_empty(&object1->memq)) {
-			page = (vm_page_t) queue_first(&object1->memq);
-			vm_page_rename(page, object2, page->offset, FALSE);
-		}
-		assert(queue_empty(&object1->memq));
-	} else {
-		/* transfer object1's pages to tmp_object */
-		while (!queue_empty(&object1->memq)) {
-			page = (vm_page_t) queue_first(&object1->memq);
-			page_offset = page->offset;
-			vm_page_remove(page, TRUE);
-			page->offset = page_offset;
-			queue_enter(&tmp_object->memq, page, vm_page_t, listq);
-		}
-		assert(queue_empty(&object1->memq));
-		/* transfer object2's pages to object1 */
-		while (!queue_empty(&object2->memq)) {
-			page = (vm_page_t) queue_first(&object2->memq);
-			vm_page_rename(page, object1, page->offset, FALSE);
-		}
-		assert(queue_empty(&object2->memq));
-		/* transfer tmp_object's pages to object1 */
-		while (!queue_empty(&tmp_object->memq)) {
-			page = (vm_page_t) queue_first(&tmp_object->memq);
-			queue_remove(&tmp_object->memq, page,
-				     vm_page_t, listq);
-			vm_page_insert(page, object2, page->offset);
-		}
-		assert(queue_empty(&tmp_object->memq));
-	}
+        while (!queue_empty(&object1->memq)) {
+            page = (vm_page_t)queue_first(&object1->memq);
+            vm_page_rename(page, object2, page->offset, FALSE);
+        }
+        assert(queue_empty(&object1->memq));
+    } else {
+        /* transfer object1's pages to tmp_object */
+        while (!queue_empty(&object1->memq)) {
+            page = (vm_page_t)queue_first(&object1->memq);
+            page_offset = page->offset;
+            vm_page_remove(page, TRUE);
+            page->offset = page_offset;
+            queue_enter(&tmp_object->memq, page, vm_page_t, listq);
+        }
+        assert(queue_empty(&object1->memq));
+        /* transfer object2's pages to object1 */
+        while (!queue_empty(&object2->memq)) {
+            page = (vm_page_t)queue_first(&object2->memq);
+            vm_page_rename(page, object1, page->offset, FALSE);
+        }
+        assert(queue_empty(&object2->memq));
+        /* transfer tmp_object's pages to object1 */
+        while (!queue_empty(&tmp_object->memq)) {
+            page = (vm_page_t)queue_first(&tmp_object->memq);
+            queue_remove(&tmp_object->memq, page, vm_page_t, listq);
+            vm_page_insert(page, object2, page->offset);
+        }
+        assert(queue_empty(&tmp_object->memq));
+    }
 
-#define __TRANSPOSE_FIELD(field)				\
-MACRO_BEGIN							\
-	tmp_object->field = object1->field;			\
-	object1->field = object2->field;			\
-	object2->field = tmp_object->field;			\
-MACRO_END
+#define __TRANSPOSE_FIELD(field)        \
+    MACRO_BEGIN                         \
+    tmp_object->field = object1->field; \
+    object1->field = object2->field;    \
+    object2->field = tmp_object->field; \
+    MACRO_END
 
-	/* "Lock" refers to the object not its contents */
-	/* "size" should be identical */
-	assert(object1->vo_size == object2->vo_size);
-	/* "memq_hint" was updated above when transposing pages */
-	/* "ref_count" refers to the object not its contents */
+    /* "Lock" refers to the object not its contents */
+    /* "size" should be identical */
+    assert(object1->vo_size == object2->vo_size);
+    /* "memq_hint" was updated above when transposing pages */
+    /* "ref_count" refers to the object not its contents */
 #if TASK_SWAPPER
-	/* "res_count" refers to the object not its contents */
+    /* "res_count" refers to the object not its contents */
 #endif
-	/* "resident_page_count" was updated above when transposing pages */
-	/* "wired_page_count" was updated above when transposing pages */
-	/* "reusable_page_count" was updated above when transposing pages */
-	/* there should be no "copy" */
-	assert(!object1->copy);
-	assert(!object2->copy);
-	/* there should be no "shadow" */
-	assert(!object1->shadow);
-	assert(!object2->shadow);
-	__TRANSPOSE_FIELD(vo_shadow_offset); /* used by phys_contiguous objects */
-	__TRANSPOSE_FIELD(pager);
-	__TRANSPOSE_FIELD(paging_offset);
-	__TRANSPOSE_FIELD(pager_control);
-	/* update the memory_objects' pointers back to the VM objects */
-	if (object1->pager_control != MEMORY_OBJECT_CONTROL_NULL) {
-		memory_object_control_collapse(object1->pager_control,
-					       object1);
-	}
-	if (object2->pager_control != MEMORY_OBJECT_CONTROL_NULL) {
-		memory_object_control_collapse(object2->pager_control,
-					       object2);
-	}
-	__TRANSPOSE_FIELD(copy_strategy);
-	/* "paging_in_progress" refers to the object not its contents */
-	assert(!object1->paging_in_progress);
-	assert(!object2->paging_in_progress);
-	assert(object1->activity_in_progress);
-	assert(object2->activity_in_progress);
-	/* "all_wanted" refers to the object not its contents */
-	__TRANSPOSE_FIELD(pager_created);
-	__TRANSPOSE_FIELD(pager_initialized);
-	__TRANSPOSE_FIELD(pager_ready);
-	__TRANSPOSE_FIELD(pager_trusted);
-	__TRANSPOSE_FIELD(can_persist);
-	__TRANSPOSE_FIELD(internal);
-	__TRANSPOSE_FIELD(temporary);
-	__TRANSPOSE_FIELD(private);
-	__TRANSPOSE_FIELD(pageout);
-	/* "alive" should be set */
-	assert(object1->alive);
-	assert(object2->alive);
-	/* "purgeable" should be non-purgeable */
-	assert(object1->purgable == VM_PURGABLE_DENY);
-	assert(object2->purgable == VM_PURGABLE_DENY);
-	/* "shadowed" refers to the the object not its contents */
-	__TRANSPOSE_FIELD(silent_overwrite);
-	__TRANSPOSE_FIELD(advisory_pageout);
-	__TRANSPOSE_FIELD(true_share);
-	/* "terminating" should not be set */
-	assert(!object1->terminating);
-	assert(!object2->terminating);
-	__TRANSPOSE_FIELD(named);
-	/* "shadow_severed" refers to the object not its contents */
-	__TRANSPOSE_FIELD(phys_contiguous);
-	__TRANSPOSE_FIELD(nophyscache);
-	/* "cached_list.next" points to transposed object */
-	object1->cached_list.next = (queue_entry_t) object2;
-	object2->cached_list.next = (queue_entry_t) object1;
-	/* "cached_list.prev" should be NULL */
-	assert(object1->cached_list.prev == NULL);
-	assert(object2->cached_list.prev == NULL);
-	/* "msr_q" is linked to the object not its contents */
-	assert(queue_empty(&object1->msr_q));
-	assert(queue_empty(&object2->msr_q));
-	__TRANSPOSE_FIELD(last_alloc);
-	__TRANSPOSE_FIELD(sequential);
-	__TRANSPOSE_FIELD(pages_created);
-	__TRANSPOSE_FIELD(pages_used);
-	__TRANSPOSE_FIELD(scan_collisions);
+    /* "resident_page_count" was updated above when transposing pages */
+    /* "wired_page_count" was updated above when transposing pages */
+    /* "reusable_page_count" was updated above when transposing pages */
+    /* there should be no "copy" */
+    assert(!object1->copy);
+    assert(!object2->copy);
+    /* there should be no "shadow" */
+    assert(!object1->shadow);
+    assert(!object2->shadow);
+    __TRANSPOSE_FIELD(vo_shadow_offset); /* used by phys_contiguous objects */
+    __TRANSPOSE_FIELD(pager);
+    __TRANSPOSE_FIELD(paging_offset);
+    __TRANSPOSE_FIELD(pager_control);
+    /* update the memory_objects' pointers back to the VM objects */
+    if (object1->pager_control != MEMORY_OBJECT_CONTROL_NULL) {
+        memory_object_control_collapse(object1->pager_control, object1);
+    }
+    if (object2->pager_control != MEMORY_OBJECT_CONTROL_NULL) {
+        memory_object_control_collapse(object2->pager_control, object2);
+    }
+    __TRANSPOSE_FIELD(copy_strategy);
+    /* "paging_in_progress" refers to the object not its contents */
+    assert(!object1->paging_in_progress);
+    assert(!object2->paging_in_progress);
+    assert(object1->activity_in_progress);
+    assert(object2->activity_in_progress);
+    /* "all_wanted" refers to the object not its contents */
+    __TRANSPOSE_FIELD(pager_created);
+    __TRANSPOSE_FIELD(pager_initialized);
+    __TRANSPOSE_FIELD(pager_ready);
+    __TRANSPOSE_FIELD(pager_trusted);
+    __TRANSPOSE_FIELD(can_persist);
+    __TRANSPOSE_FIELD(internal);
+    __TRANSPOSE_FIELD(temporary);
+    __TRANSPOSE_FIELD(private);
+    __TRANSPOSE_FIELD(pageout);
+    /* "alive" should be set */
+    assert(object1->alive);
+    assert(object2->alive);
+    /* "purgeable" should be non-purgeable */
+    assert(object1->purgable == VM_PURGABLE_DENY);
+    assert(object2->purgable == VM_PURGABLE_DENY);
+    /* "shadowed" refers to the the object not its contents */
+    __TRANSPOSE_FIELD(silent_overwrite);
+    __TRANSPOSE_FIELD(advisory_pageout);
+    __TRANSPOSE_FIELD(true_share);
+    /* "terminating" should not be set */
+    assert(!object1->terminating);
+    assert(!object2->terminating);
+    __TRANSPOSE_FIELD(named);
+    /* "shadow_severed" refers to the object not its contents */
+    __TRANSPOSE_FIELD(phys_contiguous);
+    __TRANSPOSE_FIELD(nophyscache);
+    /* "cached_list.next" points to transposed object */
+    object1->cached_list.next = (queue_entry_t)object2;
+    object2->cached_list.next = (queue_entry_t)object1;
+    /* "cached_list.prev" should be NULL */
+    assert(object1->cached_list.prev == NULL);
+    assert(object2->cached_list.prev == NULL);
+    /* "msr_q" is linked to the object not its contents */
+    assert(queue_empty(&object1->msr_q));
+    assert(queue_empty(&object2->msr_q));
+    __TRANSPOSE_FIELD(last_alloc);
+    __TRANSPOSE_FIELD(sequential);
+    __TRANSPOSE_FIELD(pages_created);
+    __TRANSPOSE_FIELD(pages_used);
+    __TRANSPOSE_FIELD(scan_collisions);
 #if MACH_PAGEMAP
-	__TRANSPOSE_FIELD(existence_map);
+    __TRANSPOSE_FIELD(existence_map);
 #endif
-	__TRANSPOSE_FIELD(cow_hint);
+    __TRANSPOSE_FIELD(cow_hint);
 #if MACH_ASSERT
-	__TRANSPOSE_FIELD(paging_object);
+    __TRANSPOSE_FIELD(paging_object);
 #endif
-	__TRANSPOSE_FIELD(wimg_bits);
-	__TRANSPOSE_FIELD(set_cache_attr);
-	__TRANSPOSE_FIELD(code_signed);
-	if (object1->hashed) {
-		hash_lck = vm_object_hash_lock_spin(object2->pager);
-		hash_entry = vm_object_hash_lookup(object2->pager, FALSE);
-		assert(hash_entry != VM_OBJECT_HASH_ENTRY_NULL);
-		hash_entry->object = object2;
-		vm_object_hash_unlock(hash_lck);
-	}
-	if (object2->hashed) {
-		hash_lck = vm_object_hash_lock_spin(object1->pager);
-		hash_entry = vm_object_hash_lookup(object1->pager, FALSE);
-		assert(hash_entry != VM_OBJECT_HASH_ENTRY_NULL);
-		hash_entry->object = object1;
-		vm_object_hash_unlock(hash_lck);
-	}
-	__TRANSPOSE_FIELD(hashed);
-	object1->transposed = TRUE;
-	object2->transposed = TRUE;
-	__TRANSPOSE_FIELD(mapping_in_progress);
-	__TRANSPOSE_FIELD(volatile_empty);
-	__TRANSPOSE_FIELD(volatile_fault);
-	__TRANSPOSE_FIELD(all_reusable);
-	assert(object1->blocked_access);
-	assert(object2->blocked_access);
-	assert(object1->__object2_unused_bits == 0);
-	assert(object2->__object2_unused_bits == 0);
+    __TRANSPOSE_FIELD(wimg_bits);
+    __TRANSPOSE_FIELD(set_cache_attr);
+    __TRANSPOSE_FIELD(code_signed);
+    if (object1->hashed) {
+        hash_lck = vm_object_hash_lock_spin(object2->pager);
+        hash_entry = vm_object_hash_lookup(object2->pager, FALSE);
+        assert(hash_entry != VM_OBJECT_HASH_ENTRY_NULL);
+        hash_entry->object = object2;
+        vm_object_hash_unlock(hash_lck);
+    }
+    if (object2->hashed) {
+        hash_lck = vm_object_hash_lock_spin(object1->pager);
+        hash_entry = vm_object_hash_lookup(object1->pager, FALSE);
+        assert(hash_entry != VM_OBJECT_HASH_ENTRY_NULL);
+        hash_entry->object = object1;
+        vm_object_hash_unlock(hash_lck);
+    }
+    __TRANSPOSE_FIELD(hashed);
+    object1->transposed = TRUE;
+    object2->transposed = TRUE;
+    __TRANSPOSE_FIELD(mapping_in_progress);
+    __TRANSPOSE_FIELD(volatile_empty);
+    __TRANSPOSE_FIELD(volatile_fault);
+    __TRANSPOSE_FIELD(all_reusable);
+    assert(object1->blocked_access);
+    assert(object2->blocked_access);
+    assert(object1->__object2_unused_bits == 0);
+    assert(object2->__object2_unused_bits == 0);
 #if UPL_DEBUG
-	/* "uplq" refers to the object not its contents (see upl_transpose()) */
+    /* "uplq" refers to the object not its contents (see upl_transpose()) */
 #endif
-	assert(object1->objq.next == NULL);
-	assert(object1->objq.prev == NULL);
-	assert(object2->objq.next == NULL);
-	assert(object2->objq.prev == NULL);
+    assert(object1->objq.next == NULL);
+    assert(object1->objq.prev == NULL);
+    assert(object2->objq.next == NULL);
+    assert(object2->objq.prev == NULL);
 
 #undef __TRANSPOSE_FIELD
 
-	retval = KERN_SUCCESS;
+    retval = KERN_SUCCESS;
 
 done:
-	/*
+    /*
 	 * Cleanup.
 	 */
-	if (tmp_object != VM_OBJECT_NULL) {
-		vm_object_unlock(tmp_object);
-		/*
+    if (tmp_object != VM_OBJECT_NULL) {
+        vm_object_unlock(tmp_object);
+        /*
 		 * Re-initialize the temporary object to avoid
 		 * deallocating a real pager.
 		 */
-		_vm_object_allocate(transpose_size, tmp_object);
-		vm_object_deallocate(tmp_object);
-		tmp_object = VM_OBJECT_NULL;
-	}
+        _vm_object_allocate(transpose_size, tmp_object);
+        vm_object_deallocate(tmp_object);
+        tmp_object = VM_OBJECT_NULL;
+    }
 
-	if (object1_locked) {
-		vm_object_unlock(object1);
-		object1_locked = FALSE;
-	}
-	if (object2_locked) {
-		vm_object_unlock(object2);
-		object2_locked = FALSE;
-	}
+    if (object1_locked) {
+        vm_object_unlock(object1);
+        object1_locked = FALSE;
+    }
+    if (object2_locked) {
+        vm_object_unlock(object2);
+        object2_locked = FALSE;
+    }
 
-	vm_object_transpose_count++;
+    vm_object_transpose_count++;
 
-	return retval;
+    return retval;
 }
-
 
 /*
  *      vm_object_cluster_size
@@ -6748,209 +6306,207 @@ unsigned int preheat_pages_min = 8;
 uint32_t pre_heat_scaling[MAX_UPL_TRANSFER + 1];
 uint32_t pre_heat_cluster[MAX_UPL_TRANSFER + 1];
 
-
-__private_extern__ void
-vm_object_cluster_size(vm_object_t object, vm_object_offset_t *start,
-		       vm_size_t *length, vm_object_fault_info_t fault_info, uint32_t *io_streaming)
+__private_extern__ void vm_object_cluster_size(vm_object_t object, vm_object_offset_t *start,
+                                               vm_size_t *length, vm_object_fault_info_t fault_info,
+                                               uint32_t *io_streaming)
 {
-	vm_size_t		pre_heat_size;
-	vm_size_t		tail_size;
-	vm_size_t		head_size;
-	vm_size_t		max_length;
-	vm_size_t		cluster_size;
-	vm_object_offset_t	object_size;
-	vm_object_offset_t	orig_start;
-	vm_object_offset_t	target_start;
-	vm_object_offset_t	offset;
-	vm_behavior_t		behavior;
-	boolean_t		look_behind = TRUE;
-	boolean_t		look_ahead  = TRUE;
-	boolean_t		isSSD = FALSE;
-	uint32_t		throttle_limit;
-	int			sequential_run;
-	int			sequential_behavior = VM_BEHAVIOR_SEQUENTIAL;
-	unsigned int		max_ph_size;
-	unsigned int		min_ph_size;
-	unsigned int		min_ph_size_in_bytes;
+    vm_size_t pre_heat_size;
+    vm_size_t tail_size;
+    vm_size_t head_size;
+    vm_size_t max_length;
+    vm_size_t cluster_size;
+    vm_object_offset_t object_size;
+    vm_object_offset_t orig_start;
+    vm_object_offset_t target_start;
+    vm_object_offset_t offset;
+    vm_behavior_t behavior;
+    boolean_t look_behind = TRUE;
+    boolean_t look_ahead = TRUE;
+    boolean_t isSSD = FALSE;
+    uint32_t throttle_limit;
+    int sequential_run;
+    int sequential_behavior = VM_BEHAVIOR_SEQUENTIAL;
+    unsigned int max_ph_size;
+    unsigned int min_ph_size;
+    unsigned int min_ph_size_in_bytes;
 
-	assert( !(*length & PAGE_MASK));
-	assert( !(*start & PAGE_MASK_64));
+    assert(!(*length & PAGE_MASK));
+    assert(!(*start & PAGE_MASK_64));
 
-	/*
+    /*
 	 * remember maxiumum length of run requested
 	 */
-	max_length = *length;
-	/*
+    max_length = *length;
+    /*
 	 * we'll always return a cluster size of at least
 	 * 1 page, since the original fault must always
 	 * be processed
 	 */
-	*length = PAGE_SIZE;
-	*io_streaming = 0;
+    *length = PAGE_SIZE;
+    *io_streaming = 0;
 
-	if (speculative_reads_disabled || fault_info == NULL) {
-	        /*
+    if (speculative_reads_disabled || fault_info == NULL) {
+        /*
 		 * no cluster... just fault the page in
 		 */
-	        return;
-	}
-	orig_start = *start;
-	target_start = orig_start;
-	cluster_size = round_page(fault_info->cluster_size);
-	behavior = fault_info->behavior;
+        return;
+    }
+    orig_start = *start;
+    target_start = orig_start;
+    cluster_size = round_page(fault_info->cluster_size);
+    behavior = fault_info->behavior;
 
-	vm_object_lock(object);
+    vm_object_lock(object);
 
-	if (object->pager == MEMORY_OBJECT_NULL)
-		goto out;	/* pager is gone for this object, nothing more to do */
+    if (object->pager == MEMORY_OBJECT_NULL)
+        goto out; /* pager is gone for this object, nothing more to do */
 
-	if (!ignore_is_ssd)
-		vnode_pager_get_isSSD(object->pager, &isSSD);
+    if (!ignore_is_ssd)
+        vnode_pager_get_isSSD(object->pager, &isSSD);
 
-	min_ph_size = preheat_pages_min;
-	max_ph_size = preheat_pages_max;
+    min_ph_size = preheat_pages_min;
+    max_ph_size = preheat_pages_max;
 
-	if (isSSD) {
-		min_ph_size /= 2;
-		max_ph_size /= 8;
-	}
-	if (min_ph_size < 1)
-		min_ph_size = 1;
+    if (isSSD) {
+        min_ph_size /= 2;
+        max_ph_size /= 8;
+    }
+    if (min_ph_size < 1)
+        min_ph_size = 1;
 
-	if (max_ph_size < 1)
-		max_ph_size = 1;
-	else if (max_ph_size > MAX_UPL_TRANSFER)
-		max_ph_size = MAX_UPL_TRANSFER;
+    if (max_ph_size < 1)
+        max_ph_size = 1;
+    else if (max_ph_size > MAX_UPL_TRANSFER)
+        max_ph_size = MAX_UPL_TRANSFER;
 
-	if (max_length > (max_ph_size * PAGE_SIZE)) 
-	        max_length = max_ph_size * PAGE_SIZE;
+    if (max_length > (max_ph_size * PAGE_SIZE))
+        max_length = max_ph_size * PAGE_SIZE;
 
-	if (max_length <= PAGE_SIZE)
-		goto out;
+    if (max_length <= PAGE_SIZE)
+        goto out;
 
-	min_ph_size_in_bytes = min_ph_size * PAGE_SIZE;
+    min_ph_size_in_bytes = min_ph_size * PAGE_SIZE;
 
-	if (object->internal)
-	        object_size = object->vo_size;
-	else
-	        vnode_pager_get_object_size(object->pager, &object_size);
+    if (object->internal)
+        object_size = object->vo_size;
+    else
+        vnode_pager_get_object_size(object->pager, &object_size);
 
-	object_size = round_page_64(object_size);
+    object_size = round_page_64(object_size);
 
-	if (orig_start >= object_size) {
-	        /*
+    if (orig_start >= object_size) {
+        /*
 		 * fault occurred beyond the EOF...
 		 * we need to punt w/o changing the
 		 * starting offset
 		 */
-	        goto out;
-	}
-	if (object->pages_used > object->pages_created) {
-	        /*
+        goto out;
+    }
+    if (object->pages_used > object->pages_created) {
+        /*
 		 * must have wrapped our 32 bit counters
 		 * so reset
 		 */
- 	        object->pages_used = object->pages_created = 0;
-	}
-	if ((sequential_run = object->sequential)) {
-		  if (sequential_run < 0) {
-		          sequential_behavior = VM_BEHAVIOR_RSEQNTL;
-			  sequential_run = 0 - sequential_run;
-		  } else {
-		          sequential_behavior = VM_BEHAVIOR_SEQUENTIAL;
-		  }
+        object->pages_used = object->pages_created = 0;
+    }
+    if ((sequential_run = object->sequential)) {
+        if (sequential_run < 0) {
+            sequential_behavior = VM_BEHAVIOR_RSEQNTL;
+            sequential_run = 0 - sequential_run;
+        } else {
+            sequential_behavior = VM_BEHAVIOR_SEQUENTIAL;
+        }
+    }
+    switch (behavior) {
 
-	}
-	switch (behavior) {
+    default:
+        behavior = VM_BEHAVIOR_DEFAULT;
 
-	default:
-	        behavior = VM_BEHAVIOR_DEFAULT;
+    case VM_BEHAVIOR_DEFAULT:
+        if (object->internal && fault_info->user_tag == VM_MEMORY_STACK)
+            goto out;
 
-	case VM_BEHAVIOR_DEFAULT:
-	        if (object->internal && fault_info->user_tag == VM_MEMORY_STACK)
-		        goto out;
+        if (sequential_run >= (3 * PAGE_SIZE)) {
+            pre_heat_size = sequential_run + PAGE_SIZE;
 
-		if (sequential_run >= (3 * PAGE_SIZE)) {
-		        pre_heat_size = sequential_run + PAGE_SIZE;
+            if (sequential_behavior == VM_BEHAVIOR_SEQUENTIAL)
+                look_behind = FALSE;
+            else
+                look_ahead = FALSE;
 
-			if (sequential_behavior == VM_BEHAVIOR_SEQUENTIAL)
-			        look_behind = FALSE;
-			else
-			        look_ahead = FALSE;
+            *io_streaming = 1;
+        } else {
 
-			*io_streaming = 1;
-		} else {
-
-			if (object->pages_created < (20 * min_ph_size)) {
-			        /*
+            if (object->pages_created < (20 * min_ph_size)) {
+                /*
 				 * prime the pump
 				 */
-			        pre_heat_size = min_ph_size_in_bytes;
-			} else {
-				/*
+                pre_heat_size = min_ph_size_in_bytes;
+            } else {
+                /*
 				 * Linear growth in PH size: The maximum size is max_length...
 				 * this cacluation will result in a size that is neither a 
 				 * power of 2 nor a multiple of PAGE_SIZE... so round
 				 * it up to the nearest PAGE_SIZE boundary
 				 */
-				pre_heat_size = (max_length * object->pages_used) / object->pages_created;
-				
-				if (pre_heat_size < min_ph_size_in_bytes)
-					pre_heat_size = min_ph_size_in_bytes;
-				else
-					pre_heat_size = round_page(pre_heat_size);
-			}
-		}
-		break;
+                pre_heat_size = (max_length * object->pages_used) / object->pages_created;
 
-	case VM_BEHAVIOR_RANDOM:
-	        if ((pre_heat_size = cluster_size) <= PAGE_SIZE)
-		        goto out;
-	        break;
+                if (pre_heat_size < min_ph_size_in_bytes)
+                    pre_heat_size = min_ph_size_in_bytes;
+                else
+                    pre_heat_size = round_page(pre_heat_size);
+            }
+        }
+        break;
 
-	case VM_BEHAVIOR_SEQUENTIAL:
-	        if ((pre_heat_size = cluster_size) == 0)
-		        pre_heat_size = sequential_run + PAGE_SIZE;
-		look_behind = FALSE;
-		*io_streaming = 1;
+    case VM_BEHAVIOR_RANDOM:
+        if ((pre_heat_size = cluster_size) <= PAGE_SIZE)
+            goto out;
+        break;
 
-	        break;
+    case VM_BEHAVIOR_SEQUENTIAL:
+        if ((pre_heat_size = cluster_size) == 0)
+            pre_heat_size = sequential_run + PAGE_SIZE;
+        look_behind = FALSE;
+        *io_streaming = 1;
 
-	case VM_BEHAVIOR_RSEQNTL:
-	        if ((pre_heat_size = cluster_size) == 0)
-		        pre_heat_size = sequential_run + PAGE_SIZE;
-		look_ahead = FALSE;
-		*io_streaming = 1;
+        break;
 
-	        break;
+    case VM_BEHAVIOR_RSEQNTL:
+        if ((pre_heat_size = cluster_size) == 0)
+            pre_heat_size = sequential_run + PAGE_SIZE;
+        look_ahead = FALSE;
+        *io_streaming = 1;
 
-	}
-	throttle_limit = (uint32_t) max_length;
-	assert(throttle_limit == max_length);
+        break;
+    }
+    throttle_limit = (uint32_t)max_length;
+    assert(throttle_limit == max_length);
 
-	if (vnode_pager_check_hard_throttle(object->pager, &throttle_limit, *io_streaming) == KERN_SUCCESS) {
-		if (max_length > throttle_limit)
-			max_length = throttle_limit;
-	}
-	if (pre_heat_size > max_length)
-	        pre_heat_size = max_length;
+    if (vnode_pager_check_hard_throttle(object->pager, &throttle_limit, *io_streaming) ==
+        KERN_SUCCESS) {
+        if (max_length > throttle_limit)
+            max_length = throttle_limit;
+    }
+    if (pre_heat_size > max_length)
+        pre_heat_size = max_length;
 
-	if (behavior == VM_BEHAVIOR_DEFAULT && (pre_heat_size > min_ph_size_in_bytes)) {
+    if (behavior == VM_BEHAVIOR_DEFAULT && (pre_heat_size > min_ph_size_in_bytes)) {
 
-		unsigned int consider_free = vm_page_free_count + vm_page_cleaned_count;
-		
-		if (consider_free < vm_page_throttle_limit) {
-			pre_heat_size = trunc_page(pre_heat_size / 16);
-		} else if (consider_free < vm_page_free_target) {
-			pre_heat_size = trunc_page(pre_heat_size / 4);
-		}
-		
-		if (pre_heat_size < min_ph_size_in_bytes)
-			pre_heat_size = min_ph_size_in_bytes;
-	}
-	if (look_ahead == TRUE) {
-	        if (look_behind == TRUE) { 
-			/*
+        unsigned int consider_free = vm_page_free_count + vm_page_cleaned_count;
+
+        if (consider_free < vm_page_throttle_limit) {
+            pre_heat_size = trunc_page(pre_heat_size / 16);
+        } else if (consider_free < vm_page_free_target) {
+            pre_heat_size = trunc_page(pre_heat_size / 4);
+        }
+
+        if (pre_heat_size < min_ph_size_in_bytes)
+            pre_heat_size = min_ph_size_in_bytes;
+    }
+    if (look_ahead == TRUE) {
+        if (look_behind == TRUE) {
+            /*
 			 * if we get here its due to a random access... 
 			 * so we want to center the original fault address
 			 * within the cluster we will issue... make sure
@@ -6959,235 +6515,242 @@ vm_object_cluster_size(vm_object_t object, vm_object_offset_t *start,
 			 * necessarily an even number of pages so we need to truncate
 			 * the result to a PAGE_SIZE boundary
 			 */
-			head_size = trunc_page(pre_heat_size / 2);
+            head_size = trunc_page(pre_heat_size / 2);
 
-			if (target_start > head_size)
-				target_start -= head_size;
-			else
-				target_start = 0;
+            if (target_start > head_size)
+                target_start -= head_size;
+            else
+                target_start = 0;
 
-			/*
+            /*
 			 * 'target_start' at this point represents the beginning offset
 			 * of the cluster we are considering... 'orig_start' will be in
 			 * the center of this cluster if we didn't have to clip the start
 			 * due to running into the start of the file
 			 */
-		}
-	        if ((target_start + pre_heat_size) > object_size)
-		        pre_heat_size = (vm_size_t)(round_page_64(object_size - target_start));
-		/*
+        }
+        if ((target_start + pre_heat_size) > object_size)
+            pre_heat_size = (vm_size_t)(round_page_64(object_size - target_start));
+        /*
 		 * at this point caclulate the number of pages beyond the original fault
 		 * address that we want to consider... this is guaranteed not to extend beyond
 		 * the current EOF...
 		 */
-		assert((vm_size_t)(orig_start - target_start) == (orig_start - target_start));
-	        tail_size = pre_heat_size - (vm_size_t)(orig_start - target_start) - PAGE_SIZE;
-	} else {
-	        if (pre_heat_size > target_start) {
-			/*
+        assert((vm_size_t)(orig_start - target_start) == (orig_start - target_start));
+        tail_size = pre_heat_size - (vm_size_t)(orig_start - target_start) - PAGE_SIZE;
+    } else {
+        if (pre_heat_size > target_start) {
+            /*
 			 * since pre_heat_size is always smaller then 2^32,
 			 * if it is larger then target_start (a 64 bit value)
 			 * it is safe to clip target_start to 32 bits
 			 */
-	                pre_heat_size = (vm_size_t) target_start;
-		}
-		tail_size = 0;
-	}
-	assert( !(target_start & PAGE_MASK_64));
-	assert( !(pre_heat_size & PAGE_MASK));
+            pre_heat_size = (vm_size_t)target_start;
+        }
+        tail_size = 0;
+    }
+    assert(!(target_start & PAGE_MASK_64));
+    assert(!(pre_heat_size & PAGE_MASK));
 
-	pre_heat_scaling[pre_heat_size / PAGE_SIZE]++;
+    pre_heat_scaling[pre_heat_size / PAGE_SIZE]++;
 
-	if (pre_heat_size <= PAGE_SIZE)
-	        goto out;
+    if (pre_heat_size <= PAGE_SIZE)
+        goto out;
 
-	if (look_behind == TRUE) {
-	        /*
+    if (look_behind == TRUE) {
+        /*
 		 * take a look at the pages before the original
 		 * faulting offset... recalculate this in case
 		 * we had to clip 'pre_heat_size' above to keep 
 		 * from running past the EOF.
 		 */
-	        head_size = pre_heat_size - tail_size - PAGE_SIZE;
+        head_size = pre_heat_size - tail_size - PAGE_SIZE;
 
-	        for (offset = orig_start - PAGE_SIZE_64; head_size; offset -= PAGE_SIZE_64, head_size -= PAGE_SIZE) {
-		        /*
+        for (offset = orig_start - PAGE_SIZE_64; head_size;
+             offset -= PAGE_SIZE_64, head_size -= PAGE_SIZE) {
+            /*
 			 * don't poke below the lowest offset 
 			 */
-		        if (offset < fault_info->lo_offset)
-			        break;
-		        /*
+            if (offset < fault_info->lo_offset)
+                break;
+            /*
 			 * for external objects and internal objects w/o an existence map
 			 * vm_externl_state_get will return VM_EXTERNAL_STATE_UNKNOWN
 			 */
 #if MACH_PAGEMAP
-		        if (vm_external_state_get(object->existence_map, offset) == VM_EXTERNAL_STATE_ABSENT) {
-			        /*
+            if (vm_external_state_get(object->existence_map, offset) == VM_EXTERNAL_STATE_ABSENT) {
+                /*
 				 * we know for a fact that the pager can't provide the page
 				 * so don't include it or any pages beyond it in this cluster
 				 */
-			        break;
-			}
+                break;
+            }
 #endif
-			if (vm_page_lookup(object, offset) != VM_PAGE_NULL) {
-			        /*
+            if (vm_page_lookup(object, offset) != VM_PAGE_NULL) {
+                /*
 				 * don't bridge resident pages
 				 */
-			        break;
-			}
-			*start = offset;
-			*length += PAGE_SIZE;
-		}
-	}
-	if (look_ahead == TRUE) {
-	        for (offset = orig_start + PAGE_SIZE_64; tail_size; offset += PAGE_SIZE_64, tail_size -= PAGE_SIZE) {
-		        /*
+                break;
+            }
+            *start = offset;
+            *length += PAGE_SIZE;
+        }
+    }
+    if (look_ahead == TRUE) {
+        for (offset = orig_start + PAGE_SIZE_64; tail_size;
+             offset += PAGE_SIZE_64, tail_size -= PAGE_SIZE) {
+            /*
 			 * don't poke above the highest offset 
 			 */
-		        if (offset >= fault_info->hi_offset)
-			        break;
-			assert(offset < object_size);
+            if (offset >= fault_info->hi_offset)
+                break;
+            assert(offset < object_size);
 
-		        /*
+            /*
 			 * for external objects and internal objects w/o an existence map
 			 * vm_externl_state_get will return VM_EXTERNAL_STATE_UNKNOWN
 			 */
 #if MACH_PAGEMAP
-		        if (vm_external_state_get(object->existence_map, offset) == VM_EXTERNAL_STATE_ABSENT) {
-			        /*
+            if (vm_external_state_get(object->existence_map, offset) == VM_EXTERNAL_STATE_ABSENT) {
+                /*
 				 * we know for a fact that the pager can't provide the page
 				 * so don't include it or any pages beyond it in this cluster
 				 */
-			        break;
-			}
+                break;
+            }
 #endif
-			if (vm_page_lookup(object, offset) != VM_PAGE_NULL) {
-			        /*
+            if (vm_page_lookup(object, offset) != VM_PAGE_NULL) {
+                /*
 				 * don't bridge resident pages
 				 */
-			        break;
-			}
-			*length += PAGE_SIZE;
-		}
-	}
+                break;
+            }
+            *length += PAGE_SIZE;
+        }
+    }
 out:
-	if (*length > max_length)
-		*length = max_length;
+    if (*length > max_length)
+        *length = max_length;
 
-	pre_heat_cluster[*length / PAGE_SIZE]++;
+    pre_heat_cluster[*length / PAGE_SIZE]++;
 
-	vm_object_unlock(object);
-	
-	DTRACE_VM1(clustersize, vm_size_t, *length);
+    vm_object_unlock(object);
+
+    DTRACE_VM1(clustersize, vm_size_t, *length);
 }
-
 
 /*
  * Allow manipulation of individual page state.  This is actually part of
  * the UPL regimen but takes place on the VM object rather than on a UPL
  */
 
-kern_return_t
-vm_object_page_op(
-	vm_object_t		object,
-	vm_object_offset_t	offset,
-	int			ops,
-	ppnum_t			*phys_entry,
-	int			*flags)
+kern_return_t vm_object_page_op(vm_object_t object, vm_object_offset_t offset, int ops,
+                                ppnum_t *phys_entry, int *flags)
 {
-	vm_page_t		dst_page;
+    vm_page_t dst_page;
 
-	vm_object_lock(object);
+    vm_object_lock(object);
 
-	if(ops & UPL_POP_PHYSICAL) {
-		if(object->phys_contiguous) {
-			if (phys_entry) {
-				*phys_entry = (ppnum_t)
-					(object->vo_shadow_offset >> PAGE_SHIFT);
-			}
-			vm_object_unlock(object);
-			return KERN_SUCCESS;
-		} else {
-			vm_object_unlock(object);
-			return KERN_INVALID_OBJECT;
-		}
-	}
-	if(object->phys_contiguous) {
-		vm_object_unlock(object);
-		return KERN_INVALID_OBJECT;
-	}
+    if (ops & UPL_POP_PHYSICAL) {
+        if (object->phys_contiguous) {
+            if (phys_entry) {
+                *phys_entry = (ppnum_t)(object->vo_shadow_offset >> PAGE_SHIFT);
+            }
+            vm_object_unlock(object);
+            return KERN_SUCCESS;
+        } else {
+            vm_object_unlock(object);
+            return KERN_INVALID_OBJECT;
+        }
+    }
+    if (object->phys_contiguous) {
+        vm_object_unlock(object);
+        return KERN_INVALID_OBJECT;
+    }
 
-	while(TRUE) {
-		if((dst_page = vm_page_lookup(object,offset)) == VM_PAGE_NULL) {
-			vm_object_unlock(object);
-			return KERN_FAILURE;
-		}
+    while (TRUE) {
+        if ((dst_page = vm_page_lookup(object, offset)) == VM_PAGE_NULL) {
+            vm_object_unlock(object);
+            return KERN_FAILURE;
+        }
 
-		/* Sync up on getting the busy bit */
-		if((dst_page->busy || dst_page->cleaning) && 
-			   (((ops & UPL_POP_SET) && 
-			   (ops & UPL_POP_BUSY)) || (ops & UPL_POP_DUMP))) {
-			/* someone else is playing with the page, we will */
-			/* have to wait */
-			PAGE_SLEEP(object, dst_page, THREAD_UNINT);
-			continue;
-		}
+        /* Sync up on getting the busy bit */
+        if ((dst_page->busy || dst_page->cleaning) &&
+            (((ops & UPL_POP_SET) && (ops & UPL_POP_BUSY)) || (ops & UPL_POP_DUMP))) {
+            /* someone else is playing with the page, we will */
+            /* have to wait */
+            PAGE_SLEEP(object, dst_page, THREAD_UNINT);
+            continue;
+        }
 
-		if (ops & UPL_POP_DUMP) {
-			if (dst_page->pmapped == TRUE)
-			        pmap_disconnect(dst_page->phys_page);
+        if (ops & UPL_POP_DUMP) {
+            if (dst_page->pmapped == TRUE)
+                pmap_disconnect(dst_page->phys_page);
 
-			VM_PAGE_FREE(dst_page);
-			break;
-		}
+            VM_PAGE_FREE(dst_page);
+            break;
+        }
 
-		if (flags) {
-		        *flags = 0;
+        if (flags) {
+            *flags = 0;
 
-			/* Get the condition of flags before requested ops */
-			/* are undertaken */
+            /* Get the condition of flags before requested ops */
+            /* are undertaken */
 
-			if(dst_page->dirty) *flags |= UPL_POP_DIRTY;
-			if(dst_page->pageout) *flags |= UPL_POP_PAGEOUT;
-			if(dst_page->precious) *flags |= UPL_POP_PRECIOUS;
-			if(dst_page->absent) *flags |= UPL_POP_ABSENT;
-			if(dst_page->busy) *flags |= UPL_POP_BUSY;
-		}
+            if (dst_page->dirty)
+                *flags |= UPL_POP_DIRTY;
+            if (dst_page->pageout)
+                *flags |= UPL_POP_PAGEOUT;
+            if (dst_page->precious)
+                *flags |= UPL_POP_PRECIOUS;
+            if (dst_page->absent)
+                *flags |= UPL_POP_ABSENT;
+            if (dst_page->busy)
+                *flags |= UPL_POP_BUSY;
+        }
 
-		/* The caller should have made a call either contingent with */
-		/* or prior to this call to set UPL_POP_BUSY */
-		if(ops & UPL_POP_SET) {
-			/* The protection granted with this assert will */
-			/* not be complete.  If the caller violates the */
-			/* convention and attempts to change page state */
-			/* without first setting busy we may not see it */
-			/* because the page may already be busy.  However */
-			/* if such violations occur we will assert sooner */
-			/* or later. */
-			assert(dst_page->busy || (ops & UPL_POP_BUSY));
-			if (ops & UPL_POP_DIRTY) {
-				SET_PAGE_DIRTY(dst_page, FALSE);
-			}
-			if (ops & UPL_POP_PAGEOUT) dst_page->pageout = TRUE;
-			if (ops & UPL_POP_PRECIOUS) dst_page->precious = TRUE;
-			if (ops & UPL_POP_ABSENT) dst_page->absent = TRUE;
-			if (ops & UPL_POP_BUSY) dst_page->busy = TRUE;
-		}
+        /* The caller should have made a call either contingent with */
+        /* or prior to this call to set UPL_POP_BUSY */
+        if (ops & UPL_POP_SET) {
+            /* The protection granted with this assert will */
+            /* not be complete.  If the caller violates the */
+            /* convention and attempts to change page state */
+            /* without first setting busy we may not see it */
+            /* because the page may already be busy.  However */
+            /* if such violations occur we will assert sooner */
+            /* or later. */
+            assert(dst_page->busy || (ops & UPL_POP_BUSY));
+            if (ops & UPL_POP_DIRTY) {
+                SET_PAGE_DIRTY(dst_page, FALSE);
+            }
+            if (ops & UPL_POP_PAGEOUT)
+                dst_page->pageout = TRUE;
+            if (ops & UPL_POP_PRECIOUS)
+                dst_page->precious = TRUE;
+            if (ops & UPL_POP_ABSENT)
+                dst_page->absent = TRUE;
+            if (ops & UPL_POP_BUSY)
+                dst_page->busy = TRUE;
+        }
 
-		if(ops & UPL_POP_CLR) {
-			assert(dst_page->busy);
-			if (ops & UPL_POP_DIRTY) dst_page->dirty = FALSE;
-			if (ops & UPL_POP_PAGEOUT) dst_page->pageout = FALSE;
-			if (ops & UPL_POP_PRECIOUS) dst_page->precious = FALSE;
-			if (ops & UPL_POP_ABSENT) dst_page->absent = FALSE;
-			if (ops & UPL_POP_BUSY) {
-			        dst_page->busy = FALSE;
-				PAGE_WAKEUP(dst_page);
-			}
-		}
+        if (ops & UPL_POP_CLR) {
+            assert(dst_page->busy);
+            if (ops & UPL_POP_DIRTY)
+                dst_page->dirty = FALSE;
+            if (ops & UPL_POP_PAGEOUT)
+                dst_page->pageout = FALSE;
+            if (ops & UPL_POP_PRECIOUS)
+                dst_page->precious = FALSE;
+            if (ops & UPL_POP_ABSENT)
+                dst_page->absent = FALSE;
+            if (ops & UPL_POP_BUSY) {
+                dst_page->busy = FALSE;
+                PAGE_WAKEUP(dst_page);
+            }
+        }
 
-		if (dst_page->encrypted) {
-			/*
+        if (dst_page->encrypted) {
+            /*
 			 * ENCRYPTED SWAP:
 			 * We need to decrypt this encrypted page before the
 			 * caller can access its contents.
@@ -7196,16 +6759,15 @@ vm_object_page_op(
 			 * Otherwise, the page could get recycled or re-encrypted
 			 * at any time.
 			 */
-			if ((ops & UPL_POP_SET) && (ops & UPL_POP_BUSY) &&
-			    dst_page->busy) {
-				/*
+            if ((ops & UPL_POP_SET) && (ops & UPL_POP_BUSY) && dst_page->busy) {
+                /*
 				 * The page is stable enough to be accessed by
 				 * the caller, so make sure its contents are
 				 * not encrypted.
 				 */
-				vm_page_decrypt(dst_page, 0);
-			} else {
-				/*
+                vm_page_decrypt(dst_page, 0);
+            } else {
+                /*
 				 * The page is not busy, so don't bother
 				 * decrypting it, since anything could
 				 * happen to it between now and when the
@@ -7213,28 +6775,27 @@ vm_object_page_op(
 				 * We should not give the caller access
 				 * to this page.
 				 */
-				assert(!phys_entry);
-			}
-		}
+                assert(!phys_entry);
+            }
+        }
 
-		if (phys_entry) {
-			/*
+        if (phys_entry) {
+            /*
 			 * The physical page number will remain valid
 			 * only if the page is kept busy.
 			 * ENCRYPTED SWAP: make sure we don't let the
 			 * caller access an encrypted page.
 			 */
-			assert(dst_page->busy);
-			assert(!dst_page->encrypted);
-			*phys_entry = dst_page->phys_page;
-		}
+            assert(dst_page->busy);
+            assert(!dst_page->encrypted);
+            *phys_entry = dst_page->phys_page;
+        }
 
-		break;
-	}
+        break;
+    }
 
-	vm_object_unlock(object);
-	return KERN_SUCCESS;
-				
+    vm_object_unlock(object);
+    return KERN_SUCCESS;
 }
 
 /*
@@ -7247,368 +6808,339 @@ vm_object_page_op(
  * state handling allows the caller to avoid the overhead of the upl structures.
  */
 
-kern_return_t
-vm_object_range_op(
-	vm_object_t		object,
-	vm_object_offset_t	offset_beg,
-	vm_object_offset_t	offset_end,
-	int                     ops,
-	uint32_t		*range)
+kern_return_t vm_object_range_op(vm_object_t object, vm_object_offset_t offset_beg,
+                                 vm_object_offset_t offset_end, int ops, uint32_t *range)
 {
-        vm_object_offset_t	offset;
-	vm_page_t		dst_page;
+    vm_object_offset_t offset;
+    vm_page_t dst_page;
 
-	if (offset_end - offset_beg > (uint32_t) -1) {
-		/* range is too big and would overflow "*range" */
-		return KERN_INVALID_ARGUMENT;
-	} 
-	if (object->resident_page_count == 0) {
-	        if (range) {
-		        if (ops & UPL_ROP_PRESENT) {
-			        *range = 0;
-			} else {
-			        *range = (uint32_t) (offset_end - offset_beg);
-				assert(*range == (offset_end - offset_beg));
-			}
-		}
-		return KERN_SUCCESS;
-	}
-	vm_object_lock(object);
+    if (offset_end - offset_beg > (uint32_t)-1) {
+        /* range is too big and would overflow "*range" */
+        return KERN_INVALID_ARGUMENT;
+    }
+    if (object->resident_page_count == 0) {
+        if (range) {
+            if (ops & UPL_ROP_PRESENT) {
+                *range = 0;
+            } else {
+                *range = (uint32_t)(offset_end - offset_beg);
+                assert(*range == (offset_end - offset_beg));
+            }
+        }
+        return KERN_SUCCESS;
+    }
+    vm_object_lock(object);
 
-	if (object->phys_contiguous) {
-		vm_object_unlock(object);
-	        return KERN_INVALID_OBJECT;
-	}
-	
-	offset = offset_beg & ~PAGE_MASK_64;
+    if (object->phys_contiguous) {
+        vm_object_unlock(object);
+        return KERN_INVALID_OBJECT;
+    }
 
-	while (offset < offset_end) {
-		dst_page = vm_page_lookup(object, offset);
-		if (dst_page != VM_PAGE_NULL) {
-			if (ops & UPL_ROP_DUMP) {
-				if (dst_page->busy || dst_page->cleaning) {
-					/*
+    offset = offset_beg & ~PAGE_MASK_64;
+
+    while (offset < offset_end) {
+        dst_page = vm_page_lookup(object, offset);
+        if (dst_page != VM_PAGE_NULL) {
+            if (ops & UPL_ROP_DUMP) {
+                if (dst_page->busy || dst_page->cleaning) {
+                    /*
 					 * someone else is playing with the 
 					 * page, we will have to wait
 					 */
-				        PAGE_SLEEP(object, dst_page, THREAD_UNINT);
-					/*
+                    PAGE_SLEEP(object, dst_page, THREAD_UNINT);
+                    /*
 					 * need to relook the page up since it's
 					 * state may have changed while we slept
 					 * it might even belong to a different object
 					 * at this point
 					 */
-					continue;
-				}
-				if (dst_page->laundry) {
-					dst_page->pageout = FALSE;
-					
-					vm_pageout_steal_laundry(dst_page, FALSE);
-				}
-				if (dst_page->pmapped == TRUE)
-				        pmap_disconnect(dst_page->phys_page);
+                    continue;
+                }
+                if (dst_page->laundry) {
+                    dst_page->pageout = FALSE;
 
-				VM_PAGE_FREE(dst_page);
+                    vm_pageout_steal_laundry(dst_page, FALSE);
+                }
+                if (dst_page->pmapped == TRUE)
+                    pmap_disconnect(dst_page->phys_page);
 
-			} else if ((ops & UPL_ROP_ABSENT) && !dst_page->absent)
-			        break;
-		} else if (ops & UPL_ROP_PRESENT)
-		        break;
+                VM_PAGE_FREE(dst_page);
 
-		offset += PAGE_SIZE;
-	}
-	vm_object_unlock(object);
+            } else if ((ops & UPL_ROP_ABSENT) && !dst_page->absent)
+                break;
+        } else if (ops & UPL_ROP_PRESENT)
+            break;
 
-	if (range) {
-	        if (offset > offset_end)
-		        offset = offset_end;
-		if(offset > offset_beg) {
-			*range = (uint32_t) (offset - offset_beg);
-			assert(*range == (offset - offset_beg));
-		} else {
-			*range = 0;
-		}
-	}
-	return KERN_SUCCESS;
+        offset += PAGE_SIZE;
+    }
+    vm_object_unlock(object);
+
+    if (range) {
+        if (offset > offset_end)
+            offset = offset_end;
+        if (offset > offset_beg) {
+            *range = (uint32_t)(offset - offset_beg);
+            assert(*range == (offset - offset_beg));
+        } else {
+            *range = 0;
+        }
+    }
+    return KERN_SUCCESS;
 }
-
 
 uint32_t scan_object_collision = 0;
 
-void
-vm_object_lock(vm_object_t object)
+void vm_object_lock(vm_object_t object)
 {
-        if (object == vm_pageout_scan_wants_object) {
-	        scan_object_collision++;
-	        mutex_pause(2);
-	}
-        lck_rw_lock_exclusive(&object->Lock);
+    if (object == vm_pageout_scan_wants_object) {
+        scan_object_collision++;
+        mutex_pause(2);
+    }
+    lck_rw_lock_exclusive(&object->Lock);
 }
 
-boolean_t
-vm_object_lock_avoid(vm_object_t object)
+boolean_t vm_object_lock_avoid(vm_object_t object)
 {
-        if (object == vm_pageout_scan_wants_object) {
-	        scan_object_collision++;
-		return TRUE;
-	}
-	return FALSE;
+    if (object == vm_pageout_scan_wants_object) {
+        scan_object_collision++;
+        return TRUE;
+    }
+    return FALSE;
 }
 
-boolean_t
-_vm_object_lock_try(vm_object_t object)
+boolean_t _vm_object_lock_try(vm_object_t object)
 {
-	return (lck_rw_try_lock_exclusive(&object->Lock));
+    return (lck_rw_try_lock_exclusive(&object->Lock));
 }
 
-boolean_t
-vm_object_lock_try(vm_object_t object)
+boolean_t vm_object_lock_try(vm_object_t object)
 {
-	/*
+    /*
 	 * Called from hibernate path so check before blocking.
 	 */
-	if (vm_object_lock_avoid(object) && ml_get_interrupts_enabled() && get_preemption_level()==0) {
-		mutex_pause(2);
-	}
-	return _vm_object_lock_try(object);
+    if (vm_object_lock_avoid(object) && ml_get_interrupts_enabled() &&
+        get_preemption_level() == 0) {
+        mutex_pause(2);
+    }
+    return _vm_object_lock_try(object);
 }
 
-void
-vm_object_lock_shared(vm_object_t object)
+void vm_object_lock_shared(vm_object_t object)
 {
-        if (vm_object_lock_avoid(object)) {
-	        mutex_pause(2);
-	}
-	lck_rw_lock_shared(&object->Lock);
+    if (vm_object_lock_avoid(object)) {
+        mutex_pause(2);
+    }
+    lck_rw_lock_shared(&object->Lock);
 }
 
-boolean_t
-vm_object_lock_try_shared(vm_object_t object)
+boolean_t vm_object_lock_try_shared(vm_object_t object)
 {
-        if (vm_object_lock_avoid(object)) {
-	        mutex_pause(2);
-	}
-	return (lck_rw_try_lock_shared(&object->Lock));
+    if (vm_object_lock_avoid(object)) {
+        mutex_pause(2);
+    }
+    return (lck_rw_try_lock_shared(&object->Lock));
 }
-
 
 unsigned int vm_object_change_wimg_mode_count = 0;
 
 /*
  * The object must be locked
  */
-void
-vm_object_change_wimg_mode(vm_object_t object, unsigned int wimg_mode)
+void vm_object_change_wimg_mode(vm_object_t object, unsigned int wimg_mode)
 {
-	vm_page_t p;
+    vm_page_t p;
 
-	vm_object_lock_assert_exclusive(object);
+    vm_object_lock_assert_exclusive(object);
 
-	vm_object_paging_wait(object, THREAD_UNINT);
+    vm_object_paging_wait(object, THREAD_UNINT);
 
-	queue_iterate(&object->memq, p, vm_page_t, listq) {
+    queue_iterate (&object->memq, p, vm_page_t, listq) {
 
-		if (!p->fictitious)
-			pmap_set_cache_attributes(p->phys_page, wimg_mode);
-	}
-	if (wimg_mode == VM_WIMG_USE_DEFAULT)
-		object->set_cache_attr = FALSE;
-	else
-		object->set_cache_attr = TRUE;
+        if (!p->fictitious)
+            pmap_set_cache_attributes(p->phys_page, wimg_mode);
+    }
+    if (wimg_mode == VM_WIMG_USE_DEFAULT)
+        object->set_cache_attr = FALSE;
+    else
+        object->set_cache_attr = TRUE;
 
-	object->wimg_bits = wimg_mode;
+    object->wimg_bits = wimg_mode;
 
-	vm_object_change_wimg_mode_count++;
+    vm_object_change_wimg_mode_count++;
 }
 
 #if CONFIG_FREEZE
 
-kern_return_t vm_object_pack(
-	unsigned int	*purgeable_count,
-	unsigned int	*wired_count,
-	unsigned int	*clean_count,
-	unsigned int	*dirty_count,
-	unsigned int	dirty_budget,
-	boolean_t	*shared,
-	vm_object_t	src_object,
-	struct default_freezer_handle *df_handle)
+kern_return_t vm_object_pack(unsigned int *purgeable_count, unsigned int *wired_count,
+                             unsigned int *clean_count, unsigned int *dirty_count,
+                             unsigned int dirty_budget, boolean_t *shared, vm_object_t src_object,
+                             struct default_freezer_handle *df_handle)
 {
-	kern_return_t	kr = KERN_SUCCESS;
-	
-	vm_object_lock(src_object);
+    kern_return_t kr = KERN_SUCCESS;
 
-	*purgeable_count = *wired_count = *clean_count = *dirty_count = 0;
-	*shared = FALSE;
+    vm_object_lock(src_object);
 
-	if (!src_object->alive || src_object->terminating){
-		kr = KERN_FAILURE;
-		goto done;
-	}
+    *purgeable_count = *wired_count = *clean_count = *dirty_count = 0;
+    *shared = FALSE;
 
-	if (src_object->purgable == VM_PURGABLE_VOLATILE) {
-		*purgeable_count = src_object->resident_page_count;
-		
-		/* If the default freezer handle is null, we're just walking the pages to discover how many can be hibernated */
-		if (df_handle != NULL) {
-			purgeable_q_t queue;
-			/* object should be on a queue */
-			assert(src_object->objq.next != NULL &&
-			       src_object->objq.prev != NULL);
-			queue = vm_purgeable_object_remove(src_object);
-			assert(queue);
-			vm_page_lock_queues();
-			vm_purgeable_token_delete_first(queue);
-			vm_page_unlock_queues();
-			vm_object_purge(src_object);
-		}
-		goto done;
-	}
+    if (!src_object->alive || src_object->terminating) {
+        kr = KERN_FAILURE;
+        goto done;
+    }
 
-	if (src_object->ref_count == 1) {
-		vm_object_pack_pages(wired_count, clean_count, dirty_count, dirty_budget, src_object, df_handle);
-	} else {
-		if (src_object->internal) {
-			*shared = TRUE;
-		}
-	}
+    if (src_object->purgable == VM_PURGABLE_VOLATILE) {
+        *purgeable_count = src_object->resident_page_count;
+
+        /* If the default freezer handle is null, we're just walking the pages to discover how many can be hibernated */
+        if (df_handle != NULL) {
+            purgeable_q_t queue;
+            /* object should be on a queue */
+            assert(src_object->objq.next != NULL && src_object->objq.prev != NULL);
+            queue = vm_purgeable_object_remove(src_object);
+            assert(queue);
+            vm_page_lock_queues();
+            vm_purgeable_token_delete_first(queue);
+            vm_page_unlock_queues();
+            vm_object_purge(src_object);
+        }
+        goto done;
+    }
+
+    if (src_object->ref_count == 1) {
+        vm_object_pack_pages(wired_count, clean_count, dirty_count, dirty_budget, src_object,
+                             df_handle);
+    } else {
+        if (src_object->internal) {
+            *shared = TRUE;
+        }
+    }
 done:
-	vm_object_unlock(src_object);
-	
-	return kr;
+    vm_object_unlock(src_object);
+
+    return kr;
 }
 
-
-void
-vm_object_pack_pages(
-	unsigned int		*wired_count,
-	unsigned int		*clean_count,
-	unsigned int		*dirty_count,
-	unsigned int		dirty_budget,
-	vm_object_t		src_object,
-	struct default_freezer_handle *df_handle)
+void vm_object_pack_pages(unsigned int *wired_count, unsigned int *clean_count,
+                          unsigned int *dirty_count, unsigned int dirty_budget,
+                          vm_object_t src_object, struct default_freezer_handle *df_handle)
 {
-	vm_page_t p, next;
+    vm_page_t p, next;
 
-	next = (vm_page_t)queue_first(&src_object->memq);
+    next = (vm_page_t)queue_first(&src_object->memq);
 
-	while (!queue_end(&src_object->memq, (queue_entry_t)next)) {
-		p = next;
-		next = (vm_page_t)queue_next(&next->listq);
-		
-		/* Finish up if we've hit our pageout limit */
-		if (dirty_budget && (dirty_budget == *dirty_count)) {
-			break;
-		}
-		assert(!p->laundry);
+    while (!queue_end(&src_object->memq, (queue_entry_t)next)) {
+        p = next;
+        next = (vm_page_t)queue_next(&next->listq);
 
-		if (p->fictitious || p->busy ) 
-			continue;
-		
-		if (p->absent || p->unusual || p->error)
-			continue;
-		
-		if (VM_PAGE_WIRED(p)) {
-			(*wired_count)++;
-			continue;
-		}
-		
-		if (df_handle == NULL) {
-			if (p->dirty || pmap_is_modified(p->phys_page)) {
-				(*dirty_count)++;
-			} else {
-				(*clean_count)++;				
-			}
-			continue;
-		}
-		
-		if (p->cleaning) {
-			p->pageout = TRUE;
-			continue;
-		}
+        /* Finish up if we've hit our pageout limit */
+        if (dirty_budget && (dirty_budget == *dirty_count)) {
+            break;
+        }
+        assert(!p->laundry);
 
-		if (p->pmapped == TRUE) {
-			int refmod_state;
-		 	refmod_state = pmap_disconnect(p->phys_page);
-			if (refmod_state & VM_MEM_MODIFIED) {
-				SET_PAGE_DIRTY(p, FALSE);
-			}
-		}
-		
-		if (p->dirty) {
-			default_freezer_pack_page(p, df_handle);	
-			(*dirty_count)++;
-		}
-		else {
-			VM_PAGE_FREE(p);
-			(*clean_count)++;
-		}
-	}
+        if (p->fictitious || p->busy)
+            continue;
+
+        if (p->absent || p->unusual || p->error)
+            continue;
+
+        if (VM_PAGE_WIRED(p)) {
+            (*wired_count)++;
+            continue;
+        }
+
+        if (df_handle == NULL) {
+            if (p->dirty || pmap_is_modified(p->phys_page)) {
+                (*dirty_count)++;
+            } else {
+                (*clean_count)++;
+            }
+            continue;
+        }
+
+        if (p->cleaning) {
+            p->pageout = TRUE;
+            continue;
+        }
+
+        if (p->pmapped == TRUE) {
+            int refmod_state;
+            refmod_state = pmap_disconnect(p->phys_page);
+            if (refmod_state & VM_MEM_MODIFIED) {
+                SET_PAGE_DIRTY(p, FALSE);
+            }
+        }
+
+        if (p->dirty) {
+            default_freezer_pack_page(p, df_handle);
+            (*dirty_count)++;
+        } else {
+            VM_PAGE_FREE(p);
+            (*clean_count)++;
+        }
+    }
 }
 
-void
-vm_object_pageout(
-	vm_object_t object)
+void vm_object_pageout(vm_object_t object)
 {
-	vm_page_t p, next;
-	
-	assert(object != VM_OBJECT_NULL );
-	
-	vm_object_lock(object);
-	
-	next = (vm_page_t)queue_first(&object->memq);
+    vm_page_t p, next;
 
-	while (!queue_end(&object->memq, (queue_entry_t)next)) {
-		p = next;
-		next = (vm_page_t)queue_next(&next->listq);
-		
-		/* Throw to the pageout queue */
-		vm_page_lockspin_queues();
+    assert(object != VM_OBJECT_NULL);
 
-		/*
+    vm_object_lock(object);
+
+    next = (vm_page_t)queue_first(&object->memq);
+
+    while (!queue_end(&object->memq, (queue_entry_t)next)) {
+        p = next;
+        next = (vm_page_t)queue_next(&next->listq);
+
+        /* Throw to the pageout queue */
+        vm_page_lockspin_queues();
+
+        /*
 		 * see if page is already in the process of
 		 * being cleaned... if so, leave it alone
 		 */
-		if (!p->laundry) {
-			VM_PAGE_QUEUES_REMOVE(p);
-			vm_pageout_cluster(p, TRUE);
-		}
-		vm_page_unlock_queues();
-	}
+        if (!p->laundry) {
+            VM_PAGE_QUEUES_REMOVE(p);
+            vm_pageout_cluster(p, TRUE);
+        }
+        vm_page_unlock_queues();
+    }
 
-	vm_object_unlock(object);
+    vm_object_unlock(object);
 }
 
-kern_return_t
-vm_object_pagein(
-	vm_object_t object)
+kern_return_t vm_object_pagein(vm_object_t object)
 {
-	memory_object_t	pager;
-	kern_return_t	kr;
+    memory_object_t pager;
+    kern_return_t kr;
 
-	vm_object_lock(object);
+    vm_object_lock(object);
 
-	pager = object->pager;
+    pager = object->pager;
 
-	if (!object->pager_ready || pager == MEMORY_OBJECT_NULL) {
-		vm_object_unlock(object);
-		return KERN_FAILURE;
-	}
-	
-	vm_object_paging_wait(object, THREAD_UNINT);
-	vm_object_paging_begin(object);
+    if (!object->pager_ready || pager == MEMORY_OBJECT_NULL) {
+        vm_object_unlock(object);
+        return KERN_FAILURE;
+    }
 
-	object->blocked_access = TRUE;
-	vm_object_unlock(object);
-	
-	kr = memory_object_data_reclaim(pager, TRUE);
+    vm_object_paging_wait(object, THREAD_UNINT);
+    vm_object_paging_begin(object);
 
-	vm_object_lock(object);
+    object->blocked_access = TRUE;
+    vm_object_unlock(object);
 
-	object->blocked_access = FALSE;
-	vm_object_paging_end(object);
+    kr = memory_object_data_reclaim(pager, TRUE);
 
-	vm_object_unlock(object);
-	
-	return kr;
+    vm_object_lock(object);
+
+    object->blocked_access = FALSE;
+    vm_object_paging_end(object);
+
+    vm_object_unlock(object);
+
+    return kr;
 }
 #endif /* CONFIG_FREEZE */

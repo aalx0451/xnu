@@ -56,15 +56,14 @@ class IOMemoryCursor : public OSObject
 {
     OSDeclareDefaultStructors(IOMemoryCursor)
 
-public:
-/*!
+  public:
+    /*!
     @typedef PhysicalSegment
     @discussion A physical address/length pair.
 */
-    struct PhysicalSegment
-    {
-	IOPhysicalAddress location;
-	IOPhysicalLength  length;
+    struct PhysicalSegment {
+        IOPhysicalAddress location;
+        IOPhysicalLength length;
     };
 
 /*! @defined IOPhysicalSegment
@@ -72,38 +71,36 @@ public:
 */
 #define IOPhysicalSegment IOMemoryCursor::PhysicalSegment
 
-/*!
+    /*!
     @typedef SegmentFunction
     @discussion Pointer to a C function that outputs a single physical segment to an element in the array as defined by the segments and segmentIndex parameters.
     @param segment The physical address and length that is next to be output.
     @param segments Base of the output vector of DMA address length pairs.
     @param segmentIndex Index to output 'segment' in the 'segments' array.
 */
-    typedef void (*SegmentFunction)(PhysicalSegment segment,
-				    void *	    segments,
-				    UInt32	    segmentIndex);
+    typedef void (*SegmentFunction)(PhysicalSegment segment, void *segments, UInt32 segmentIndex);
 
 /*! @defined OutputSegmentFunc
     @discussion Backward compatibility define for the old non-class scoped type definition.  See IOMemoryCursor::SegmentFunction */
 #define OutputSegmentFunc IOMemoryCursor::SegmentFunction
 
-protected:
-/*! @var outSeg The action method called when an event has been delivered */
+  protected:
+    /*! @var outSeg The action method called when an event has been delivered */
     SegmentFunction outSeg;
 
-/*! @var maxSegmentSize Maximum size of one segment in a scatter/gather list */
-    IOPhysicalLength  maxSegmentSize;
+    /*! @var maxSegmentSize Maximum size of one segment in a scatter/gather list */
+    IOPhysicalLength maxSegmentSize;
 
-/*! @var maxTransferSize
+    /*! @var maxTransferSize
     Maximum size of a transfer that this memory cursor is allowed to generate */
-    IOPhysicalLength  maxTransferSize;
+    IOPhysicalLength maxTransferSize;
 
-/*! @var alignMask
+    /*! @var alignMask
     Currently unused.  Reserved for automated aligment restriction code. */
-    IOPhysicalLength  alignMask;
+    IOPhysicalLength alignMask;
 
-public:
-/*! @function withSpecification
+  public:
+    /*! @function withSpecification
     @abstract Creates and initializes an IOMemoryCursor in one operation.
     @discussion Factory function to create and initialize an IOMemoryCursor in one operation.  For more information, see IOMemoryCursor::initWithSpecification.
     @param outSegFunc SegmentFunction to call to output one physical segment.
@@ -112,13 +109,12 @@ public:
     @param alignment Alignment restrictions on output physical addresses.  Not currently implemented.  Defaults to single byte alignment.
     @result Returns a new memory cursor if successfully created and initialized, 0 otherwise.
 */
-    static IOMemoryCursor *
-	withSpecification(SegmentFunction  outSegFunc,
-			  IOPhysicalLength maxSegmentSize = 0,
-			  IOPhysicalLength maxTransferSize = 0,
-			  IOPhysicalLength alignment = 1);
+    static IOMemoryCursor *withSpecification(SegmentFunction outSegFunc,
+                                             IOPhysicalLength maxSegmentSize = 0,
+                                             IOPhysicalLength maxTransferSize = 0,
+                                             IOPhysicalLength alignment = 1);
 
-/*! @function initWithSpecification
+    /*! @function initWithSpecification
     @abstract Primary initializer for the IOMemoryCursor class.
     @param outSegFunc SegmentFunction to call to output one physical segment.
     @param maxSegmentSize Maximum allowable size for one segment.  Defaults to 0.
@@ -127,12 +123,12 @@ public:
     @result Returns true if the inherited classes and this instance initialize
 successfully.
 */
-    virtual bool initWithSpecification(SegmentFunction	outSegFunc,
-				       IOPhysicalLength maxSegmentSize = 0,
-				       IOPhysicalLength maxTransferSize = 0,
-				       IOPhysicalLength alignment = 1);
+    virtual bool initWithSpecification(SegmentFunction outSegFunc,
+                                       IOPhysicalLength maxSegmentSize = 0,
+                                       IOPhysicalLength maxTransferSize = 0,
+                                       IOPhysicalLength alignment = 1);
 
-/*! @function genPhysicalSegments
+    /*! @function genPhysicalSegments
     @abstract Generates a physical scatter/gather list given a memory descriptor.
     @discussion Generates a list of physical segments from the given memory descriptor, relative to the current position of the descriptor.
     @param descriptor IOMemoryDescriptor that describes the data associated with an I/O request. 
@@ -143,17 +139,12 @@ successfully.
     @param transferSize Pointer to an IOByteCount variable that can contain the total size of the transfer being described.  Defaults to 0 indicating that no transfer size need be returned. 
     @result If the descriptor is exhausted of memory, a zero is returned, otherwise the number of segments that were filled in is returned.
 */
-    virtual UInt32 genPhysicalSegments(
-				      IOMemoryDescriptor *descriptor,
-				      IOByteCount	  fromPosition,
-				      void *		  segments,
-				      UInt32		  maxSegments,
-				      UInt32		  maxTransferSize = 0,
-				      IOByteCount	 *transferSize = 0);
+    virtual UInt32 genPhysicalSegments(IOMemoryDescriptor *descriptor, IOByteCount fromPosition,
+                                       void *segments, UInt32 maxSegments,
+                                       UInt32 maxTransferSize = 0, IOByteCount *transferSize = 0);
 };
 
 /************************ class IONaturalMemoryCursor ************************/
-
 
 /*!
     @class IONaturalMemoryCursor
@@ -164,23 +155,21 @@ class IONaturalMemoryCursor : public IOMemoryCursor
 {
     OSDeclareDefaultStructors(IONaturalMemoryCursor)
 
-public:
-/*! @function outputSegment
+  public:
+    /*! @function outputSegment
     @abstract Outputs the given segment into the output segments array in natural byte order.
     @param segment The physical address and length that is next to be output.
     @param segments Base of the output vector of DMA address length pairs.
     @param segmentIndex Index to output 'segment' in the 'segments' array.
 */
-    static void outputSegment(PhysicalSegment segment,
-			      void *	      segments,
-			      UInt32	      segmentIndex);
+    static void outputSegment(PhysicalSegment segment, void *segments, UInt32 segmentIndex);
 
 /*! @defined naturalOutputSegment
     @discussion Backward compatibility define for the old global function definition.  See IONaturalMemoryCursor::outputSegment.
 */
 #define naturalOutputSegment IONaturalMemoryCursor::outputSegment
 
-/*! @function withSpecification
+    /*! @function withSpecification
     @abstract Creates and initializes an IONaturalMemoryCursor in one operation.
     @discussion Factory function to create and initialize an IONaturalMemoryCursor in one operation.  For more information, see IONaturalMemoryCursor::initWithSpecification.
     @param maxSegmentSize Maximum allowable size for one segment.  Defaults to 0.
@@ -188,24 +177,22 @@ public:
     @param alignment Alignment restrictions on output physical addresses.  Not currently implemented.  Defaults to single byte alignment.
     @result Returns a new memory cursor if successfully created and initialized, 0 otherwise.
 */
-    static IONaturalMemoryCursor * 
-	withSpecification(IOPhysicalLength maxSegmentSize,
-			  IOPhysicalLength maxTransferSize,
-			  IOPhysicalLength alignment = 1);
+    static IONaturalMemoryCursor *withSpecification(IOPhysicalLength maxSegmentSize,
+                                                    IOPhysicalLength maxTransferSize,
+                                                    IOPhysicalLength alignment = 1);
 
-/*! @function initWithSpecification
+    /*! @function initWithSpecification
     @abstract Primary initializer for the IONaturalMemoryCursor class.
     @param maxSegmentSize Maximum allowable size for one segment.  Defaults to 0.
     @param maxTransferSize Maximum size of an entire transfer.	Defaults to 0 indicating no maximum.
     @param alignment Alignment restrictions on output physical addresses.  Not currently implemented.  Defaults to single byte alignment.
     @result Returns true if the inherited classes and this instance initialize successfully.
 */
-    virtual bool initWithSpecification(IOPhysicalLength	 maxSegmentSize,
-				       IOPhysicalLength	 maxTransferSize,
-				       IOPhysicalLength	 alignment = 1);
+    virtual bool initWithSpecification(IOPhysicalLength maxSegmentSize,
+                                       IOPhysicalLength maxTransferSize,
+                                       IOPhysicalLength alignment = 1);
 
-
-/*! @function getPhysicalSegments
+    /*! @function getPhysicalSegments
     @abstract Generates a CPU natural physical scatter/gather list given a memory descriptor.
     @discussion Generates a list of physical segments from the given memory descriptor, relative to the current position of the descriptor.  Wraps IOMemoryCursor::genPhysicalSegments.
     @param descriptor IOMemoryDescriptor that describes the data associated with an I/O request. 
@@ -216,15 +203,12 @@ public:
     @param transferSize Pointer to an IOByteCount variable that can contain the total size of the transfer being described.  Defaults to 0 indicating that no transfer size need be returned. 
     @result If the descriptor is exhausted of memory, a zero is returned, otherwise the number of segments that were filled in is returned.
 */
-    virtual UInt32 getPhysicalSegments(IOMemoryDescriptor *descriptor,
-				       IOByteCount	   fromPosition,
-				       PhysicalSegment	  *segments,
-				       UInt32		   maxSegments,
-				       UInt32		   inMaxTransferSize = 0,
-				       IOByteCount	  *transferSize = 0)
+    virtual UInt32 getPhysicalSegments(IOMemoryDescriptor *descriptor, IOByteCount fromPosition,
+                                       PhysicalSegment *segments, UInt32 maxSegments,
+                                       UInt32 inMaxTransferSize = 0, IOByteCount *transferSize = 0)
     {
-	return genPhysicalSegments(descriptor, fromPosition, segments,
-				maxSegments, inMaxTransferSize, transferSize);
+        return genPhysicalSegments(descriptor, fromPosition, segments, maxSegments,
+                                   inMaxTransferSize, transferSize);
     }
 };
 
@@ -239,23 +223,21 @@ class IOBigMemoryCursor : public IOMemoryCursor
 {
     OSDeclareDefaultStructors(IOBigMemoryCursor)
 
-public:
-/*! @function outputSegment
+  public:
+    /*! @function outputSegment
     @abstract Outputs the given segment into the output segments array in big endian byte order.
     @param segment The physical address and length that is next to be output.
     @param segments Base of the output vector of DMA address length pairs.
     @param segmentIndex Index to output 'segment' in the 'segments' array.
 */
-    static void outputSegment(PhysicalSegment segment,
-			      void *	      segments,
-			      UInt32	      segmentIndex);
+    static void outputSegment(PhysicalSegment segment, void *segments, UInt32 segmentIndex);
 
 /*! @defined bigOutputSegment
     @discussion Backward compatibility define for the old global function definition.  See IOBigMemoryCursor::outputSegment 
 */
 #define bigOutputSegment IOBigMemoryCursor::outputSegment
 
-/*! @function withSpecification
+    /*! @function withSpecification
     @abstract Creates and initializes an IOBigMemoryCursor in one operation.
     @discussion Factory function to create and initialize an IOBigMemoryCursor in one operation.  See also IOBigMemoryCursor::initWithSpecification.
     @param maxSegmentSize Maximum allowable size for one segment.  Defaults to 0.
@@ -263,12 +245,11 @@ public:
     @param alignment Alignment restrictions on output physical addresses.  Not currently implemented.  Defaults to single byte alignment.
     @result Returns a new memory cursor if successfully created and initialized, 0 otherwise.
 */
-    static IOBigMemoryCursor *
-	withSpecification(IOPhysicalLength maxSegmentSize,
-			  IOPhysicalLength maxTransferSize,
-			  IOPhysicalLength alignment = 1);
+    static IOBigMemoryCursor *withSpecification(IOPhysicalLength maxSegmentSize,
+                                                IOPhysicalLength maxTransferSize,
+                                                IOPhysicalLength alignment = 1);
 
-/*! @function initWithSpecification
+    /*! @function initWithSpecification
     @abstract Primary initializer for the IOBigMemoryCursor class.
     @param maxSegmentSize Maximum allowable size for one segment.  Defaults to 0.
     @param maxTransferSize Maximum size of an entire transfer.	Defaults to 0 indicating no maximum.
@@ -276,12 +257,11 @@ public:
     @result Returns true if the inherited classes and this instance initialize
 successfully.
 */
-    virtual bool initWithSpecification(IOPhysicalLength	 maxSegmentSize,
-				       IOPhysicalLength	 maxTransferSize,
-				       IOPhysicalLength	 alignment = 1);
+    virtual bool initWithSpecification(IOPhysicalLength maxSegmentSize,
+                                       IOPhysicalLength maxTransferSize,
+                                       IOPhysicalLength alignment = 1);
 
-
-/*! @function getPhysicalSegments
+    /*! @function getPhysicalSegments
     @abstract Generates a big endian physical scatter/gather list given a memory descriptor.
     @discussion Generates a list of physical segments from the given memory descriptor, relative to the current position of the descriptor.  Wraps IOMemoryCursor::genPhysicalSegments.
     @param descriptor IOMemoryDescriptor that describes the data associated with an I/O request. 
@@ -292,15 +272,12 @@ successfully.
     @param transferSize Pointer to an IOByteCount variable that can contain the total size of the transfer being described.  Defaults to 0 indicating that no transfer size need be returned. 
     @result If the descriptor is exhausted of memory, a zero is returned, otherwise the number of segments that were filled in is returned.
 */
-    virtual UInt32 getPhysicalSegments(IOMemoryDescriptor * descriptor,
-				       IOByteCount	    fromPosition,
-				       PhysicalSegment *    segments,
-				       UInt32		    maxSegments,
-				       UInt32		    inMaxTransferSize = 0,
-				       IOByteCount	 *  transferSize = 0)
+    virtual UInt32 getPhysicalSegments(IOMemoryDescriptor *descriptor, IOByteCount fromPosition,
+                                       PhysicalSegment *segments, UInt32 maxSegments,
+                                       UInt32 inMaxTransferSize = 0, IOByteCount *transferSize = 0)
     {
-	return genPhysicalSegments(descriptor, fromPosition, segments,
-				maxSegments, inMaxTransferSize, transferSize);
+        return genPhysicalSegments(descriptor, fromPosition, segments, maxSegments,
+                                   inMaxTransferSize, transferSize);
     }
 };
 
@@ -315,22 +292,20 @@ class IOLittleMemoryCursor : public IOMemoryCursor
 {
     OSDeclareDefaultStructors(IOLittleMemoryCursor)
 
-public:
-/*! @function outputSegment
+  public:
+    /*! @function outputSegment
     @abstract Outputs the given segment into the output segments array in little endian byte order.
     @param segment The physical address and length that is next to be output.
     @param segments Base of the output vector of DMA address length pairs.
     @param segmentIndex Index to output 'segment' in the 'segments' array.
 */
-    static void outputSegment(PhysicalSegment segment,
-			      void *	      segments,
-			      UInt32	      segmentIndex);
+    static void outputSegment(PhysicalSegment segment, void *segments, UInt32 segmentIndex);
 
 /*! @defined littleOutputSegment
     @discussion Backward compatibility define for the old global function definition.  See also IOLittleMemoryCursor::outputSegment. */
 #define littleOutputSegment IOLittleMemoryCursor::outputSegment
 
-/*! @function withSpecification
+    /*! @function withSpecification
     @abstract Creates and initializes an IOLittleMemoryCursor in one operation.
     @discussion Factory function to create and initialize an IOLittleMemoryCursor in one operation.  See also IOLittleMemoryCursor::initWithSpecification.
     @param maxSegmentSize Maximum allowable size for one segment.  Defaults to 0.
@@ -338,24 +313,22 @@ public:
     @param alignment Alignment restrictions on output physical addresses.  Not currently implemented.  Defaults to single byte alignment.
     @result Returns a new memory cursor if successfully created and initialized, 0 otherwise.
 */
-    static IOLittleMemoryCursor *
-	withSpecification(IOPhysicalLength maxSegmentSize,
-			  IOPhysicalLength maxTransferSize,
-			  IOPhysicalLength alignment = 1);
+    static IOLittleMemoryCursor *withSpecification(IOPhysicalLength maxSegmentSize,
+                                                   IOPhysicalLength maxTransferSize,
+                                                   IOPhysicalLength alignment = 1);
 
-/*! @function initWithSpecification
+    /*! @function initWithSpecification
     @abstract Primary initializer for the IOLittleMemoryCursor class.
     @param maxSegmentSize Maximum allowable size for one segment.  Defaults to 0.
     @param maxTransferSize Maximum size of an entire transfer.	Defaults to 0 indicating no maximum.
     @param alignment Alignment restrictions on output physical addresses.  Not currently implemented.  Defaults to single byte alignment.
     @result Returns true if the inherited classes and this instance initialize successfully.
 */
-    virtual bool initWithSpecification(IOPhysicalLength	 maxSegmentSize,
-				       IOPhysicalLength	 maxTransferSize,
-				       IOPhysicalLength	 alignment = 1);
+    virtual bool initWithSpecification(IOPhysicalLength maxSegmentSize,
+                                       IOPhysicalLength maxTransferSize,
+                                       IOPhysicalLength alignment = 1);
 
-
-/*! @function getPhysicalSegments
+    /*! @function getPhysicalSegments
     @abstract Generates a little endian physical scatter/gather list given a memory descriptor.
     @discussion Generates a list of physical segments from the given memory descriptor, relative to the current position of the descriptor.  Wraps IOMemoryCursor::genPhysicalSegments.
     @param descriptor IOMemoryDescriptor that describes the data associated with an I/O request. 
@@ -366,17 +339,13 @@ public:
     @param transferSize Pointer to an IOByteCount variable that can contain the total size of the transfer being described.  Defaults to 0 indicating that no transfer size need be returned. 
     @result If the descriptor is exhausted of memory, a zero is returned, otherwise the number of segments that were filled in is returned.
 */
-    virtual UInt32 getPhysicalSegments(IOMemoryDescriptor * descriptor,
-				       IOByteCount	    fromPosition,
-				       PhysicalSegment *    segments,
-				       UInt32		    maxSegments,
-				       UInt32		    inMaxTransferSize = 0,
-				       IOByteCount	 *  transferSize = 0)
+    virtual UInt32 getPhysicalSegments(IOMemoryDescriptor *descriptor, IOByteCount fromPosition,
+                                       PhysicalSegment *segments, UInt32 maxSegments,
+                                       UInt32 inMaxTransferSize = 0, IOByteCount *transferSize = 0)
     {
-	return genPhysicalSegments(descriptor, fromPosition, segments,
-				maxSegments, inMaxTransferSize, transferSize);
+        return genPhysicalSegments(descriptor, fromPosition, segments, maxSegments,
+                                   inMaxTransferSize, transferSize);
     }
 };
 
 #endif /* !_IOMEMORYCURSOR_H */
-

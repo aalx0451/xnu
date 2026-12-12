@@ -67,57 +67,59 @@
  * Version 2.0.
  */
 
-
 #ifndef _SYS_MOUNT_H_
-#define	_SYS_MOUNT_H_
+#define _SYS_MOUNT_H_
 
 #include <sys/appleapiopts.h>
 #include <sys/cdefs.h>
-#include <sys/attr.h>		/* needed for vol_capabilities_attr_t */
+#include <sys/attr.h> /* needed for vol_capabilities_attr_t */
 
 #ifndef KERNEL
-#include <stdint.h>
-#include <sys/ucred.h>
-#include <sys/queue.h>		/* XXX needed for user builds */
-#include <Availability.h>
+    #include <stdint.h>
+    #include <sys/ucred.h>
+    #include <sys/queue.h> /* XXX needed for user builds */
+    #include <Availability.h>
 #else
-#include <sys/kernel_types.h>
-#include <uuid/uuid.h>
+    #include <sys/kernel_types.h>
+    #include <uuid/uuid.h>
 #endif
 
-typedef struct fsid { int32_t val[2]; } fsid_t;	/* file system id type */
+typedef struct fsid {
+    int32_t val[2];
+} fsid_t; /* file system id type */
 
 /*
  * file system statistics
  */
 
-#define	MFSNAMELEN	15	/* length of fs type name, not inc. null */
-#define	MFSTYPENAMELEN	16	/* length of fs type name including null */
+#define MFSNAMELEN 15     /* length of fs type name, not inc. null */
+#define MFSTYPENAMELEN 16 /* length of fs type name including null */
 
 #if __DARWIN_64_BIT_INO_T
-#define	MNAMELEN	MAXPATHLEN	/* length of buffer for returned name */
-#else /* ! __DARWIN_64_BIT_INO_T */
-#define	MNAMELEN	90		/* length of buffer for returned name */
-#endif /* __DARWIN_64_BIT_INO_T */
+    #define MNAMELEN MAXPATHLEN /* length of buffer for returned name */
+#else                           /* ! __DARWIN_64_BIT_INO_T */
+    #define MNAMELEN 90         /* length of buffer for returned name */
+#endif                          /* __DARWIN_64_BIT_INO_T */
 
-#define __DARWIN_STRUCT_STATFS64 { \
-	uint32_t	f_bsize;	/* fundamental file system block size */ \
-	int32_t		f_iosize;	/* optimal transfer block size */ \
-	uint64_t	f_blocks;	/* total data blocks in file system */ \
-	uint64_t	f_bfree;	/* free blocks in fs */ \
-	uint64_t	f_bavail;	/* free blocks avail to non-superuser */ \
-	uint64_t	f_files;	/* total file nodes in file system */ \
-	uint64_t	f_ffree;	/* free file nodes in fs */ \
-	fsid_t		f_fsid;		/* file system id */ \
-	uid_t		f_owner;	/* user that mounted the filesystem */ \
-	uint32_t	f_type;		/* type of filesystem */ \
-	uint32_t	f_flags;	/* copy of mount exported flags */ \
-	uint32_t	f_fssubtype;	/* fs sub-type (flavor) */ \
-	char		f_fstypename[MFSTYPENAMELEN];	/* fs type name */ \
-	char		f_mntonname[MAXPATHLEN];	/* directory on which mounted */ \
-	char		f_mntfromname[MAXPATHLEN];	/* mounted filesystem */ \
-	uint32_t	f_reserved[8];	/* For future use */ \
-}
+#define __DARWIN_STRUCT_STATFS64                                                    \
+    {                                                                               \
+        uint32_t f_bsize;                  /* fundamental file system block size */ \
+        int32_t f_iosize;                  /* optimal transfer block size */        \
+        uint64_t f_blocks;                 /* total data blocks in file system */   \
+        uint64_t f_bfree;                  /* free blocks in fs */                  \
+        uint64_t f_bavail;                 /* free blocks avail to non-superuser */ \
+        uint64_t f_files;                  /* total file nodes in file system */    \
+        uint64_t f_ffree;                  /* free file nodes in fs */              \
+        fsid_t f_fsid;                     /* file system id */                     \
+        uid_t f_owner;                     /* user that mounted the filesystem */   \
+        uint32_t f_type;                   /* type of filesystem */                 \
+        uint32_t f_flags;                  /* copy of mount exported flags */       \
+        uint32_t f_fssubtype;              /* fs sub-type (flavor) */               \
+        char f_fstypename[MFSTYPENAMELEN]; /* fs type name */                       \
+        char f_mntonname[MAXPATHLEN];      /* directory on which mounted */         \
+        char f_mntfromname[MAXPATHLEN];    /* mounted filesystem */                 \
+        uint32_t f_reserved[8];            /* For future use */                     \
+    }
 
 #if !__DARWIN_ONLY_64_BIT_INO_T
 
@@ -135,26 +137,26 @@ struct statfs __DARWIN_STRUCT_STATFS64;
  * LP64 - WARNING - must be kept in sync with struct user_statfs in mount_internal.h.
  */
 struct statfs {
-	short	f_otype;		/* TEMPORARY SHADOW COPY OF f_type */
-	short	f_oflags;		/* TEMPORARY SHADOW COPY OF f_flags */
-	long	f_bsize;		/* fundamental file system block size */
-	long	f_iosize;		/* optimal transfer block size */
-	long	f_blocks;		/* total data blocks in file system */
-	long	f_bfree;		/* free blocks in fs */
-	long	f_bavail;		/* free blocks avail to non-superuser */
-	long	f_files;		/* total file nodes in file system */
-	long	f_ffree;		/* free file nodes in fs */
-	fsid_t	f_fsid;			/* file system id */
-	uid_t	f_owner;		/* user that mounted the filesystem */
-	short	f_reserved1;	/* spare for later */
-	short	f_type;			/* type of filesystem */
-	long	f_flags;		/* copy of mount exported flags */
-	long    f_reserved2[2];	/* reserved for future use */
-	char	f_fstypename[MFSNAMELEN]; /* fs type name */
-	char	f_mntonname[MNAMELEN];	/* directory on which mounted */
-	char	f_mntfromname[MNAMELEN];/* mounted filesystem */
-	char	f_reserved3;	/* For alignment */
-	long	f_reserved4[4];	/* For future use */
+    short f_otype;                 /* TEMPORARY SHADOW COPY OF f_type */
+    short f_oflags;                /* TEMPORARY SHADOW COPY OF f_flags */
+    long f_bsize;                  /* fundamental file system block size */
+    long f_iosize;                 /* optimal transfer block size */
+    long f_blocks;                 /* total data blocks in file system */
+    long f_bfree;                  /* free blocks in fs */
+    long f_bavail;                 /* free blocks avail to non-superuser */
+    long f_files;                  /* total file nodes in file system */
+    long f_ffree;                  /* free file nodes in fs */
+    fsid_t f_fsid;                 /* file system id */
+    uid_t f_owner;                 /* user that mounted the filesystem */
+    short f_reserved1;             /* spare for later */
+    short f_type;                  /* type of filesystem */
+    long f_flags;                  /* copy of mount exported flags */
+    long f_reserved2[2];           /* reserved for future use */
+    char f_fstypename[MFSNAMELEN]; /* fs type name */
+    char f_mntonname[MNAMELEN];    /* directory on which mounted */
+    char f_mntfromname[MNAMELEN];  /* mounted filesystem */
+    char f_reserved3;              /* For alignment */
+    long f_reserved4[4];           /* For future use */
 };
 
 #endif /* __DARWIN_64_BIT_INO_T */
@@ -162,72 +164,76 @@ struct statfs {
 #pragma pack(4)
 
 struct vfsstatfs {
-	uint32_t	f_bsize;	/* fundamental file system block size */
-	size_t		f_iosize;	/* optimal transfer block size */
-	uint64_t	f_blocks;	/* total data blocks in file system */
-	uint64_t	f_bfree;	/* free blocks in fs */
-	uint64_t	f_bavail;	/* free blocks avail to non-superuser */
-	uint64_t	f_bused;	/* free blocks avail to non-superuser */
-	uint64_t	f_files;	/* total file nodes in file system */
-	uint64_t	f_ffree;	/* free file nodes in fs */
-	fsid_t		f_fsid;		/* file system id */
-	uid_t		f_owner;	/* user that mounted the filesystem */
-	uint64_t	f_flags;	/* copy of mount exported flags */ 
-	char		f_fstypename[MFSTYPENAMELEN];/* fs type name inclus */
-	char		f_mntonname[MAXPATHLEN];/* directory on which mounted */
-	char		f_mntfromname[MAXPATHLEN];/* mounted filesystem */
-	uint32_t	f_fssubtype;     /* fs sub-type (flavor) */
-	void		*f_reserved[2];		/* For future use == 0 */
+    uint32_t f_bsize;                  /* fundamental file system block size */
+    size_t f_iosize;                   /* optimal transfer block size */
+    uint64_t f_blocks;                 /* total data blocks in file system */
+    uint64_t f_bfree;                  /* free blocks in fs */
+    uint64_t f_bavail;                 /* free blocks avail to non-superuser */
+    uint64_t f_bused;                  /* free blocks avail to non-superuser */
+    uint64_t f_files;                  /* total file nodes in file system */
+    uint64_t f_ffree;                  /* free file nodes in fs */
+    fsid_t f_fsid;                     /* file system id */
+    uid_t f_owner;                     /* user that mounted the filesystem */
+    uint64_t f_flags;                  /* copy of mount exported flags */
+    char f_fstypename[MFSTYPENAMELEN]; /* fs type name inclus */
+    char f_mntonname[MAXPATHLEN];      /* directory on which mounted */
+    char f_mntfromname[MAXPATHLEN];    /* mounted filesystem */
+    uint32_t f_fssubtype;              /* fs sub-type (flavor) */
+    void *f_reserved[2];               /* For future use == 0 */
 };
 
 #pragma pack()
 
 #ifdef KERNEL
-/*
+    /*
  * Kernel level support for the VFS_GETATTR(), VFS_SETATTR() for use in
  * implementation of filesystem KEXTs, and by the vfs_getattr() and
  * vfs_setattr() KPIs.
  */
 
-#define VFSATTR_INIT(s)			((s)->f_supported = (s)->f_active = 0LL)
-#define VFSATTR_SET_SUPPORTED(s, a)	((s)->f_supported |= VFSATTR_ ## a)
-#define VFSATTR_IS_SUPPORTED(s, a)	((s)->f_supported & VFSATTR_ ## a)
-#define VFSATTR_CLEAR_ACTIVE(s, a)	((s)->f_active &= ~VFSATTR_ ## a)
-#define VFSATTR_IS_ACTIVE(s, a)		((s)->f_active & VFSATTR_ ## a)
-#define VFSATTR_ALL_SUPPORTED(s)	(((s)->f_active & (s)->f_supported) == (s)->f_active)
-#define VFSATTR_WANTED(s, a)		((s)->f_active |= VFSATTR_ ## a)
-#define VFSATTR_RETURN(s, a, x)		do { (s)-> a = (x); VFSATTR_SET_SUPPORTED(s, a);} while(0)
+    #define VFSATTR_INIT(s) ((s)->f_supported = (s)->f_active = 0LL)
+    #define VFSATTR_SET_SUPPORTED(s, a) ((s)->f_supported |= VFSATTR_##a)
+    #define VFSATTR_IS_SUPPORTED(s, a) ((s)->f_supported & VFSATTR_##a)
+    #define VFSATTR_CLEAR_ACTIVE(s, a) ((s)->f_active &= ~VFSATTR_##a)
+    #define VFSATTR_IS_ACTIVE(s, a) ((s)->f_active & VFSATTR_##a)
+    #define VFSATTR_ALL_SUPPORTED(s) (((s)->f_active & (s)->f_supported) == (s)->f_active)
+    #define VFSATTR_WANTED(s, a) ((s)->f_active |= VFSATTR_##a)
+    #define VFSATTR_RETURN(s, a, x)      \
+        do {                             \
+            (s)->a = (x);                \
+            VFSATTR_SET_SUPPORTED(s, a); \
+        } while (0)
 
-#define VFSATTR_f_objcount		(1LL<<  0)
-#define VFSATTR_f_filecount		(1LL<<  1)
-#define VFSATTR_f_dircount		(1LL<<  2)
-#define VFSATTR_f_maxobjcount		(1LL<<  3)
-#define VFSATTR_f_bsize			(1LL<< 4)
-#define VFSATTR_f_iosize		(1LL<<  5)
-#define VFSATTR_f_blocks		(1LL<<  6)
-#define VFSATTR_f_bfree			(1LL<<  7)
-#define VFSATTR_f_bavail		(1LL<<  8)
-#define VFSATTR_f_bused			(1LL<<  9)
-#define VFSATTR_f_files			(1LL<< 10)
-#define VFSATTR_f_ffree			(1LL<< 11)
-#define VFSATTR_f_fsid			(1LL<< 12)
-#define VFSATTR_f_owner			(1LL<< 13)
-#define VFSATTR_f_capabilities		(1LL<< 14)
-#define VFSATTR_f_attributes		(1LL<< 15)
-#define VFSATTR_f_create_time		(1LL<< 16)
-#define VFSATTR_f_modify_time		(1LL<< 17)
-#define VFSATTR_f_access_time		(1LL<< 18)
-#define VFSATTR_f_backup_time		(1LL<< 19)
-#define VFSATTR_f_fssubtype		(1LL<< 20)
-#define VFSATTR_f_vol_name		(1LL<< 21)
-#define VFSATTR_f_signature		(1LL<< 22)
-#define VFSATTR_f_carbon_fsid		(1LL<< 23)
-#define VFSATTR_f_uuid			(1LL<< 24)
+    #define VFSATTR_f_objcount (1LL << 0)
+    #define VFSATTR_f_filecount (1LL << 1)
+    #define VFSATTR_f_dircount (1LL << 2)
+    #define VFSATTR_f_maxobjcount (1LL << 3)
+    #define VFSATTR_f_bsize (1LL << 4)
+    #define VFSATTR_f_iosize (1LL << 5)
+    #define VFSATTR_f_blocks (1LL << 6)
+    #define VFSATTR_f_bfree (1LL << 7)
+    #define VFSATTR_f_bavail (1LL << 8)
+    #define VFSATTR_f_bused (1LL << 9)
+    #define VFSATTR_f_files (1LL << 10)
+    #define VFSATTR_f_ffree (1LL << 11)
+    #define VFSATTR_f_fsid (1LL << 12)
+    #define VFSATTR_f_owner (1LL << 13)
+    #define VFSATTR_f_capabilities (1LL << 14)
+    #define VFSATTR_f_attributes (1LL << 15)
+    #define VFSATTR_f_create_time (1LL << 16)
+    #define VFSATTR_f_modify_time (1LL << 17)
+    #define VFSATTR_f_access_time (1LL << 18)
+    #define VFSATTR_f_backup_time (1LL << 19)
+    #define VFSATTR_f_fssubtype (1LL << 20)
+    #define VFSATTR_f_vol_name (1LL << 21)
+    #define VFSATTR_f_signature (1LL << 22)
+    #define VFSATTR_f_carbon_fsid (1LL << 23)
+    #define VFSATTR_f_uuid (1LL << 24)
 
-/*
+    /*
  * Argument structure.
  */
-#pragma pack(4)
+    #pragma pack(4)
 /*
  * Note: the size of the vfs_attr structure can change.
  * A kext should only reference the fields that are
@@ -235,87 +241,87 @@ struct vfsstatfs {
  * size of the structure or attempt to copy it.
  */
 struct vfs_attr {
-	uint64_t	f_supported;
-	uint64_t	f_active;
+    uint64_t f_supported;
+    uint64_t f_active;
 
-	uint64_t	f_objcount;	/* number of filesystem objects in volume */
-	uint64_t	f_filecount;	/* ... files */
-	uint64_t	f_dircount;	/* ... directories */
-	uint64_t	f_maxobjcount;	/* maximum number of filesystem objects */
-	
-	uint32_t	f_bsize;	/* block size for the below size values */
-	size_t		f_iosize;	/* optimal transfer block size */
-	uint64_t	f_blocks;	/* total data blocks in file system */
-	uint64_t	f_bfree;	/* free blocks in fs */
-	uint64_t	f_bavail;	/* free blocks avail to non-superuser */
-	uint64_t	f_bused;	/* blocks in use */
-	uint64_t	f_files;	/* total file nodes in file system */
-	uint64_t	f_ffree;	/* free file nodes in fs */
-	fsid_t		f_fsid;		/* file system id */
-	uid_t		f_owner;	/* user that mounted the filesystem */
+    uint64_t f_objcount;    /* number of filesystem objects in volume */
+    uint64_t f_filecount;   /* ... files */
+    uint64_t f_dircount;    /* ... directories */
+    uint64_t f_maxobjcount; /* maximum number of filesystem objects */
 
- 	vol_capabilities_attr_t f_capabilities;
-	vol_attributes_attr_t f_attributes;
+    uint32_t f_bsize;  /* block size for the below size values */
+    size_t f_iosize;   /* optimal transfer block size */
+    uint64_t f_blocks; /* total data blocks in file system */
+    uint64_t f_bfree;  /* free blocks in fs */
+    uint64_t f_bavail; /* free blocks avail to non-superuser */
+    uint64_t f_bused;  /* blocks in use */
+    uint64_t f_files;  /* total file nodes in file system */
+    uint64_t f_ffree;  /* free file nodes in fs */
+    fsid_t f_fsid;     /* file system id */
+    uid_t f_owner;     /* user that mounted the filesystem */
 
-	struct timespec	f_create_time;	/* creation time */
-	struct timespec	f_modify_time;	/* last modification time */
-	struct timespec f_access_time;	/* time of last access */
-	struct timespec	f_backup_time;	/* last backup time */
+    vol_capabilities_attr_t f_capabilities;
+    vol_attributes_attr_t f_attributes;
 
-	uint32_t	f_fssubtype;	/* filesystem subtype */
+    struct timespec f_create_time; /* creation time */
+    struct timespec f_modify_time; /* last modification time */
+    struct timespec f_access_time; /* time of last access */
+    struct timespec f_backup_time; /* last backup time */
 
-	char		*f_vol_name;	/* volume name */
+    uint32_t f_fssubtype; /* filesystem subtype */
 
-	uint16_t	f_signature;	/* used for ATTR_VOL_SIGNATURE, Carbon's FSVolumeInfo.signature */
-	uint16_t	f_carbon_fsid;	/* same as Carbon's FSVolumeInfo.filesystemID */
-	uuid_t		f_uuid;		/* file system UUID (version 3 or 5), available in 10.6 and later */
+    char *f_vol_name; /* volume name */
+
+    uint16_t f_signature;   /* used for ATTR_VOL_SIGNATURE, Carbon's FSVolumeInfo.signature */
+    uint16_t f_carbon_fsid; /* same as Carbon's FSVolumeInfo.filesystemID */
+    uuid_t f_uuid;          /* file system UUID (version 3 or 5), available in 10.6 and later */
 };
 
-#pragma pack()
+    #pragma pack()
 
-#endif	/* KERNEL */
+#endif /* KERNEL */
 
 /*
  * User specifiable flags.
  *
  * Unmount uses MNT_FORCE flag.
  */
-#define	MNT_RDONLY	0x00000001	/* read only filesystem */
-#define	MNT_SYNCHRONOUS	0x00000002	/* file system written synchronously */
-#define	MNT_NOEXEC	0x00000004	/* can't exec from filesystem */
-#define	MNT_NOSUID	0x00000008	/* don't honor setuid bits on fs */
-#define	MNT_NODEV	0x00000010	/* don't interpret special files */
-#define	MNT_UNION	0x00000020	/* union with underlying filesystem */
-#define	MNT_ASYNC	0x00000040	/* file system written asynchronously */
-#define	MNT_CPROTECT	0x00000080	/* file system supports content protection */
+#define MNT_RDONLY 0x00000001      /* read only filesystem */
+#define MNT_SYNCHRONOUS 0x00000002 /* file system written synchronously */
+#define MNT_NOEXEC 0x00000004      /* can't exec from filesystem */
+#define MNT_NOSUID 0x00000008      /* don't honor setuid bits on fs */
+#define MNT_NODEV 0x00000010       /* don't interpret special files */
+#define MNT_UNION 0x00000020       /* union with underlying filesystem */
+#define MNT_ASYNC 0x00000040       /* file system written asynchronously */
+#define MNT_CPROTECT 0x00000080    /* file system supports content protection */
 
 /*
  * NFS export related mount flags.
  */
-#define	MNT_EXPORTED	0x00000100	/* file system is exported */
+#define MNT_EXPORTED 0x00000100 /* file system is exported */
 
 /*
  * MAC labeled / "quarantined" flag
  */
-#define MNT_QUARANTINE	0x00000400	/* file system is quarantined */
+#define MNT_QUARANTINE 0x00000400 /* file system is quarantined */
 
 /*
  * Flags set by internal operations.
  */
-#define	MNT_LOCAL	0x00001000	/* filesystem is stored locally */
-#define	MNT_QUOTA	0x00002000	/* quotas are enabled on filesystem */
-#define	MNT_ROOTFS	0x00004000	/* identifies the root filesystem */
-#define	MNT_DOVOLFS	0x00008000	/* FS supports volfs (deprecated flag in Mac OS X 10.5) */
+#define MNT_LOCAL 0x00001000   /* filesystem is stored locally */
+#define MNT_QUOTA 0x00002000   /* quotas are enabled on filesystem */
+#define MNT_ROOTFS 0x00004000  /* identifies the root filesystem */
+#define MNT_DOVOLFS 0x00008000 /* FS supports volfs (deprecated flag in Mac OS X 10.5) */
 
-
-#define MNT_DONTBROWSE	0x00100000	/* file system is not appropriate path to user data */
-#define MNT_IGNORE_OWNERSHIP 0x00200000 /* VFS will ignore ownership information on filesystem objects */
-#define MNT_AUTOMOUNTED 0x00400000	/* filesystem was mounted by automounter */
-#define MNT_JOURNALED   0x00800000  	/* filesystem is journaled */
-#define MNT_NOUSERXATTR	0x01000000	/* Don't allow user extended attributes */
-#define MNT_DEFWRITE	0x02000000	/* filesystem should defer writes */
-#define MNT_MULTILABEL	0x04000000	/* MAC support for individual labels */
-#define MNT_NOATIME	0x10000000	/* disable update of file access time */
+#define MNT_DONTBROWSE 0x00100000 /* file system is not appropriate path to user data */
+#define MNT_IGNORE_OWNERSHIP \
+    0x00200000                     /* VFS will ignore ownership information on filesystem objects */
+#define MNT_AUTOMOUNTED 0x00400000 /* filesystem was mounted by automounter */
+#define MNT_JOURNALED 0x00800000   /* filesystem is journaled */
+#define MNT_NOUSERXATTR 0x01000000 /* Don't allow user extended attributes */
+#define MNT_DEFWRITE 0x02000000    /* filesystem should defer writes */
+#define MNT_MULTILABEL 0x04000000  /* MAC support for individual labels */
+#define MNT_NOATIME 0x10000000     /* disable update of file access time */
 #ifdef BSD_KERNEL_PRIVATE
 /* #define MNT_IMGSRC_BY_INDEX 0x20000000 see sys/imgsrc.h */
 #endif /* BSD_KERNEL_PRIVATE */
@@ -323,32 +329,26 @@ struct vfs_attr {
 /* backwards compatibility only */
 #define MNT_UNKNOWNPERMISSIONS MNT_IGNORE_OWNERSHIP
 
-
 /*
  * XXX I think that this could now become (~(MNT_CMDFLAGS))
  * but the 'mount' program may need changing to handle this.
  */
-#define	MNT_VISFLAGMASK	(MNT_RDONLY	| MNT_SYNCHRONOUS | MNT_NOEXEC	| \
-			MNT_NOSUID	| MNT_NODEV	| MNT_UNION	| \
-			MNT_ASYNC	| MNT_EXPORTED	| MNT_QUARANTINE | \
-			MNT_LOCAL	| MNT_QUOTA | \
-			MNT_ROOTFS	| MNT_DOVOLFS	| MNT_DONTBROWSE | \
-			MNT_IGNORE_OWNERSHIP | MNT_AUTOMOUNTED | MNT_JOURNALED | \
-			MNT_NOUSERXATTR | MNT_DEFWRITE	| MNT_MULTILABEL | \
-			MNT_NOATIME | MNT_CPROTECT)
+#define MNT_VISFLAGMASK                                                                           \
+    (MNT_RDONLY | MNT_SYNCHRONOUS | MNT_NOEXEC | MNT_NOSUID | MNT_NODEV | MNT_UNION | MNT_ASYNC | \
+     MNT_EXPORTED | MNT_QUARANTINE | MNT_LOCAL | MNT_QUOTA | MNT_ROOTFS | MNT_DOVOLFS |           \
+     MNT_DONTBROWSE | MNT_IGNORE_OWNERSHIP | MNT_AUTOMOUNTED | MNT_JOURNALED | MNT_NOUSERXATTR |  \
+     MNT_DEFWRITE | MNT_MULTILABEL | MNT_NOATIME | MNT_CPROTECT)
 /*
  * External filesystem command modifier flags.
  * Unmount can use the MNT_FORCE flag.
  * XXX These are not STATES and really should be somewhere else.
  * External filesystem control flags.
  */
-#define	MNT_UPDATE	0x00010000	/* not a real mount, just an update */
-#define	MNT_NOBLOCK	0x00020000	/* don't block unmount if not responding */
-#define	MNT_RELOAD	0x00040000	/* reload filesystem data */
-#define	MNT_FORCE	0x00080000	/* force unmount or readonly change */
-#define MNT_CMDFLAGS	(MNT_UPDATE|MNT_NOBLOCK|MNT_RELOAD|MNT_FORCE)
-
-
+#define MNT_UPDATE 0x00010000  /* not a real mount, just an update */
+#define MNT_NOBLOCK 0x00020000 /* don't block unmount if not responding */
+#define MNT_RELOAD 0x00040000  /* reload filesystem data */
+#define MNT_FORCE 0x00080000   /* force unmount or readonly change */
+#define MNT_CMDFLAGS (MNT_UPDATE | MNT_NOBLOCK | MNT_RELOAD | MNT_FORCE)
 
 /*
  * Sysctl CTL_VFS definitions.
@@ -356,78 +356,77 @@ struct vfs_attr {
  * Second level identifier specifies which filesystem. Second level
  * identifier VFS_GENERIC returns information about all filesystems.
  */
-#define	VFS_GENERIC		0	/* generic filesystem information */
-#define VFS_NUMMNTOPS		1	/* int: total num of vfs mount/unmount operations */
+#define VFS_GENERIC 0   /* generic filesystem information */
+#define VFS_NUMMNTOPS 1 /* int: total num of vfs mount/unmount operations */
 /*
  * Third level identifiers for VFS_GENERIC are given below; third
  * level identifiers for specific filesystems are given in their
  * mount specific header files.
  */
-#define VFS_MAXTYPENUM	1	/* int: highest defined filesystem type */
-#define VFS_CONF	2	/* struct: vfsconf for filesystem given
+#define VFS_MAXTYPENUM 1 /* int: highest defined filesystem type */
+#define VFS_CONF \
+    2                          /* struct: vfsconf for filesystem given
 				   as next argument */
-#define VFS_SET_PACKAGE_EXTS 3	/* set package extension list */
+#define VFS_SET_PACKAGE_EXTS 3 /* set package extension list */
 
 /*
  * Flags for various system call interfaces.
  *
  * waitfor flags to vfs_sync() and getfsstat()
  */
-#define MNT_WAIT	1	/* synchronized I/O file integrity completion */
-#define MNT_NOWAIT	2	/* start all I/O, but do not wait for it */
-#define	MNT_DWAIT	4	/* synchronized I/O data integrity completion */
-
+#define MNT_WAIT 1   /* synchronized I/O file integrity completion */
+#define MNT_NOWAIT 2 /* start all I/O, but do not wait for it */
+#define MNT_DWAIT 4  /* synchronized I/O data integrity completion */
 
 #ifndef KERNEL
 struct mount;
-typedef struct mount * mount_t;
+typedef struct mount *mount_t;
 struct vnode;
-typedef struct vnode * vnode_t;
+typedef struct vnode *vnode_t;
 #endif
 
 /* Reserved fields preserve binary compatibility */
 struct vfsconf {
-	uint32_t vfc_reserved1;		/* opaque */
-	char	vfc_name[MFSNAMELEN];	/* filesystem type name */
-	int	vfc_typenum;		/* historic filesystem type number */
-	int	vfc_refcount;		/* number mounted of this type */
-	int	vfc_flags;		/* permanent flags */
-	uint32_t vfc_reserved2;		/* opaque */
-	uint32_t vfc_reserved3;		/* opaque */
+    uint32_t vfc_reserved1;    /* opaque */
+    char vfc_name[MFSNAMELEN]; /* filesystem type name */
+    int vfc_typenum;           /* historic filesystem type number */
+    int vfc_refcount;          /* number mounted of this type */
+    int vfc_flags;             /* permanent flags */
+    uint32_t vfc_reserved2;    /* opaque */
+    uint32_t vfc_reserved3;    /* opaque */
 };
 
 struct vfsidctl {
-	int		vc_vers;	/* should be VFSIDCTL_VERS1 (below) */
-	fsid_t		vc_fsid;	/* fsid to operate on. */
-	void		*vc_ptr;	/* pointer to data structure. */
-	size_t		vc_len;		/* sizeof said structure. */
-	u_int32_t	vc_spare[12];	/* spare (must be zero). */
+    int vc_vers;            /* should be VFSIDCTL_VERS1 (below) */
+    fsid_t vc_fsid;         /* fsid to operate on. */
+    void *vc_ptr;           /* pointer to data structure. */
+    size_t vc_len;          /* sizeof said structure. */
+    u_int32_t vc_spare[12]; /* spare (must be zero). */
 };
 
-
 /* vfsidctl API version. */
-#define VFS_CTL_VERS1	0x01
+#define VFS_CTL_VERS1 0x01
 
 #ifdef KERNEL
 struct user_vfsidctl {
-       int				vc_vers;        /* should be VFSIDCTL_VERS1 (below) */
-       fsid_t			vc_fsid;		/* fsid to operate on. */
-       user_addr_t 		vc_ptr __attribute((aligned(8)));	/* pointer to data structure. */
-       user_size_t 		vc_len;			/* sizeof said structure. */
-       u_int32_t		vc_spare[12];   /* spare (must be zero). */
+    int vc_vers;                                  /* should be VFSIDCTL_VERS1 (below) */
+    fsid_t vc_fsid;                               /* fsid to operate on. */
+    user_addr_t vc_ptr __attribute((aligned(8))); /* pointer to data structure. */
+    user_size_t vc_len;                           /* sizeof said structure. */
+    u_int32_t vc_spare[12];                       /* spare (must be zero). */
 };
 
 struct user32_vfsidctl {
-       int				vc_vers;        /* should be VFSIDCTL_VERS1 (below) */
-       fsid_t			vc_fsid;		/* fsid to operate on. */
-       user32_addr_t 	vc_ptr;			/* pointer to data structure. */
-       user32_size_t 	vc_len;			/* sizeof said structure. */
-       u_int32_t		vc_spare[12];   /* spare (must be zero). */
+    int vc_vers;            /* should be VFSIDCTL_VERS1 (below) */
+    fsid_t vc_fsid;         /* fsid to operate on. */
+    user32_addr_t vc_ptr;   /* pointer to data structure. */
+    user32_size_t vc_len;   /* sizeof said structure. */
+    u_int32_t vc_spare[12]; /* spare (must be zero). */
 };
 
 union union_vfsidctl { /* the fields vc_vers and vc_fsid are compatible */
-		struct user32_vfsidctl vc32;
-		struct user_vfsidctl vc64;
+    struct user32_vfsidctl vc32;
+    struct user_vfsidctl vc64;
 };
 
 #endif /* KERNEL */
@@ -436,89 +435,85 @@ union union_vfsidctl { /* the fields vc_vers and vc_fsid are compatible */
  * New style VFS sysctls, do not reuse/conflict with the namespace for
  * private sysctls.
  */
-#define VFS_CTL_STATFS	0x00010001	/* statfs */
-#define VFS_CTL_UMOUNT	0x00010002	/* unmount */
-#define VFS_CTL_QUERY	0x00010003	/* anything wrong? (vfsquery) */
-#define VFS_CTL_NEWADDR	0x00010004	/* reconnect to new address */
-#define VFS_CTL_TIMEO	0x00010005	/* set timeout for vfs notification */
-#define VFS_CTL_NOLOCKS	0x00010006	/* disable file locking */
-#define VFS_CTL_SADDR	0x00010007	/* get server address */
-#define VFS_CTL_DISC    0x00010008	/* server disconnected */
+#define VFS_CTL_STATFS 0x00010001  /* statfs */
+#define VFS_CTL_UMOUNT 0x00010002  /* unmount */
+#define VFS_CTL_QUERY 0x00010003   /* anything wrong? (vfsquery) */
+#define VFS_CTL_NEWADDR 0x00010004 /* reconnect to new address */
+#define VFS_CTL_TIMEO 0x00010005   /* set timeout for vfs notification */
+#define VFS_CTL_NOLOCKS 0x00010006 /* disable file locking */
+#define VFS_CTL_SADDR 0x00010007   /* get server address */
+#define VFS_CTL_DISC 0x00010008    /* server disconnected */
 
 struct vfsquery {
-	u_int32_t	vq_flags;
-	u_int32_t	vq_spare[31];
+    u_int32_t vq_flags;
+    u_int32_t vq_spare[31];
 };
 
 /* vfsquery flags */
-#define VQ_NOTRESP	0x0001	/* server down */
-#define VQ_NEEDAUTH	0x0002	/* server bad auth */
-#define VQ_LOWDISK	0x0004	/* we're low on space */
-#define VQ_MOUNT	0x0008	/* new filesystem arrived */
-#define VQ_UNMOUNT	0x0010	/* filesystem has left */
-#define VQ_DEAD		0x0020	/* filesystem is dead, needs force unmount */
-#define VQ_ASSIST	0x0040	/* filesystem needs assistance from external program */
-#define VQ_NOTRESPLOCK	0x0080	/* server lockd down */
-#define VQ_UPDATE	0x0100	/* filesystem information has changed */
-#define VQ_VERYLOWDISK	0x0200	/* file system has *very* little disk space left */
-#define VQ_SYNCEVENT	0x0400	/* a sync just happened */
-#define VQ_FLAG0800	0x0800	/* placeholder */
-#define VQ_FLAG1000	0x1000	/* placeholder */
-#define VQ_FLAG2000	0x2000	/* placeholder */
-#define VQ_FLAG4000	0x4000	/* placeholder */
-#define VQ_FLAG8000	0x8000	/* placeholder */
-
+#define VQ_NOTRESP 0x0001     /* server down */
+#define VQ_NEEDAUTH 0x0002    /* server bad auth */
+#define VQ_LOWDISK 0x0004     /* we're low on space */
+#define VQ_MOUNT 0x0008       /* new filesystem arrived */
+#define VQ_UNMOUNT 0x0010     /* filesystem has left */
+#define VQ_DEAD 0x0020        /* filesystem is dead, needs force unmount */
+#define VQ_ASSIST 0x0040      /* filesystem needs assistance from external program */
+#define VQ_NOTRESPLOCK 0x0080 /* server lockd down */
+#define VQ_UPDATE 0x0100      /* filesystem information has changed */
+#define VQ_VERYLOWDISK 0x0200 /* file system has *very* little disk space left */
+#define VQ_SYNCEVENT 0x0400   /* a sync just happened */
+#define VQ_FLAG0800 0x0800    /* placeholder */
+#define VQ_FLAG1000 0x1000    /* placeholder */
+#define VQ_FLAG2000 0x2000    /* placeholder */
+#define VQ_FLAG4000 0x4000    /* placeholder */
+#define VQ_FLAG8000 0x8000    /* placeholder */
 
 #ifdef KERNEL
 
 /* Structure for setting device IO parameters per mount point */
 struct vfsioattr {
-	u_int32_t	io_maxreadcnt;		/* Max. byte count for read */
-	u_int32_t	io_maxwritecnt;		/* Max. byte count for write */
-	u_int32_t	io_segreadcnt;		/* Max. segment count for read */
-	u_int32_t	io_segwritecnt;		/* Max. segment count for write */
-	u_int32_t	io_maxsegreadsize;	/* Max. segment read size  */
-	u_int32_t	io_maxsegwritesize;	/* Max. segment write size */
-	u_int32_t	io_devblocksize;	/* the underlying device block size */
-	u_int32_t	io_flags;			/* flags for underlying device */
-	void *		io_reserved[2];		/* extended attribute information */
+    u_int32_t io_maxreadcnt;      /* Max. byte count for read */
+    u_int32_t io_maxwritecnt;     /* Max. byte count for write */
+    u_int32_t io_segreadcnt;      /* Max. segment count for read */
+    u_int32_t io_segwritecnt;     /* Max. segment count for write */
+    u_int32_t io_maxsegreadsize;  /* Max. segment read size  */
+    u_int32_t io_maxsegwritesize; /* Max. segment write size */
+    u_int32_t io_devblocksize;    /* the underlying device block size */
+    u_int32_t io_flags;           /* flags for underlying device */
+    void *io_reserved[2];         /* extended attribute information */
 };
 
-#define VFS_IOATTR_FLAGS_FUA	0x01	/* Write-through cache supported */
-#define VFS_IOATTR_FLAGS_UNMAP		0x02	/* Unmap (trim) supported */
+    #define VFS_IOATTR_FLAGS_FUA 0x01   /* Write-through cache supported */
+    #define VFS_IOATTR_FLAGS_UNMAP 0x02 /* Unmap (trim) supported */
 
-/*
+    /*
  * Filesystem Registration information
  */
-#define VFS_TBLTHREADSAFE		0x0001
-#define VFS_TBLFSNODELOCK		0x0002
-#define VFS_TBLNOTYPENUM		0x0008
-#define VFS_TBLLOCALVOL			0x0010
-#define VFS_TBL64BITREADY		0x0020
-#define VFS_TBLNATIVEXATTR		0x0040
-#define VFS_TBLDIRLINKS			0x0080
-#define VFS_TBLUNMOUNT_PREFLIGHT	0x0100	/* does a preflight check before unmounting */
-#define VFS_TBLGENERICMNTARGS		0x0200  /* force generic mount args for local fs */
-#define VFS_TBLREADDIR_EXTENDED		0x0400  /* fs supports VNODE_READDIR_EXTENDED */
-#define	VFS_TBLNOMACLABEL		0x1000
-#define VFS_TBLVNOP_PAGEINV2		0x2000
-#define VFS_TBLVNOP_PAGEOUTV2		0x4000
-
+    #define VFS_TBLTHREADSAFE 0x0001
+    #define VFS_TBLFSNODELOCK 0x0002
+    #define VFS_TBLNOTYPENUM 0x0008
+    #define VFS_TBLLOCALVOL 0x0010
+    #define VFS_TBL64BITREADY 0x0020
+    #define VFS_TBLNATIVEXATTR 0x0040
+    #define VFS_TBLDIRLINKS 0x0080
+    #define VFS_TBLUNMOUNT_PREFLIGHT 0x0100 /* does a preflight check before unmounting */
+    #define VFS_TBLGENERICMNTARGS 0x0200    /* force generic mount args for local fs */
+    #define VFS_TBLREADDIR_EXTENDED 0x0400  /* fs supports VNODE_READDIR_EXTENDED */
+    #define VFS_TBLNOMACLABEL 0x1000
+    #define VFS_TBLVNOP_PAGEINV2 0x2000
+    #define VFS_TBLVNOP_PAGEOUTV2 0x4000
 
 struct vfs_fsentry {
-	struct vfsops * vfe_vfsops;	/* vfs operations */
-	int		vfe_vopcnt;	/* # of vnodeopv_desc being registered (reg, spec, fifo ...) */
-	struct vnodeopv_desc ** vfe_opvdescs; /* null terminated;  */
-	int			vfe_fstypenum;	/* historic filesystem type number */
-	char		vfe_fsname[MFSNAMELEN];	/* filesystem type name */
-	uint32_t	vfe_flags;		/* defines the FS capabilities */
-    void *		vfe_reserv[2];	/* reserved for future use; set this to zero*/
- };
-
-
+    struct vfsops *vfe_vfsops; /* vfs operations */
+    int vfe_vopcnt;            /* # of vnodeopv_desc being registered (reg, spec, fifo ...) */
+    struct vnodeopv_desc **vfe_opvdescs; /* null terminated;  */
+    int vfe_fstypenum;                   /* historic filesystem type number */
+    char vfe_fsname[MFSNAMELEN];         /* filesystem type name */
+    uint32_t vfe_flags;                  /* defines the FS capabilities */
+    void *vfe_reserv[2];                 /* reserved for future use; set this to zero*/
+};
 
 struct vfsops {
-	/*!
+    /*!
 	 @function vfs_mount
 	 @abstract Perform filesystem-specific operations required for mounting.
 	 @discussion Typical operations include setting the mount-specific data with vfs_setfsprivate().
@@ -531,9 +526,9 @@ struct vfsops {
 	 @return 0 for success, else an error code.  Once success is returned, the filesystem should be ready to go active;
 	 VFS will not ask again.
 	 */
-	int  (*vfs_mount)(struct mount *mp, vnode_t devvp, user_addr_t data, vfs_context_t context);
-	
-	/*!
+    int (*vfs_mount)(struct mount *mp, vnode_t devvp, user_addr_t data, vfs_context_t context);
+
+    /*!
 	 @function vfs_start
 	 @abstract Mark a mount as ready to be used.
 	 @discussion After receiving this calldown, a filesystem will be hooked into the mount list and should expect 
@@ -543,9 +538,9 @@ struct vfsops {
 	 @param context Context to authenticate for mount.
 	 @return Return value is ignored.
 	 */
-	int  (*vfs_start)(struct mount *mp, int flags, vfs_context_t context);
-	
-	/*!
+    int (*vfs_start)(struct mount *mp, int flags, vfs_context_t context);
+
+    /*!
 	 @function vfs_unmount
 	 @abstract Perform filesystem-specific cleanup as part of unmount.
 	 @discussion If the unmount downcall succeeds, VFS considers itself authorized to destroy all
@@ -555,9 +550,9 @@ struct vfsops {
 	 @param context Context to authenticate for unmount.
 	 @return 0 for success, else an error code.  
 	 */
-	int  (*vfs_unmount)(struct mount *mp, int mntflags, vfs_context_t context);
-	
-	/*!
+    int (*vfs_unmount)(struct mount *mp, int mntflags, vfs_context_t context);
+
+    /*!
 	 @function vfs_root
 	 @abstract Get the root vnode of a filesystem.
 	 @discussion Upon success, should return with an iocount held on the root vnode which the caller will
@@ -567,9 +562,9 @@ struct vfsops {
 	 @param context Context to authenticate for getting the root.
 	 @return 0 for success, else an error code.  
 	 */
-	int  (*vfs_root)(struct mount *mp, struct vnode **vpp, vfs_context_t context);
-	
-	/*!
+    int (*vfs_root)(struct mount *mp, struct vnode **vpp, vfs_context_t context);
+
+    /*!
 	 @function vfs_quotactl
 	 @abstract Manipulate quotas for a volume.
 	 @param mp Mount for which to manipulate quotas.
@@ -579,9 +574,9 @@ struct vfsops {
 	 @param context Context to authenticate for changing quotas.
 	 @return 0 for success, else an error code.  
 	 */
-	int  (*vfs_quotactl)(struct mount *mp, int cmds, uid_t uid, caddr_t arg, vfs_context_t context);
+    int (*vfs_quotactl)(struct mount *mp, int cmds, uid_t uid, caddr_t arg, vfs_context_t context);
 
-	/*!
+    /*!
 	 @function vfs_getattr
 	 @abstract Get filesystem attributes.
 	 @discussion See VFSATTR_RETURN, VFSATTR_ACTIVE, VFSATTR_SET_SUPPORTED, VFSATTR_WANTED macros.
@@ -591,10 +586,10 @@ struct vfsops {
 	 @param ctx Context to authenticate for getting filesystem attributes.
 	 @return 0 for success, else an error code.  
 	 */
-	int  (*vfs_getattr)(struct mount *mp, struct vfs_attr *, vfs_context_t context);
-/*	int  (*vfs_statfs)(struct mount *mp, struct vfsstatfs *sbp, vfs_context_t context);*/
+    int (*vfs_getattr)(struct mount *mp, struct vfs_attr *, vfs_context_t context);
+    /*	int  (*vfs_statfs)(struct mount *mp, struct vfsstatfs *sbp, vfs_context_t context);*/
 
-	/*!
+    /*!
 	 @function vfs_sync
 	 @abstract Flush all filesystem data to backing store.
 	 @discussion vfs_sync will be called as part of the sync() system call and during unmount.
@@ -603,9 +598,9 @@ struct vfsops {
 	 @param ctx Context to authenticate for the sync.
 	 @return 0 for success, else an error code.  
 	 */
-	int  (*vfs_sync)(struct mount *mp, int waitfor, vfs_context_t context);
-	
-	/*!
+    int (*vfs_sync)(struct mount *mp, int waitfor, vfs_context_t context);
+
+    /*!
 	 @function vfs_vget
 	 @abstract Get a vnode by file id (inode number).
 	 @discussion This routine is chiefly used to build paths to vnodes.  Result should be turned with an iocount that the 
@@ -615,9 +610,9 @@ struct vfsops {
 	 @param vpp Destination for vnode.
 	 @return 0 for success, else an error code.  
 	 */
-	int  (*vfs_vget)(struct mount *mp, ino64_t ino, struct vnode **vpp, vfs_context_t context);
-	
-	/*!
+    int (*vfs_vget)(struct mount *mp, ino64_t ino, struct vnode **vpp, vfs_context_t context);
+
+    /*!
 	 @function vfs_fhtovp
 	 @abstract Get the vnode corresponding to a file handle.
 	 @discussion Filesystems can return handles to files which are independent of their (transient) vnode identities.
@@ -630,10 +625,10 @@ struct vfsops {
 	 @param ctx Context against which to authenticate the file-handle conversion.
 	 @return 0 for success, else an error code.  
 	 */
-	int  (*vfs_fhtovp)(struct mount *mp, int fhlen, unsigned char *fhp, struct vnode **vpp,
-	                   vfs_context_t context);
+    int (*vfs_fhtovp)(struct mount *mp, int fhlen, unsigned char *fhp, struct vnode **vpp,
+                      vfs_context_t context);
 
-	/*!
+    /*!
 	 @function vfs_vptofh
 	 @abstract Get a persistent handle corresponding to a vnode.
 	 @param mp Mount against which to convert the vnode to a handle.
@@ -642,9 +637,9 @@ struct vfsops {
 	 @param ctx Context against which to authenticate the file-handle request.
 	 @return 0 for success, else an error code.  
 	 */
-	int  (*vfs_vptofh)(struct vnode *vp, int *fhlen, unsigned char *fhp, vfs_context_t context);
+    int (*vfs_vptofh)(struct vnode *vp, int *fhlen, unsigned char *fhp, vfs_context_t context);
 
-	/*!
+    /*!
 	 @function vfs_init
 	 @abstract Prepare a filesystem for having instances mounted.
 	 @discussion This routine is called once, before any particular instance of a filesystem
@@ -656,9 +651,9 @@ struct vfsops {
 	 parameter.
 	 @return 0 for success, else an error code.  
 	 */
-	int  (*vfs_init)(struct vfsconf *);
-	
-	/*!
+    int (*vfs_init)(struct vfsconf *);
+
+    /*!
 	 @function vfs_sysctl
 	 @abstract Broad interface for querying and controlling filesystem.
 	 @discussion VFS defines VFS_CTL_QUERY as a generic status request which is answered
@@ -668,9 +663,10 @@ struct vfsops {
 	 @param context Context against which to authenticate command.
 	 @return 0 for success, else an error code.  
 	 */
-	int  (*vfs_sysctl)(int *, u_int, user_addr_t, size_t *, user_addr_t, size_t, vfs_context_t context);
+    int (*vfs_sysctl)(int *, u_int, user_addr_t, size_t *, user_addr_t, size_t,
+                      vfs_context_t context);
 
-	/*!
+    /*!
 	 @function vfs_setattr
 	 @abstract Set filesystem attributes.
 	 @discussion The other side of the vfs_getattr coin.  Currently only called to set volume name.
@@ -680,29 +676,27 @@ struct vfsops {
 	 @param context Context against which to authenticate attribute change.
 	 @return 0 for success, else an error code.  
 	 */
-	int  (*vfs_setattr)(struct mount *mp, struct vfs_attr *, vfs_context_t context);
-	void *vfs_reserved[7];
+    int (*vfs_setattr)(struct mount *mp, struct vfs_attr *, vfs_context_t context);
+    void *vfs_reserved[7];
 };
 
-
-/*
+    /*
  * flags passed into vfs_iterate
  */
-#ifdef PRIVATE
-#define VFS_ITERATE_TAIL_FIRST	(1 << 0)	
-#endif /* PRIVATE */
+    #ifdef PRIVATE
+        #define VFS_ITERATE_TAIL_FIRST (1 << 0)
+    #endif /* PRIVATE */
 
-/*
+    /*
  * return values from callback
  */
-#define VFS_RETURNED		0	/* done with vnode, reference can be dropped */
-#define VFS_RETURNED_DONE	1	/* done with vnode, reference can be dropped, terminate iteration */
-#define VFS_CLAIMED		2	/* don't drop reference */
-#define VFS_CLAIMED_DONE	3	/* don't drop reference, terminate iteration */
-
+    #define VFS_RETURNED 0      /* done with vnode, reference can be dropped */
+    #define VFS_RETURNED_DONE 1 /* done with vnode, reference can be dropped, terminate iteration */
+    #define VFS_CLAIMED 2       /* don't drop reference */
+    #define VFS_CLAIMED_DONE 3  /* don't drop reference, terminate iteration */
 
 __BEGIN_DECLS
-#ifdef BSD_KERNEL_PRIVATE
+    #ifdef BSD_KERNEL_PRIVATE
 extern int VFS_MOUNT(mount_t, vnode_t, user_addr_t, vfs_context_t);
 extern int VFS_START(mount_t, int, vfs_context_t);
 extern int VFS_UNMOUNT(mount_t, int, vfs_context_t);
@@ -714,7 +708,7 @@ extern int VFS_SYNC(mount_t, int, vfs_context_t);
 extern int VFS_VGET(mount_t, ino64_t, vnode_t *, vfs_context_t);
 extern int VFS_FHTOVP(mount_t, int, unsigned char *, vnode_t *, vfs_context_t);
 extern int VFS_VPTOFH(vnode_t, int *, unsigned char *, vfs_context_t);
-#endif /* BSD_KERNEL_PRIVATE */
+    #endif /* BSD_KERNEL_PRIVATE */
 /*
  * prototypes for exported VFS operations
  */
@@ -748,7 +742,7 @@ int vfs_fsremove(vfstable_t);
   @param arg Arbitrary data to pass to callback.
   @return 0 for success, else an error code.  
   */
-int	vfs_iterate(int, int (*)(struct mount *, void *), void *);
+int vfs_iterate(int, int (*)(struct mount *, void *), void *);
 
 /*!
   @function vfs_init_io_attributes
@@ -757,7 +751,7 @@ int	vfs_iterate(int, int (*)(struct mount *, void *), void *);
   @param mp Mountpoint whose I/O parameters to initialize.
   @return 0 for success, else an error code.  
   */
-int	vfs_init_io_attributes(vnode_t, mount_t);
+int vfs_init_io_attributes(vnode_t, mount_t);
 
 /*!
   @function vfs_flags
@@ -777,7 +771,7 @@ uint64_t vfs_flags(mount_t);
   @param flags Flags to activate.  Must be in the bitwise "OR" of MNT_VISFLAGMASK and MNT_CMDFLAGS.
   @return Flags.
   */
-void	vfs_setflags(mount_t, uint64_t);
+void vfs_setflags(mount_t, uint64_t);
 
 /*!
   @function vfs_clearflags
@@ -787,7 +781,7 @@ void	vfs_setflags(mount_t, uint64_t);
   @param flags Flags to deactivate.  Must be in the bitwise "OR" of MNT_VISFLAGMASK and MNT_CMDFLAGS.
   @return void.
   */
-void	vfs_clearflags(mount_t, uint64_t);
+void vfs_clearflags(mount_t, uint64_t);
 
 /*!
   @function vfs_issynchronous
@@ -795,7 +789,7 @@ void	vfs_clearflags(mount_t, uint64_t);
   @param mp Mount to test.
   @return Nonzero if writes occur synchronously, else 0.
   */
-int	vfs_issynchronous(mount_t);
+int vfs_issynchronous(mount_t);
 
 /*!
   @function vfs_iswriteupgrade
@@ -804,7 +798,7 @@ int	vfs_issynchronous(mount_t);
   @param mp Mount to test.
   @return Nonzero if a request has been made to update from read-only to read-write, else 0.
   */
-int	vfs_iswriteupgrade(mount_t);
+int vfs_iswriteupgrade(mount_t);
 
 /*!
   @function vfs_isupdate
@@ -812,7 +806,7 @@ int	vfs_iswriteupgrade(mount_t);
   @param mp Mount to test.
   @return Nonzero if a mount update is in progress, 0 otherwise.
   */
-int	vfs_isupdate(mount_t); 
+int vfs_isupdate(mount_t);
 
 /*!
   @function vfs_isreload
@@ -821,7 +815,7 @@ int	vfs_isupdate(mount_t);
   @param mp Mount to test.
   @return Nonzero if a request has been made to reload data, else 0.
   */
-int	vfs_isreload(mount_t);
+int vfs_isreload(mount_t);
 
 /*!
   @function vfs_isforce
@@ -830,7 +824,7 @@ int	vfs_isreload(mount_t);
   @param mp Mount to test.
   @return Nonzero if a request has been made to forcibly unmount, else 0.
   */
-int	vfs_isforce(mount_t);
+int vfs_isforce(mount_t);
 
 /*!
   @function vfs_isunmount
@@ -840,7 +834,7 @@ int	vfs_isforce(mount_t);
   @param mp Mount to test.
   @return Nonzero if an unmount is in progress, else zero.
   */
-int 	vfs_isunmount(mount_t mp);
+int vfs_isunmount(mount_t mp);
 
 /*!
   @function vfs_isrdonly
@@ -848,7 +842,7 @@ int 	vfs_isunmount(mount_t mp);
   @param mp Mount to test.
   @return Nonzero if filesystem is mounted read-only, else 0.
   */
-int	vfs_isrdonly(mount_t);
+int vfs_isrdonly(mount_t);
 
 /*!
   @function vfs_isrdwr
@@ -856,7 +850,7 @@ int	vfs_isrdonly(mount_t);
   @param mp Mount to test.
   @return Nonzero if filesystem is mounted read-write, else 0.
   */
-int	vfs_isrdwr(mount_t);
+int vfs_isrdwr(mount_t);
 
 /*!
   @function vfs_authopaque
@@ -864,7 +858,7 @@ int	vfs_isrdwr(mount_t);
   @param mp Mount to test.
   @return Nonzero if filesystem authorization is controlled remotely, else 0.
   */
-int	vfs_authopaque(mount_t);
+int vfs_authopaque(mount_t);
 
 /*!
   @function vfs_authopaqueaccess
@@ -872,7 +866,7 @@ int	vfs_authopaque(mount_t);
   @param mp Mount to test.
   @return Nonzero if VNOP_ACCESS is supported remotely, else 0.
   */
-int	vfs_authopaqueaccess(mount_t);
+int vfs_authopaqueaccess(mount_t);
 
 /*!
   @function vfs_setauthopaque
@@ -880,7 +874,7 @@ int	vfs_authopaqueaccess(mount_t);
   @param mp Mount to mark.
   @return void.
   */
-void	vfs_setauthopaque(mount_t);
+void vfs_setauthopaque(mount_t);
 
 /*!
   @function vfs_setauthopaqueaccess
@@ -888,7 +882,7 @@ void	vfs_setauthopaque(mount_t);
   @param mp Mount to mark.
   @return void.
   */
-void	vfs_setauthopaqueaccess(mount_t);
+void vfs_setauthopaqueaccess(mount_t);
 
 /*!
   @function vfs_clearauthopaque
@@ -896,7 +890,7 @@ void	vfs_setauthopaqueaccess(mount_t);
   @param mp Mount to mark.
   @return void.
   */
-void	vfs_clearauthopaque(mount_t);
+void vfs_clearauthopaque(mount_t);
 
 /*!
   @function vfs_clearauthopaque
@@ -904,7 +898,7 @@ void	vfs_clearauthopaque(mount_t);
   @param mp Mount to mark.
   @return void.
   */
-void	vfs_clearauthopaqueaccess(mount_t);
+void vfs_clearauthopaqueaccess(mount_t);
 
 /*!
   @function vfs_setextendedsecurity
@@ -913,7 +907,7 @@ void	vfs_clearauthopaqueaccess(mount_t);
   @param mp Mount to test.
   @return void.
   */
-void	vfs_setextendedsecurity(mount_t);
+void vfs_setextendedsecurity(mount_t);
 
 /*!
   @function vfs_clearextendedsecurity
@@ -922,7 +916,7 @@ void	vfs_setextendedsecurity(mount_t);
   @param mp Mount to test.
   @return void.
   */
-void	vfs_clearextendedsecurity(mount_t);
+void vfs_clearextendedsecurity(mount_t);
 
 /*!
   @function vfs_setlocklocal
@@ -931,7 +925,7 @@ void	vfs_clearextendedsecurity(mount_t);
   @param mp Mount to mark.
   @return void.
   */
-void	vfs_setlocklocal(mount_t);
+void vfs_setlocklocal(mount_t);
 
 /*!
   @function vfs_authcache_ttl
@@ -942,7 +936,7 @@ void	vfs_setlocklocal(mount_t);
   @param mp Mount for which to check cache lifetime.
   @return  Cache lifetime in seconds.  CACHED_RIGHT_INFINITE_TTL indicates that credentials never expire.
   */
-int	vfs_authcache_ttl(mount_t);
+int vfs_authcache_ttl(mount_t);
 
 /*!
   @function vfs_setauthcache_ttl
@@ -953,7 +947,7 @@ int	vfs_authcache_ttl(mount_t);
   @param mp Mount for which to set cache lifetime.
   @return void.
   */
-void	vfs_setauthcache_ttl(mount_t, int);
+void vfs_setauthcache_ttl(mount_t, int);
 
 /*!
   @function vfs_clearauthcache_ttl
@@ -962,15 +956,15 @@ void	vfs_setauthcache_ttl(mount_t, int);
   @param mp Mount for which to clear cache lifetime.
   @return void.
   */
-void	vfs_clearauthcache_ttl(mount_t);
+void vfs_clearauthcache_ttl(mount_t);
 
-/*
+    /*
  * return value from vfs_cachedrights_ttl if
  * neither MNTK_AUTH_OPAQUE | MNTK_AUTH_CACHE_TTL
  * is set in mnt_kern_flag.. it indicates
  * that no TTL is being applied to the vnode rights cache
  */
-#define CACHED_RIGHT_INFINITE_TTL	~0
+    #define CACHED_RIGHT_INFINITE_TTL ~0
 
 /*!
   @function vfs_maxsymlen
@@ -987,7 +981,7 @@ uint32_t vfs_maxsymlen(mount_t);
   @param symlen Length to set.
   @return Max symlink length.
   */
-void	vfs_setmaxsymlen(mount_t, uint32_t);
+void vfs_setmaxsymlen(mount_t, uint32_t);
 
 /*!
   @function vfs_fsprivate
@@ -997,7 +991,7 @@ void	vfs_setmaxsymlen(mount_t, uint32_t);
   @param mp Mount for which to get private data.
   @return Private data.
   */
-void *	vfs_fsprivate(mount_t);
+void *vfs_fsprivate(mount_t);
 
 /*!
   @function vfs_setfsprivate
@@ -1007,7 +1001,7 @@ void *	vfs_fsprivate(mount_t);
   @param mp Mount for which to set private data.
   @return Void.
   */
-void	vfs_setfsprivate(mount_t, void *mntdata);
+void vfs_setfsprivate(mount_t, void *mntdata);
 
 /*!
   @function vfs_statfs
@@ -1018,9 +1012,9 @@ void	vfs_setfsprivate(mount_t, void *mntdata);
   @param mp Mount for which to get vfsstatfs pointer.
   @return Pointer to vfsstatfs.
   */
-struct vfsstatfs *	vfs_statfs(mount_t);
-#define	VFS_USER_EVENT		0
-#define	VFS_KERNEL_EVENT	1
+struct vfsstatfs *vfs_statfs(mount_t);
+    #define VFS_USER_EVENT 0
+    #define VFS_KERNEL_EVENT 1
 
 /*!
   @function vfs_update_vfsstat
@@ -1034,7 +1028,7 @@ struct vfsstatfs *	vfs_statfs(mount_t);
   @return 0 for success, or an error code for authentication failure or problem with call to filesystem to 
   request information.
   */
-int	vfs_update_vfsstat(mount_t, vfs_context_t, int eventtype);
+int vfs_update_vfsstat(mount_t, vfs_context_t, int eventtype);
 
 /*!
   @function vfs_typenum
@@ -1044,7 +1038,7 @@ int	vfs_update_vfsstat(mount_t, vfs_context_t, int eventtype);
   @param mp Mount for which to get type number.
   @return Type number.
   */
-int	vfs_typenum(mount_t);
+int vfs_typenum(mount_t);
 
 /*!
   @function vfs_name
@@ -1055,7 +1049,7 @@ int	vfs_typenum(mount_t);
   @param buffer Destination for name; length should be at least MFSNAMELEN.
   @return void.
   */
-void	vfs_name(mount_t, char *);
+void vfs_name(mount_t, char *);
 
 /*!
   @function vfs_devblocksize
@@ -1063,7 +1057,7 @@ void	vfs_name(mount_t, char *);
   @param mp Mount for which to get block size.
   @return Block size.
   */
-int	vfs_devblocksize(mount_t);
+int vfs_devblocksize(mount_t);
 
 /*!
   @function vfs_ioattr
@@ -1072,7 +1066,7 @@ int	vfs_devblocksize(mount_t);
   @param ioattrp Destination for results.
   @return void.
   */
-void	vfs_ioattr(mount_t, struct vfsioattr *);
+void vfs_ioattr(mount_t, struct vfsioattr *);
 
 /*!
   @function vfs_setioattr
@@ -1081,7 +1075,7 @@ void	vfs_ioattr(mount_t, struct vfsioattr *);
   @param ioattrp Structure containing I/O parameters; all fields must be filled in.
   @return void.
   */
-void	vfs_setioattr(mount_t, struct vfsioattr *);
+void vfs_setioattr(mount_t, struct vfsioattr *);
 
 /*!
   @function vfs_64bitready
@@ -1089,10 +1083,9 @@ void	vfs_setioattr(mount_t, struct vfsioattr *);
   @param mp Mount to test.
   @return Nonzero if filesystem is ready for 64-bit; 0 otherwise.
   */
-int 	vfs_64bitready(mount_t);
+int vfs_64bitready(mount_t);
 
-
-#define LK_NOWAIT 1
+    #define LK_NOWAIT 1
 /*!
   @function vfs_busy
   @abstract "Busy" a mountpoint.
@@ -1105,7 +1098,7 @@ int 	vfs_64bitready(mount_t);
   @param flags LK_NOWAIT: fail with ENOENT if an unmount is in progress.
   @return 0 for success, with a lock held; an error code otherwise, with no lock held.
   */
-int	vfs_busy(mount_t, int);
+int vfs_busy(mount_t, int);
 
 /*!
   @function vfs_unbusy
@@ -1114,7 +1107,7 @@ int	vfs_busy(mount_t, int);
   @param mp Mount to unbusy.
   @return void.
   */
-void	vfs_unbusy(mount_t);
+void vfs_unbusy(mount_t);
 
 /*!
   @function vfs_getnewfsid
@@ -1124,7 +1117,7 @@ void	vfs_unbusy(mount_t);
   @param mp Mount to set an ID for.
   @return void.
   */
-void	vfs_getnewfsid(struct mount *);
+void vfs_getnewfsid(struct mount *);
 
 /*!
   @function vfs_getvfs
@@ -1132,7 +1125,7 @@ void	vfs_getnewfsid(struct mount *);
   @param fsid Filesystem ID to look up.
   @return Mountpoint if found, else NULL.  Note unmounting mountpoints can be returned.
   */
-mount_t	vfs_getvfs(fsid_t *);
+mount_t vfs_getvfs(fsid_t *);
 
 /*!
   @function vfs_mountedon
@@ -1143,7 +1136,7 @@ mount_t	vfs_getvfs(fsid_t *);
   @param vp The vnode to test.
   @return EBUSY if vnode is indeed the source of a filesystem; 0 if it is not.
   */
-int	vfs_mountedon(struct vnode *);
+int vfs_mountedon(struct vnode *);
 
 /*!
   @function vfs_unmountbyfsid
@@ -1154,7 +1147,7 @@ int	vfs_mountedon(struct vnode *);
   @param ctx Context against which to authenticate unmount operation.
   @return 0 for succcess, nonero for failure.
   */
-int	vfs_unmountbyfsid(fsid_t *, int, vfs_context_t);
+int vfs_unmountbyfsid(fsid_t *, int, vfs_context_t);
 
 /*!
   @function vfs_event_signal
@@ -1164,24 +1157,27 @@ int	vfs_unmountbyfsid(fsid_t *, int, vfs_context_t);
   @param data Unused.
   @return void.
   */
-void	vfs_event_signal(fsid_t *, u_int32_t, intptr_t);
+void vfs_event_signal(fsid_t *, u_int32_t, intptr_t);
 /*!
   @function vfs_event_init
   @abstract This function should not be called by kexts.
   */
-void	vfs_event_init(void); /* XXX We should not export this */
-#ifdef KERNEL_PRIVATE
-int	vfs_getbyid(fsid_t *fsid, ino64_t ino, vnode_t *vpp, vfs_context_t ctx);
-int	vfs_getattr(mount_t mp, struct vfs_attr *vfa, vfs_context_t ctx);
-int	vfs_setattr(mount_t mp, struct vfs_attr *vfa, vfs_context_t ctx);
-int	vfs_extendedsecurity(mount_t);
-mount_t	vfs_getvfs_by_mntonname(char *);
-void    vfs_markdependency(mount_t);
-vnode_t vfs_vnodecovered(mount_t mp); /* Returns vnode with an iocount that must be released with vnode_put() */
+void vfs_event_init(void); /* XXX We should not export this */
+    #ifdef KERNEL_PRIVATE
+int vfs_getbyid(fsid_t *fsid, ino64_t ino, vnode_t *vpp, vfs_context_t ctx);
+int vfs_getattr(mount_t mp, struct vfs_attr *vfa, vfs_context_t ctx);
+int vfs_setattr(mount_t mp, struct vfs_attr *vfa, vfs_context_t ctx);
+int vfs_extendedsecurity(mount_t);
+mount_t vfs_getvfs_by_mntonname(char *);
+void vfs_markdependency(mount_t);
+vnode_t vfs_vnodecovered(
+    mount_t mp); /* Returns vnode with an iocount that must be released with vnode_put() */
 vnode_t vfs_devvp(mount_t mp); /* Please see block comment with implementation */
-void *  vfs_mntlabel(mount_t mp); /* Safe to cast to "struct label*"; returns "void*" to limit dependence of mount.h on security headers.  */
-void	vfs_setunmountpreflight(mount_t mp);
-void	vfs_setcompoundopen(mount_t mp);
+void *vfs_mntlabel(
+    mount_t
+        mp); /* Safe to cast to "struct label*"; returns "void*" to limit dependence of mount.h on security headers.  */
+void vfs_setunmountpreflight(mount_t mp);
+void vfs_setcompoundopen(mount_t mp);
 uint64_t vfs_throttle_mask(mount_t mp);
 
 struct vnode_trigger_info;
@@ -1197,8 +1193,8 @@ struct vnode_trigger_info;
  	argument to vnode_create.
  @param ctx Authorization context.
  */
-int 	vfs_addtrigger(mount_t mp, const char *relpath, struct vnode_trigger_info *vtip, vfs_context_t ctx);
-
+int vfs_addtrigger(mount_t mp, const char *relpath, struct vnode_trigger_info *vtip,
+                   vfs_context_t ctx);
 
 /*!
  @enum vfs_trigger_callback_op_t
@@ -1207,10 +1203,7 @@ int 	vfs_addtrigger(mount_t mp, const char *relpath, struct vnode_trigger_info *
  	VFS operation to perform in this context is vfs_addtrigger().
  @constant VTC_RELEASE Unmount succeeded: release external triggering context.
  */
-typedef enum { 
-	VTC_REPLACE,
-	VTC_RELEASE
-} vfs_trigger_callback_op_t;
+typedef enum { VTC_REPLACE, VTC_RELEASE } vfs_trigger_callback_op_t;
 
 /*!
  @typedef vfs_trigger_callback_t
@@ -1221,7 +1214,8 @@ typedef enum {
  @param data Context passed to vfs_settriggercallback()
  @param ctx Authorization context in which unmount is occurring.
  */
-typedef void vfs_trigger_callback_t(mount_t mp, vfs_trigger_callback_op_t op, void *data, vfs_context_t ctx);
+typedef void vfs_trigger_callback_t(mount_t mp, vfs_trigger_callback_op_t op, void *data,
+                                    vfs_context_t ctx);
 
 /*!
   @function vfs_settriggercallback
@@ -1251,51 +1245,55 @@ typedef void vfs_trigger_callback_t(mount_t mp, vfs_trigger_callback_op_t op, vo
   @param ctx Authorization context.
   @return 0 for success.  EBUSY if a trigger has already been installed.
   */
-int 	vfs_settriggercallback(fsid_t *fsid, vfs_trigger_callback_t vtc, void *data, uint32_t flags, vfs_context_t ctx);
+int vfs_settriggercallback(fsid_t *fsid, vfs_trigger_callback_t vtc, void *data, uint32_t flags,
+                           vfs_context_t ctx);
 
-#endif	/* KERNEL_PRIVATE */
+    #endif /* KERNEL_PRIVATE */
 __END_DECLS
 
 #endif /* KERNEL */
 
 #ifndef KERNEL
 
-/*
+    /*
  * Generic file handle
  */
-#define	NFS_MAX_FH_SIZE		NFSV4_MAX_FH_SIZE
-#define	NFSV4_MAX_FH_SIZE	128
-#define	NFSV3_MAX_FH_SIZE	64
-#define	NFSV2_MAX_FH_SIZE	32
+    #define NFS_MAX_FH_SIZE NFSV4_MAX_FH_SIZE
+    #define NFSV4_MAX_FH_SIZE 128
+    #define NFSV3_MAX_FH_SIZE 64
+    #define NFSV2_MAX_FH_SIZE 32
 struct fhandle {
-	int		fh_len;				/* length of file handle */
-	unsigned char	fh_data[NFS_MAX_FH_SIZE];	/* file handle value */
+    int fh_len;                             /* length of file handle */
+    unsigned char fh_data[NFS_MAX_FH_SIZE]; /* file handle value */
 };
-typedef struct fhandle	fhandle_t;
-
+typedef struct fhandle fhandle_t;
 
 __BEGIN_DECLS
-int	fhopen(const struct fhandle *, int);
-int	fstatfs(int, struct statfs *) __DARWIN_INODE64(fstatfs);
-#if !__DARWIN_ONLY_64_BIT_INO_T
-int	fstatfs64(int, struct statfs64 *) __OSX_AVAILABLE_BUT_DEPRECATED(__MAC_10_5,__MAC_10_6,__IPHONE_NA,__IPHONE_NA);
-#endif /* !__DARWIN_ONLY_64_BIT_INO_T */
-int	getfh(const char *, fhandle_t *);
-int	getfsstat(struct statfs *, int, int) __DARWIN_INODE64(getfsstat);
-#if !__DARWIN_ONLY_64_BIT_INO_T
-int	getfsstat64(struct statfs64 *, int, int) __OSX_AVAILABLE_BUT_DEPRECATED(__MAC_10_5,__MAC_10_6,__IPHONE_NA,__IPHONE_NA);
-#endif /* !__DARWIN_ONLY_64_BIT_INO_T */
-int	getmntinfo(struct statfs **, int) __DARWIN_INODE64(getmntinfo);
-#if !__DARWIN_ONLY_64_BIT_INO_T
-int	getmntinfo64(struct statfs64 **, int) __OSX_AVAILABLE_BUT_DEPRECATED(__MAC_10_5,__MAC_10_6,__IPHONE_NA,__IPHONE_NA);
-#endif /* !__DARWIN_ONLY_64_BIT_INO_T */
-int	mount(const char *, const char *, int, void *);
-int	statfs(const char *, struct statfs *) __DARWIN_INODE64(statfs);
-#if !__DARWIN_ONLY_64_BIT_INO_T
-int	statfs64(const char *, struct statfs64 *) __OSX_AVAILABLE_BUT_DEPRECATED(__MAC_10_5,__MAC_10_6,__IPHONE_NA,__IPHONE_NA);
-#endif /* !__DARWIN_ONLY_64_BIT_INO_T */
-int	unmount(const char *, int);
-int	getvfsbyname(const char *, struct vfsconf *);
+int fhopen(const struct fhandle *, int);
+int fstatfs(int, struct statfs *) __DARWIN_INODE64(fstatfs);
+    #if !__DARWIN_ONLY_64_BIT_INO_T
+int fstatfs64(int, struct statfs64 *)
+    __OSX_AVAILABLE_BUT_DEPRECATED(__MAC_10_5, __MAC_10_6, __IPHONE_NA, __IPHONE_NA);
+    #endif /* !__DARWIN_ONLY_64_BIT_INO_T */
+int getfh(const char *, fhandle_t *);
+int getfsstat(struct statfs *, int, int) __DARWIN_INODE64(getfsstat);
+    #if !__DARWIN_ONLY_64_BIT_INO_T
+int getfsstat64(struct statfs64 *, int, int)
+    __OSX_AVAILABLE_BUT_DEPRECATED(__MAC_10_5, __MAC_10_6, __IPHONE_NA, __IPHONE_NA);
+    #endif /* !__DARWIN_ONLY_64_BIT_INO_T */
+int getmntinfo(struct statfs **, int) __DARWIN_INODE64(getmntinfo);
+    #if !__DARWIN_ONLY_64_BIT_INO_T
+int getmntinfo64(struct statfs64 **, int)
+    __OSX_AVAILABLE_BUT_DEPRECATED(__MAC_10_5, __MAC_10_6, __IPHONE_NA, __IPHONE_NA);
+    #endif /* !__DARWIN_ONLY_64_BIT_INO_T */
+int mount(const char *, const char *, int, void *);
+int statfs(const char *, struct statfs *) __DARWIN_INODE64(statfs);
+    #if !__DARWIN_ONLY_64_BIT_INO_T
+int statfs64(const char *, struct statfs64 *)
+    __OSX_AVAILABLE_BUT_DEPRECATED(__MAC_10_5, __MAC_10_6, __IPHONE_NA, __IPHONE_NA);
+    #endif /* !__DARWIN_ONLY_64_BIT_INO_T */
+int unmount(const char *, int);
+int getvfsbyname(const char *, struct vfsconf *);
 __END_DECLS
 
 #endif /* KERNEL */

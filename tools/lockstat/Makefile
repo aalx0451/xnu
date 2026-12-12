@@ -1,8 +1,8 @@
-CFLAGS=-g -Os -arch x86_64 -arch i386
+CFLAGS = -g -Os -arch x86_64 -arch i386
 
-TARGETS	= lockstat
+TARGETS = lockstat
 
-all:	$(TARGETS)
+all: $(TARGETS)
 
 lockstat: lockstat.c
 	${CC} ${CFLAGS} -o $@ $?

@@ -27,13 +27,12 @@
  */
 
 /* context of what we're looking at */
-struct kperf_context
-{
-	/* who was running during the event */
-	int cur_pid;
-	thread_t cur_thread;
+struct kperf_context {
+    /* who was running during the event */
+    int cur_pid;
+    thread_t cur_thread;
 
-	/* who caused the event */
-	unsigned trigger_type;
-	unsigned trigger_id;
+    /* who caused the event */
+    unsigned trigger_type;
+    unsigned trigger_id;
 };

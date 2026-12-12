@@ -82,18 +82,18 @@
  *		inclusion of <sys/ipc.h>
  */
 #ifndef _PID_T
-typedef __darwin_pid_t	pid_t;
-#define _PID_T
+typedef __darwin_pid_t pid_t;
+    #define _PID_T
 #endif
 
-#ifndef	_TIME_T
-#define	_TIME_T
-typedef	__darwin_time_t	time_t;
+#ifndef _TIME_T
+    #define _TIME_T
+typedef __darwin_time_t time_t;
 #endif
 
 #ifndef _SIZE_T
-#define _SIZE_T
-typedef __darwin_size_t	size_t;
+    #define _SIZE_T
+typedef __darwin_size_t size_t;
 #endif
 
 /*
@@ -101,15 +101,14 @@ typedef __darwin_size_t	size_t;
  * that MUST be able to store values at least as large as a type unsigned
  * short.
  */
-typedef unsigned short	shmatt_t;
-
+typedef unsigned short shmatt_t;
 
 /*
  * Possible flag values which may be OR'ed into the third argument to
  * shmat()
  */
-#define SHM_RDONLY	010000	/* [XSI] Attach read-only (else read-write) */
-#define SHM_RND		020000	/* [XSI] Round attach address to SHMLBA */
+#define SHM_RDONLY 010000 /* [XSI] Attach read-only (else read-write) */
+#define SHM_RND 020000    /* [XSI] Round attach address to SHMLBA */
 
 /*
  * This value is symbolic, and generally not expected to be sed by user
@@ -120,12 +119,12 @@ typedef unsigned short	shmatt_t;
  *		headers at this time, to avoid the resulting namespace
  *		pollution, which is why we discourages its use.
  */
-#define SHMLBA      4096	/* [XSI] Segment low boundary address multiple*/
+#define SHMLBA 4096 /* [XSI] Segment low boundary address multiple*/
 
 /* "official" access mode definitions; somewhat braindead since you have
    to specify (SHM_* >> 3) for group and (SHM_* >> 6) for world permissions */
-#define SHM_R       (IPC_R)
-#define SHM_W       (IPC_W)
+#define SHM_R (IPC_R)
+#define SHM_W (IPC_W)
 
 #pragma pack(4)
 
@@ -136,7 +135,7 @@ typedef unsigned short	shmatt_t;
  * are only forcing this for programs requesting standards conformance.
  */
 #if __DARWIN_UNIX03 || defined(KERNEL)
-/*
+    /*
  * Structure used internally.
  * 
  * This structure is exposed because standards dictate that it is used as
@@ -145,53 +144,53 @@ typedef unsigned short	shmatt_t;
  * NOTE:	The field shm_internal is not meaningful in user space,
  *		and must not be used there.
  */
-#if (defined(_POSIX_C_SOURCE) && !defined(_DARWIN_C_SOURCE))
+    #if (defined(_POSIX_C_SOURCE) && !defined(_DARWIN_C_SOURCE))
 struct shmid_ds
-#else
-#define	shmid_ds	__shmid_ds_new
+    #else
+        #define shmid_ds __shmid_ds_new
 struct __shmid_ds_new
-#endif
+    #endif
 {
-	struct __ipc_perm_new shm_perm;	/* [XSI] Operation permission value */
-	size_t		shm_segsz;	/* [XSI] Size of segment in bytes */
-	pid_t		shm_lpid;	/* [XSI] PID of last shared memory op */
-	pid_t		shm_cpid;	/* [XSI] PID of creator */
-	shmatt_t	shm_nattch;	/* [XSI] Number of current attaches */
-	time_t		shm_atime;	/* [XSI] Time of last shmat() */
-	time_t		shm_dtime;	/* [XSI] Time of last shmdt() */
-	time_t		shm_ctime;	/* [XSI] Time of last shmctl() change */
-	void		*shm_internal;	/* reserved for kernel use */
+    struct __ipc_perm_new shm_perm; /* [XSI] Operation permission value */
+    size_t shm_segsz;               /* [XSI] Size of segment in bytes */
+    pid_t shm_lpid;                 /* [XSI] PID of last shared memory op */
+    pid_t shm_cpid;                 /* [XSI] PID of creator */
+    shmatt_t shm_nattch;            /* [XSI] Number of current attaches */
+    time_t shm_atime;               /* [XSI] Time of last shmat() */
+    time_t shm_dtime;               /* [XSI] Time of last shmdt() */
+    time_t shm_ctime;               /* [XSI] Time of last shmctl() change */
+    void *shm_internal;             /* reserved for kernel use */
 };
-#else	/* !__DARWIN_UNIX03 */
-#define	shmid_ds	__shmid_ds_old
-#endif	/* !__DARWIN_UNIX03 */
+#else /* !__DARWIN_UNIX03 */
+    #define shmid_ds __shmid_ds_old
+#endif /* !__DARWIN_UNIX03 */
 
 #if !__DARWIN_UNIX03
 struct __shmid_ds_old {
-	struct __ipc_perm_old shm_perm;	/* [XSI] Operation permission value */
-	size_t		shm_segsz;	/* [XSI] Size of segment in bytes */
-	pid_t		shm_lpid;	/* [XSI] PID of last shared memory op */
-	pid_t		shm_cpid;	/* [XSI] PID of creator */
-	shmatt_t	shm_nattch;	/* [XSI] Number of current attaches */
-	time_t		shm_atime;	/* [XSI] Time of last shmat() */
-	time_t		shm_dtime;	/* [XSI] Time of last shmdt() */
-	time_t		shm_ctime;	/* [XSI] Time of last shmctl() change */
-	void		*shm_internal;	/* reserved for kernel use */
+    struct __ipc_perm_old shm_perm; /* [XSI] Operation permission value */
+    size_t shm_segsz;               /* [XSI] Size of segment in bytes */
+    pid_t shm_lpid;                 /* [XSI] PID of last shared memory op */
+    pid_t shm_cpid;                 /* [XSI] PID of creator */
+    shmatt_t shm_nattch;            /* [XSI] Number of current attaches */
+    time_t shm_atime;               /* [XSI] Time of last shmat() */
+    time_t shm_dtime;               /* [XSI] Time of last shmdt() */
+    time_t shm_ctime;               /* [XSI] Time of last shmctl() change */
+    void *shm_internal;             /* reserved for kernel use */
 };
-#endif	/* !__DARWIN_UNIX03 */
+#endif /* !__DARWIN_UNIX03 */
 
 #pragma pack()
 
 #ifndef KERNEL
 
 __BEGIN_DECLS
-#if !defined(_POSIX_C_SOURCE) || defined(_DARWIN_C_SOURCE)
-int	shmsys(int, ...);
-#endif /* (!_POSIX_C_SOURCE || _DARWIN_C_SOURCE) */
-void	*shmat (int, const void *, int);
-int	shmctl(int, int, struct shmid_ds *) __DARWIN_ALIAS(shmctl);
-int	shmdt(const void *);
-int	shmget(key_t, size_t, int);
+    #if !defined(_POSIX_C_SOURCE) || defined(_DARWIN_C_SOURCE)
+int shmsys(int, ...);
+    #endif /* (!_POSIX_C_SOURCE || _DARWIN_C_SOURCE) */
+void *shmat(int, const void *, int);
+int shmctl(int, int, struct shmid_ds *) __DARWIN_ALIAS(shmctl);
+int shmdt(const void *);
+int shmget(key_t, size_t, int);
 __END_DECLS
 
 #endif /* !KERNEL */

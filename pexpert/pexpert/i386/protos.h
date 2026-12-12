@@ -37,29 +37,21 @@
 // OUT:  outb, outw, outl
 //       OUT(port, data)
 
-typedef unsigned short   i386_ioport_t;
+typedef unsigned short i386_ioport_t;
 
-#define __IN(s, u) \
-static __inline__ unsigned u \
-in##s(i386_ioport_t port) \
-{ \
-    unsigned u data; \
-    asm volatile ( \
-        "in" #s " %1,%0" \
-        : "=a" (data) \
-        : "d" (port)); \
-    return (data); \
-}
+#define __IN(s, u)                                               \
+    static __inline__ unsigned u in##s(i386_ioport_t port)       \
+    {                                                            \
+        unsigned u data;                                         \
+        asm volatile("in" #s " %1,%0" : "=a"(data) : "d"(port)); \
+        return (data);                                           \
+    }
 
-#define __OUT(s, u) \
-static __inline__ void \
-out##s(i386_ioport_t port, unsigned u data) \
-{ \
-    asm volatile ( \
-        "out" #s " %1,%0" \
-        : \
-        : "d" (port), "a" (data)); \
-}
+#define __OUT(s, u)                                                    \
+    static __inline__ void out##s(i386_ioport_t port, unsigned u data) \
+    {                                                                  \
+        asm volatile("out" #s " %1,%0" : : "d"(port), "a"(data));      \
+    }
 
 __IN(b, char)
 __IN(w, short)
@@ -70,7 +62,7 @@ __OUT(w, short)
 __OUT(l, long)
 
 extern void cninit(void);
-extern int  sprintf(char * str, const char * format, ...);
+extern int sprintf(char *str, const char *format, ...);
 
 /* ------------------------------------------------------------------------
  * from osfmk/i386/serial_io.h

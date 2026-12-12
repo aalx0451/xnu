@@ -29,36 +29,33 @@
 #include <IOKit/pwr_mgt/IOPowerConnection.h>
 
 #define super IOService
-OSDefineMetaClassAndStructors(IOPowerConnection,IOService)
-
+OSDefineMetaClassAndStructors(IOPowerConnection, IOService)
 
 // **********************************************************************************
 // setDesiredDomainState
 //
 // Parent of the connection calls here to save the childs desire
 // **********************************************************************************
-void IOPowerConnection::setDesiredDomainState (unsigned long stateNumber )
+void IOPowerConnection::setDesiredDomainState(unsigned long stateNumber)
 {
     desiredDomainState = stateNumber;
 }
-
 
 // **********************************************************************************
 // getDesiredDomainState
 //
 // **********************************************************************************
-unsigned long IOPowerConnection::getDesiredDomainState ( void )
+unsigned long IOPowerConnection::getDesiredDomainState(void)
 {
     return desiredDomainState;
 }
-
 
 // **********************************************************************************
 // setChildHasRequestedPower
 //
 // Parent of the connection calls here when the child requests power
 // **********************************************************************************
-void IOPowerConnection::setChildHasRequestedPower ( void )
+void IOPowerConnection::setChildHasRequestedPower(void)
 {
     requestFlag = true;
 }
@@ -68,51 +65,46 @@ void IOPowerConnection::setChildHasRequestedPower ( void )
 //
 // Parent of the connection calls here when the child requests power
 // **********************************************************************************
-bool IOPowerConnection::childHasRequestedPower ( void )
+bool IOPowerConnection::childHasRequestedPower(void)
 {
     return requestFlag;
 }
-
 
 // **********************************************************************************
 // setPreventIdleSleepFlag
 //
 // **********************************************************************************
-void IOPowerConnection::setPreventIdleSleepFlag ( unsigned long flag )
+void IOPowerConnection::setPreventIdleSleepFlag(unsigned long flag)
 {
     preventIdleSleepFlag = (flag != 0);
 }
-
 
 // **********************************************************************************
 // getPreventIdleSleepFlag
 //
 // **********************************************************************************
-bool IOPowerConnection::getPreventIdleSleepFlag ( void )
+bool IOPowerConnection::getPreventIdleSleepFlag(void)
 {
     return preventIdleSleepFlag;
 }
-
 
 // **********************************************************************************
 // setPreventSystemSleepFlag
 //
 // **********************************************************************************
-void IOPowerConnection::setPreventSystemSleepFlag ( unsigned long flag )
+void IOPowerConnection::setPreventSystemSleepFlag(unsigned long flag)
 {
     preventSystemSleepFlag = (flag != 0);
 }
-
 
 // **********************************************************************************
 // getPreventSystemSleepFlag
 //
 // **********************************************************************************
-bool IOPowerConnection::getPreventSystemSleepFlag ( void )
+bool IOPowerConnection::getPreventSystemSleepFlag(void)
 {
     return preventSystemSleepFlag;
 }
-
 
 // **********************************************************************************
 // setParentKnowsState
@@ -120,11 +112,10 @@ bool IOPowerConnection::getPreventSystemSleepFlag ( void )
 // Child of the connection calls here to set its reminder that the parent does
 // or does not yet know the state if its domain.
 // **********************************************************************************
-void IOPowerConnection::setParentKnowsState (bool flag )
+void IOPowerConnection::setParentKnowsState(bool flag)
 {
     stateKnown = flag;
 }
-
 
 // **********************************************************************************
 // setParentCurrentPowerFlags
@@ -132,67 +123,61 @@ void IOPowerConnection::setParentKnowsState (bool flag )
 // Child of the connection calls here to save what the parent says
 // is the state if its domain.
 // **********************************************************************************
-void IOPowerConnection::setParentCurrentPowerFlags (IOPMPowerFlags flags )
+void IOPowerConnection::setParentCurrentPowerFlags(IOPMPowerFlags flags)
 {
     currentPowerFlags = flags;
 }
-
 
 // **********************************************************************************
 // parentKnowsState
 //
 // **********************************************************************************
-bool IOPowerConnection::parentKnowsState (void )
+bool IOPowerConnection::parentKnowsState(void)
 {
     return stateKnown;
 }
-
 
 // **********************************************************************************
 // parentCurrentPowerFlags
 //
 // **********************************************************************************
-IOPMPowerFlags IOPowerConnection::parentCurrentPowerFlags (void )
+IOPMPowerFlags IOPowerConnection::parentCurrentPowerFlags(void)
 {
     return currentPowerFlags;
 }
-
 
 // **********************************************************************************
 // setAwaitingAck
 //
 // **********************************************************************************
-void IOPowerConnection::setAwaitingAck ( bool value )
+void IOPowerConnection::setAwaitingAck(bool value)
 {
     awaitingAck = value;
 }
-
 
 // **********************************************************************************
 // getAwaitingAck
 //
 // **********************************************************************************
-bool IOPowerConnection::getAwaitingAck ( void )
+bool IOPowerConnection::getAwaitingAck(void)
 {
     return awaitingAck;
 }
-
 
 // **********************************************************************************
 // setReadyFlag
 //
 // **********************************************************************************
-void IOPowerConnection::setReadyFlag( bool flag )
+void IOPowerConnection::setReadyFlag(bool flag)
 {
-	readyFlag = flag;
+    readyFlag = flag;
 }
-
 
 // **********************************************************************************
 // getReadyFlag
 //
 // **********************************************************************************
-bool IOPowerConnection::getReadyFlag( void ) const
+bool IOPowerConnection::getReadyFlag(void) const
 {
-	return readyFlag;
+    return readyFlag;
 }

@@ -32,15 +32,13 @@
  * default implementation (nop) of benchmark_init
  */
 
-
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "libmicro.h"
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	return (0);
+    return (0);
 }

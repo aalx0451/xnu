@@ -29,28 +29,27 @@
 #ifndef _I386_LOWMEM_H_
 #define _I386_LOWMEM_H_
 
-
 #ifdef __APPLE_API_PRIVATE
 
-/*
+    /*
  * The kernel better be statically linked at VM_MIN_KERNEL_ADDRESS + 0x100000
  */
-#define I386_KERNEL_IMAGE_BASE_PAGE	0x100
+    #define I386_KERNEL_IMAGE_BASE_PAGE 0x100
 
-#if defined(__i386__)
-#define I386_LOWMEM_RESERVED		0x18
+    #if defined(__i386__)
+        #define I386_LOWMEM_RESERVED 0x18
 
-#define I386_HIB_PAGETABLE		0x13
-#define I386_HIB_PAGETABLE_COUNT	5
+        #define I386_HIB_PAGETABLE 0x13
+        #define I386_HIB_PAGETABLE_COUNT 5
 
-#elif defined(__x86_64__)
-/* For K64, only 3 pages are reserved
+    #elif defined(__x86_64__)
+        /* For K64, only 3 pages are reserved
  * - physical page zero, a gap page, and then real-mode-bootstrap/lowGlo.
  * Note that the kernel virtual address 0xffffff8000002000 is re-mapped
  * to the low globals and that physical page, 0x2000, is used by the bootstrap.
  */
-#define I386_LOWMEM_RESERVED		3
-#endif
+        #define I386_LOWMEM_RESERVED 3
+    #endif
 
 #endif /* __APPLE_API_PRIVATE */
 

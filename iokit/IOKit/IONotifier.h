@@ -45,28 +45,26 @@ class IONotifier : public OSObject
 {
     OSDeclareAbstractStructors(IONotifier)
 
-public:
-
-/*! @function remove
+  public:
+    /*! @function remove
     @abstract Removes the notification request and releases it.
     @discussion Removes the notification request and release it. Since creating an IONotifier instance will leave it with a retain count of one, creating an IONotifier and then removing it will destroy it. This method is synchronous with any handler invocations, so when this method returns its guaranteed the handler will not be in entered. */
 
     virtual void remove() = 0;
 
-/*! @function disable
+    /*! @function disable
     @abstract Disables the notification request.
     @discussion Disables the notification request. This method is synchronous with any handler invocations, so when this method returns its guaranteed the handler will not be in entered.
     @result Returns the previous enable state of the IONotifier. */
 
     virtual bool disable() = 0;
-    
-/*! @function enable
+
+    /*! @function enable
     @abstract Sets the enable state of the notification request.
     @discussion Restores the enable state of the notification request, given the previous state passed in.
     @param was The enable state of the notifier to restore. */
 
-    virtual void enable( bool was ) = 0;
-
+    virtual void enable(bool was) = 0;
 };
 
 #endif /* ! _IOKIT_IONOTIFIER_H */

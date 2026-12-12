@@ -30,18 +30,15 @@
 struct kperf_sample;
 struct kperf_context;
 
-
 /* bits for defining what to do on an action */
-#define SAMPLER_TINFO    (1<<0)
-#define SAMPLER_TINFOEX  (1<<1)
-#define SAMPLER_KSTACK   (1<<2)
-#define SAMPLER_USTACK   (1<<3)
+#define SAMPLER_TINFO (1 << 0)
+#define SAMPLER_TINFOEX (1 << 1)
+#define SAMPLER_KSTACK (1 << 2)
+#define SAMPLER_USTACK (1 << 3)
 
 /*  Take a sample into "sbuf" using current thread "cur_thread" */
-extern kern_return_t kperf_sample( struct kperf_sample *sbuf, 
-				   struct kperf_context*, 
-                                   unsigned actionid,
-                                   boolean_t pend_user );
+extern kern_return_t kperf_sample(struct kperf_sample *sbuf, struct kperf_context *,
+                                  unsigned actionid, boolean_t pend_user);
 
 /* return codes from taking a sample
  * either keep trigger, or something went wrong (or we're shutting down)
@@ -53,16 +50,13 @@ extern kern_return_t kperf_sample( struct kperf_sample *sbuf,
 /* Get the sample buffer to use from interrupt handler context. Only
  * valid in interrupt contexts.
  */
-extern struct kperf_sample* kperf_intr_sample_buffer(void);
+extern struct kperf_sample *kperf_intr_sample_buffer(void);
 
 /* Interface functions  */
 extern unsigned kperf_action_get_count(void);
 extern int kperf_action_set_count(unsigned count);
 
-extern int kperf_action_set_samplers( unsigned actionid,
-                                      uint32_t samplers );
-extern int kperf_action_get_samplers( unsigned actionid,
-                                      uint32_t *samplers_out );
+extern int kperf_action_set_samplers(unsigned actionid, uint32_t samplers);
+extern int kperf_action_get_samplers(unsigned actionid, uint32_t *samplers_out);
 
-extern void
-kperf_thread_ast_handler( thread_t thread );
+extern void kperf_thread_ast_handler(thread_t thread);

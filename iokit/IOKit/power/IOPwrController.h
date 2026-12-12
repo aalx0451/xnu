@@ -31,11 +31,9 @@
 
 #include <IOKit/IOService.h>
 
-class IOPwrController: public IOService
+class IOPwrController : public IOService
 {
-OSDeclareAbstractStructors(IOPwrController)
+    OSDeclareAbstractStructors(IOPwrController)
 
-public:
-
+  public:
 };
-

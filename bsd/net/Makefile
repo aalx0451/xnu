@@ -3,7 +3,6 @@ export MakeInc_def=${SRCROOT}/makedefs/MakeInc.def
 export MakeInc_rule=${SRCROOT}/makedefs/MakeInc.rule
 export MakeInc_dir=${SRCROOT}/makedefs/MakeInc.dir
 
-
 include $(MakeInc_cmd)
 include $(MakeInc_def)
 
@@ -12,12 +11,12 @@ INSTINC_SUBDIRS = \
 
 INSTINC_SUBDIRS_I386 = \
 
-EXPINC_SUBDIRS = \
+EXPINC_SUBDIRS       = \
 	altq classq pktsched
 
 EXPINC_SUBDIRS_I386 = \
 
-DATAFILES= \
+DATAFILES           = \
 	bpf.h dlil.h \
 	ethernet.h if.h if_arp.h \
 	if_dl.h if_llc.h if_media.h if_mib.h \
@@ -26,7 +25,7 @@ DATAFILES= \
 	kext_net.h ndrv.h pfkeyv2.h \
 	route.h
 
-KERNELFILES= \
+KERNELFILES = \
 	kpi_interface.h kpi_interfacefilter.h kpi_protocol.h \
 	if_ether.h init.h radix.h
 
@@ -41,11 +40,11 @@ PRIVATE_KERNELFILES = ${KERNELFILES} \
 	zlib.h bpf_compat.h net_osdep.h \
 	ntstat.h iptap.h if_llreach.h flowadv.h
 
-INSTALL_MI_LIST	= ${DATAFILES}
+INSTALL_MI_LIST = ${DATAFILES}
 
 INSTALL_MI_DIR = net
 
-EXPORT_MI_LIST	= ${INSTALL_MI_LIST} ${KERNELFILES}
+EXPORT_MI_LIST = ${INSTALL_MI_LIST} ${KERNELFILES}
 
 EXPORT_MI_DIR = ${INSTALL_MI_DIR}
 

@@ -33,17 +33,13 @@
 #include <libkern/i386/_OSByteOrder.h>
 
 #if !defined(OS_INLINE)
-#define OS_INLINE	__DARWIN_OS_INLINE
+    #define OS_INLINE __DARWIN_OS_INLINE
 #endif
 
 /* Functions for byte reversed loads. */
 
 OS_INLINE
-uint16_t
-OSReadSwapInt16(
-    const volatile void   * base,
-    uintptr_t       byteOffset
-)
+uint16_t OSReadSwapInt16(const volatile void *base, uintptr_t byteOffset)
 {
     uint16_t result;
 
@@ -52,11 +48,7 @@ OSReadSwapInt16(
 }
 
 OS_INLINE
-uint32_t
-OSReadSwapInt32(
-    const volatile void   * base,
-    uintptr_t       byteOffset
-)
+uint32_t OSReadSwapInt32(const volatile void *base, uintptr_t byteOffset)
 {
     uint32_t result;
 
@@ -65,11 +57,7 @@ OSReadSwapInt32(
 }
 
 OS_INLINE
-uint64_t
-OSReadSwapInt64(
-    const volatile void   * base,
-    uintptr_t       byteOffset
-)
+uint64_t OSReadSwapInt64(const volatile void *base, uintptr_t byteOffset)
 {
     uint64_t result;
 
@@ -80,34 +68,19 @@ OSReadSwapInt64(
 /* Functions for byte reversed stores. */
 
 OS_INLINE
-void
-OSWriteSwapInt16(
-    volatile void   * base,
-    uintptr_t       byteOffset,
-    uint16_t        data
-)
+void OSWriteSwapInt16(volatile void *base, uintptr_t byteOffset, uint16_t data)
 {
     *(volatile uint16_t *)((uintptr_t)base + byteOffset) = _OSSwapInt16(data);
 }
 
 OS_INLINE
-void
-OSWriteSwapInt32(
-    volatile void   * base,
-    uintptr_t       byteOffset,
-    uint32_t        data
-)
+void OSWriteSwapInt32(volatile void *base, uintptr_t byteOffset, uint32_t data)
 {
     *(volatile uint32_t *)((uintptr_t)base + byteOffset) = _OSSwapInt32(data);
 }
 
 OS_INLINE
-void
-OSWriteSwapInt64(
-    volatile void    * base,
-    uintptr_t        byteOffset,
-    uint64_t         data
-)
+void OSWriteSwapInt64(volatile void *base, uintptr_t byteOffset, uint64_t data)
 {
     *(volatile uint64_t *)((uintptr_t)base + byteOffset) = _OSSwapInt64(data);
 }

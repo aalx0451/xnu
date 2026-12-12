@@ -48,8 +48,8 @@ extern "C" {
 *********************************************************************/
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark Top-Level Request Properties
+    /********************************************************************/
+    #pragma mark Top-Level Request Properties
 /********************************************************************/
 #endif
 
@@ -57,17 +57,17 @@ extern "C" {
  * The value of this key indicates the operation to perform or the
  * information desired.
  */
-#define kKextRequestPredicateKey                   "Kext Request Predicate"
+#define kKextRequestPredicateKey "Kext Request Predicate"
 
 /* The Arguments Key
  * The value of this key is a dictionary containing the arguments
  * for the request.
  */
-#define kKextRequestArgumentsKey                   "Kext Request Arguments"
+#define kKextRequestArgumentsKey "Kext Request Arguments"
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark Request Predicates - User-Space to Kernel
+    /********************************************************************/
+    #pragma mark Request Predicates - User-Space to Kernel
 /********************************************************************/
 #endif
 
@@ -77,7 +77,7 @@ extern "C" {
  * These requests do not require a privileged host port, as they just
  * return information about loaded kexts.
  **********/
- 
+
 /* Predicate: Get Loaded Kext Info
  * Argument:  (None)
  * Response:  An array of information about loaded kexts (see OSKextLib.h).
@@ -86,7 +86,7 @@ extern "C" {
  * Retrieves an array of dictionaries whose properties describe every kext
  * loaded at the time of the call.
  */
-#define kKextRequestPredicateGetLoaded             "Get Loaded Kext Info"
+#define kKextRequestPredicateGetLoaded "Get Loaded Kext Info"
 
 /* Predicate: Get Kernel Load Address
  * Argument:  None
@@ -96,7 +96,7 @@ extern "C" {
  * Retrieves the base load address of the running kernel for use in generating
  * debug symbols in user space.
  */
-#define kKextRequestPredicateGetKernelLoadAddress  "Get Kernel Load Address"
+#define kKextRequestPredicateGetKernelLoadAddress "Get Kernel Load Address"
 
 /* Predicate: Get All Load Requests
  * Argument:  None
@@ -107,8 +107,7 @@ extern "C" {
  * loaded since power on.
  *
  */
-#define kKextRequestPredicateGetAllLoadRequests    "Get All Load Requests"
-
+#define kKextRequestPredicateGetAllLoadRequests "Get All Load Requests"
 
 /*********************************************************************
  * Privileged requests from user -> kernel
@@ -118,7 +117,7 @@ extern "C" {
  * must have access to a privileged host port or these requests result
  * in an op_result of kOSKextReturnNotPrivileged.
  **********/
- 
+
 /* Predicate: Get Kernel Requests
  * Argument:  (None)
  * Response:  An array of kernel requests (see below).
@@ -128,7 +127,7 @@ extern "C" {
  * This predicate is reserved for kextd, and we may be enforcing access
  * to the kextd process only.
  */
-#define kKextRequestPredicateGetKernelRequests     "Get Kernel Requests"
+#define kKextRequestPredicateGetKernelRequests "Get Kernel Requests"
 
 /* Predicate: Load
  * Argument:  kKextRequestArgumentLoadRequestsKey
@@ -138,7 +137,7 @@ extern "C" {
  * Load one or more kexts per the load requests in the arguments dict.
  * See kKextRequestArgumentLoadRequestsKey for more info.
  */
-#define kKextRequestPredicateLoad                  "Load"
+#define kKextRequestPredicateLoad "Load"
 
 /* Predicate: Start
  * Argument:  kKextRequestArgumentBundleIdentifierKey (CFBundleIdentifier)
@@ -148,7 +147,7 @@ extern "C" {
  * Start a kext by bundle id. If it's already started, returns success.
  * If a kext's dependencies need to be started, they are also started.
  */
-#define kKextRequestPredicateStart                 "Start"
+#define kKextRequestPredicateStart "Start"
 
 /* Predicate: Stop
  * Argument:  kKextRequestArgumentBundleIdentifierKey (CFBundleIdentifier)
@@ -159,7 +158,7 @@ extern "C" {
  * If it's already stopped, returns success.
  * Does not attempt to stop dependents; that will return an error.
  */
-#define kKextRequestPredicateStop                  "Stop"
+#define kKextRequestPredicateStop "Stop"
 
 /* Predicate: Unload
  * Argument:  kKextRequestArgumentBundleIdentifierKey (CFBundleIdentifier)
@@ -169,11 +168,11 @@ extern "C" {
  * Stop and unload a kext by bundle id if it can be.
  * Does not attempt to stop dependents; that will return an error.
  */
-#define kKextRequestPredicateUnload                "Unload"
+#define kKextRequestPredicateUnload "Unload"
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark Requests Predicates - Kernel to User Space (kextd)
+    /********************************************************************/
+    #pragma mark Requests Predicates - Kernel to User Space (kextd)
 /********************************************************************/
 #endif
 /* Predicate: Send Resource
@@ -188,7 +187,7 @@ extern "C" {
  * Retrieves a resource file from a kext bundle. The callback corresponding
  * to the request will be invoked.
  */
-#define kKextRequestPredicateSendResource          "Send Resource"
+#define kKextRequestPredicateSendResource "Send Resource"
 
 /*********************************************************************
  * Kernel Requests: from the kernel or loaded kexts up to kextd
@@ -196,7 +195,7 @@ extern "C" {
  * These requests come from within the kernel, and kextd retrieves
  * them using kKextRequestPredicateGetKernelRequests.
  **********/
- 
+
 /* Predicate: Kext Load Request
  * Argument:  kKextRequestArgumentBundleIdentifierKey
  * Response:  Asynchronous via a kKextRequestPredicateLoad from kextd
@@ -207,7 +206,7 @@ extern "C" {
  * If the kext cannot be loaded, kextd or OSKext removes its personalities
  * from the kernel.
  */
-#define kKextRequestPredicateRequestLoad           "Kext Load Request"
+#define kKextRequestPredicateRequestLoad "Kext Load Request"
 
 /* Predicate: Kext Load Notification
  * Argument:  kext identifier
@@ -217,7 +216,7 @@ extern "C" {
  * Informs kextd that the kernel has successfully loaded and started
  * a kext.
  */
-#define kKextRequestPredicateLoadNotification      "Kext Load Notification"
+#define kKextRequestPredicateLoadNotification "Kext Load Notification"
 
 /* Predicate: Kext Unload Notification
  * Argument:  kext identifier
@@ -227,7 +226,7 @@ extern "C" {
  * Informs kextd that the kernel has successfully stopped and unloaded
  * a kext.
  */
-#define kKextRequestPredicateUnloadNotification    "Kext Unload Notification"
+#define kKextRequestPredicateUnloadNotification "Kext Unload Notification"
 
 /* Predicate: Prelinked Kernel Request
  * Argument:  None
@@ -237,7 +236,7 @@ extern "C" {
  * Notifies kextd that the kernel we booted from was not prelinked, therefore
  * that kextd should try to create a prelinked kernel now.
  */
-#define kKextRequestPredicateRequestPrelink        "Kext Prelinked Kernel Request"
+#define kKextRequestPredicateRequestPrelink "Kext Prelinked Kernel Request"
 
 /* Predicate: Kext Resource Request
  * Argument:  kKextRequestArgumentRequestTagKey
@@ -248,7 +247,7 @@ extern "C" {
  *
  * Requests a resource file from a kext bundle by identifier + filename.
  */
-#define kKextRequestPredicateRequestResource       "Kext Resource Request"
+#define kKextRequestPredicateRequestResource "Kext Resource Request"
 
 /* Predicate: Kext Kextd Exit Request
  * Argument:  None
@@ -257,12 +256,12 @@ extern "C" {
  *
  * Requests kextd exit for system shutdown.
  */
-#define kKextRequestPredicateRequestKextdExit    "Kextd Exit"
+#define kKextRequestPredicateRequestKextdExit "Kextd Exit"
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark -
-#pragma mark Generic Request Arguments
+    /********************************************************************/
+    #pragma mark -
+    #pragma mark Generic Request Arguments
 /********************************************************************/
 #endif
 /* Argument:  Kext Load Requests
@@ -277,7 +276,7 @@ extern "C" {
  * load requests to be rolled up into one blob. Might not be much win
  * in that, however. The nested logic makes the code difficult to read.
  */
-#define kKextRequestArgumentLoadRequestsKey        "Kext Load Requests"
+#define kKextRequestArgumentLoadRequestsKey "Kext Load Requests"
 
 /* Argument:  CFBundleIdentifier
  * Type:      String
@@ -285,7 +284,7 @@ extern "C" {
  *
  * Any request that takes a bundle identifier uses this key.
  */
-#define kKextRequestArgumentBundleIdentifierKey    "CFBundleIdentifier"
+#define kKextRequestArgumentBundleIdentifierKey "CFBundleIdentifier"
 
 /* Argument:  OSReturn
  * Type:      Dictionary
@@ -293,7 +292,7 @@ extern "C" {
  *
  * Used to specify a subset of all possible info to be returned.
  */
-#define kKextRequestArgumentInfoKeysKey          "Kext Request Info Keys"
+#define kKextRequestArgumentInfoKeysKey "Kext Request Info Keys"
 
 /* Argument:  OSReturn
  * Type:      Number (OSReturn)
@@ -301,7 +300,7 @@ extern "C" {
  *
  * Contains the OSReturn/kern_return_t result of the request.
  */
-#define kKextRequestArgumentResultKey              "Kext Request Result Code"
+#define kKextRequestArgumentResultKey "Kext Request Result Code"
 
 /* Argument:  Value
  * Type:      Varies with the predicate
@@ -309,7 +308,7 @@ extern "C" {
  *
  * Used for all the Set-Enabled predicates, and also for Send Resource (OSData).
  */
-#define kKextRequestArgumentValueKey               "Value"
+#define kKextRequestArgumentValueKey "Value"
 
 /* Argument:  Filename
  * Type:      String
@@ -317,7 +316,7 @@ extern "C" {
  *
  * Names the resource being sent to the kext
  */
-#define kKextRequestArgumentNameKey                "Name"
+#define kKextRequestArgumentNameKey "Name"
 
 /* Argument:  Filename
  * Type:      Data
@@ -325,7 +324,7 @@ extern "C" {
  *
  * Contains the contents of the resource file being sent.
  */
-#define kKextRequestArgumentFileContentsKey        "File Contents"
+#define kKextRequestArgumentFileContentsKey "File Contents"
 
 /* Argument:  Delay Autounload
  * Type:      Boolean
@@ -346,10 +345,10 @@ extern "C" {
  * will not be unloaded. The user-space kext library uses this so that it can
  * avoid including kexts that are already loaded in a load request.
  */
-#define kKextRequestArgumentDelayAutounloadKey         "Delay Autounload"
+#define kKextRequestArgumentDelayAutounloadKey "Delay Autounload"
 
 #if PRAGMA_MARK
-#pragma mark Load Request Arguments
+    #pragma mark Load Request Arguments
 #endif
 
 /*********************************************************************
@@ -362,7 +361,7 @@ extern "C" {
  * load behavior, but the OSKext user-level library makes them all
  * available in OSKextLoadWithOptions().
  **********/
- 
+
 /* Argument:  StartExclude
  * Type:      Integer, corresponding to OSKextExcludeLevel
  * Default:   kOSKextExcludeNone if not specified
@@ -372,7 +371,7 @@ extern "C" {
  * either the primary kext, or the whole load list (any that weren't
  * already loaded & started).
  */
-#define kKextRequestArgumentStartExcludeKey        "Start Exclude Level"
+#define kKextRequestArgumentStartExcludeKey "Start Exclude Level"
 
 /* Argument:  Start Matching Exclude Level
  * Type:      Integer, corresponding to OSKextExcludeLevel
@@ -386,7 +385,7 @@ extern "C" {
  * either the primary kext, or the whole load list (any that didn't
  * already have personalities in the IOCatalogue).
  */
-#define kKextRequestArgumentStartMatchingExcludeKey    "Start Matching Exclude Level"
+#define kKextRequestArgumentStartMatchingExcludeKey "Start Matching Exclude Level"
 
 // see also Delay Autounload
 
@@ -402,10 +401,10 @@ extern "C" {
  * This property is used primarily by kextutil(8) to help debug matching
  * problems.
  */
-#define kKextRequestArgumentPersonalityNamesKey        "Personality Names"
+#define kKextRequestArgumentPersonalityNamesKey "Personality Names"
 
 #if PRAGMA_MARK
-#pragma mark Unload Request Arguments
+    #pragma mark Unload Request Arguments
 #endif
 
 /* Argument:  Terminate
@@ -416,10 +415,10 @@ extern "C" {
  * objects are to be terminated before attempting to unload. Kexts with
  * dependents will not attempt to terminate and will return kOSKextReturnInUse.
  */
-#define kKextRequestArgumentTerminateIOServicesKey     "Terminate IOServices"
+#define kKextRequestArgumentTerminateIOServicesKey "Terminate IOServices"
 
 #if PRAGMA_MARK
-#pragma mark Internal Tracking Properties
+    #pragma mark Internal Tracking Properties
 #endif
 /*********************************************************************
  * Internal Tracking Properties
@@ -431,7 +430,7 @@ extern "C" {
  *
  * Most requests to get resources (files) use this.
  */
-#define kKextRequestArgumentRequestTagKey              "Request Tag"
+#define kKextRequestArgumentRequestTagKey "Request Tag"
 
 /* Argument:  Request Callback
  * Type:      Data (pointer)
@@ -439,13 +438,13 @@ extern "C" {
  *
  * Most requests to get resources (files) use this.
  */
-#define kKextRequestArgumentCallbackKey                "Request Callback"
+#define kKextRequestArgumentCallbackKey "Request Callback"
 
 /* Argument:  Request context.
  * Type:      OSData (wraps a void *)
  * Used by:   several
  */
-#define kKextRequestArgumentContextKey                 "Context"
+#define kKextRequestArgumentContextKey "Context"
 
 /* Argument:  Request Stale
  * Type:      Boolean
@@ -454,7 +453,7 @@ extern "C" {
  * _OSKextConsiderUnloads sets this on any callback record lacking
  * it, and deletes any callback record that has it.
  */
-#define kKextRequestStaleKey                           "Request Stale"
+#define kKextRequestStaleKey "Request Stale"
 
 #ifdef __cplusplus
 };

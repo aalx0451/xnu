@@ -56,7 +56,7 @@
 /*
  */
 
-#ifndef	_KERN_TIMER_H_
+#ifndef _KERN_TIMER_H_
 #define _KERN_TIMER_H_
 
 #include <kern/kern_types.h>
@@ -80,7 +80,7 @@ extern int precise_user_kernel_time;
  * thread-local value (or in kernel debugger context). In the future,
  * we make take into account task-level or thread-level policy.
  */
-#define use_precise_user_kernel_time(thread) ( precise_user_kernel_time ) 
+#define use_precise_user_kernel_time(thread) (precise_user_kernel_time)
 
 /*
  *	Definitions for high resolution timers.  A check
@@ -88,77 +88,58 @@ extern int precise_user_kernel_time;
  */
 
 struct timer {
-	uint64_t	tstamp;
-#if	defined(__LP64__)
-	uint64_t	all_bits;
+    uint64_t tstamp;
+#if defined(__LP64__)
+    uint64_t all_bits;
 #else
-	uint32_t	low_bits;
-	uint32_t	high_bits;
-	uint32_t	high_bits_check;
+    uint32_t low_bits;
+    uint32_t high_bits;
+    uint32_t high_bits_check;
 #endif
 };
 
-typedef struct timer	timer_data_t, *timer_t;
+typedef struct timer timer_data_t, *timer_t;
 
 /*
  *	Exported kernel interface to timers
  */
 
 /* Start a timer by setting the timestamp */
-extern void		timer_start(
-					timer_t		timer,
-					uint64_t	tstamp);
+extern void timer_start(timer_t timer, uint64_t tstamp);
 
 /* Stop a timer by updating from the timestamp */
-extern void		timer_stop(
-					timer_t		timer,
-					uint64_t	tstamp);
+extern void timer_stop(timer_t timer, uint64_t tstamp);
 
 /* Update the timer and start a new one */
-extern void		timer_switch(
-					timer_t		timer,
-					uint64_t	tstamp,
-					timer_t		new_timer);
+extern void timer_switch(timer_t timer, uint64_t tstamp, timer_t new_timer);
 
 /* Update the thread timer at an event */
-extern void		thread_timer_event(
-					uint64_t	tstamp,
-					timer_t		new_timer);
+extern void thread_timer_event(uint64_t tstamp, timer_t new_timer);
 
 /* Initialize a timer */
-extern void		timer_init(
-					timer_t		timer);
+extern void timer_init(timer_t timer);
 
 /* Update a saved timer value and return delta to current value */
-extern uint64_t	timer_delta(
-					timer_t		timer,
-					uint64_t	*save);
+extern uint64_t timer_delta(timer_t timer, uint64_t *save);
 
 /* Advance a timer by a 64 bit value */
-extern void		timer_advance(
-					timer_t		timer,
-					uint64_t	delta);
+extern void timer_advance(timer_t timer, uint64_t delta);
 
 /*
  *	Exported hardware interface to timers
  */
 
 /* Read timer value */
-#if	defined(__LP64__)
-static inline uint64_t timer_grab(
-					timer_t		timer)
+#if defined(__LP64__)
+static inline uint64_t timer_grab(timer_t timer)
 {
-	return timer->all_bits;
+    return timer->all_bits;
 }
 #else
-extern uint64_t	timer_grab(
-					timer_t		timer);
+extern uint64_t timer_grab(timer_t timer);
 
 /* Update timer value */
-extern void		timer_update(
-					timer_t		timer,
-					uint32_t	new_high,
-					uint32_t	new_low);
-#endif	/* defined(__LP64__) */
+extern void timer_update(timer_t timer, uint32_t new_high, uint32_t new_low);
+#endif /* defined(__LP64__) */
 
-#endif	/* _KERN_TIMER_H_ */
+#endif /* _KERN_TIMER_H_ */

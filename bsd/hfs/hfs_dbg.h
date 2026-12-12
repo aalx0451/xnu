@@ -48,37 +48,46 @@ extern void Debugger(const char *message);
 		1 -> very little, panic only
 */
 #ifndef HFS_DIAGNOSTIC
-	#define HFS_DIAGNOSTIC 0
+    #define HFS_DIAGNOSTIC 0
 #endif /* HFS_DIAGNOSTIC */
 
 #ifndef HFS_DEBUG_STAGE
-#if HFS_DIAGNOSTIC
-	#define HFS_DEBUG_STAGE 4
-#else
-	#define HFS_DEBUG_STAGE 1
-#endif /* KERNEL */
-#endif	/* HFS_DEBUG_STAGE */
+    #if HFS_DIAGNOSTIC
+        #define HFS_DEBUG_STAGE 4
+    #else
+        #define HFS_DEBUG_STAGE 1
+    #endif /* KERNEL */
+#endif     /* HFS_DEBUG_STAGE */
 
 #ifdef KERNEL
-  #define PRINTIT kprintf
+    #define PRINTIT kprintf
 #else /* KERNEL */
-  #define PRINTIT printf
+    #define PRINTIT printf
 #endif /* KERNEL */
 
 #if (HFS_DEBUG_STAGE > 3)
-#define DEBUG_BREAK Debugger("");
+    #define DEBUG_BREAK Debugger("");
 #else
-#define DEBUG_BREAK
+    #define DEBUG_BREAK
 #endif
 
 #if (HFS_DEBUG_STAGE == 4)
-    #define DEBUG_BREAK_MSG(PRINTF_ARGS) { PRINTIT PRINTF_ARGS; DEBUG_BREAK };
+    #define DEBUG_BREAK_MSG(PRINTF_ARGS) \
+        {                                \
+            PRINTIT PRINTF_ARGS;         \
+            DEBUG_BREAK                  \
+        };
 #elif (HFS_DEBUG_STAGE == 3)
-    #define DEBUG_BREAK_MSG(PRINTF_ARGS) { panic PRINTF_ARGS;};
+    #define DEBUG_BREAK_MSG(PRINTF_ARGS) \
+        {                                \
+            panic PRINTF_ARGS;           \
+        };
 #else
-    #define DEBUG_BREAK_MSG(PRINTF_ARGS) { PRINTIT PRINTF_ARGS; };
+    #define DEBUG_BREAK_MSG(PRINTF_ARGS) \
+        {                                \
+            PRINTIT PRINTF_ARGS;         \
+        };
 #endif
-
 
 //#define PRINT_DELAY (void) tsleep((caddr_t)&lbolt, PPAUSE, "hfs kprintf", 0)
 #define PRINT_DELAY
@@ -86,36 +95,50 @@ extern void Debugger(const char *message);
 /*
  * Debugging macros.
  */
-#if	HFS_DIAGNOSTIC
+#if HFS_DIAGNOSTIC
 extern int hfs_dbg_all;
 extern int hfs_dbg_err;
 
-#ifdef KERNEL
-    #if (HFS_DEBUG_STAGE == 4)
-		char		gDebugAssertStr[255];
-		#define DBG_ASSERT(a) { if (!(a)) { \
-				snprintf(gDebugAssertStr, sizeof (gDebugAssertStr), "Oops - File "__FILE__", line %d: assertion '%s' failed.\n", __LINE__, #a); \
-                Debugger(gDebugAssertStr); } }
-	#else
-#define DBG_ASSERT(a) { if (!(a)) { panic("File "__FILE__", line %d: assertion '%s' failed.\n", __LINE__, #a); } }
-    #endif /* HFS_DEBUG_STAGE */
-#else
-    #define DBG_ASSERT(a) assert(a)
-#endif /* KERNEL */
+    #ifdef KERNEL
+        #if (HFS_DEBUG_STAGE == 4)
+char gDebugAssertStr[255];
+            #define DBG_ASSERT(a)                                          \
+                {                                                          \
+                    if (!(a)) {                                            \
+                        snprintf(gDebugAssertStr, sizeof(gDebugAssertStr), \
+                                 "Oops - File "__FILE__                    \
+                                 ", line %d: assertion '%s' failed.\n",    \
+                                 __LINE__, #a);                            \
+                        Debugger(gDebugAssertStr);                         \
+                    }                                                      \
+                }
+        #else
+            #define DBG_ASSERT(a)                                    \
+                {                                                    \
+                    if (!(a)) {                                      \
+                        panic("File "__FILE__                        \
+                              ", line %d: assertion '%s' failed.\n", \
+                              __LINE__, #a);                         \
+                    }                                                \
+                }
+        #endif /* HFS_DEBUG_STAGE */
+    #else
+        #define DBG_ASSERT(a) assert(a)
+    #endif /* KERNEL */
 
-#define DBG_ERR(x)	{		\
-	if(hfs_dbg_all || hfs_dbg_err) {	\
-        PRINTIT("%X: ", proc_selfpid()); \
-	    PRINTIT("HFS ERROR: "); \
-	    PRINTIT x;			\
-	    PRINT_DELAY;  \
-	};			\
-}
+    #define DBG_ERR(x)                           \
+        {                                        \
+            if (hfs_dbg_all || hfs_dbg_err) {    \
+                PRINTIT("%X: ", proc_selfpid()); \
+                PRINTIT("HFS ERROR: ");          \
+                PRINTIT x;                       \
+                PRINT_DELAY;                     \
+            };                                   \
+        }
 
-#else	/* HFS_DIAGNOSTIC */
+#else /* HFS_DIAGNOSTIC */
 
-#define DBG_ASSERT(a)
-#define DBG_ERR(x)
+    #define DBG_ASSERT(a)
+    #define DBG_ERR(x)
 
-#endif	/* HFS_DIAGNOSTIC */
-
+#endif /* HFS_DIAGNOSTIC */

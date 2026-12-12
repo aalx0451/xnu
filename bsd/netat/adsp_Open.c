@@ -55,7 +55,6 @@
 
 extern int *adsp_pidM;
 
-
 /*
  * NextCID
  * 
@@ -69,39 +68,41 @@ extern int *adsp_pidM;
 
 unsigned short NextCID(void)
 {
-	unsigned short num;
-	register CCB *queue;
+    unsigned short num;
+    register CCB *queue;
 
-	while (1) {
-	    num = ++adspGlobal.lastCID;
-	    /* qfind_w below is in 68K assembly */
-	    /* point to the first element */
-	    queue = (CCB *)AT_ADSP_STREAMS;
-	    while (queue) {
-		    /* and scan .. */
-		    if (queue->locCID == num)
-			break;
-		    queue = queue->ccbLink;
-	    }
-	    if (queue == (CCBPtr)NULL)
-		break;	
-	}
-	return num;
+    while (1) {
+        num = ++adspGlobal.lastCID;
+        /* qfind_w below is in 68K assembly */
+        /* point to the first element */
+        queue = (CCB *)AT_ADSP_STREAMS;
+        while (queue) {
+            /* and scan .. */
+            if (queue->locCID == num)
+                break;
+            queue = queue->ccbLink;
+        }
+        if (queue == (CCBPtr)NULL)
+            break;
+    }
+    return num;
 }
 
-static	byte xlateStateTbl[4] =	/* The value to be given to the CCB's state. */
-{				/* indexed by ocMode */
-	sOpening,		/* ocRequest */
-	sPassive,		/* ocPassive */
-	sOpening,		/* ocAccept */
-	sOpen			/* ocEstablish */
+static byte xlateStateTbl[4] = /* The value to be given to the CCB's state. */
+    {
+        /* indexed by ocMode */
+        sOpening, /* ocRequest */
+        sPassive, /* ocPassive */
+        sOpening, /* ocAccept */
+        sOpen     /* ocEstablish */
 };
-static	byte xlateOpenTbl[4] =	/* Value to use for open state. */
-{				/* indexed by ocMode */
-	O_STATE_OPENWAIT,	/* ocRequest */
-	O_STATE_LISTEN,		/* ocPassive */
-	O_STATE_ESTABLISHED,	/* ocAccept */
-	O_STATE_OPEN		/* ocEstablish */
+static byte xlateOpenTbl[4] = /* Value to use for open state. */
+    {
+        /* indexed by ocMode */
+        O_STATE_OPENWAIT,    /* ocRequest */
+        O_STATE_LISTEN,      /* ocPassive */
+        O_STATE_ESTABLISHED, /* ocAccept */
+        O_STATE_OPEN         /* ocEstablish */
 };
 
 /*
@@ -134,67 +135,66 @@ static	byte xlateOpenTbl[4] =	/* Value to use for open state. */
  *		errOpening	open connection attempt failed
  *		errAborted	request aborted by a remove or close call
  */
-int adspOpen(sp, pb)		/* (DSPPBPtr pb) */
-    register CCBPtr sp;
-    register struct adspcmd *pb;
+int adspOpen(sp, pb) /* (DSPPBPtr pb) */
+register CCBPtr sp;
+register struct adspcmd *pb;
 {
     int ocMode;
     register gbuf_t *mp;
 
     if (sp == 0) {
-	pb->ioResult = errRefNum; /* Unknown refnum */
-	return EINVAL;
+        pb->ioResult = errRefNum; /* Unknown refnum */
+        return EINVAL;
     }
-	
-    if ((sp->state != sClosed) || 
-	(sp->removing)) { /* The CCB must be closed */
-	pb->ioResult = errState;
-	return EALREADY;
+
+    if ((sp->state != sClosed) || (sp->removing)) { /* The CCB must be closed */
+        pb->ioResult = errState;
+        return EALREADY;
     }
 
     ocMode = pb->u.openParams.ocMode; /* get a local copy of open mode */
-	if (ocMode == ocRequest)
-		adsp_pidM[pb->socket] = 0;
-	
+    if (ocMode == ocRequest)
+        adsp_pidM[pb->socket] = 0;
+
     /*
      * Save parameters.  Fill in defaults if zero
      */
     if (pb->u.openParams.ocInterval)
-	sp->openInterval = pb->u.openParams.ocInterval;
+        sp->openInterval = pb->u.openParams.ocInterval;
     else
-	sp->openInterval = ocIntervalDefault;
-    
+        sp->openInterval = ocIntervalDefault;
+
     if (pb->u.openParams.ocMaximum)
-	sp->openRetrys = pb->u.openParams.ocMaximum;
+        sp->openRetrys = pb->u.openParams.ocMaximum;
     else
-	sp->openRetrys = ocMaximumDefault;
-    
+        sp->openRetrys = ocMaximumDefault;
+
     sp->remoteAddress = *((AddrUnionPtr)&pb->u.openParams.remoteAddress);
     /* Not used for passive */
     /*
      * Clear out send/receive buffers.
      */
     if (sp->sbuf_mb) { /* clear the send queue */
-	gbuf_freel(sp->sbuf_mb);
-	sp->sbuf_mb = 0;
+        gbuf_freel(sp->sbuf_mb);
+        sp->sbuf_mb = 0;
     }
     if (sp->csbuf_mb) {
-	gbuf_freem(sp->csbuf_mb);
-	sp->csbuf_mb = 0;
+        gbuf_freem(sp->csbuf_mb);
+        sp->csbuf_mb = 0;
     }
     if (sp->rbuf_mb) { /* clear the receive queue */
-	gbuf_freel(sp->rbuf_mb);
-	sp->rbuf_mb = 0;
+        gbuf_freel(sp->rbuf_mb);
+        sp->rbuf_mb = 0;
     }
     if (sp->crbuf_mb) {
-	gbuf_freem(sp->crbuf_mb);
-	sp->crbuf_mb = 0;
+        gbuf_freem(sp->crbuf_mb);
+        sp->crbuf_mb = 0;
     }
 
-    sp->rData = 0;		/* Flag both buffers as empty */
+    sp->rData = 0; /* Flag both buffers as empty */
     sp->sData = 0;
-    sp->recvQPending = 0;	/* No bytes in receive queue */
-    
+    sp->recvQPending = 0; /* No bytes in receive queue */
+
     /*
      * Clear all of those pesky flags
      */
@@ -205,13 +205,13 @@ int adspOpen(sp, pb)		/* (DSPPBPtr pb) */
     sp->callSend = 0;
     sp->removing = 0;
     sp->writeFlush = 0;
-	
+
     /*
      * Reset round-trip timers
      */
     sp->roundTrip = sp->rtmtInterval;
     sp->deviation = 0;
-    
+
     /*
      * Reset stuff for retransmit advice packet
      */
@@ -219,81 +219,79 @@ int adspOpen(sp, pb)		/* (DSPPBPtr pb) */
     /*
      * Reset flow control variables
      */
-    sp->pktSendMax = 1;	/* Slow start says we should set this to 1 */
+    sp->pktSendMax = 1; /* Slow start says we should set this to 1 */
     sp->pktSendCnt = 0;
     sp->rbufFull = 0;
     sp->resentData = 0;
     sp->noXmitFlow = 0;
     sp->waitingAck = 0;
-    
+
     /*
      * Copy required information out of parameter block
      */
     if (ocMode == ocAccept || ocMode == ocEstablish) {
-	sp->remCID = pb->u.openParams.remoteCID;
-	sp->sendSeq = sp->firstRtmtSeq = pb->u.openParams.sendSeq;
-	sp->sendWdwSeq = sp->sendSeq + pb->u.openParams.sendWindow;
-	sp->attnSendSeq = pb->u.openParams.attnSendSeq;
-    } else {			/* accept or establish */
-	sp->remCID = 0;
-	sp->sendSeq = 0;
-	sp->sendWdwSeq = 0;
-	sp->attnSendSeq = 0;
+        sp->remCID = pb->u.openParams.remoteCID;
+        sp->sendSeq = sp->firstRtmtSeq = pb->u.openParams.sendSeq;
+        sp->sendWdwSeq = sp->sendSeq + pb->u.openParams.sendWindow;
+        sp->attnSendSeq = pb->u.openParams.attnSendSeq;
+    } else { /* accept or establish */
+        sp->remCID = 0;
+        sp->sendSeq = 0;
+        sp->sendWdwSeq = 0;
+        sp->attnSendSeq = 0;
     }
-	
+
     if (ocMode == ocEstablish) { /* Only set these if establish mode */
-	sp->recvSeq = pb->u.openParams.recvSeq;
-	sp->attnRecvSeq = pb->u.openParams.attnRecvSeq;
-	UAS_ASSIGN_HTON(sp->f.CID, sp->locCID); /* Preset the CID in the ADSP header */
-	/* This is done elsewhere for all other modes */
-	InsertTimerElem(&adspGlobal.slowTimers, &sp->ProbeTimer, 
-			sp->probeInterval);
-    } else {			/* establish */
-	/* All other modes need a CID assigned */
-	sp->locCID = NextCID();
-	sp->recvSeq = 0;
-	sp->attnRecvSeq = 0;
+        sp->recvSeq = pb->u.openParams.recvSeq;
+        sp->attnRecvSeq = pb->u.openParams.attnRecvSeq;
+        UAS_ASSIGN_HTON(sp->f.CID, sp->locCID); /* Preset the CID in the ADSP header */
+        /* This is done elsewhere for all other modes */
+        InsertTimerElem(&adspGlobal.slowTimers, &sp->ProbeTimer, sp->probeInterval);
+    } else { /* establish */
+        /* All other modes need a CID assigned */
+        sp->locCID = NextCID();
+        sp->recvSeq = 0;
+        sp->attnRecvSeq = 0;
     }
 
     /*
      * Now set the state variables for this CCB.  
      */
 
-    sp->openState = xlateOpenTbl[ocMode-ocRequest];
-    sp->state = xlateStateTbl[ocMode-ocRequest];
-	
+    sp->openState = xlateOpenTbl[ocMode - ocRequest];
+    sp->state = xlateStateTbl[ocMode - ocRequest];
+
     if (ocMode == ocEstablish) { /* For establish call, we're done */
-	pb->ioResult = 0;
-	adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref);
-	return 0;
+        pb->ioResult = 0;
+        adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref);
+        return 0;
     }
-    
-    pb->qLink = 0;		/* Clear link field before putting on queue */
-    mp = gbuf_copym(pb->mp);	/* Save parameter block to match later */
-    
+
+    pb->qLink = 0;           /* Clear link field before putting on queue */
+    mp = gbuf_copym(pb->mp); /* Save parameter block to match later */
+
     if (mp == 0) {
-	    pb->ioResult = errDSPQueueSize;
-	    return ENOBUFS;
+        pb->ioResult = errDSPQueueSize;
+        return ENOBUFS;
     }
-    pb->ioResult = 1;	/* not open -> not done */
+    pb->ioResult = 1;                            /* not open -> not done */
     adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref); /* release user */
     sp->opb = (struct adspcmd *)gbuf_rptr(mp);
-    sp->opb->ioc = 0;		/* unlink saved pb from ioctl block */
+    sp->opb->ioc = 0; /* unlink saved pb from ioctl block */
     sp->opb->mp = mp;
 
     /*
      * For request & accept, need to send a packet
      */
     if ((ocMode == ocRequest) || (ocMode == ocAccept)) {
-	sp->sendCtl |= (1 << (ocMode == ocRequest ? 
-			      ADSP_CTL_OREQ : ADSP_CTL_OREQACK));
-	CheckSend(sp);
+        sp->sendCtl |= (1 << (ocMode == ocRequest ? ADSP_CTL_OREQ : ADSP_CTL_OREQACK));
+        CheckSend(sp);
     }
     return 0;
 }
 
 int adspMode(pb)
-    register struct adspcmd *pb;
+register struct adspcmd *pb;
 {
     return pb->u.openParams.ocMode;
 }

@@ -30,7 +30,7 @@
 
 #include <stdarg.h>
 #include <stdint.h>
-#include <mach/boolean.h>       // boolean_t
+#include <mach/boolean.h> // boolean_t
 #include <mach/kern_return.h>
 
 /*******************************************************************************
@@ -113,16 +113,13 @@ typedef uint64_t kxld_size_t;
 #endif /* KERNEL && !__LP64__ */
 
 /* Flags for general linker behavior */
-enum kxld_flags {
-    kKxldFlagDefault = 0x0,
-    kKXLDFlagIncludeRelocs = 0x01
-};
+enum kxld_flags { kKxldFlagDefault = 0x0, kKXLDFlagIncludeRelocs = 0x01 };
 typedef enum kxld_flags KXLDFlags;
 
 /* Flags for the allocation callback */
 enum kxld_allocate_flags {
     kKxldAllocateDefault = 0x0,
-    kKxldAllocateWritable = 0x1,        /* kxld may write into the allocated memory */
+    kKxldAllocateWritable = 0x1, /* kxld may write into the allocated memory */
 };
 typedef enum kxld_allocate_flags KXLDAllocateFlags;
 
@@ -131,14 +128,10 @@ typedef enum kxld_allocate_flags KXLDAllocateFlags;
  * respectively.  Note that it is compatible with the standard allocators (e.g.
  * malloc).
  */
-typedef kxld_addr_t (*KXLDAllocateCallback)(size_t size, 
-    KXLDAllocateFlags *flags, void *user_data);
+typedef kxld_addr_t (*KXLDAllocateCallback)(size_t size, KXLDAllocateFlags *flags, void *user_data);
 
 /* Flags for the logging callback */
-typedef enum kxld_log_subsystem {
-    kKxldLogLinking = 0x0,
-    kKxldLogPatching = 0x01
-} KXLDLogSubsystem;
+typedef enum kxld_log_subsystem { kKxldLogLinking = 0x0, kKxldLogPatching = 0x01 } KXLDLogSubsystem;
 
 typedef enum kxld_log_level {
     kKxldLogExplicit = 0x0,
@@ -159,17 +152,16 @@ typedef enum kxld_log_level {
  * to the KPI's Mach-O binary.
  */
 typedef struct kxld_dependency {
-    u_char      * kext;
-    u_long        kext_size;
-    char        * kext_name;
-    u_char      * interface;
-    u_long        interface_size;
-    char        * interface_name;
-    boolean_t     is_direct_dependency;
+    u_char *kext;
+    u_long kext_size;
+    char *kext_name;
+    u_char *interface;
+    u_long interface_size;
+    char *interface_name;
+    boolean_t is_direct_dependency;
 } KXLDDependency;
 
-typedef void (*KXLDLoggingCallback) (KXLDLogSubsystem sys, KXLDLogLevel level, 
-    const char *format, va_list ap, void *user_data);
+typedef void (*KXLDLoggingCallback)(KXLDLogSubsystem sys, KXLDLogLevel level, const char *format,
+                                    va_list ap, void *user_data);
 
 #endif /* _KXLD_TYPES_H */
-

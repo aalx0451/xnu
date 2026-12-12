@@ -108,22 +108,20 @@ struct ucred;
 struct vnode;
 /** @struct dummy */
 
-
-
 #ifndef _KAUTH_CRED_T
-#define	_KAUTH_CRED_T
+    #define _KAUTH_CRED_T
 typedef struct ucred *kauth_cred_t;
-#endif	/* !_KAUTH_CRED_T */
+#endif /* !_KAUTH_CRED_T */
 
 #ifndef __IOKIT_PORTS_DEFINED__
-#define __IOKIT_PORTS_DEFINED__
-#ifdef __cplusplus
+    #define __IOKIT_PORTS_DEFINED__
+    #ifdef __cplusplus
 class OSObject;
 typedef OSObject *io_object_t;
-#else
+    #else
 struct OSObject;
 typedef struct OSObject *io_object_t;
-#endif
+    #endif
 #endif /* __IOKIT_PORTS_DEFINED__ */
 
 /*-
@@ -167,7 +165,6 @@ typedef struct OSObject *io_object_t;
   potentially non-sleepable requests.
 */
 
-
 /**
   @brief Audit event postselection
   @param cred Subject credential
@@ -188,13 +185,8 @@ typedef struct OSObject *io_object_t;
   Any other value results in the audit record being committed.
 
 */
-typedef int mpo_audit_check_postselect_t(
-	kauth_cred_t cred,
-	unsigned short syscode,
-	void *args,
-	int error,
-	int retval
-);
+typedef int mpo_audit_check_postselect_t(kauth_cred_t cred, unsigned short syscode, void *args,
+                                         int error, int retval);
 /**
   @brief Audit event preselection
   @param cred Subject credential
@@ -224,11 +216,7 @@ typedef int mpo_audit_check_postselect_t(
   to allow auditing mechanisms to determine if the syscall is audited.
 
 */
-typedef int mpo_audit_check_preselect_t(
-	kauth_cred_t cred,
-	unsigned short syscode,
-	void *args
-);
+typedef int mpo_audit_check_preselect_t(kauth_cred_t cred, unsigned short syscode, void *args);
 /**
   @brief Initialize BPF descriptor label
   @param label New label to initialize
@@ -236,9 +224,7 @@ typedef int mpo_audit_check_preselect_t(
   Initialize the label for a newly instantiated BPF descriptor.
   Sleeping is permitted.
 */
-typedef void mpo_bpfdesc_label_init_t(
-	struct label *label
-);
+typedef void mpo_bpfdesc_label_init_t(struct label *label);
 /**
   @brief Destroy BPF descriptor label
   @param label The label to be destroyed
@@ -247,9 +233,7 @@ typedef void mpo_bpfdesc_label_init_t(
   is going out of scope, policy modules should free any internal
   storage associated with the label so that it may be destroyed.
 */
-typedef void mpo_bpfdesc_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_bpfdesc_label_destroy_t(struct label *label);
 /**
   @brief Associate a BPF descriptor with a label
   @param cred User credential creating the BPF descriptor
@@ -260,11 +244,8 @@ typedef void mpo_bpfdesc_label_destroy_t(
   subject credential. This call will be made when a BPF device node
   is opened by a process with the passed subject credential.
 */
-typedef void mpo_bpfdesc_label_associate_t(
-	kauth_cred_t cred,
-	struct bpf_d *bpf_d,
-	struct label *bpflabel
-);
+typedef void mpo_bpfdesc_label_associate_t(kauth_cred_t cred, struct bpf_d *bpf_d,
+                                           struct label *bpflabel);
 /**
   @brief Check whether BPF can read from a network interface
   @param bpf_d Subject; the BPF descriptor
@@ -278,12 +259,8 @@ typedef void mpo_bpfdesc_label_associate_t(
   value for failure.  Suggested failure: EACCES for label mismatches,
   EPERM for lack of privilege.
 */
-typedef int mpo_bpfdesc_check_receive_t(
-	struct bpf_d *bpf_d,
-	struct label *bpflabel,
-	struct ifnet *ifp,
-	struct label *ifnetlabel
-);
+typedef int mpo_bpfdesc_check_receive_t(struct bpf_d *bpf_d, struct label *bpflabel,
+                                        struct ifnet *ifp, struct label *ifnetlabel);
 /**
   @brief Indicate desire to change the process label at exec time
   @param old Existing subject credential
@@ -322,14 +299,10 @@ typedef int mpo_bpfdesc_check_receive_t(
 
   @return Non-zero if a transition is required, 0 otherwise.
 */
-typedef int mpo_cred_check_label_update_execve_t(
-	kauth_cred_t old,
-	struct vnode *vp,
-	struct label *vnodelabel,
-	struct label *scriptvnodelabel,
-	struct label *execlabel,
-	struct proc *proc
-);
+typedef int mpo_cred_check_label_update_execve_t(kauth_cred_t old, struct vnode *vp,
+                                                 struct label *vnodelabel,
+                                                 struct label *scriptvnodelabel,
+                                                 struct label *execlabel, struct proc *proc);
 /**
   @brief Access control check for relabelling processes
   @param cred Subject credential
@@ -346,10 +319,7 @@ typedef int mpo_cred_check_label_update_execve_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_cred_check_label_update_t(
-	kauth_cred_t cred,
-	struct label *newlabel
-);
+typedef int mpo_cred_check_label_update_t(kauth_cred_t cred, struct label *newlabel);
 /**
   @brief Access control check for visibility of other subjects
   @param u1 Subject credential
@@ -364,10 +334,7 @@ typedef int mpo_cred_check_label_update_t(
   errno should be returned. Suggested failure: EACCES for label mismatch,
   EPERM for lack of privilege, or ESRCH to hide visibility.
 */
-typedef int mpo_cred_check_visible_t(
-	kauth_cred_t u1,
-	kauth_cred_t u2
-);
+typedef int mpo_cred_check_visible_t(kauth_cred_t u1, kauth_cred_t u2);
 /**
   @brief Associate a credential with a new process at fork
   @param cred credential to inherited by new process
@@ -379,10 +346,7 @@ typedef int mpo_cred_check_visible_t(
         than exit - so this strategy is flawed - should just
 	catch label destroy callback.
 */
-typedef void mpo_cred_label_associate_fork_t(
-	kauth_cred_t cred,
-	proc_t proc
-);
+typedef void mpo_cred_label_associate_fork_t(kauth_cred_t cred, proc_t proc);
 /**
   @brief Create the first process
   @param cred Subject credential to be labeled
@@ -391,9 +355,7 @@ typedef void mpo_cred_label_associate_fork_t(
   kernel processes.  Policies should update the label in the
   previously initialized credential structure.
 */
-typedef void mpo_cred_label_associate_kernel_t(
-	kauth_cred_t cred
-);
+typedef void mpo_cred_label_associate_kernel_t(kauth_cred_t cred);
 /**
   @brief Create a credential label
   @param parent_cred Parent credential
@@ -406,10 +368,7 @@ typedef void mpo_cred_label_associate_kernel_t(
   newly created struct ucred, and should not be confused with a
   process fork or creation event.
 */
-typedef void mpo_cred_label_associate_t(
-	kauth_cred_t parent_cred,
-	kauth_cred_t child_cred
-);
+typedef void mpo_cred_label_associate_t(kauth_cred_t parent_cred, kauth_cred_t child_cred);
 /**
   @brief Create the first process
   @param cred Subject credential to be labeled
@@ -418,9 +377,7 @@ typedef void mpo_cred_label_associate_t(
   user processes.  Policies should update the label in the previously
   initialized credential structure.  This is the 'init' process.
 */
-typedef void mpo_cred_label_associate_user_t(
-	kauth_cred_t cred
-);
+typedef void mpo_cred_label_associate_user_t(kauth_cred_t cred);
 /**
   @brief Destroy credential label
   @param label The label to be destroyed
@@ -429,9 +386,7 @@ typedef void mpo_cred_label_associate_user_t(
   is going out of scope, policy modules should free any internal
   storage associated with the label so that it may be destroyed.
 */
-typedef void mpo_cred_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_cred_label_destroy_t(struct label *label);
 /**
   @brief Externalize a user credential label for auditing
   @param label Label to be externalized
@@ -449,11 +404,8 @@ typedef void mpo_cred_label_destroy_t(
   externalizing the label data.
 
 */
-typedef int mpo_cred_label_externalize_audit_t(
-	struct label *label,
-	char *element_name,
-	struct sbuf *sb
-);
+typedef int mpo_cred_label_externalize_audit_t(struct label *label, char *element_name,
+                                               struct sbuf *sb);
 /**
   @brief Externalize a user credential label
   @param label Label to be externalized
@@ -471,11 +423,7 @@ typedef int mpo_cred_label_externalize_audit_t(
   externalizing the label data.
 
 */
-typedef int mpo_cred_label_externalize_t(
-	struct label *label,
-	char *element_name,
-	struct sbuf *sb
-);
+typedef int mpo_cred_label_externalize_t(struct label *label, char *element_name, struct sbuf *sb);
 /**
   @brief Initialize user credential label
   @param label New label to initialize
@@ -483,9 +431,7 @@ typedef int mpo_cred_label_externalize_t(
   Initialize the label for a newly instantiated user credential.
   Sleeping is permitted.
 */
-typedef void mpo_cred_label_init_t(
-	struct label *label
-);
+typedef void mpo_cred_label_init_t(struct label *label);
 /**
   @brief Internalize a user credential label
   @param label Label to be internalized
@@ -506,11 +452,8 @@ typedef void mpo_cred_label_init_t(
   while internalizing the label data.
 
 */
-typedef int mpo_cred_label_internalize_t(
-	struct label *label,
-	char *element_name,
-	char *element_data
-);
+typedef int mpo_cred_label_internalize_t(struct label *label, char *element_name,
+                                         char *element_data);
 /**
   @brief Update credential at exec time
   @param old_cred Existing subject credential
@@ -545,15 +488,10 @@ typedef int mpo_cred_label_internalize_t(
   The vnode lock is held during this operation.  No changes should be
   made to the old credential structure.
 */
-typedef void mpo_cred_label_update_execve_t(
-	kauth_cred_t old_cred,
-	kauth_cred_t new_cred,
-	struct vnode *vp,
-	struct label *vnodelabel,
-	struct label *scriptvnodelabel,
-	struct label *execlabel,
-	int *disjointp
-);
+typedef void mpo_cred_label_update_execve_t(kauth_cred_t old_cred, kauth_cred_t new_cred,
+                                            struct vnode *vp, struct label *vnodelabel,
+                                            struct label *scriptvnodelabel, struct label *execlabel,
+                                            int *disjointp);
 /**
   @brief Update a credential label
   @param cred The existing credential
@@ -565,10 +503,7 @@ typedef void mpo_cred_label_update_execve_t(
   This is called as a result of a process relabel operation.  Access
   control was already confirmed by mpo_cred_check_label_update.
 */
-typedef void mpo_cred_label_update_t(
-	kauth_cred_t cred,
-	struct label *newlabel
-);
+typedef void mpo_cred_label_update_t(kauth_cred_t cred, struct label *newlabel);
 /**
   @brief Create a new devfs device
   @param dev Major and minor numbers of special file
@@ -580,12 +515,8 @@ typedef void mpo_cred_label_update_t(
   on the path to the device, or the major and minor numbers.
   The policy should store an appropriate label into 'label'.
 */
-typedef void mpo_devfs_label_associate_device_t(
-	dev_t dev,
-	struct devnode *de,
-	struct label *label,
-	const char *fullpath
-);
+typedef void mpo_devfs_label_associate_device_t(dev_t dev, struct devnode *de, struct label *label,
+                                                const char *fullpath);
 /**
   @brief Create a new devfs directory
   @param dirname Name of new directory
@@ -598,13 +529,9 @@ typedef void mpo_devfs_label_associate_device_t(
   based on the path of the new directory. The policy should store an appropriate
   label into 'label'. The devfs root directory is labelled in this way.
 */
-typedef void mpo_devfs_label_associate_directory_t(
-	const char *dirname,
-	int dirnamelen,
-	struct devnode *de,
-	struct label *label,
-	const char *fullpath
-);
+typedef void mpo_devfs_label_associate_directory_t(const char *dirname, int dirnamelen,
+                                                   struct devnode *de, struct label *label,
+                                                   const char *fullpath);
 /**
   @brief Copy a devfs label
   @param src Source devfs label
@@ -614,10 +541,7 @@ typedef void mpo_devfs_label_associate_directory_t(
   often duplicates (splits) existing device nodes rather than creating
   new ones.
 */
-typedef void mpo_devfs_label_copy_t(
-	struct label *src,
-	struct label *dest
-);
+typedef void mpo_devfs_label_copy_t(struct label *src, struct label *dest);
 /**
   @brief Destroy devfs label
   @param label The label to be destroyed
@@ -626,9 +550,7 @@ typedef void mpo_devfs_label_copy_t(
   of scope, policy modules should free any internal storage associated
   with the label so that it may be destroyed.
 */
-typedef void mpo_devfs_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_devfs_label_destroy_t(struct label *label);
 /**
   @brief Initialize devfs label
   @param label New label to initialize
@@ -636,9 +558,7 @@ typedef void mpo_devfs_label_destroy_t(
   Initialize the label for a newly instantiated devfs entry.  Sleeping
   is permitted.
 */
-typedef void mpo_devfs_label_init_t(
-	struct label *label
-);
+typedef void mpo_devfs_label_init_t(struct label *label);
 /**
   @brief Update a devfs label after relabelling its vnode
   @param mp Devfs mount point
@@ -651,13 +571,8 @@ typedef void mpo_devfs_label_init_t(
   for example with setfmac(1). Typically, this will simply copy
   the vnode label into the devfs label.
 */
-typedef void mpo_devfs_label_update_t(
-	struct mount *mp,
-	struct devnode *de,
-	struct label *delabel,
-	struct vnode *vp,
-	struct label *vnodelabel
-);
+typedef void mpo_devfs_label_update_t(struct mount *mp, struct devnode *de, struct label *delabel,
+                                      struct vnode *vp, struct label *vnodelabel);
 /**
   @brief Access control for changing the offset of a file descriptor
   @param cred Subject credential
@@ -670,11 +585,8 @@ typedef void mpo_devfs_label_update_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_file_check_change_offset_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	struct label *label
-);
+typedef int mpo_file_check_change_offset_t(kauth_cred_t cred, struct fileglob *fg,
+                                           struct label *label);
 /**
   @brief Access control for creating a file descriptor
   @param cred Subject credential
@@ -685,9 +597,7 @@ typedef int mpo_file_check_change_offset_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_file_check_create_t(
-	kauth_cred_t cred
-);
+typedef int mpo_file_check_create_t(kauth_cred_t cred);
 /**
   @brief Access control for duplicating a file descriptor
   @param cred Subject credential
@@ -702,12 +612,8 @@ typedef int mpo_file_check_create_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_file_check_dup_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	struct label *label,
-	int newfd
-);
+typedef int mpo_file_check_dup_t(kauth_cred_t cred, struct fileglob *fg, struct label *label,
+                                 int newfd);
 /**
   @brief Access control check for fcntl
   @param cred Subject credential
@@ -722,13 +628,8 @@ typedef int mpo_file_check_dup_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_file_check_fcntl_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	struct label *label,
-	int cmd,
-	user_long_t arg
-);
+typedef int mpo_file_check_fcntl_t(kauth_cred_t cred, struct fileglob *fg, struct label *label,
+                                   int cmd, user_long_t arg);
 /**
   @brief Access control check for mac_get_fd
   @param cred Subject credential
@@ -742,12 +643,7 @@ typedef int mpo_file_check_fcntl_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_file_check_get_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	char *elements,
-	int len
-);
+typedef int mpo_file_check_get_t(kauth_cred_t cred, struct fileglob *fg, char *elements, int len);
 /**
   @brief Access control for getting the offset of a file descriptor
   @param cred Subject credential
@@ -760,11 +656,8 @@ typedef int mpo_file_check_get_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_file_check_get_offset_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	struct label *label
-);
+typedef int mpo_file_check_get_offset_t(kauth_cred_t cred, struct fileglob *fg,
+                                        struct label *label);
 /**
   @brief Access control for inheriting a file descriptor
   @param cred Subject credential
@@ -777,11 +670,7 @@ typedef int mpo_file_check_get_offset_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_file_check_inherit_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	struct label *label
-);
+typedef int mpo_file_check_inherit_t(kauth_cred_t cred, struct fileglob *fg, struct label *label);
 /**
   @brief Access control check for file ioctl
   @param cred Subject credential
@@ -800,12 +689,8 @@ typedef int mpo_file_check_inherit_t(
   errno should be returned.
 
 */
-typedef int mpo_file_check_ioctl_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	struct label *label,
-	unsigned int cmd
-);
+typedef int mpo_file_check_ioctl_t(kauth_cred_t cred, struct fileglob *fg, struct label *label,
+                                   unsigned int cmd);
 /**
   @brief Access control check for file locking
   @param cred Subject credential
@@ -821,13 +706,8 @@ typedef int mpo_file_check_ioctl_t(
   errno should be returned.
 
 */
-typedef int mpo_file_check_lock_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	struct label *label,
-	int op,
-	struct flock *fl
-);
+typedef int mpo_file_check_lock_t(kauth_cred_t cred, struct fileglob *fg, struct label *label,
+                                  int op, struct flock *fl);
 /**
   @brief Access control check for mapping a file
   @param cred Subject credential
@@ -848,14 +728,8 @@ typedef int mpo_file_check_lock_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_file_check_mmap_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	struct label *label,
-	int prot,
-	int flags,
-	int *maxprot
-);
+typedef int mpo_file_check_mmap_t(kauth_cred_t cred, struct fileglob *fg, struct label *label,
+                                  int prot, int flags, int *maxprot);
 /**
   @brief Downgrade the mmap protections
   @param cred Subject credential
@@ -865,12 +739,8 @@ typedef int mpo_file_check_mmap_t(
 
   Downgrade the mmap protections based on the subject and object labels.
 */
-typedef void mpo_file_check_mmap_downgrade_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	struct label *label,
-	int *prot
-);
+typedef void mpo_file_check_mmap_downgrade_t(kauth_cred_t cred, struct fileglob *fg,
+                                             struct label *label, int *prot);
 /**
   @brief Access control for receiving a file descriptor
   @param cred Subject credential
@@ -883,11 +753,7 @@ typedef void mpo_file_check_mmap_downgrade_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_file_check_receive_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	struct label *label
-);
+typedef int mpo_file_check_receive_t(kauth_cred_t cred, struct fileglob *fg, struct label *label);
 /**
   @brief Access control check for mac_set_fd
   @param cred Subject credential
@@ -902,23 +768,15 @@ typedef int mpo_file_check_receive_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_file_check_set_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	char *elements,
-	int len
-);
+typedef int mpo_file_check_set_t(kauth_cred_t cred, struct fileglob *fg, char *elements, int len);
 /**
   @brief Create file label
   @param cred Subject credential
   @param fg Fileglob structure
   @param label Policy label for fg
 */
-typedef void mpo_file_label_associate_t(
-	kauth_cred_t cred,
-	struct fileglob *fg,
-	struct label *label
-);
+typedef void mpo_file_label_associate_t(kauth_cred_t cred, struct fileglob *fg,
+                                        struct label *label);
 /**
  @brief Destroy file label
  @param label The label to be destroyed
@@ -927,16 +785,12 @@ typedef void mpo_file_label_associate_t(
  policy module should free any internal storage associated with
  label so that it may be destroyed.
 */
-typedef void mpo_file_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_file_label_destroy_t(struct label *label);
 /**
   @brief Initialize file label
   @param label New label to initialize
 */
-typedef void mpo_file_label_init_t(
-	struct label *label
-);
+typedef void mpo_file_label_init_t(struct label *label);
 /**
   @brief Access control check for relabeling network interfaces
   @param cred Subject credential
@@ -952,12 +806,8 @@ typedef void mpo_file_label_init_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_ifnet_check_label_update_t(
-	kauth_cred_t cred,
-	struct ifnet *ifp,
-	struct label *ifnetlabel,
-	struct label *newlabel
-);
+typedef int mpo_ifnet_check_label_update_t(kauth_cred_t cred, struct ifnet *ifp,
+                                           struct label *ifnetlabel, struct label *newlabel);
 /**
   @brief Access control check for relabeling network interfaces
   @param ifp Network interface mbuf will be transmitted through
@@ -974,14 +824,8 @@ typedef int mpo_ifnet_check_label_update_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_ifnet_check_transmit_t(
-	struct ifnet *ifp,
-	struct label *ifnetlabel,
-	struct mbuf *m,
-	struct label *mbuflabel,
-	int family,
-	int type
-);
+typedef int mpo_ifnet_check_transmit_t(struct ifnet *ifp, struct label *ifnetlabel, struct mbuf *m,
+                                       struct label *mbuflabel, int family, int type);
 /**
   @brief Create a network interface label
   @param ifp Network interface labeled
@@ -990,10 +834,7 @@ typedef int mpo_ifnet_check_transmit_t(
   Set the label of a newly created network interface, most likely
   using the information in the supplied network interface struct.
 */
-typedef void mpo_ifnet_label_associate_t(
-	struct ifnet *ifp,
-	struct label *ifnetlabel
-);
+typedef void mpo_ifnet_label_associate_t(struct ifnet *ifp, struct label *ifnetlabel);
 /**
   @brief Copy an ifnet label
   @param src Source ifnet label
@@ -1001,10 +842,7 @@ typedef void mpo_ifnet_label_associate_t(
 
   Copy the label information from src to dest.
 */
-typedef void mpo_ifnet_label_copy_t(
-	struct label *src,
-	struct label *dest
-);
+typedef void mpo_ifnet_label_copy_t(struct label *src, struct label *dest);
 /**
  @brief Destroy ifnet label
  @param label The label to be destroyed
@@ -1013,9 +851,7 @@ typedef void mpo_ifnet_label_copy_t(
  policy module should free any internal storage associated with
  label so that it may be destroyed.
 */
-typedef void mpo_ifnet_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_ifnet_label_destroy_t(struct label *label);
 /**
   @brief Externalize an ifnet label
   @param label Label to be externalized
@@ -1033,18 +869,12 @@ typedef void mpo_ifnet_label_destroy_t(
   externalizing the label data.
 
 */
-typedef int mpo_ifnet_label_externalize_t(
-	struct label *label,
-	char *element_name,
-	struct sbuf *sb
-);
+typedef int mpo_ifnet_label_externalize_t(struct label *label, char *element_name, struct sbuf *sb);
 /**
   @brief Initialize ifnet label
   @param label New label to initialize
 */
-typedef void mpo_ifnet_label_init_t(
-	struct label *label
-);
+typedef void mpo_ifnet_label_init_t(struct label *label);
 /**
   @brief Internalize an interface label
   @param label Label to be internalized
@@ -1065,11 +895,8 @@ typedef void mpo_ifnet_label_init_t(
   while internalizing the label data.
 
 */
-typedef int mpo_ifnet_label_internalize_t(
-	struct label *label,
-	char *element_name,
-	char *element_data
-);
+typedef int mpo_ifnet_label_internalize_t(struct label *label, char *element_name,
+                                          char *element_data);
 /**
   @brief Recycle up a network interface label
   @param label The label to be recycled
@@ -1079,9 +906,7 @@ typedef int mpo_ifnet_label_internalize_t(
   to the "free pool", policies can cleanup or overwrite any information
   present in the label.
 */
-typedef void mpo_ifnet_label_recycle_t(
-	struct label *label
-);
+typedef void mpo_ifnet_label_recycle_t(struct label *label);
 /**
   @brief Update a network interface label
   @param cred Subject credential
@@ -1092,12 +917,8 @@ typedef void mpo_ifnet_label_recycle_t(
 
   Update the label on a network interface, using the supplied new label.
 */
-typedef void mpo_ifnet_label_update_t(
-	kauth_cred_t cred,
-	struct ifnet *ifp,
-	struct label *ifnetlabel,
-	struct label *newlabel
-);
+typedef void mpo_ifnet_label_update_t(kauth_cred_t cred, struct ifnet *ifp,
+                                      struct label *ifnetlabel, struct label *newlabel);
 /**
   @brief Access control check for delivering a packet to a socket
   @param inp inpcb the socket is associated with
@@ -1113,14 +934,8 @@ typedef void mpo_ifnet_label_update_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_inpcb_check_deliver_t(
-	struct inpcb *inp,
-	struct label *inplabel,
-	struct mbuf *m,
-	struct label *mbuflabel,
-	int family,
-	int type
-);
+typedef int mpo_inpcb_check_deliver_t(struct inpcb *inp, struct label *inplabel, struct mbuf *m,
+                                      struct label *mbuflabel, int family, int type);
 /**
   @brief Create an inpcb label
   @param so Socket containing the inpcb to be labeled
@@ -1131,12 +946,8 @@ typedef int mpo_inpcb_check_deliver_t(
   Set the label of a newly created inpcb, most likely
   using the information in the socket and/or socket label.
 */
-typedef void mpo_inpcb_label_associate_t(
-	struct socket *so,
-	struct label *solabel,
-	struct inpcb *inp,
-	struct label *inplabel
-);
+typedef void mpo_inpcb_label_associate_t(struct socket *so, struct label *solabel,
+                                         struct inpcb *inp, struct label *inplabel);
 /**
  @brief Destroy inpcb label
  @param label The label to be destroyed
@@ -1145,18 +956,13 @@ typedef void mpo_inpcb_label_associate_t(
  policy module should free any internal storage associated with
  label so that it may be destroyed.
 */
-typedef void mpo_inpcb_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_inpcb_label_destroy_t(struct label *label);
 /**
   @brief Initialize inpcb label
   @param label New label to initialize
   @param flag M_WAITOK or M_NOWAIT
 */
-typedef int mpo_inpcb_label_init_t(
-	struct label *label,
-	int flag
-);
+typedef int mpo_inpcb_label_init_t(struct label *label, int flag);
 /**
   @brief Recycle up an inpcb label
   @param label The label to be recycled
@@ -1165,9 +971,7 @@ typedef int mpo_inpcb_label_init_t(
   the socket structure in some cases.  For this case we must recycle
   rather than destroy the inpcb as it will be reused later.
 */
-typedef void mpo_inpcb_label_recycle_t(
-	struct label *label
-);
+typedef void mpo_inpcb_label_recycle_t(struct label *label);
 /**
   @brief Update an inpcb label from a socket label
   @param so Socket containing the inpcb to be relabeled
@@ -1178,12 +982,8 @@ typedef void mpo_inpcb_label_recycle_t(
   Set the label of a newly created inpcb due to a change in the
   underlying socket label.
 */
-typedef void mpo_inpcb_label_update_t(
-	struct socket *so,
-	struct label *solabel,
-	struct inpcb *inp,
-	struct label *inplabel
-);
+typedef void mpo_inpcb_label_update_t(struct socket *so, struct label *solabel, struct inpcb *inp,
+                                      struct label *inplabel);
 /**
   @brief Device hardware access control
   @param devtype Type of device connected
@@ -1205,10 +1005,7 @@ typedef void mpo_inpcb_label_update_t(
   trusted and should be allowed to operate normally.
 
 */
-typedef int mpo_iokit_check_device_t(
-	char *devtype,
-	struct mac_module_data *mdata
-);
+typedef int mpo_iokit_check_device_t(char *devtype, struct mac_module_data *mdata);
 /**
   @brief Access control check for opening an I/O Kit device
   @param cred Subject credential
@@ -1223,11 +1020,8 @@ typedef int mpo_iokit_check_device_t(
   @return Return 0 if access is granted, or an appropriate value for
   errno should be returned.
 */
-typedef int mpo_iokit_check_open_t(
-	kauth_cred_t cred,
-	io_object_t user_client,
-	unsigned int user_client_type
-);
+typedef int mpo_iokit_check_open_t(kauth_cred_t cred, io_object_t user_client,
+                                   unsigned int user_client_type);
 /**
   @brief Access control check for setting I/O Kit device properties
   @param cred Subject credential
@@ -1240,11 +1034,8 @@ typedef int mpo_iokit_check_open_t(
   @return Return 0 if access is granted, or an appropriate value for
   errno should be returned.
 */
-typedef int mpo_iokit_check_set_properties_t(
-	kauth_cred_t cred,
-	io_object_t entry,
-	io_object_t properties
-);
+typedef int mpo_iokit_check_set_properties_t(kauth_cred_t cred, io_object_t entry,
+                                             io_object_t properties);
 /**
   @brief Access control check for software HID control
   @param cred Subject credential
@@ -1256,9 +1047,7 @@ typedef int mpo_iokit_check_set_properties_t(
   @return Return 0 if access is granted, or an appropriate value for
   errno.
 */
-typedef int mpo_iokit_check_hid_control_t(
-	kauth_cred_t cred
-);
+typedef int mpo_iokit_check_hid_control_t(kauth_cred_t cred);
 /**
   @brief Create an IP reassembly queue label
   @param fragment First received IP fragment
@@ -1269,12 +1058,8 @@ typedef int mpo_iokit_check_hid_control_t(
   Set the label on a newly created IP reassembly queue from
   the mbuf header of the first received fragment.
 */
-typedef void mpo_ipq_label_associate_t(
-	struct mbuf *fragment,
-	struct label *fragmentlabel,
-	struct ipq *ipq,
-	struct label *ipqlabel
-);
+typedef void mpo_ipq_label_associate_t(struct mbuf *fragment, struct label *fragmentlabel,
+                                       struct ipq *ipq, struct label *ipqlabel);
 /**
   @brief Compare an mbuf header label to an ipq label
   @param fragment IP datagram fragment
@@ -1293,12 +1078,8 @@ typedef void mpo_ipq_label_associate_t(
   policy does not permit them to be reassembled based on the label
   or other information.
 */
-typedef int mpo_ipq_label_compare_t(
-	struct mbuf *fragment,
-	struct label *fragmentlabel,
-	struct ipq *ipq,
-	struct label *ipqlabel
-);
+typedef int mpo_ipq_label_compare_t(struct mbuf *fragment, struct label *fragmentlabel,
+                                    struct ipq *ipq, struct label *ipqlabel);
 /**
  @brief Destroy IP reassembly queue label
  @param label The label to be destroyed
@@ -1307,9 +1088,7 @@ typedef int mpo_ipq_label_compare_t(
  policy module should free any internal storage associated with
  label so that it may be destroyed.
 */
-typedef void mpo_ipq_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_ipq_label_destroy_t(struct label *label);
 /**
   @brief Initialize IP reassembly queue label
   @param label New label to initialize
@@ -1324,10 +1103,7 @@ typedef void mpo_ipq_label_destroy_t(
   operations. This entry point is permitted to fail resulting in
   the failure to allocate the IP fragment reassembly queue.
 */
-typedef int mpo_ipq_label_init_t(
-	struct label *label,
-	int flag
-);
+typedef int mpo_ipq_label_init_t(struct label *label, int flag);
 /**
   @brief Update the label on an IP fragment reassembly queue
   @param fragment IP fragment
@@ -1338,12 +1114,8 @@ typedef int mpo_ipq_label_init_t(
   Update the label on an IP fragment reassembly queue (ipq) based
   on the acceptance of the passed IP fragment mbuf header (fragment).
 */
-typedef void mpo_ipq_label_update_t(
-	struct mbuf *fragment,
-	struct label *fragmentlabel,
-	struct ipq *ipq,
-	struct label *ipqlabel
-);
+typedef void mpo_ipq_label_update_t(struct mbuf *fragment, struct label *fragmentlabel,
+                                    struct ipq *ipq, struct label *ipqlabel);
 /**
   @brief Access control check for relabelling Login Context
   @param l Subject credential
@@ -1361,17 +1133,12 @@ typedef void mpo_ipq_label_update_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_lctx_check_label_update_t(
-	struct lctx *l,
-	struct label *newlabel
-);
+typedef int mpo_lctx_check_label_update_t(struct lctx *l, struct label *newlabel);
 /**
  @brief Destroy Login Context label
  @param label The label to be destroyed
 */
-typedef void mpo_lctx_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_lctx_label_destroy_t(struct label *label);
 /**
   @brief Externalize a Login Context label
   @param label Label to be externalized
@@ -1389,18 +1156,12 @@ typedef void mpo_lctx_label_destroy_t(
   externalizing the label data.
 
 */
-typedef int mpo_lctx_label_externalize_t(
-	struct label *label,
-	char *element_name,
-	struct sbuf *sb
-);
+typedef int mpo_lctx_label_externalize_t(struct label *label, char *element_name, struct sbuf *sb);
 /**
   @brief Initialize Login Context label
   @param label New label to initialize
 */
-typedef void mpo_lctx_label_init_t(
-	struct label *label
-);
+typedef void mpo_lctx_label_init_t(struct label *label);
 /**
   @brief Internalize a Login Context label
   @param label Label to be internalized
@@ -1421,11 +1182,8 @@ typedef void mpo_lctx_label_init_t(
   while internalizing the label data.
 
 */
-typedef int mpo_lctx_label_internalize_t(
-	struct label *label,
-	char *element_name,
-	char *element_data
-);
+typedef int mpo_lctx_label_internalize_t(struct label *label, char *element_name,
+                                         char *element_data);
 /**
   @brief Update a Login Context label
   @param l
@@ -1438,10 +1196,7 @@ typedef int mpo_lctx_label_internalize_t(
   This is called as a result of a login context relabel operation.  Access
   control was already confirmed by mpo_lctx_check_label_update.
 */
-typedef void mpo_lctx_label_update_t(
-	struct lctx *l,
-	struct label *newlabel
-);
+typedef void mpo_lctx_label_update_t(struct lctx *l, struct label *newlabel);
 /**
   @brief A process has created a login context
   @param p Subject
@@ -1451,10 +1206,7 @@ typedef void mpo_lctx_label_update_t(
   is called to notify the policy that the process 'p' has created login
   context 'l'.
 */
-typedef void mpo_lctx_notify_create_t(
-	struct proc *p,
-	struct lctx *l
-);
+typedef void mpo_lctx_notify_create_t(struct proc *p, struct lctx *l);
 /**
   @brief A process has joined a login context
   @param p Subject
@@ -1464,10 +1216,7 @@ typedef void mpo_lctx_notify_create_t(
   fork() this entrypoint is called to notify the policy that process
   'p' is now a member of login context 'l'.
 */
-typedef void mpo_lctx_notify_join_t(
-	struct proc *p,
-	struct lctx *l
-);
+typedef void mpo_lctx_notify_join_t(struct proc *p, struct lctx *l);
 /**
   @brief A process has left a login context
   @param p Subject
@@ -1477,10 +1226,7 @@ typedef void mpo_lctx_notify_join_t(
   result of the process exiting this entrypoint is called to notify
   the policy that the process 'p' is no longer a member of login context 'l'.
 */
-typedef void mpo_lctx_notify_leave_t(
-	struct proc *p,
-	struct lctx *l
-);
+typedef void mpo_lctx_notify_leave_t(struct proc *p, struct lctx *l);
 /**
  @brief Assign a label to a new mbuf
  @param bpf_d BPF descriptor
@@ -1493,12 +1239,8 @@ typedef void mpo_lctx_notify_leave_t(
  a write is performed to the BPF device associated with the passed
  BPF descriptor.
 */
-typedef void mpo_mbuf_label_associate_bpfdesc_t(
-	struct bpf_d *bpf_d,
-	struct label *b_label,
-	struct mbuf *m,
-	struct label *m_label
-);
+typedef void mpo_mbuf_label_associate_bpfdesc_t(struct bpf_d *bpf_d, struct label *b_label,
+                                                struct mbuf *m, struct label *m_label);
 /**
  @brief Assign a label to a new mbuf
  @param ifp Interface descriptor
@@ -1508,12 +1250,8 @@ typedef void mpo_mbuf_label_associate_bpfdesc_t(
 
  Label an mbuf based on the interface from which it was received.
 */
-typedef void mpo_mbuf_label_associate_ifnet_t(
-	struct ifnet *ifp,
-	struct label *i_label,
-	struct mbuf *m,
-	struct label *m_label
-);
+typedef void mpo_mbuf_label_associate_ifnet_t(struct ifnet *ifp, struct label *i_label,
+                                              struct mbuf *m, struct label *m_label);
 /**
  @brief Assign a label to a new mbuf
  @param inp inpcb structure
@@ -1523,12 +1261,8 @@ typedef void mpo_mbuf_label_associate_ifnet_t(
 
  Label an mbuf based on the inpcb from which it was derived.
 */
-typedef void mpo_mbuf_label_associate_inpcb_t(
-	struct inpcb *inp,
-	struct label *i_label,
-	struct mbuf *m,
-	struct label *m_label
-);
+typedef void mpo_mbuf_label_associate_inpcb_t(struct inpcb *inp, struct label *i_label,
+                                              struct mbuf *m, struct label *m_label);
 /**
   @brief Set the label on a newly reassembled IP datagram
   @param ipq IP fragment reassembly queue
@@ -1539,12 +1273,8 @@ typedef void mpo_mbuf_label_associate_inpcb_t(
   Set the label on a newly reassembled IP datagram (mbuf) from the IP
   fragment reassembly queue (ipq) from which it was generated.
 */
-typedef void mpo_mbuf_label_associate_ipq_t(
-	struct ipq *ipq,
-	struct label *ipqlabel,
-	struct mbuf *mbuf,
-	struct label *mbuflabel
-);
+typedef void mpo_mbuf_label_associate_ipq_t(struct ipq *ipq, struct label *ipqlabel,
+                                            struct mbuf *mbuf, struct label *mbuflabel);
 /**
  @brief Assign a label to a new mbuf
  @param ifp Subject; network interface
@@ -1557,12 +1287,8 @@ typedef void mpo_mbuf_label_associate_ipq_t(
  interface. This call may be made in a number of situations, including
  for ARP or ND6 responses in the IPv4 and IPv6 stacks.
 */
-typedef void mpo_mbuf_label_associate_linklayer_t(
-	struct ifnet *ifp,
-	struct label *i_label,
-	struct mbuf *m,
-	struct label *m_label
-);
+typedef void mpo_mbuf_label_associate_linklayer_t(struct ifnet *ifp, struct label *i_label,
+                                                  struct mbuf *m, struct label *m_label);
 /**
  @brief Assign a label to a new mbuf
  @param oldmbuf mbuf headerder for existing datagram for existing datagram
@@ -1577,14 +1303,11 @@ typedef void mpo_mbuf_label_associate_linklayer_t(
  by the passed multicast encapsulation interface. This call is made
  when an mbuf is to be delivered using the virtual interface.
 */
-typedef void mpo_mbuf_label_associate_multicast_encap_t(
-	struct mbuf *oldmbuf,
-	struct label *oldmbuflabel,
-	struct ifnet *ifp,
-	struct label *ifplabel,
-	struct mbuf *newmbuf,
-	struct label *newmbuflabel
-);
+typedef void mpo_mbuf_label_associate_multicast_encap_t(struct mbuf *oldmbuf,
+                                                        struct label *oldmbuflabel,
+                                                        struct ifnet *ifp, struct label *ifplabel,
+                                                        struct mbuf *newmbuf,
+                                                        struct label *newmbuflabel);
 /**
  @brief Assign a label to a new mbuf
  @param oldmbuf Received datagram
@@ -1597,12 +1320,8 @@ typedef void mpo_mbuf_label_associate_multicast_encap_t(
  This call may be made in a number of situations, including when responding
  to ICMP request datagrams.
 */
-typedef void mpo_mbuf_label_associate_netlayer_t(
-	struct mbuf *oldmbuf,
-	struct label *oldmbuflabel,
-	struct mbuf *newmbuf,
-	struct label *newmbuflabel
-);
+typedef void mpo_mbuf_label_associate_netlayer_t(struct mbuf *oldmbuf, struct label *oldmbuflabel,
+                                                 struct mbuf *newmbuf, struct label *newmbuflabel);
 /**
   @brief Assign a label to a new mbuf
   @param so Socket to label
@@ -1619,12 +1338,8 @@ typedef void mpo_mbuf_label_associate_netlayer_t(
 
   Only labeled MBUFs will be presented to the policy via this entrypoint.
 */
-typedef void mpo_mbuf_label_associate_socket_t(
-	socket_t so,
-	struct label *so_label,
-	struct mbuf *m,
-	struct label *m_label
-);
+typedef void mpo_mbuf_label_associate_socket_t(socket_t so, struct label *so_label, struct mbuf *m,
+                                               struct label *m_label);
 /**
   @brief Copy a mbuf label
   @param src Source label
@@ -1634,10 +1349,7 @@ typedef void mpo_mbuf_label_associate_socket_t(
 
   Only called when both source and destination mbufs have labels.
 */
-typedef void mpo_mbuf_label_copy_t(
-	struct label *src,
-	struct label *dest
-);
+typedef void mpo_mbuf_label_copy_t(struct label *src, struct label *dest);
 /**
   @brief Destroy mbuf label
   @param label The label to be destroyed
@@ -1647,9 +1359,7 @@ typedef void mpo_mbuf_label_copy_t(
   internal storage associated with the label so that it may be
   destroyed.
 */
-typedef void mpo_mbuf_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_mbuf_label_destroy_t(struct label *label);
 /**
   @brief Initialize mbuf label
   @param label New label to initialize
@@ -1662,10 +1372,7 @@ typedef void mpo_mbuf_label_destroy_t(
 
   @return On success, 0, otherwise, an appropriate errno return value.
 */
-typedef int mpo_mbuf_label_init_t(
-	struct label *label,
-	int flag
-);
+typedef int mpo_mbuf_label_init_t(struct label *label, int flag);
 /**
   @brief Access control check for fsctl
   @param cred Subject credential
@@ -1684,12 +1391,8 @@ typedef int mpo_mbuf_label_init_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_mount_check_fsctl_t(
-	kauth_cred_t cred,
-	struct mount *mp,
-	struct label *label,
-	unsigned int cmd
-);
+typedef int mpo_mount_check_fsctl_t(kauth_cred_t cred, struct mount *mp, struct label *label,
+                                    unsigned int cmd);
 /**
   @brief Access control check for the retrieval of file system attributes
   @param cred Subject credential
@@ -1704,12 +1407,8 @@ typedef int mpo_mount_check_fsctl_t(
   errno should be returned.
 */
 
-typedef int mpo_mount_check_getattr_t(
-	kauth_cred_t cred,
-	struct mount *mp,
-	struct label *mp_label,
-	struct vfs_attr *vfa
-);
+typedef int mpo_mount_check_getattr_t(kauth_cred_t cred, struct mount *mp, struct label *mp_label,
+                                      struct vfs_attr *vfa);
 /**
   @brief Access control check for mount point relabeling
   @param cred Subject credential
@@ -1723,11 +1422,8 @@ typedef int mpo_mount_check_getattr_t(
   errno should be returned. Suggested failure: EACCES for label mismatch
   or EPERM for lack of privilege.
 */
-typedef int mpo_mount_check_label_update_t(
-	kauth_cred_t cred,
-	struct mount *mp,
-	struct label *mntlabel
-);
+typedef int mpo_mount_check_label_update_t(kauth_cred_t cred, struct mount *mp,
+                                           struct label *mntlabel);
 /**
   @brief Access control check for mounting a file system
   @param cred Subject credential
@@ -1742,13 +1438,8 @@ typedef int mpo_mount_check_label_update_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_mount_check_mount_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *vlabel,
-	struct componentname *cnp,
-	const char *vfc_name
-);
+typedef int mpo_mount_check_mount_t(kauth_cred_t cred, struct vnode *vp, struct label *vlabel,
+                                    struct componentname *cnp, const char *vfc_name);
 /**
   @brief Access control check remounting a filesystem
   @param cred Subject credential
@@ -1761,11 +1452,7 @@ typedef int mpo_mount_check_mount_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_mount_check_remount_t(
-	kauth_cred_t cred,
-	struct mount *mp,
-	struct label *mlabel
-);
+typedef int mpo_mount_check_remount_t(kauth_cred_t cred, struct mount *mp, struct label *mlabel);
 /**
   @brief Access control check for the settting of file system attributes
   @param cred Subject credential
@@ -1779,12 +1466,8 @@ typedef int mpo_mount_check_remount_t(
   errno should be returned.
 */
 
-typedef int mpo_mount_check_setattr_t(
-	kauth_cred_t cred,
-	struct mount *mp,
-	struct label *mp_label,
-	struct vfs_attr *vfa
-);
+typedef int mpo_mount_check_setattr_t(kauth_cred_t cred, struct mount *mp, struct label *mp_label,
+                                      struct vfs_attr *vfa);
 /**
   @brief Access control check for file system statistics
   @param cred Subject credential
@@ -1802,11 +1485,7 @@ typedef int mpo_mount_check_setattr_t(
   errno should be returned. Suggested failure: EACCES for label mismatch
   or EPERM for lack of privilege.
 */
-typedef int mpo_mount_check_stat_t(
-	kauth_cred_t cred,
-	struct mount *mp,
-	struct label *mntlabel
-);
+typedef int mpo_mount_check_stat_t(kauth_cred_t cred, struct mount *mp, struct label *mntlabel);
 /**
   @brief Access control check for unmounting a filesystem
   @param cred Subject credential
@@ -1819,11 +1498,7 @@ typedef int mpo_mount_check_stat_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_mount_check_umount_t(
-	kauth_cred_t cred,
-	struct mount *mp,
-	struct label *mlabel
-);
+typedef int mpo_mount_check_umount_t(kauth_cred_t cred, struct mount *mp, struct label *mlabel);
 /**
   @brief Create mount labels
   @param cred Subject credential
@@ -1834,11 +1509,8 @@ typedef int mpo_mount_check_umount_t(
   Fill out the labels on the mount point being created by the supplied
   user credential.  This call is made when file systems are first mounted.
 */
-typedef void mpo_mount_label_associate_t(
-	kauth_cred_t cred,
-	struct mount *mp,
-	struct label *mntlabel
-);
+typedef void mpo_mount_label_associate_t(kauth_cred_t cred, struct mount *mp,
+                                         struct label *mntlabel);
 /**
   @brief Destroy mount label
   @param label The label to be destroyed
@@ -1848,9 +1520,7 @@ typedef void mpo_mount_label_associate_t(
   internal storage associated with the label so that it may be
   destroyed.
 */
-typedef void mpo_mount_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_mount_label_destroy_t(struct label *label);
 /**
   @brief Externalize a mount point label
   @param label Label to be externalized
@@ -1870,11 +1540,7 @@ typedef void mpo_mount_label_destroy_t(
   externalizing the label data.
 
 */
-typedef int mpo_mount_label_externalize_t(
-	struct label *label,
-	char *element_name,
-	struct sbuf *sb
-);
+typedef int mpo_mount_label_externalize_t(struct label *label, char *element_name, struct sbuf *sb);
 /**
   @brief Initialize mount point label
   @param label New label to initialize
@@ -1887,9 +1553,7 @@ typedef int mpo_mount_label_externalize_t(
   a default label separately from the label of the mount point
   itself.  Sleeping is permitted.
 */
-typedef void mpo_mount_label_init_t(
-	struct label *label
-);
+typedef void mpo_mount_label_init_t(struct label *label);
 /**
   @brief Internalize a mount point label
   @param label Label to be internalized
@@ -1910,11 +1574,8 @@ typedef void mpo_mount_label_init_t(
   while internalizing the label data.
 
 */
-typedef int mpo_mount_label_internalize_t(
-	struct label *label,
-	char *element_name,
-	char *element_data
-);
+typedef int mpo_mount_label_internalize_t(struct label *label, char *element_name,
+                                          char *element_data);
 /**
   @brief Set the label on an IPv4 datagram fragment
   @param datagram Datagram being fragmented
@@ -1926,12 +1587,8 @@ typedef int mpo_mount_label_internalize_t(
   Policies implementing mbuf labels will typically copy the label from the
   source datagram to the new fragment.
 */
-typedef void mpo_netinet_fragment_t(
-	struct mbuf *datagram,
-	struct label *datagramlabel,
-	struct mbuf *fragment,
-	struct label *fragmentlabel
-);
+typedef void mpo_netinet_fragment_t(struct mbuf *datagram, struct label *datagramlabel,
+                                    struct mbuf *fragment, struct label *fragmentlabel);
 /**
   @brief Set the label on an ICMP reply
   @param m mbuf containing the ICMP reply
@@ -1941,10 +1598,7 @@ typedef void mpo_netinet_fragment_t(
   an ICMP packet being sent in response to an IP packet.  This may
   be called in response to a bad packet or an ICMP request.
 */
-typedef void mpo_netinet_icmp_reply_t(
-	struct mbuf *m,
-	struct label *mlabel
-);
+typedef void mpo_netinet_icmp_reply_t(struct mbuf *m, struct label *mlabel);
 /**
   @brief Set the label on a TCP reply
   @param m mbuf containing the TCP reply
@@ -1952,10 +1606,7 @@ typedef void mpo_netinet_icmp_reply_t(
 
   Called for outgoing TCP packets not associated with an actual socket.
 */
-typedef void mpo_netinet_tcp_reply_t(
-	struct mbuf *m,
-	struct label *mlabel
-);
+typedef void mpo_netinet_tcp_reply_t(struct mbuf *m, struct label *mlabel);
 /**
   @brief Access control check for pipe ioctl
   @param cred Subject credential
@@ -1974,12 +1625,8 @@ typedef void mpo_netinet_tcp_reply_t(
   errno should be returned.
 
 */
-typedef int mpo_pipe_check_ioctl_t(
-	kauth_cred_t cred,
-	struct pipe *cpipe,
-	struct label *pipelabel,
-	unsigned int cmd
-);
+typedef int mpo_pipe_check_ioctl_t(kauth_cred_t cred, struct pipe *cpipe, struct label *pipelabel,
+                                   unsigned int cmd);
 /**
   @brief Access control check for pipe kqfilter
   @param cred Subject credential
@@ -1993,12 +1640,8 @@ typedef int mpo_pipe_check_ioctl_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_pipe_check_kqfilter_t(
-	kauth_cred_t cred,
-	struct knote *kn,
-	struct pipe *cpipe,
-	struct label *pipelabel
-);
+typedef int mpo_pipe_check_kqfilter_t(kauth_cred_t cred, struct knote *kn, struct pipe *cpipe,
+                                      struct label *pipelabel);
 /**
   @brief Access control check for pipe relabel
   @param cred Subject credential
@@ -2014,12 +1657,8 @@ typedef int mpo_pipe_check_kqfilter_t(
   errno should be returned.
 
 */
-typedef int mpo_pipe_check_label_update_t(
-	kauth_cred_t cred,
-	struct pipe *cpipe,
-	struct label *pipelabel,
-	struct label *newlabel
-);
+typedef int mpo_pipe_check_label_update_t(kauth_cred_t cred, struct pipe *cpipe,
+                                          struct label *pipelabel, struct label *newlabel);
 /**
   @brief Access control check for pipe read
   @param cred Subject credential
@@ -2034,11 +1673,7 @@ typedef int mpo_pipe_check_label_update_t(
   errno should be returned.
 
 */
-typedef int mpo_pipe_check_read_t(
-	kauth_cred_t cred,
-	struct pipe *cpipe,
-	struct label *pipelabel
-);
+typedef int mpo_pipe_check_read_t(kauth_cred_t cred, struct pipe *cpipe, struct label *pipelabel);
 /**
   @brief Access control check for pipe select
   @param cred Subject credential
@@ -2054,12 +1689,8 @@ typedef int mpo_pipe_check_read_t(
   errno should be returned.
 
 */
-typedef int mpo_pipe_check_select_t(
-	kauth_cred_t cred,
-	struct pipe *cpipe,
-	struct label *pipelabel,
-	int which
-);
+typedef int mpo_pipe_check_select_t(kauth_cred_t cred, struct pipe *cpipe, struct label *pipelabel,
+                                    int which);
 /**
   @brief Access control check for pipe stat
   @param cred Subject credential
@@ -2074,11 +1705,7 @@ typedef int mpo_pipe_check_select_t(
   errno should be returned.
 
 */
-typedef int mpo_pipe_check_stat_t(
-	kauth_cred_t cred,
-	struct pipe *cpipe,
-	struct label *pipelabel
-);
+typedef int mpo_pipe_check_stat_t(kauth_cred_t cred, struct pipe *cpipe, struct label *pipelabel);
 /**
   @brief Access control check for pipe write
   @param cred Subject credential
@@ -2093,11 +1720,7 @@ typedef int mpo_pipe_check_stat_t(
   errno should be returned.
 
 */
-typedef int mpo_pipe_check_write_t(
-	kauth_cred_t cred,
-	struct pipe *cpipe,
-	struct label *pipelabel
-);
+typedef int mpo_pipe_check_write_t(kauth_cred_t cred, struct pipe *cpipe, struct label *pipelabel);
 /**
   @brief Create a pipe label
   @param cred Subject credential
@@ -2109,11 +1732,8 @@ typedef int mpo_pipe_check_write_t(
   XXXPIPE(for one or both sides of the pipe?).
 
 */
-typedef void mpo_pipe_label_associate_t(
-	kauth_cred_t cred,
-	struct pipe *cpipe,
-	struct label *pipelabel
-);
+typedef void mpo_pipe_label_associate_t(kauth_cred_t cred, struct pipe *cpipe,
+                                        struct label *pipelabel);
 /**
   @brief Copy a pipe label
   @param src Source pipe label
@@ -2123,10 +1743,7 @@ typedef void mpo_pipe_label_associate_t(
   XXXPIPE Describe when this is used: most likely during pipe creation to
           copy from rpipe to wpipe.
 */
-typedef void mpo_pipe_label_copy_t(
-	struct label *src,
-	struct label *dest
-);
+typedef void mpo_pipe_label_copy_t(struct label *src, struct label *dest);
 /**
   @brief Destroy pipe label
   @param label The label to be destroyed
@@ -2135,9 +1752,7 @@ typedef void mpo_pipe_label_copy_t(
   policy modules should free any internal storage associated with the
   label so that it may be destroyed.
 */
-typedef void mpo_pipe_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_pipe_label_destroy_t(struct label *label);
 /**
   @brief Externalize a pipe label
   @param label Label to be externalized
@@ -2158,11 +1773,7 @@ typedef void mpo_pipe_label_destroy_t(
   externalizing the label data.
 
 */
-typedef int mpo_pipe_label_externalize_t(
-	struct label *label,
-	char *element_name,
-	struct sbuf *sb
-);
+typedef int mpo_pipe_label_externalize_t(struct label *label, char *element_name, struct sbuf *sb);
 /**
   @brief Initialize pipe label
   @param label New label to initialize
@@ -2170,9 +1781,7 @@ typedef int mpo_pipe_label_externalize_t(
   Initialize label storage for use with a newly instantiated pipe object.
   Sleeping is permitted.
 */
-typedef void mpo_pipe_label_init_t(
-	struct label *label
-);
+typedef void mpo_pipe_label_init_t(struct label *label);
 /**
   @brief Internalize a pipe label
   @param label Label to be internalized
@@ -2193,11 +1802,8 @@ typedef void mpo_pipe_label_init_t(
   while internalizing the label data.
 
 */
-typedef int mpo_pipe_label_internalize_t(
-	struct label *label,
-	char *element_name,
-	char *element_data
-);
+typedef int mpo_pipe_label_internalize_t(struct label *label, char *element_name,
+                                         char *element_data);
 /**
   @brief Update a pipe label
   @param cred Subject credential
@@ -2212,12 +1818,8 @@ typedef int mpo_pipe_label_internalize_t(
   update oldlabel using the label stored in the newlabel parameter.
 
 */
-typedef void mpo_pipe_label_update_t(
-	kauth_cred_t cred,
-	struct pipe *cpipe,
-	struct label *oldlabel,
-	struct label *newlabel
-);
+typedef void mpo_pipe_label_update_t(kauth_cred_t cred, struct pipe *cpipe, struct label *oldlabel,
+                                     struct label *newlabel);
 /**
   @brief Policy unload event
   @param mpc MAC policy configuration
@@ -2234,9 +1836,7 @@ typedef void mpo_pipe_label_update_t(
 
   @see MPC_LOADTIME_FLAG_UNLOADOK
 */
-typedef void mpo_policy_destroy_t(
-	struct mac_policy_conf *mpc
-);
+typedef void mpo_policy_destroy_t(struct mac_policy_conf *mpc);
 /**
   @brief Policy initialization event
   @param mpc MAC policy configuration
@@ -2258,9 +1858,7 @@ typedef void mpo_policy_destroy_t(
   sleep operations cannot be performed, and calls out to other kernel
   subsystems must be made with caution.
 */
-typedef void mpo_policy_init_t(
-	struct mac_policy_conf *mpc
-);
+typedef void mpo_policy_init_t(struct mac_policy_conf *mpc);
 /**
   @brief Policy BSD initialization event
   @param mpc MAC policy configuration
@@ -2280,9 +1878,7 @@ typedef void mpo_policy_init_t(
   sleep operations cannot be performed, and calls out to other kernel
   subsystems must be made with caution.
 */
-typedef void mpo_policy_initbsd_t(
-	struct mac_policy_conf *mpc
-);
+typedef void mpo_policy_initbsd_t(struct mac_policy_conf *mpc);
 /**
   @brief Policy extension service
   @param p Calling process
@@ -2310,11 +1906,7 @@ typedef void mpo_policy_initbsd_t(
   @return In the event of an error, an appropriate value for errno
   should be returned, otherwise return 0 upon success.
 */
-typedef int mpo_policy_syscall_t(
-	struct proc *p,
-	int call,
-	user_addr_t arg
-);
+typedef int mpo_policy_syscall_t(struct proc *p, int call, user_addr_t arg);
 /**
   @brief Access control check for copying a send right to another task
   @param task Label of the sender task
@@ -2331,10 +1923,7 @@ typedef int mpo_policy_syscall_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_copy_send_t(
-	struct label *task,
-	struct label *port
-);
+typedef int mpo_port_check_copy_send_t(struct label *task, struct label *port);
 /**
   @brief Access control check for obtaining a receive right
   @param task Label of the receiving task
@@ -2351,10 +1940,7 @@ typedef int mpo_port_check_copy_send_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_hold_receive_t(
-	struct label *task,
-	struct label *port
-);
+typedef int mpo_port_check_hold_receive_t(struct label *task, struct label *port);
 /**
   @brief Access control check for obtaining a send once right
   @param task Label of the receiving task
@@ -2370,10 +1956,7 @@ typedef int mpo_port_check_hold_receive_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_hold_send_once_t(
-	struct label *task,
-	struct label *port
-);
+typedef int mpo_port_check_hold_send_once_t(struct label *task, struct label *port);
 /**
   @brief Access control check for obtaining a send right
   @param task Label of the receiving task
@@ -2389,10 +1972,7 @@ typedef int mpo_port_check_hold_send_once_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_hold_send_t(
-	struct label *task,
-	struct label *port
-);
+typedef int mpo_port_check_hold_send_t(struct label *task, struct label *port);
 /**
   @brief Access control check for relabelling ports
   @param task Subject's task label
@@ -2409,11 +1989,8 @@ typedef int mpo_port_check_hold_send_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_label_update_t(
-	struct label *task,
-	struct label *oldlabel,
-	struct label *newlabel
-);
+typedef int mpo_port_check_label_update_t(struct label *task, struct label *oldlabel,
+                                          struct label *newlabel);
 /**
   @brief Access control check for producing a send once right from a receive right
   @param task Label of the sender task
@@ -2431,10 +2008,7 @@ typedef int mpo_port_check_label_update_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_make_send_once_t(
-	struct label *task,
-	struct label *port
-);
+typedef int mpo_port_check_make_send_once_t(struct label *task, struct label *port);
 /**
   @brief Access control check for producing a send right from a receive right
   @param task Label of the sender task
@@ -2452,10 +2026,7 @@ typedef int mpo_port_check_make_send_once_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_make_send_t(
-	struct label *task,
-	struct label *port
-);
+typedef int mpo_port_check_make_send_t(struct label *task, struct label *port);
 /**
   @brief Compute access control check for a Mach message-based service
   @param proc Sender's process structure (may be NULL)
@@ -2475,12 +2046,8 @@ typedef int mpo_port_check_make_send_t(
   @return 0 for access granted, nonzero for access denied.
 */
 
-typedef int mpo_port_check_method_t(
-	struct proc *proc,
-	struct label *task,
-	struct label *port,
-	int msgid
-);
+typedef int mpo_port_check_method_t(struct proc *proc, struct label *task, struct label *port,
+                                    int msgid);
 /**
   @brief Access control check for transferring a receive right
   @param task Label of the sender task
@@ -2498,10 +2065,7 @@ typedef int mpo_port_check_method_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_move_receive_t(
-	struct label *task,
-	struct label *port
-);
+typedef int mpo_port_check_move_receive_t(struct label *task, struct label *port);
 /**
   @brief Access control check for transferring a send once right
   @param task Label of the sender task
@@ -2518,10 +2082,7 @@ typedef int mpo_port_check_move_receive_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_move_send_once_t(
-	struct label *task,
-	struct label *port
-);
+typedef int mpo_port_check_move_send_once_t(struct label *task, struct label *port);
 /**
   @brief Access control check for transferring a send right
   @param task Label of the sender task
@@ -2538,10 +2099,7 @@ typedef int mpo_port_check_move_send_once_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_move_send_t(
-	struct label *task,
-	struct label *port
-);
+typedef int mpo_port_check_move_send_t(struct label *task, struct label *port);
 /**
   @brief Access control check for receiving Mach messsages
   @param task Label of the receiving task
@@ -2556,10 +2114,7 @@ typedef int mpo_port_check_move_send_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_receive_t(
-	struct label *task,
-	struct label *sender
-);
+typedef int mpo_port_check_receive_t(struct label *task, struct label *sender);
 /**
   @brief Access control check for sending Mach messsages
   @param task Label of the sender task
@@ -2575,10 +2130,7 @@ typedef int mpo_port_check_receive_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_send_t(
-	struct label *task,
-	struct label *port
-);
+typedef int mpo_port_check_send_t(struct label *task, struct label *port);
 /**
   @brief Generic access control check
   @param subj Caller-provided subject label
@@ -2595,12 +2147,8 @@ typedef int mpo_port_check_send_t(
 
   @return Return 0 if access is granted, non-zero otherwise.
 */
-typedef int mpo_port_check_service_t(
-	struct label *subj,
-	struct label *obj,
-	const char *serv,
-	const char *perm
-);
+typedef int mpo_port_check_service_t(struct label *subj, struct label *obj, const char *serv,
+                                     const char *perm);
 /**
   @brief Assign a label to a new Mach port created by the kernel
   @param portlabel Label for the new port
@@ -2609,10 +2157,7 @@ typedef int mpo_port_check_service_t(
   Assign a label to a new port created by the kernel. If the port is being
   used to reply to a message, isreply is 1 (0 otherwise). The port is locked.
 */
-typedef void mpo_port_label_associate_kernel_t(
-	struct label *portlabel,
-	int isreply
-);
+typedef void mpo_port_label_associate_kernel_t(struct label *portlabel, int isreply);
 /**
   @brief Assign a label to a new Mach port
   @param it Task label of issuer
@@ -2624,11 +2169,8 @@ typedef void mpo_port_label_associate_kernel_t(
   The target task is the one which recieves the first right for this port.
   Both task labels and the port are locked.
 */
-typedef void mpo_port_label_associate_t(
-	struct label *it,
-	struct label *st,
-	struct label *portlabel
-);
+typedef void mpo_port_label_associate_t(struct label *it, struct label *st,
+                                        struct label *portlabel);
 /**
   @brief Request label for new (userspace) object
   @param subj Subject label
@@ -2645,12 +2187,8 @@ typedef void mpo_port_label_associate_t(
 
   @return 0 on success, or an errno value for failure.
 */
-typedef int mpo_port_label_compute_t(
-	struct label *subj,
-	struct label *obj,
-	const char *serv,
-	struct label *out
-);
+typedef int mpo_port_label_compute_t(struct label *subj, struct label *obj, const char *serv,
+                                     struct label *out);
 /**
   @brief Copy a Mach port label
   @param src Source port label
@@ -2659,10 +2197,7 @@ typedef int mpo_port_label_compute_t(
   Copy the Mach port label information from src to dest.  This is used
   to copy user-suplied labels into an existing port.
 */
-typedef void mpo_port_label_copy_t(
-	struct label *src,
-	struct label *dest
-);
+typedef void mpo_port_label_copy_t(struct label *src, struct label *dest);
 /**
   @brief Destroy Mach port label
   @param label The label to be destroyed
@@ -2671,9 +2206,7 @@ typedef void mpo_port_label_copy_t(
   scope, policy modules should free any internal storage associated
   with the label so that it may be destroyed.
 */
-typedef void mpo_port_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_port_label_destroy_t(struct label *label);
 /**
   @brief Initialize Mach port label
   @param label New label to initialize
@@ -2681,9 +2214,7 @@ typedef void mpo_port_label_destroy_t(
   Initialize the label for a newly instantiated Mach port.  Sleeping
   is permitted.
 */
-typedef void mpo_port_label_init_t(
-	struct label *label
-);
+typedef void mpo_port_label_init_t(struct label *label);
 /**
   @brief Update a Mach task port label
   @param cred User credential label to be used as the source
@@ -2697,10 +2228,7 @@ typedef void mpo_port_label_init_t(
   task port label also needs to be updated to reflect the change.
   Both labels are already valid (initialized and created).
 */
-typedef void mpo_port_label_update_cred_t(
-	struct label *cred,
-	struct label *task
-);
+typedef void mpo_port_label_update_cred_t(struct label *cred, struct label *task);
 /**
   @brief Assign a label to a Mach port connected to a kernel object
   @param portlabel Label for the port
@@ -2712,10 +2240,7 @@ typedef void mpo_port_label_update_cred_t(
   mpo_port_label_associate_kernel, or because it is a task port and has a label
   derived from the process and task labels. The port is locked.
 */
-typedef void mpo_port_label_update_kobject_t(
-	struct label *portlabel,
-	int kotype
-);
+typedef void mpo_port_label_update_kobject_t(struct label *portlabel, int kotype);
 /**
   @brief Access control check for POSIX semaphore create
   @param cred Subject credential
@@ -2727,10 +2252,7 @@ typedef void mpo_port_label_update_kobject_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_posixsem_check_create_t(
-	kauth_cred_t cred,
-	const char *name
-);
+typedef int mpo_posixsem_check_create_t(kauth_cred_t cred, const char *name);
 /**
   @brief Access control check for POSIX semaphore open
   @param cred Subject credential
@@ -2743,11 +2265,8 @@ typedef int mpo_posixsem_check_create_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_posixsem_check_open_t(
-	kauth_cred_t cred,
-	struct pseminfo *ps,
-	struct label *semlabel
-);
+typedef int mpo_posixsem_check_open_t(kauth_cred_t cred, struct pseminfo *ps,
+                                      struct label *semlabel);
 /**
   @brief Access control check for POSIX semaphore post
   @param cred Subject credential
@@ -2760,11 +2279,8 @@ typedef int mpo_posixsem_check_open_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_posixsem_check_post_t(
-	kauth_cred_t cred,
-	struct pseminfo *ps,
-	struct label *semlabel
-);
+typedef int mpo_posixsem_check_post_t(kauth_cred_t cred, struct pseminfo *ps,
+                                      struct label *semlabel);
 /**
   @brief Access control check for POSIX semaphore unlink
   @param cred Subject credential
@@ -2778,12 +2294,8 @@ typedef int mpo_posixsem_check_post_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_posixsem_check_unlink_t(
-	kauth_cred_t cred,
-	struct pseminfo *ps,
-	struct label *semlabel,
-	const char *name
-);
+typedef int mpo_posixsem_check_unlink_t(kauth_cred_t cred, struct pseminfo *ps,
+                                        struct label *semlabel, const char *name);
 /**
   @brief Access control check for POSIX semaphore wait
   @param cred Subject credential
@@ -2796,11 +2308,8 @@ typedef int mpo_posixsem_check_unlink_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_posixsem_check_wait_t(
-	kauth_cred_t cred,
-	struct pseminfo *ps,
-	struct label *semlabel
-);
+typedef int mpo_posixsem_check_wait_t(kauth_cred_t cred, struct pseminfo *ps,
+                                      struct label *semlabel);
 /**
   @brief Create a POSIX semaphore label
   @param cred Subject credential
@@ -2813,12 +2322,8 @@ typedef int mpo_posixsem_check_wait_t(
   appropriate initial label value should be assigned to the object and
   stored in semalabel.
 */
-typedef void mpo_posixsem_label_associate_t(
-	kauth_cred_t cred,
-	struct pseminfo *ps,
-	struct label *semlabel,
-	const char *name
-);
+typedef void mpo_posixsem_label_associate_t(kauth_cred_t cred, struct pseminfo *ps,
+                                            struct label *semlabel, const char *name);
 /**
   @brief Destroy POSIX semaphore label
   @param label The label to be destroyed
@@ -2827,9 +2332,7 @@ typedef void mpo_posixsem_label_associate_t(
   going out of scope, policy modules should free any internal storage
   associated with the label so that it may be destroyed.
 */
-typedef void mpo_posixsem_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_posixsem_label_destroy_t(struct label *label);
 /**
   @brief Initialize POSIX semaphore label
   @param label New label to initialize
@@ -2837,9 +2340,7 @@ typedef void mpo_posixsem_label_destroy_t(
   Initialize the label for a newly instantiated POSIX semaphore. Sleeping
   is permitted.
 */
-typedef void mpo_posixsem_label_init_t(
-	struct label *label
-);
+typedef void mpo_posixsem_label_init_t(struct label *label);
 /**
   @brief Access control check for POSIX shared memory region create
   @param cred Subject credential
@@ -2851,10 +2352,7 @@ typedef void mpo_posixsem_label_init_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_posixshm_check_create_t(
-	kauth_cred_t cred,
-	const char *name
-);
+typedef int mpo_posixshm_check_create_t(kauth_cred_t cred, const char *name);
 /**
   @brief Access control check for mapping POSIX shared memory
   @param cred Subject credential
@@ -2869,13 +2367,8 @@ typedef int mpo_posixshm_check_create_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_posixshm_check_mmap_t(
-	kauth_cred_t cred,
-	struct pshminfo *ps,
-	struct label *shmlabel,
-	int prot,
-	int flags
-);
+typedef int mpo_posixshm_check_mmap_t(kauth_cred_t cred, struct pshminfo *ps,
+                                      struct label *shmlabel, int prot, int flags);
 /**
   @brief Access control check for POSIX shared memory region open
   @param cred Subject credential
@@ -2889,12 +2382,8 @@ typedef int mpo_posixshm_check_mmap_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_posixshm_check_open_t(
-	kauth_cred_t cred,
-	struct pshminfo *ps,
-	struct label *shmlabel,
-	int fflags
-);
+typedef int mpo_posixshm_check_open_t(kauth_cred_t cred, struct pshminfo *ps,
+                                      struct label *shmlabel, int fflags);
 /**
   @brief Access control check for POSIX shared memory stat
   @param cred Subject credential
@@ -2907,11 +2396,8 @@ typedef int mpo_posixshm_check_open_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_posixshm_check_stat_t(
-	kauth_cred_t cred,
-	struct pshminfo *ps,
-	struct label *shmlabel
-);
+typedef int mpo_posixshm_check_stat_t(kauth_cred_t cred, struct pshminfo *ps,
+                                      struct label *shmlabel);
 /**
   @brief Access control check for POSIX shared memory truncate
   @param cred Subject credential
@@ -2925,12 +2411,8 @@ typedef int mpo_posixshm_check_stat_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_posixshm_check_truncate_t(
-	kauth_cred_t cred,
-	struct pshminfo *ps,
-	struct label *shmlabel,
-	off_t len
-);
+typedef int mpo_posixshm_check_truncate_t(kauth_cred_t cred, struct pshminfo *ps,
+                                          struct label *shmlabel, off_t len);
 /**
   @brief Access control check for POSIX shared memory unlink
   @param cred Subject credential
@@ -2944,12 +2426,8 @@ typedef int mpo_posixshm_check_truncate_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_posixshm_check_unlink_t(
-	kauth_cred_t cred,
-	struct pshminfo *ps,
-	struct label *shmlabel,
-	const char *name
-);
+typedef int mpo_posixshm_check_unlink_t(kauth_cred_t cred, struct pshminfo *ps,
+                                        struct label *shmlabel, const char *name);
 /**
   @brief Create a POSIX shared memory region label
   @param cred Subject credential
@@ -2962,12 +2440,8 @@ typedef int mpo_posixshm_check_unlink_t(
   time, an appropriate initial label value should be assigned to the
   object and stored in shmlabel.
 */
-typedef void mpo_posixshm_label_associate_t(
-	kauth_cred_t cred,
-	struct pshminfo *ps,
-	struct label *shmlabel,
-	const char *name
-);
+typedef void mpo_posixshm_label_associate_t(kauth_cred_t cred, struct pshminfo *ps,
+                                            struct label *shmlabel, const char *name);
 /**
   @brief Destroy POSIX shared memory label
   @param label The label to be destroyed
@@ -2977,9 +2451,7 @@ typedef void mpo_posixshm_label_associate_t(
   internal storage associated with the label so that it may be
   destroyed.
 */
-typedef void mpo_posixshm_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_posixshm_label_destroy_t(struct label *label);
 /**
   @brief Initialize POSIX Shared Memory region label
   @param label New label to initialize
@@ -2987,9 +2459,7 @@ typedef void mpo_posixshm_label_destroy_t(
   Initialize the label for newly a instantiated POSIX Shared Memory
   region. Sleeping is permitted.
 */
-typedef void mpo_posixshm_label_init_t(
-	struct label *label
-);
+typedef void mpo_posixshm_label_init_t(struct label *label);
 /**
  @brief Access control check for privileged operations
  @param cred Subject credential
@@ -3002,10 +2472,7 @@ typedef void mpo_posixshm_label_init_t(
 
  @return Return 0 if access is granted, otherwise EPERM should be returned.
 */
-typedef int mpo_priv_check_t(
-	kauth_cred_t cred,
-	int priv
-);
+typedef int mpo_priv_check_t(kauth_cred_t cred, int priv);
 /**
  @brief Grant regular users the ability to perform privileged operations
  @param cred Subject credential
@@ -3025,10 +2492,7 @@ typedef int mpo_priv_check_t(
  @return Return 0 if additional privilege is granted, otherwise EPERM
  should be returned.
 */
-typedef int mpo_priv_grant_t(
-	kauth_cred_t cred,
-	int priv
-);
+typedef int mpo_priv_grant_t(kauth_cred_t cred, int priv);
 /**
   @brief Access control check for debugging process
   @param cred Subject credential
@@ -3043,10 +2507,7 @@ typedef int mpo_priv_grant_t(
   errno should be returned. Suggested failure: EACCES for label mismatch,
   EPERM for lack of privilege, or ESRCH to hide visibility of the target.
 */
-typedef int mpo_proc_check_debug_t(
-	kauth_cred_t cred,
-	struct proc *proc
-);
+typedef int mpo_proc_check_debug_t(kauth_cred_t cred, struct proc *proc);
 /**
   @brief Access control over fork
   @param cred Subject credential
@@ -3057,10 +2518,7 @@ typedef int mpo_proc_check_debug_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_proc_check_fork_t(
-	kauth_cred_t cred,
-	struct proc *proc
-);
+typedef int mpo_proc_check_fork_t(kauth_cred_t cred, struct proc *proc);
 /**
   @brief Access control over pid_suspend and pid_resume
   @param cred Subject credential
@@ -3073,11 +2531,7 @@ typedef int mpo_proc_check_fork_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_proc_check_suspend_resume_t(
-	kauth_cred_t cred,
-	struct proc *proc,
-	int sr
-);
+typedef int mpo_proc_check_suspend_resume_t(kauth_cred_t cred, struct proc *proc, int sr);
 /**
   @brief Access control check for retrieving audit information
   @param cred Subject credential
@@ -3089,9 +2543,7 @@ typedef int mpo_proc_check_suspend_resume_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_proc_check_getaudit_t(
-	kauth_cred_t cred
-);
+typedef int mpo_proc_check_getaudit_t(kauth_cred_t cred);
 /**
   @brief Access control check for retrieving audit user ID
   @param cred Subject credential
@@ -3103,9 +2555,7 @@ typedef int mpo_proc_check_getaudit_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_proc_check_getauid_t(
-	kauth_cred_t cred
-);
+typedef int mpo_proc_check_getauid_t(kauth_cred_t cred);
 /**
   @brief Access control check for retrieving Login Context ID
   @param p0 Calling process
@@ -3120,11 +2570,7 @@ typedef int mpo_proc_check_getauid_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_proc_check_getlcid_t(
-	struct proc *p0,
-	struct proc *p,
-	pid_t pid
-);
+typedef int mpo_proc_check_getlcid_t(struct proc *p0, struct proc *p, pid_t pid);
 /**
   @brief Access control check for retrieving ledger information
   @param cred Subject credential
@@ -3139,11 +2585,7 @@ typedef int mpo_proc_check_getlcid_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_proc_check_ledger_t(
-	kauth_cred_t cred,
-	struct proc *target,
-	int op
-);
+typedef int mpo_proc_check_ledger_t(kauth_cred_t cred, struct proc *target, int op);
 /**
   @brief Access control check for mmap MAP_ANON
   @param proc User process requesting the memory
@@ -3166,15 +2608,8 @@ typedef int mpo_proc_check_ledger_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned. Suggested failure: EPERM for lack of privilege.
 */
-typedef int mpo_proc_check_map_anon_t(
-	struct proc *proc,
-	kauth_cred_t cred,
-	user_addr_t u_addr,
-	user_size_t u_size,
-	int prot,
-	int flags,
-	int *maxprot
-);
+typedef int mpo_proc_check_map_anon_t(struct proc *proc, kauth_cred_t cred, user_addr_t u_addr,
+                                      user_size_t u_size, int prot, int flags, int *maxprot);
 /**
   @brief Access control check for setting memory protections
   @param cred Subject credential
@@ -3190,13 +2625,8 @@ typedef int mpo_proc_check_map_anon_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_proc_check_mprotect_t(
-	kauth_cred_t cred,
-	struct proc *proc,
-	user_addr_t addr,
-	user_size_t size,
-	int prot
-);
+typedef int mpo_proc_check_mprotect_t(kauth_cred_t cred, struct proc *proc, user_addr_t addr,
+                                      user_size_t size, int prot);
 /**
   @brief Access control check for changing scheduling parameters
   @param cred Subject credential
@@ -3209,10 +2639,7 @@ typedef int mpo_proc_check_mprotect_t(
   errno should be returned. Suggested failure: EACCES for label mismatch,
   EPERM for lack of privilege, or ESRCH to limit visibility.
 */
-typedef int mpo_proc_check_sched_t(
-	kauth_cred_t cred,
-	struct proc *proc
-);
+typedef int mpo_proc_check_sched_t(kauth_cred_t cred, struct proc *proc);
 /**
   @brief Access control check for setting audit information
   @param cred Subject credential
@@ -3225,10 +2652,7 @@ typedef int mpo_proc_check_sched_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_proc_check_setaudit_t(
-	kauth_cred_t cred,
-	struct auditinfo_addr *ai
-);
+typedef int mpo_proc_check_setaudit_t(kauth_cred_t cred, struct auditinfo_addr *ai);
 /**
   @brief Access control check for setting audit user ID
   @param cred Subject credential
@@ -3241,10 +2665,7 @@ typedef int mpo_proc_check_setaudit_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_proc_check_setauid_t(
-	kauth_cred_t cred,
-	uid_t auid
-);
+typedef int mpo_proc_check_setauid_t(kauth_cred_t cred, uid_t auid);
 /**
   @brief Access control check for setting the Login Context
   @param p0 Calling process
@@ -3262,12 +2683,7 @@ typedef int mpo_proc_check_setauid_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_proc_check_setlcid_t(
-	struct proc *p0,
-	struct proc *p,
-	pid_t pid,
-	pid_t lcid
-);
+typedef int mpo_proc_check_setlcid_t(struct proc *p0, struct proc *p, pid_t pid, pid_t lcid);
 /**
   @brief Access control check for delivering signal
   @param cred Subject credential
@@ -3285,11 +2701,7 @@ typedef int mpo_proc_check_setlcid_t(
   errno should be returned. Suggested failure: EACCES for label mismatch,
   EPERM for lack of privilege, or ESRCH to limit visibility.
 */
-typedef int mpo_proc_check_signal_t(
-	kauth_cred_t cred,
-	struct proc *proc,
-	int signum
-);
+typedef int mpo_proc_check_signal_t(kauth_cred_t cred, struct proc *proc, int signum);
 /**
   @brief Access control check for wait
   @param cred Subject credential
@@ -3306,10 +2718,7 @@ typedef int mpo_proc_check_signal_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_proc_check_wait_t(
-	kauth_cred_t cred,
-	struct proc *proc
-);
+typedef int mpo_proc_check_wait_t(kauth_cred_t cred, struct proc *proc);
 /**
   @brief Destroy process label
   @param label The label to be destroyed
@@ -3318,9 +2727,7 @@ typedef int mpo_proc_check_wait_t(
   out of scope, policy modules should free any internal storage
   associated with the label so that it may be destroyed.
 */
-typedef void mpo_proc_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_proc_label_destroy_t(struct label *label);
 /**
   @brief Initialize process label
   @param label New label to initialize
@@ -3333,9 +2740,7 @@ typedef void mpo_proc_label_destroy_t(
   store a label in the process structure until it is safe to update
   the user credential label.  Sleeping is permitted.
 */
-typedef void mpo_proc_label_init_t(
-	struct label *label
-);
+typedef void mpo_proc_label_init_t(struct label *label);
 /**
   @brief Access control check for socket accept
   @param cred Subject credential
@@ -3348,11 +2753,7 @@ typedef void mpo_proc_label_init_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_accept_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *socklabel
-);
+typedef int mpo_socket_check_accept_t(kauth_cred_t cred, socket_t so, struct label *socklabel);
 /**
   @brief Access control check for a pending socket accept
   @param cred Subject credential
@@ -3366,12 +2767,8 @@ typedef int mpo_socket_check_accept_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_accepted_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *socklabel,
-	struct sockaddr *addr
-);
+typedef int mpo_socket_check_accepted_t(kauth_cred_t cred, socket_t so, struct label *socklabel,
+                                        struct sockaddr *addr);
 /**
   @brief Access control check for socket bind
   @param cred Subject credential
@@ -3385,12 +2782,8 @@ typedef int mpo_socket_check_accepted_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_bind_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *socklabel,
-	struct sockaddr *addr
-);
+typedef int mpo_socket_check_bind_t(kauth_cred_t cred, socket_t so, struct label *socklabel,
+                                    struct sockaddr *addr);
 /**
   @brief Access control check for socket connect
   @param cred Subject credential
@@ -3404,12 +2797,8 @@ typedef int mpo_socket_check_bind_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_connect_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *socklabel,
-	struct sockaddr *addr
-);
+typedef int mpo_socket_check_connect_t(kauth_cred_t cred, socket_t so, struct label *socklabel,
+                                       struct sockaddr *addr);
 /**
   @brief Access control check for socket() system call.
   @param cred Subject credential
@@ -3423,12 +2812,7 @@ typedef int mpo_socket_check_connect_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_create_t(
-	kauth_cred_t cred,
-	int domain,
-	int type,
-	int protocol
-);
+typedef int mpo_socket_check_create_t(kauth_cred_t cred, int domain, int type, int protocol);
 /**
   @brief Access control check for delivering data to a user's receieve queue
   @param so The socket data is being delivered to
@@ -3468,12 +2852,8 @@ typedef int mpo_socket_check_create_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_deliver_t(
-	socket_t so,
-	struct label *so_label,
-	struct mbuf *m,
-	struct label *m_label
-);
+typedef int mpo_socket_check_deliver_t(socket_t so, struct label *so_label, struct mbuf *m,
+                                       struct label *m_label);
 /**
   @brief Access control check for socket kqfilter
   @param cred Subject credential
@@ -3487,12 +2867,8 @@ typedef int mpo_socket_check_deliver_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_kqfilter_t(
-	kauth_cred_t cred,
-	struct knote *kn,
-	socket_t so,
-	struct label *socklabel
-);
+typedef int mpo_socket_check_kqfilter_t(kauth_cred_t cred, struct knote *kn, socket_t so,
+                                        struct label *socklabel);
 /**
   @brief Access control check for socket relabel
   @param cred Subject credential
@@ -3506,12 +2882,8 @@ typedef int mpo_socket_check_kqfilter_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_label_update_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *so_label,
-	struct label *newlabel
-);
+typedef int mpo_socket_check_label_update_t(kauth_cred_t cred, socket_t so, struct label *so_label,
+                                            struct label *newlabel);
 /**
   @brief Access control check for socket listen
   @param cred Subject credential
@@ -3524,11 +2896,7 @@ typedef int mpo_socket_check_label_update_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_listen_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *socklabel
-);
+typedef int mpo_socket_check_listen_t(kauth_cred_t cred, socket_t so, struct label *socklabel);
 /**
   @brief Access control check for socket receive
   @param cred Subject credential
@@ -3541,11 +2909,7 @@ typedef int mpo_socket_check_listen_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_receive_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *socklabel
-);
+typedef int mpo_socket_check_receive_t(kauth_cred_t cred, socket_t so, struct label *socklabel);
 
 /**                                                                                               
   @brief Access control check for socket receive                                                  
@@ -3560,13 +2924,8 @@ typedef int mpo_socket_check_receive_t(
   @return Return 0 if access if granted, otherwise an appropriate                                 
   value for errno should be returned.                                                             
 */
-typedef int mpo_socket_check_received_t(
-					kauth_cred_t cred,
-					struct socket *sock,
-					struct label *socklabel,
-					struct sockaddr *saddr
-					);
-
+typedef int mpo_socket_check_received_t(kauth_cred_t cred, struct socket *sock,
+                                        struct label *socklabel, struct sockaddr *saddr);
 
 /**
   @brief Access control check for socket select
@@ -3581,12 +2940,8 @@ typedef int mpo_socket_check_received_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_select_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *socklabel,
-	int which
-);
+typedef int mpo_socket_check_select_t(kauth_cred_t cred, socket_t so, struct label *socklabel,
+                                      int which);
 /**
   @brief Access control check for socket send
   @param cred Subject credential
@@ -3600,12 +2955,8 @@ typedef int mpo_socket_check_select_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_send_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *socklabel,
-	struct sockaddr *addr
-);
+typedef int mpo_socket_check_send_t(kauth_cred_t cred, socket_t so, struct label *socklabel,
+                                    struct sockaddr *addr);
 /**
   @brief Access control check for retrieving socket status
   @param cred Subject credential
@@ -3618,11 +2969,7 @@ typedef int mpo_socket_check_send_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_stat_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *socklabel
-);
+typedef int mpo_socket_check_stat_t(kauth_cred_t cred, socket_t so, struct label *socklabel);
 /**
   @brief Access control check for setting socket options
   @param cred Subject credential
@@ -3636,12 +2983,8 @@ typedef int mpo_socket_check_stat_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_setsockopt_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *socklabel,
-	struct sockopt *sopt
-);
+typedef int mpo_socket_check_setsockopt_t(kauth_cred_t cred, socket_t so, struct label *socklabel,
+                                          struct sockopt *sopt);
 /**
   @brief Access control check for getting socket options
   @param cred Subject credential
@@ -3655,12 +2998,8 @@ typedef int mpo_socket_check_setsockopt_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_socket_check_getsockopt_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *socklabel,
-	struct sockopt *sopt
-);
+typedef int mpo_socket_check_getsockopt_t(kauth_cred_t cred, socket_t so, struct label *socklabel,
+                                          struct sockopt *sopt);
 /**
   @brief Label a socket
   @param oldsock Listening socket
@@ -3672,12 +3011,8 @@ typedef int mpo_socket_check_getsockopt_t(
   function labels the new socket based on the existing listen(2)ing
   socket.
 */
-typedef void mpo_socket_label_associate_accept_t(
-	socket_t oldsock,
-	struct label *oldlabel,
-	socket_t newsock,
-	struct label *newlabel
-);
+typedef void mpo_socket_label_associate_accept_t(socket_t oldsock, struct label *oldlabel,
+                                                 socket_t newsock, struct label *newlabel);
 /**
   @brief Assign a label to a new socket
   @param cred Credential of the owning process
@@ -3690,11 +3025,7 @@ typedef void mpo_socket_label_associate_accept_t(
   credentials may be null if the socket is being created by the
   kernel.
 */
-typedef void mpo_socket_label_associate_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *solabel
-);
+typedef void mpo_socket_label_associate_t(kauth_cred_t cred, socket_t so, struct label *solabel);
 /**
   @brief Copy a socket label
   @param src Source label
@@ -3702,10 +3033,7 @@ typedef void mpo_socket_label_associate_t(
 
   Copy the socket label information in src into dest.
 */
-typedef void mpo_socket_label_copy_t(
-	struct label *src,
-	struct label *dest
-);
+typedef void mpo_socket_label_copy_t(struct label *src, struct label *dest);
 /**
   @brief Destroy socket label
   @param label The label to be destroyed
@@ -3714,9 +3042,7 @@ typedef void mpo_socket_label_copy_t(
   scope, policy modules should free any internal storage associated
   with the label so that it may be destroyed.
 */
-typedef void mpo_socket_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_socket_label_destroy_t(struct label *label);
 /**
   @brief Externalize a socket label
   @param label Label to be externalized
@@ -3734,11 +3060,8 @@ typedef void mpo_socket_label_destroy_t(
   @return In the event of an error, an appropriate value for errno
   should be returned, otherwise return 0 upon success.
 */
-typedef int mpo_socket_label_externalize_t(
-	struct label *label,
-	char *element_name,
-	struct sbuf *sb
-);
+typedef int mpo_socket_label_externalize_t(struct label *label, char *element_name,
+                                           struct sbuf *sb);
 /**
   @brief Initialize socket label
   @param label New label to initialize
@@ -3755,10 +3078,7 @@ typedef int mpo_socket_label_externalize_t(
   @return In the event of an error, an appropriate value for errno
   should be returned, otherwise return 0 upon success.
 */
-typedef int mpo_socket_label_init_t(
-	struct label *label,
-	int waitok
-);
+typedef int mpo_socket_label_init_t(struct label *label, int waitok);
 /**
   @brief Internalize a socket label
   @param label Label to be filled in
@@ -3775,11 +3095,8 @@ typedef int mpo_socket_label_init_t(
   @return In the event of an error, an appropriate value for errno
   should be returned, otherwise return 0 upon success.
 */
-typedef int mpo_socket_label_internalize_t(
-	struct label *label,
-	char *element_name,
-	char *element_data
-);
+typedef int mpo_socket_label_internalize_t(struct label *label, char *element_name,
+                                           char *element_data);
 /**
   @brief Relabel socket
   @param cred Subject credential
@@ -3793,12 +3110,8 @@ typedef int mpo_socket_label_internalize_t(
 
   @warning XXX This entry point will likely change in future versions.
 */
-typedef void mpo_socket_label_update_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *so_label,
-	struct label *newlabel
-);
+typedef void mpo_socket_label_update_t(kauth_cred_t cred, socket_t so, struct label *so_label,
+                                       struct label *newlabel);
 /**
   @brief Set the peer label on a socket from mbuf
   @param m Mbuf chain received on socket so
@@ -3821,12 +3134,8 @@ typedef void mpo_socket_label_update_t(
   Instead, it is up to the policies to determine how to replace the label data.
   Most policies should be able to replace the data inline.
 */
-typedef void mpo_socketpeer_label_associate_mbuf_t(
-	struct mbuf *m,
-	struct label *m_label,
-	socket_t so,
-	struct label *so_label
-);
+typedef void mpo_socketpeer_label_associate_mbuf_t(struct mbuf *m, struct label *m_label,
+                                                   socket_t so, struct label *so_label);
 /**
   @brief Set the peer label on a socket from socket
   @param source Local socket
@@ -3841,12 +3150,8 @@ typedef void mpo_socketpeer_label_associate_mbuf_t(
   Note that this call is only made on connection; it is currently not updated
   during communication.
 */
-typedef void mpo_socketpeer_label_associate_socket_t(
-	socket_t source,
-	struct label *sourcelabel,
-	socket_t target,
-	struct label *targetlabel
-);
+typedef void mpo_socketpeer_label_associate_socket_t(socket_t source, struct label *sourcelabel,
+                                                     socket_t target, struct label *targetlabel);
 /**
   @brief Destroy socket peer label
   @param label The peer label to be destroyed
@@ -3855,9 +3160,7 @@ typedef void mpo_socketpeer_label_associate_socket_t(
   scope, policy modules should free any internal storage associated
   with the label so that it may be destroyed.
 */
-typedef void mpo_socketpeer_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_socketpeer_label_destroy_t(struct label *label);
 /**
   @brief Externalize a socket peer label
   @param label Label to be externalized
@@ -3875,11 +3178,8 @@ typedef void mpo_socketpeer_label_destroy_t(
   @return In the event of an error, an appropriate value for errno
   should be returned, otherwise return 0 upon success.
 */
-typedef int mpo_socketpeer_label_externalize_t(
-	struct label *label,
-	char *element_name,
-	struct sbuf *sb
-);
+typedef int mpo_socketpeer_label_externalize_t(struct label *label, char *element_name,
+                                               struct sbuf *sb);
 /**
   @brief Initialize socket peer label
   @param label New label to initialize
@@ -3897,10 +3197,7 @@ typedef int mpo_socketpeer_label_externalize_t(
   @return In the event of an error, an appropriate value for errno
   should be returned, otherwise return 0 upon success.
 */
-typedef int mpo_socketpeer_label_init_t(
-	struct label *label,
-	int waitok
-);
+typedef int mpo_socketpeer_label_init_t(struct label *label, int waitok);
 /**
   @brief Access control check for enabling accounting
   @param cred Subject credential
@@ -3917,11 +3214,7 @@ typedef int mpo_socketpeer_label_init_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_acct_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *vlabel
-);
+typedef int mpo_system_check_acct_t(kauth_cred_t cred, struct vnode *vp, struct label *vlabel);
 /**
   @brief Access control check for audit
   @param cred Subject credential
@@ -3934,11 +3227,7 @@ typedef int mpo_system_check_acct_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_audit_t(
-	kauth_cred_t cred,
-	void *record,
-	int length
-);
+typedef int mpo_system_check_audit_t(kauth_cred_t cred, void *record, int length);
 /**
   @brief Access control check for controlling audit
   @param cred Subject credential
@@ -3952,11 +3241,7 @@ typedef int mpo_system_check_audit_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_auditctl_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *vl
-);
+typedef int mpo_system_check_auditctl_t(kauth_cred_t cred, struct vnode *vp, struct label *vl);
 /**
   @brief Access control check for manipulating auditing
   @param cred Subject credential
@@ -3968,10 +3253,7 @@ typedef int mpo_system_check_auditctl_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_auditon_t(
-	kauth_cred_t cred,
-	int cmd
-);
+typedef int mpo_system_check_auditon_t(kauth_cred_t cred, int cmd);
 /**
   @brief Access control check for using CHUD facilities
   @param cred Subject credential
@@ -3982,9 +3264,7 @@ typedef int mpo_system_check_auditon_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_chud_t(
-	kauth_cred_t cred
-);
+typedef int mpo_system_check_chud_t(kauth_cred_t cred);
 /**
   @brief Access control check for obtaining the host control port
   @param cred Subject credential
@@ -3994,9 +3274,7 @@ typedef int mpo_system_check_chud_t(
 
   @return Return 0 if access is granted, or non-zero otherwise.
 */
-typedef int mpo_system_check_host_priv_t(
-	kauth_cred_t cred
-);
+typedef int mpo_system_check_host_priv_t(kauth_cred_t cred);
 /**
   @brief Access control check for calling NFS services
   @param cred Subject credential
@@ -4007,9 +3285,7 @@ typedef int mpo_system_check_host_priv_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_nfsd_t(
-	kauth_cred_t cred
-);
+typedef int mpo_system_check_nfsd_t(kauth_cred_t cred);
 /**
   @brief Access control check for reboot
   @param cred Subject credential
@@ -4021,10 +3297,7 @@ typedef int mpo_system_check_nfsd_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_reboot_t(
-	kauth_cred_t cred,
-	int howto
-);
+typedef int mpo_system_check_reboot_t(kauth_cred_t cred, int howto);
 /**
   @brief Access control check for setting system clock
   @param cred Subject credential
@@ -4035,9 +3308,7 @@ typedef int mpo_system_check_reboot_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_settime_t(
-	kauth_cred_t cred
-);
+typedef int mpo_system_check_settime_t(kauth_cred_t cred);
 /**
   @brief Access control check for removing swap devices
   @param cred Subject credential
@@ -4050,11 +3321,7 @@ typedef int mpo_system_check_settime_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_swapoff_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label
-);
+typedef int mpo_system_check_swapoff_t(kauth_cred_t cred, struct vnode *vp, struct label *label);
 /**
   @brief Access control check for adding swap devices
   @param cred Subject credential
@@ -4067,11 +3334,7 @@ typedef int mpo_system_check_swapoff_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_swapon_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label
-);
+typedef int mpo_system_check_swapon_t(kauth_cred_t cred, struct vnode *vp, struct label *label);
 /**
   @brief Access control check for sysctl
   @param cred Subject credential
@@ -4093,16 +3356,11 @@ typedef int mpo_system_check_swapon_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_sysctl_t(
-	kauth_cred_t cred,
-	int *name,
-	u_int namelen,
-	user_addr_t old,	/* NULLOK */
-	user_addr_t oldlenp,	/* NULLOK */
-	int inkernel,
-	user_addr_t newvalue,	/* NULLOK */
-	size_t newlen
-);
+typedef int mpo_system_check_sysctl_t(kauth_cred_t cred, int *name, u_int namelen,
+                                      user_addr_t old,                    /* NULLOK */
+                                      user_addr_t oldlenp,                /* NULLOK */
+                                      int inkernel, user_addr_t newvalue, /* NULLOK */
+                                      size_t newlen);
 /**
   @brief Access control check for kas_info
   @param cred Subject credential
@@ -4115,10 +3373,7 @@ typedef int mpo_system_check_sysctl_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_system_check_kas_info_t(
-	kauth_cred_t cred,
-	int selector
-);
+typedef int mpo_system_check_kas_info_t(kauth_cred_t cred, int selector);
 /**
   @brief Create a System V message label
   @param cred Subject credential
@@ -4129,13 +3384,9 @@ typedef int mpo_system_check_kas_info_t(
 
   Label the message as its placed in the message queue.
 */
-typedef void mpo_sysvmsg_label_associate_t(
-	kauth_cred_t cred,
-	struct msqid_kernel *msqptr,
-	struct label *msqlabel,
-	struct msg *msgptr,
-	struct label *msglabel
-);
+typedef void mpo_sysvmsg_label_associate_t(kauth_cred_t cred, struct msqid_kernel *msqptr,
+                                           struct label *msqlabel, struct msg *msgptr,
+                                           struct label *msglabel);
 /**
   @brief Destroy System V message label
   @param label The label to be destroyed
@@ -4144,18 +3395,14 @@ typedef void mpo_sysvmsg_label_associate_t(
   going out of scope, policy modules should free any internal storage
   associated with the label so that it may be destroyed.
 */
-typedef void mpo_sysvmsg_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_sysvmsg_label_destroy_t(struct label *label);
 /**
   @brief Initialize System V message label
   @param label New label to initialize
 
   Initialize the label for a newly instantiated System V message.
 */
-typedef void mpo_sysvmsg_label_init_t(
-	struct label *label
-);
+typedef void mpo_sysvmsg_label_init_t(struct label *label);
 /**
   @brief Clean up a System V message label
   @param label The label to be destroyed
@@ -4166,9 +3413,7 @@ typedef void mpo_sysvmsg_label_init_t(
   pool", policies can cleanup or overwrite any information present in
   the label.
 */
-typedef void mpo_sysvmsg_label_recycle_t(
-	struct label *label
-);
+typedef void mpo_sysvmsg_label_recycle_t(struct label *label);
 /**
   @brief Access control check for System V message enqueuing
   @param cred Subject credential
@@ -4183,13 +3428,9 @@ typedef void mpo_sysvmsg_label_recycle_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvmsq_check_enqueue_t(
-	kauth_cred_t cred,
-	struct msg *msgptr,
-	struct label *msglabel,
-	struct msqid_kernel *msqptr,
-	struct label *msqlabel
-);
+typedef int mpo_sysvmsq_check_enqueue_t(kauth_cred_t cred, struct msg *msgptr,
+                                        struct label *msglabel, struct msqid_kernel *msqptr,
+                                        struct label *msqlabel);
 /**
   @brief Access control check for System V message reception
   @param cred The credential of the intended recipient
@@ -4202,11 +3443,8 @@ typedef int mpo_sysvmsq_check_enqueue_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvmsq_check_msgrcv_t(
-	kauth_cred_t cred,
-	struct msg *msgptr,
-	struct label *msglabel
-);
+typedef int mpo_sysvmsq_check_msgrcv_t(kauth_cred_t cred, struct msg *msgptr,
+                                       struct label *msglabel);
 /**
   @brief Access control check for System V message queue removal
   @param cred The credential of the caller
@@ -4221,11 +3459,8 @@ typedef int mpo_sysvmsq_check_msgrcv_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvmsq_check_msgrmid_t(
-	kauth_cred_t cred,
-	struct msg *msgptr,
-	struct label *msglabel
-);
+typedef int mpo_sysvmsq_check_msgrmid_t(kauth_cred_t cred, struct msg *msgptr,
+                                        struct label *msglabel);
 /**
   @brief Access control check for msgctl()
   @param cred The credential of the caller
@@ -4237,12 +3472,8 @@ typedef int mpo_sysvmsq_check_msgrmid_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvmsq_check_msqctl_t(
-	kauth_cred_t cred,
-	struct msqid_kernel *msqptr,
-	struct label *msqlabel,
-	int cmd
-);
+typedef int mpo_sysvmsq_check_msqctl_t(kauth_cred_t cred, struct msqid_kernel *msqptr,
+                                       struct label *msqlabel, int cmd);
 /**
   @brief Access control check to get a System V message queue
   @param cred The credential of the caller
@@ -4256,11 +3487,8 @@ typedef int mpo_sysvmsq_check_msqctl_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvmsq_check_msqget_t(
-	kauth_cred_t cred,
-	struct msqid_kernel *msqptr,
-	struct label *msqlabel
-);
+typedef int mpo_sysvmsq_check_msqget_t(kauth_cred_t cred, struct msqid_kernel *msqptr,
+                                       struct label *msqlabel);
 /**
   @brief Access control check to receive a System V message from the given queue
   @param cred The credential of the caller
@@ -4273,11 +3501,8 @@ typedef int mpo_sysvmsq_check_msqget_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvmsq_check_msqrcv_t(
-	kauth_cred_t cred,
-	struct msqid_kernel *msqptr,
-	struct label *msqlabel
-);
+typedef int mpo_sysvmsq_check_msqrcv_t(kauth_cred_t cred, struct msqid_kernel *msqptr,
+                                       struct label *msqlabel);
 /**
   @brief Access control check to send a System V message to the given queue
   @param cred The credential of the caller
@@ -4290,11 +3515,8 @@ typedef int mpo_sysvmsq_check_msqrcv_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvmsq_check_msqsnd_t(
-	kauth_cred_t cred,
-	struct msqid_kernel *msqptr,
-	struct label *msqlabel
-);
+typedef int mpo_sysvmsq_check_msqsnd_t(kauth_cred_t cred, struct msqid_kernel *msqptr,
+                                       struct label *msqlabel);
 /**
   @brief Create a System V message queue label
   @param cred Subject credential
@@ -4302,11 +3524,8 @@ typedef int mpo_sysvmsq_check_msqsnd_t(
   @param msqlabel The label of the message queue
 
 */
-typedef void mpo_sysvmsq_label_associate_t(
-	kauth_cred_t cred,
-	struct msqid_kernel *msqptr,
-	struct label *msqlabel
-);
+typedef void mpo_sysvmsq_label_associate_t(kauth_cred_t cred, struct msqid_kernel *msqptr,
+                                           struct label *msqlabel);
 /**
   @brief Destroy System V message queue label
   @param label The label to be destroyed
@@ -4315,18 +3534,14 @@ typedef void mpo_sysvmsq_label_associate_t(
   going out of scope, policy modules should free any internal storage
   associated with the label so that it may be destroyed.
 */
-typedef void mpo_sysvmsq_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_sysvmsq_label_destroy_t(struct label *label);
 /**
   @brief Initialize System V message queue label
   @param label New label to initialize
 
   Initialize the label for a newly instantiated System V message queue.
 */
-typedef void mpo_sysvmsq_label_init_t(
-	struct label *label
-);
+typedef void mpo_sysvmsq_label_init_t(struct label *label);
 /**
   @brief Clean up a System V message queue label
   @param label The label to be destroyed
@@ -4337,9 +3552,7 @@ typedef void mpo_sysvmsq_label_init_t(
   pool", policies can cleanup or overwrite any information present in
   the label.
 */
-typedef void mpo_sysvmsq_label_recycle_t(
-	struct label *label
-);
+typedef void mpo_sysvmsq_label_recycle_t(struct label *label);
 /**
   @brief Access control check for System V semaphore control operation
   @param cred Subject credential
@@ -4353,12 +3566,8 @@ typedef void mpo_sysvmsq_label_recycle_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvsem_check_semctl_t(
-	kauth_cred_t cred,
-	struct semid_kernel *semakptr,
-	struct label *semaklabel,
-	int cmd
-);
+typedef int mpo_sysvsem_check_semctl_t(kauth_cred_t cred, struct semid_kernel *semakptr,
+                                       struct label *semaklabel, int cmd);
 /**
   @brief Access control check for obtaining a System V semaphore
   @param cred Subject credential
@@ -4371,11 +3580,8 @@ typedef int mpo_sysvsem_check_semctl_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvsem_check_semget_t(
-	kauth_cred_t cred,
-	struct semid_kernel *semakptr,
-	struct label *semaklabel
-);
+typedef int mpo_sysvsem_check_semget_t(kauth_cred_t cred, struct semid_kernel *semakptr,
+                                       struct label *semaklabel);
 /**
   @brief Access control check for System V semaphore operations
   @param cred Subject credential
@@ -4393,12 +3599,8 @@ typedef int mpo_sysvsem_check_semget_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvsem_check_semop_t(
-	kauth_cred_t cred,
-	struct semid_kernel *semakptr,
-	struct label *semaklabel,
-	size_t accesstype
-);
+typedef int mpo_sysvsem_check_semop_t(kauth_cred_t cred, struct semid_kernel *semakptr,
+                                      struct label *semaklabel, size_t accesstype);
 /**
   @brief Create a System V semaphore label
   @param cred Subject credential
@@ -4410,11 +3612,8 @@ typedef int mpo_sysvsem_check_semop_t(
   appropriate initial label value should be assigned to the object and
   stored in semalabel.
 */
-typedef void mpo_sysvsem_label_associate_t(
-	kauth_cred_t cred,
-	struct semid_kernel *semakptr,
-	struct label *semalabel
-);
+typedef void mpo_sysvsem_label_associate_t(kauth_cred_t cred, struct semid_kernel *semakptr,
+                                           struct label *semalabel);
 /**
   @brief Destroy System V semaphore label
   @param label The label to be destroyed
@@ -4423,9 +3622,7 @@ typedef void mpo_sysvsem_label_associate_t(
   going out of scope, policy modules should free any internal storage
   associated with the label so that it may be destroyed.
 */
-typedef void mpo_sysvsem_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_sysvsem_label_destroy_t(struct label *label);
 /**
   @brief Initialize System V semaphore label
   @param label New label to initialize
@@ -4433,9 +3630,7 @@ typedef void mpo_sysvsem_label_destroy_t(
   Initialize the label for a newly instantiated System V semaphore.  Sleeping
   is permitted.
 */
-typedef void mpo_sysvsem_label_init_t(
-	struct label *label
-);
+typedef void mpo_sysvsem_label_init_t(struct label *label);
 /**
   @brief Clean up a System V semaphore label
   @param label The label to be cleaned
@@ -4446,9 +3641,7 @@ typedef void mpo_sysvsem_label_init_t(
   pool", policies can cleanup or overwrite any information present in
   the label.
 */
-typedef void mpo_sysvsem_label_recycle_t(
-	struct label *label
-);
+typedef void mpo_sysvsem_label_recycle_t(struct label *label);
 /**
   @brief Access control check for mapping System V shared memory
   @param cred Subject credential
@@ -4462,12 +3655,8 @@ typedef void mpo_sysvsem_label_recycle_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvshm_check_shmat_t(
-	kauth_cred_t cred,
-	struct shmid_kernel *shmsegptr,
-	struct label *shmseglabel,
-	int shmflg
-);
+typedef int mpo_sysvshm_check_shmat_t(kauth_cred_t cred, struct shmid_kernel *shmsegptr,
+                                      struct label *shmseglabel, int shmflg);
 /**
   @brief Access control check for System V shared memory control operation
   @param cred Subject credential
@@ -4482,12 +3671,8 @@ typedef int mpo_sysvshm_check_shmat_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvshm_check_shmctl_t(
-	kauth_cred_t cred,
-	struct shmid_kernel *shmsegptr,
-	struct label *shmseglabel,
-	int cmd
-);
+typedef int mpo_sysvshm_check_shmctl_t(kauth_cred_t cred, struct shmid_kernel *shmsegptr,
+                                       struct label *shmseglabel, int cmd);
 /**
   @brief Access control check for unmapping System V shared memory
   @param cred Subject credential
@@ -4500,11 +3685,8 @@ typedef int mpo_sysvshm_check_shmctl_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvshm_check_shmdt_t(
-	kauth_cred_t cred,
-	struct shmid_kernel *shmsegptr,
-	struct label *shmseglabel
-);
+typedef int mpo_sysvshm_check_shmdt_t(kauth_cred_t cred, struct shmid_kernel *shmsegptr,
+                                      struct label *shmseglabel);
 /**
   @brief Access control check obtaining System V shared memory identifier
   @param cred Subject credential
@@ -4518,12 +3700,8 @@ typedef int mpo_sysvshm_check_shmdt_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_sysvshm_check_shmget_t(
-	kauth_cred_t cred,
-	struct shmid_kernel *shmsegptr,
-	struct label *shmseglabel,
-	int shmflg
-);
+typedef int mpo_sysvshm_check_shmget_t(kauth_cred_t cred, struct shmid_kernel *shmsegptr,
+                                       struct label *shmseglabel, int shmflg);
 /**
   @brief Create a System V shared memory region label
   @param cred Subject credential
@@ -4535,11 +3713,8 @@ typedef int mpo_sysvshm_check_shmget_t(
   time, an appropriate initial label value should be assigned to the
   object and stored in shmlabel.
 */
-typedef void mpo_sysvshm_label_associate_t(
-	kauth_cred_t cred,
-	struct shmid_kernel *shmsegptr,
-	struct label *shmlabel
-);
+typedef void mpo_sysvshm_label_associate_t(kauth_cred_t cred, struct shmid_kernel *shmsegptr,
+                                           struct label *shmlabel);
 /**
   @brief Destroy System V shared memory label
   @param label The label to be destroyed
@@ -4549,9 +3724,7 @@ typedef void mpo_sysvshm_label_associate_t(
   internal storage associated with the label so that it may be
   destroyed.
 */
-typedef void mpo_sysvshm_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_sysvshm_label_destroy_t(struct label *label);
 /**
   @brief Initialize System V Shared Memory region label
   @param label New label to initialize
@@ -4559,9 +3732,7 @@ typedef void mpo_sysvshm_label_destroy_t(
   Initialize the label for a newly instantiated System V Shared Memory
   region.  Sleeping is permitted.
 */
-typedef void mpo_sysvshm_label_init_t(
-	struct label *label
-);
+typedef void mpo_sysvshm_label_init_t(struct label *label);
 /**
   @brief Clean up a System V Share Memory Region label
   @param shmlabel The label to be cleaned
@@ -4572,9 +3743,7 @@ typedef void mpo_sysvshm_label_init_t(
   returned to the "free pool", policies can cleanup or overwrite any
   information present in the label.
 */
-typedef void mpo_sysvshm_label_recycle_t(
-	struct label *shmlabel
-);
+typedef void mpo_sysvshm_label_recycle_t(struct label *shmlabel);
 /**
   @brief Access control check for getting a process's task name
   @param cred Subject credential
@@ -4588,10 +3757,7 @@ typedef void mpo_sysvshm_label_recycle_t(
   errno should be returned. Suggested failure: EACCES for label mismatch,
   EPERM for lack of privilege, or ESRCH to hide visibility of the target.
 */
-typedef int mpo_proc_check_get_task_name_t(
-	kauth_cred_t cred,
-	struct proc *p
-);
+typedef int mpo_proc_check_get_task_name_t(kauth_cred_t cred, struct proc *p);
 /**
   @brief Access control check for getting a process's task port
   @param cred Subject credential
@@ -4605,10 +3771,7 @@ typedef int mpo_proc_check_get_task_name_t(
   errno should be returned. Suggested failure: EACCES for label mismatch,
   EPERM for lack of privilege, or ESRCH to hide visibility of the target.
 */
-typedef int mpo_proc_check_get_task_t(
-	kauth_cred_t cred,
-	struct proc *p
-);
+typedef int mpo_proc_check_get_task_t(kauth_cred_t cred, struct proc *p);
 /**
  @brief Privilege check for a process to run invalid
  @param proc Object process
@@ -4619,10 +3782,7 @@ typedef int mpo_proc_check_get_task_t(
  @return Return 0 if access is granted, otherwise an appropriate value for
  errno should be returned.
  */
-typedef int mac_proc_check_run_cs_invalid_t(
-	struct proc *p
-);
-
+typedef int mac_proc_check_run_cs_invalid_t(struct proc *p);
 
 /**
   @brief Assign a label to a new kernelspace Mach task
@@ -4636,11 +3796,8 @@ typedef int mac_proc_check_run_cs_invalid_t(
   If there is an associated BSD process structure, it will be labelled
   with calls to mpo_cred_label_associate_kernel.
 */
-typedef void mpo_task_label_associate_kernel_t(
-	struct task *kproc,
-	struct label *tasklabel,
-	struct label *portlabel
-);
+typedef void mpo_task_label_associate_kernel_t(struct task *kproc, struct label *tasklabel,
+                                               struct label *portlabel);
 /**
   @brief Assign a label to a new (userspace) Mach task
   @param parent Parent task
@@ -4654,13 +3811,9 @@ typedef void mpo_task_label_associate_kernel_t(
   will have an associated BSD process, that information will be made available
   by the task_label_update and port_label_update_cred entry points.
 */
-typedef void mpo_task_label_associate_t(
-	struct task *parent,
-	struct task *child,
-	struct label *parentlabel,
-	struct label *childlabel,
-	struct label *childportlabel
-);
+typedef void mpo_task_label_associate_t(struct task *parent, struct task *child,
+                                        struct label *parentlabel, struct label *childlabel,
+                                        struct label *childportlabel);
 /**
   @brief Copy a Mach task label
   @param src Source task label
@@ -4669,10 +3822,7 @@ typedef void mpo_task_label_associate_t(
   Copy the Mach task label information from src to dest.  This is used
   when duplicating label handles to implement copy-on-write semantics.
 */
-typedef void mpo_task_label_copy_t(
-	struct label *src,
-	struct label *dest
-);
+typedef void mpo_task_label_copy_t(struct label *src, struct label *dest);
 /**
   @brief Destroy Mach task label
   @param label The label to be destroyed
@@ -4681,9 +3831,7 @@ typedef void mpo_task_label_copy_t(
   scope, policy modules should free any internal storage associated
   with the label so that it may be destroyed.
 */
-typedef void mpo_task_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_task_label_destroy_t(struct label *label);
 /**
   @brief Externalize a task label
   @param label Label to be externalized
@@ -4700,11 +3848,7 @@ typedef void mpo_task_label_destroy_t(
   externalizing the label data.
 
 */
-typedef int mpo_task_label_externalize_t(
-	struct label *label,
-	char *element_name,
-	struct sbuf *sb
-);
+typedef int mpo_task_label_externalize_t(struct label *label, char *element_name, struct sbuf *sb);
 /**
   @brief Initialize Mach task label
   @param label New label to initialize
@@ -4712,9 +3856,7 @@ typedef int mpo_task_label_externalize_t(
   Initialize the label for a newly instantiated Mach task.  Sleeping
   is permitted.
 */
-typedef void mpo_task_label_init_t(
-	struct label *label
-);
+typedef void mpo_task_label_init_t(struct label *label);
 /**
   @brief Internalize a task label
   @param label Label to be internalized
@@ -4735,11 +3877,8 @@ typedef void mpo_task_label_init_t(
   while internalizing the label data.
 
 */
-typedef int mpo_task_label_internalize_t(
-	struct label *label,
-	char *element_name,
-	char *element_data
-);
+typedef int mpo_task_label_internalize_t(struct label *label, char *element_name,
+                                         char *element_data);
 /**
   @brief Update a Mach task label
   @param cred User credential label to be used as the source
@@ -4756,10 +3895,7 @@ typedef int mpo_task_label_internalize_t(
   @warning XXX We may change the name of this entry point in a future
   version of the MAC framework.
 */
-typedef void mpo_task_label_update_t(
-	struct label *cred,
-	struct label *task
-);
+typedef void mpo_task_label_update_t(struct label *cred, struct label *task);
 /**
   @brief Perform MAC-related events when a thread returns to user space
   @param thread Mach (not BSD) thread that is returning
@@ -4768,9 +3904,7 @@ typedef void mpo_task_label_update_t(
   events when a thread returns to user space, via a system call
   return or trap return.
 */
-typedef void mpo_thread_userret_t(
-	struct thread *thread
-);
+typedef void mpo_thread_userret_t(struct thread *thread);
 /**
   @brief Initialize per thread label
   @param label New label to initialize
@@ -4778,9 +3912,7 @@ typedef void mpo_thread_userret_t(
   Initialize the label for a newly instantiated thread.
   Sleeping is permitted.
 */
-typedef void mpo_thread_label_init_t(
-	struct label *label
-);
+typedef void mpo_thread_label_init_t(struct label *label);
 /**
   @brief Destroy thread label
   @param label The label to be destroyed
@@ -4789,9 +3921,7 @@ typedef void mpo_thread_label_init_t(
   is going out of scope, policy modules should free any internal
   storage associated with the label so that it may be destroyed.
 */
-typedef void mpo_thread_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_thread_label_destroy_t(struct label *label);
 /**
   @brief Check vnode access
   @param cred Subject credential
@@ -4809,12 +3939,8 @@ typedef void mpo_thread_label_destroy_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_access_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	int acc_mode
-);
+typedef int mpo_vnode_check_access_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                     int acc_mode);
 /**
   @brief Access control check for changing working directory
   @param cred Subject credential
@@ -4828,11 +3954,7 @@ typedef int mpo_vnode_check_access_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_chdir_t(
-	kauth_cred_t cred,
-	struct vnode *dvp,
-	struct label *dlabel
-);
+typedef int mpo_vnode_check_chdir_t(kauth_cred_t cred, struct vnode *dvp, struct label *dlabel);
 /**
   @brief Access control check for changing root directory
   @param cred Subject credential
@@ -4846,12 +3968,8 @@ typedef int mpo_vnode_check_chdir_t(
   @return In the event of an error, an appropriate value for errno
   should be returned, otherwise return 0 upon success.
 */
-typedef int mpo_vnode_check_chroot_t(
-	kauth_cred_t cred,
-	struct vnode *dvp,
-	struct label *dlabel,
-	struct componentname *cnp
-);
+typedef int mpo_vnode_check_chroot_t(kauth_cred_t cred, struct vnode *dvp, struct label *dlabel,
+                                     struct componentname *cnp);
 /**
   @brief Access control check for creating vnode
   @param cred Subject credential
@@ -4870,13 +3988,8 @@ typedef int mpo_vnode_check_chroot_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_create_t(
-	kauth_cred_t cred,
-	struct vnode *dvp,
-	struct label *dlabel,
-	struct componentname *cnp,
-	struct vnode_attr *vap
-);
+typedef int mpo_vnode_check_create_t(kauth_cred_t cred, struct vnode *dvp, struct label *dlabel,
+                                     struct componentname *cnp, struct vnode_attr *vap);
 /**
   @brief Access control check for deleting extended attribute
   @param cred Subject credential
@@ -4891,12 +4004,8 @@ typedef int mpo_vnode_check_create_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_deleteextattr_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *vlabel,
-	const char *name
-);
+typedef int mpo_vnode_check_deleteextattr_t(kauth_cred_t cred, struct vnode *vp,
+                                            struct label *vlabel, const char *name);
 /**
   @brief Access control check for exchanging file data
   @param cred Subject credential
@@ -4912,13 +4021,8 @@ typedef int mpo_vnode_check_deleteextattr_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_exchangedata_t(
-	kauth_cred_t cred,
-	struct vnode *v1,
-	struct label *vl1,
-	struct vnode *v2,
-	struct label *vl2
-);
+typedef int mpo_vnode_check_exchangedata_t(kauth_cred_t cred, struct vnode *v1, struct label *vl1,
+                                           struct vnode *v2, struct label *vl2);
 /**
   @brief Access control check for executing the vnode
   @param cred Subject credential
@@ -4940,14 +4044,9 @@ typedef int mpo_vnode_check_exchangedata_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_exec_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	struct label *execlabel,	/* NULLOK */
-	struct componentname *cnp,
-	u_int *csflags
-);
+typedef int mpo_vnode_check_exec_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                   struct label *execlabel, /* NULLOK */
+                                   struct componentname *cnp, u_int *csflags);
 /**
   @brief Access control check for fsgetpath
   @param cred Subject credential
@@ -4960,17 +4059,12 @@ typedef int mpo_vnode_check_exec_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_vnode_check_fsgetpath_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label
-);
+typedef int mpo_vnode_check_fsgetpath_t(kauth_cred_t cred, struct vnode *vp, struct label *label);
 /**
   @brief Access control check after determining the code directory hash
  */
-typedef int mpo_vnode_check_signature_t(struct vnode *vp,  struct label *label, 
-					unsigned char *sha1, void *signature, 
-					int size);
+typedef int mpo_vnode_check_signature_t(struct vnode *vp, struct label *label, unsigned char *sha1,
+                                        void *signature, int size);
 
 /**
   @brief Access control check for retrieving file attributes
@@ -4990,12 +4084,8 @@ typedef int mpo_vnode_check_signature_t(struct vnode *vp,  struct label *label,
   with this call; the security policy is not permitted to change the set of
   attributes requested.
 */
-typedef int mpo_vnode_check_getattrlist_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *vlabel,
-	struct attrlist *alist
-);
+typedef int mpo_vnode_check_getattrlist_t(kauth_cred_t cred, struct vnode *vp, struct label *vlabel,
+                                          struct attrlist *alist);
 /**
   @brief Access control check for retrieving an extended attribute
   @param cred Subject credential
@@ -5013,12 +4103,9 @@ typedef int mpo_vnode_check_getattrlist_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_getextattr_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,		/* NULLOK */
-	const char *name,
-	struct uio *uio			/* NULLOK */
+typedef int mpo_vnode_check_getextattr_t(kauth_cred_t cred, struct vnode *vp,
+                                         struct label *label,              /* NULLOK */
+                                         const char *name, struct uio *uio /* NULLOK */
 );
 /**
   @brief Access control check for ioctl
@@ -5038,12 +4125,8 @@ typedef int mpo_vnode_check_getextattr_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_vnode_check_ioctl_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	unsigned int cmd
-);
+typedef int mpo_vnode_check_ioctl_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                    unsigned int cmd);
 /**
   @brief Access control check for vnode kqfilter
   @param cred Subject credential
@@ -5057,13 +4140,9 @@ typedef int mpo_vnode_check_ioctl_t(
   @return Return 0 if access if granted, otherwise an appropriate
   value for errno should be returned.
 */
-typedef int mpo_vnode_check_kqfilter_t(
-	kauth_cred_t active_cred,
-	kauth_cred_t file_cred,		/* NULLOK */
-	struct knote *kn,
-	struct vnode *vp,
-	struct label *label
-);
+typedef int mpo_vnode_check_kqfilter_t(kauth_cred_t active_cred,
+                                       kauth_cred_t file_cred, /* NULLOK */
+                                       struct knote *kn, struct vnode *vp, struct label *label);
 /**
   @brief Access control check for relabel
   @param cred Subject credential
@@ -5080,12 +4159,8 @@ typedef int mpo_vnode_check_kqfilter_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_vnode_check_label_update_t(
-	struct ucred *cred,
-	struct vnode *vp,
-	struct label *vnodelabel,
-	struct label *newlabel
-);
+typedef int mpo_vnode_check_label_update_t(struct ucred *cred, struct vnode *vp,
+                                           struct label *vnodelabel, struct label *newlabel);
 /**
   @brief Access control check for creating link
   @param cred Subject credential
@@ -5101,14 +4176,9 @@ typedef int mpo_vnode_check_label_update_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_vnode_check_link_t(
-	kauth_cred_t cred,
-	struct vnode *dvp,
-	struct label *dlabel,
-	struct vnode *vp,
-	struct label *label,
-	struct componentname *cnp
-);
+typedef int mpo_vnode_check_link_t(kauth_cred_t cred, struct vnode *dvp, struct label *dlabel,
+                                   struct vnode *vp, struct label *label,
+                                   struct componentname *cnp);
 /**
   @brief Access control check for listing extended attributes
   @param cred Subject credential
@@ -5121,11 +4191,8 @@ typedef int mpo_vnode_check_link_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_vnode_check_listextattr_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *vlabel
-);
+typedef int mpo_vnode_check_listextattr_t(kauth_cred_t cred, struct vnode *vp,
+                                          struct label *vlabel);
 /**
   @brief Access control check for lookup
   @param cred Subject credential
@@ -5140,12 +4207,8 @@ typedef int mpo_vnode_check_listextattr_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_lookup_t(
-	kauth_cred_t cred,
-	struct vnode *dvp,
-	struct label *dlabel,
-	struct componentname *cnp
-);
+typedef int mpo_vnode_check_lookup_t(kauth_cred_t cred, struct vnode *dvp, struct label *dlabel,
+                                     struct componentname *cnp);
 /**
   @brief Access control check for open
   @param cred Subject credential
@@ -5160,12 +4223,8 @@ typedef int mpo_vnode_check_lookup_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_open_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	int acc_mode
-);
+typedef int mpo_vnode_check_open_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                   int acc_mode);
 /**
   @brief Access control check for read
   @param active_cred Subject credential
@@ -5182,11 +4241,10 @@ typedef int mpo_vnode_check_open_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_read_t(
-	kauth_cred_t active_cred,	/* SUBJECT */
-	kauth_cred_t file_cred,	/* NULLOK */
-	struct vnode *vp,		/* OBJECT */
-	struct label *label		/* LABEL */
+typedef int mpo_vnode_check_read_t(kauth_cred_t active_cred, /* SUBJECT */
+                                   kauth_cred_t file_cred,   /* NULLOK */
+                                   struct vnode *vp,         /* OBJECT */
+                                   struct label *label       /* LABEL */
 );
 /**
   @brief Access control check for read directory
@@ -5201,10 +4259,9 @@ typedef int mpo_vnode_check_read_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_readdir_t(
-	kauth_cred_t cred,		/* SUBJECT */
-	struct vnode *dvp,		/* OBJECT */
-	struct label *dlabel		/* LABEL */
+typedef int mpo_vnode_check_readdir_t(kauth_cred_t cred,   /* SUBJECT */
+                                      struct vnode *dvp,   /* OBJECT */
+                                      struct label *dlabel /* LABEL */
 );
 /**
   @brief Access control check for read link
@@ -5222,11 +4279,7 @@ typedef int mpo_vnode_check_readdir_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_readlink_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label
-);
+typedef int mpo_vnode_check_readlink_t(kauth_cred_t cred, struct vnode *vp, struct label *label);
 /**
   @brief Access control check for rename from
   @param cred Subject credential
@@ -5247,14 +4300,9 @@ typedef int mpo_vnode_check_readlink_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_vnode_check_rename_from_t(
-	kauth_cred_t cred,
-	struct vnode *dvp,
-	struct label *dlabel,
-	struct vnode *vp,
-	struct label *label,
-	struct componentname *cnp
-);
+typedef int mpo_vnode_check_rename_from_t(kauth_cred_t cred, struct vnode *dvp,
+                                          struct label *dlabel, struct vnode *vp,
+                                          struct label *label, struct componentname *cnp);
 /**
   @brief Access control check for rename to
   @param cred Subject credential
@@ -5278,15 +4326,10 @@ typedef int mpo_vnode_check_rename_from_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_vnode_check_rename_to_t(
-	kauth_cred_t cred,
-	struct vnode *dvp,
-	struct label *dlabel,
-	struct vnode *vp,			/* NULLOK */
-	struct label *label,			/* NULLOK */
-	int samedir,
-	struct componentname *cnp
-);
+typedef int mpo_vnode_check_rename_to_t(kauth_cred_t cred, struct vnode *dvp, struct label *dlabel,
+                                        struct vnode *vp,    /* NULLOK */
+                                        struct label *label, /* NULLOK */
+                                        int samedir, struct componentname *cnp);
 /**
   @brief Access control check for revoke
   @param cred Subject credential
@@ -5300,11 +4343,7 @@ typedef int mpo_vnode_check_rename_to_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_revoke_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label
-);
+typedef int mpo_vnode_check_revoke_t(kauth_cred_t cred, struct vnode *vp, struct label *label);
 /**
   @brief Access control check for searchfs
   @param cred Subject credential
@@ -5318,12 +4357,8 @@ typedef int mpo_vnode_check_revoke_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_vnode_check_searchfs_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *vlabel,
-	struct attrlist *alist
-);
+typedef int mpo_vnode_check_searchfs_t(kauth_cred_t cred, struct vnode *vp, struct label *vlabel,
+                                       struct attrlist *alist);
 /**
   @brief Access control check for select
   @param cred Subject credential
@@ -5337,12 +4372,8 @@ typedef int mpo_vnode_check_searchfs_t(
   @return Return 0 if access is granted, otherwise an appropriate value for
   errno should be returned.
 */
-typedef int mpo_vnode_check_select_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	int which
-);
+typedef int mpo_vnode_check_select_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                     int which);
 /**
   @brief Access control check for setting file attributes
   @param cred Subject credential
@@ -5360,12 +4391,8 @@ typedef int mpo_vnode_check_select_t(
   EPERM for lack of privilege. Access control covers all attributes requested
   with this call.
 */
-typedef int mpo_vnode_check_setattrlist_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *vlabel,
-	struct attrlist *alist
-);
+typedef int mpo_vnode_check_setattrlist_t(kauth_cred_t cred, struct vnode *vp, struct label *vlabel,
+                                          struct attrlist *alist);
 /**
   @brief Access control check for setting extended attribute
   @param cred Subject credential
@@ -5387,13 +4414,8 @@ typedef int mpo_vnode_check_setattrlist_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_setextattr_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	const char *name,
-	struct uio *uio
-);
+typedef int mpo_vnode_check_setextattr_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                         const char *name, struct uio *uio);
 /**
   @brief Access control check for setting flags
   @param cred Subject credential
@@ -5408,12 +4430,8 @@ typedef int mpo_vnode_check_setextattr_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_setflags_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	u_long flags
-);
+typedef int mpo_vnode_check_setflags_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                       u_long flags);
 /**
   @brief Access control check for setting mode
   @param cred Subject credential
@@ -5428,12 +4446,8 @@ typedef int mpo_vnode_check_setflags_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_setmode_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	mode_t mode
-);
+typedef int mpo_vnode_check_setmode_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                      mode_t mode);
 /**
   @brief Access control check for setting uid and gid
   @param cred Subject credential
@@ -5450,13 +4464,8 @@ typedef int mpo_vnode_check_setmode_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_setowner_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	uid_t uid,
-	gid_t gid
-);
+typedef int mpo_vnode_check_setowner_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                       uid_t uid, gid_t gid);
 /**
   @brief Access control check for setting timestamps
   @param cred Subject credential
@@ -5472,13 +4481,8 @@ typedef int mpo_vnode_check_setowner_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_setutimes_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	struct timespec atime,
-	struct timespec mtime
-);
+typedef int mpo_vnode_check_setutimes_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                        struct timespec atime, struct timespec mtime);
 /**
   @brief Access control check for stat
   @param active_cred Subject credential
@@ -5496,12 +4500,8 @@ typedef int mpo_vnode_check_setutimes_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_stat_t(
-	struct ucred *active_cred,
-	struct ucred *file_cred,	/* NULLOK */
-	struct vnode *vp,
-	struct label *label
-);
+typedef int mpo_vnode_check_stat_t(struct ucred *active_cred, struct ucred *file_cred, /* NULLOK */
+                                   struct vnode *vp, struct label *label);
 /**
   @brief Access control check for truncate/ftruncate
   @param active_cred Subject credential
@@ -5519,12 +4519,9 @@ typedef int mpo_vnode_check_stat_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_truncate_t(
-	kauth_cred_t active_cred,
-	kauth_cred_t file_cred,	/* NULLOK */
-	struct vnode *vp,
-	struct label *label
-);
+typedef int mpo_vnode_check_truncate_t(kauth_cred_t active_cred,
+                                       kauth_cred_t file_cred, /* NULLOK */
+                                       struct vnode *vp, struct label *label);
 /**
   @brief Access control check for binding UNIX domain socket
   @param cred Subject credential
@@ -5541,13 +4538,8 @@ typedef int mpo_vnode_check_truncate_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_uipc_bind_t(
-	kauth_cred_t cred,
-	struct vnode *dvp,
-	struct label *dlabel,
-	struct componentname *cnp,
-	struct vnode_attr *vap
-);
+typedef int mpo_vnode_check_uipc_bind_t(kauth_cred_t cred, struct vnode *dvp, struct label *dlabel,
+                                        struct componentname *cnp, struct vnode_attr *vap);
 /**
   @brief Access control check for connecting UNIX domain socket
   @param cred Subject credential
@@ -5561,11 +4553,8 @@ typedef int mpo_vnode_check_uipc_bind_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_uipc_connect_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label
-);
+typedef int mpo_vnode_check_uipc_connect_t(kauth_cred_t cred, struct vnode *vp,
+                                           struct label *label);
 /**
   @brief Access control check for deleting vnode
   @param cred Subject credential
@@ -5587,14 +4576,9 @@ typedef int mpo_vnode_check_uipc_connect_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_unlink_t(
-	kauth_cred_t cred,
-	struct vnode *dvp,
-	struct label *dlabel,
-	struct vnode *vp,
-	struct label *label,
-	struct componentname *cnp
-);
+typedef int mpo_vnode_check_unlink_t(kauth_cred_t cred, struct vnode *dvp, struct label *dlabel,
+                                     struct vnode *vp, struct label *label,
+                                     struct componentname *cnp);
 /**
   @brief Access control check for write
   @param active_cred Subject credential
@@ -5612,12 +4596,8 @@ typedef int mpo_vnode_check_unlink_t(
   errno should be returned. Suggested failure: EACCES for label mismatch or
   EPERM for lack of privilege.
 */
-typedef int mpo_vnode_check_write_t(
-	kauth_cred_t active_cred,
-	kauth_cred_t file_cred,	/* NULLOK */
-	struct vnode *vp,
-	struct label *label
-);
+typedef int mpo_vnode_check_write_t(kauth_cred_t active_cred, kauth_cred_t file_cred, /* NULLOK */
+                                    struct vnode *vp, struct label *label);
 /**
   @brief Associate a vnode with a devfs entry
   @param mp Devfs mount point
@@ -5631,14 +4611,9 @@ typedef int mpo_vnode_check_write_t(
   label is typically derived from the label on the devfs directory
   entry or the label on the filesystem, supplied as parameters.
 */
-typedef void mpo_vnode_label_associate_devfs_t(
-	struct mount *mp,
-	struct label *mntlabel,
-	struct devnode *de,
-	struct label *delabel,
-	struct vnode *vp,
-	struct label *vlabel
-);
+typedef void mpo_vnode_label_associate_devfs_t(struct mount *mp, struct label *mntlabel,
+                                               struct devnode *de, struct label *delabel,
+                                               struct vnode *vp, struct label *vlabel);
 /**
   @brief Associate a label with a vnode
   @param mp File system mount point
@@ -5662,12 +4637,8 @@ typedef void mpo_vnode_label_associate_devfs_t(
   @return In the event of an error, an appropriate value for errno
   should be returned, otherwise return 0 upon success.
 */
-typedef int mpo_vnode_label_associate_extattr_t(
-	struct mount *mp,
-	struct label *mntlabel,
-	struct vnode *vp,
-	struct label *vlabel
-);
+typedef int mpo_vnode_label_associate_extattr_t(struct mount *mp, struct label *mntlabel,
+                                                struct vnode *vp, struct label *vlabel);
 /**
   @brief Associate a file label with a vnode
   @param cred User credential
@@ -5682,15 +4653,10 @@ typedef int mpo_vnode_label_associate_extattr_t(
   the open file descriptor described by fg.
   The label should be stored in the supplied vlabel parameter.
 */
-typedef void mpo_vnode_label_associate_file_t(
-	struct ucred *cred,
-	struct mount *mp,
-	struct label *mntlabel,
-	struct fileglob *fg,
-	struct label *label,
-	struct vnode *vp,
-	struct label *vlabel
-);
+typedef void mpo_vnode_label_associate_file_t(struct ucred *cred, struct mount *mp,
+                                              struct label *mntlabel, struct fileglob *fg,
+                                              struct label *label, struct vnode *vp,
+                                              struct label *vlabel);
 /**
   @brief Associate a pipe label with a vnode
   @param cred User credential for the process that opened the pipe
@@ -5703,13 +4669,9 @@ typedef void mpo_vnode_label_associate_file_t(
   the pipe described by the pipe structure cpipe.
   The label should be stored in the supplied vlabel parameter.
 */
-typedef void mpo_vnode_label_associate_pipe_t(
-	struct ucred *cred,
-	struct pipe *cpipe,
-	struct label *pipelabel,
-	struct vnode *vp,
-	struct label *vlabel
-);
+typedef void mpo_vnode_label_associate_pipe_t(struct ucred *cred, struct pipe *cpipe,
+                                              struct label *pipelabel, struct vnode *vp,
+                                              struct label *vlabel);
 /**
   @brief Associate a POSIX semaphore label with a vnode
   @param cred User credential for the process that create psem
@@ -5722,13 +4684,9 @@ typedef void mpo_vnode_label_associate_pipe_t(
   the POSIX semaphore described by psem.
   The label should be stored in the supplied vlabel parameter.
 */
-typedef void mpo_vnode_label_associate_posixsem_t(
-	struct ucred *cred,
-	struct pseminfo *psem,
-	struct label *psemlabel,
-	struct vnode *vp,
-	struct label *vlabel
-);
+typedef void mpo_vnode_label_associate_posixsem_t(struct ucred *cred, struct pseminfo *psem,
+                                                  struct label *psemlabel, struct vnode *vp,
+                                                  struct label *vlabel);
 /**
   @brief Associate a POSIX shared memory label with a vnode
   @param cred User credential for the process that created pshm
@@ -5741,13 +4699,9 @@ typedef void mpo_vnode_label_associate_posixsem_t(
   the POSIX shared memory region described by pshm.
   The label should be stored in the supplied vlabel parameter.
 */
-typedef void mpo_vnode_label_associate_posixshm_t(
-	struct ucred *cred,
-	struct pshminfo *pshm,
-	struct label *pshmlabel,
-	struct vnode *vp,
-	struct label *vlabel
-);
+typedef void mpo_vnode_label_associate_posixshm_t(struct ucred *cred, struct pshminfo *pshm,
+                                                  struct label *pshmlabel, struct vnode *vp,
+                                                  struct label *vlabel);
 /**
   @brief Associate a label with a vnode
   @param mp File system mount point
@@ -5758,12 +4712,8 @@ typedef void mpo_vnode_label_associate_posixshm_t(
   On non-multilabel file systems, set the label for a vnode.  The
   label will most likely be based on the file system label.
 */
-typedef void mpo_vnode_label_associate_singlelabel_t(
-	struct mount *mp,
-	struct label *mntlabel,
-	struct vnode *vp,
-	struct label *vlabel
-);
+typedef void mpo_vnode_label_associate_singlelabel_t(struct mount *mp, struct label *mntlabel,
+                                                     struct vnode *vp, struct label *vlabel);
 /**
   @brief Associate a socket label with a vnode
   @param cred User credential for the process that opened the socket
@@ -5776,13 +4726,9 @@ typedef void mpo_vnode_label_associate_singlelabel_t(
   the open socket described by the socket structure so.
   The label should be stored in the supplied vlabel parameter.
 */
-typedef void mpo_vnode_label_associate_socket_t(
-	kauth_cred_t cred,
-	socket_t so,
-	struct label *solabel,
-	struct vnode *vp,
-	struct label *vlabel
-);
+typedef void mpo_vnode_label_associate_socket_t(kauth_cred_t cred, socket_t so,
+                                                struct label *solabel, struct vnode *vp,
+                                                struct label *vlabel);
 /**
   @brief Copy a vnode label
   @param src Source vnode label
@@ -5793,10 +4739,7 @@ typedef void mpo_vnode_label_associate_socket_t(
   will later be used if vnode label externalization cannot be an
   atomic operation.
 */
-typedef void mpo_vnode_label_copy_t(
-	struct label *src,
-	struct label *dest
-);
+typedef void mpo_vnode_label_copy_t(struct label *src, struct label *dest);
 /**
   @brief Destroy vnode label
   @param label The label to be destroyed
@@ -5805,9 +4748,7 @@ typedef void mpo_vnode_label_copy_t(
   policy modules should free any internal storage associated with the
   label so that it may be destroyed.
 */
-typedef void mpo_vnode_label_destroy_t(
-	struct label *label
-);
+typedef void mpo_vnode_label_destroy_t(struct label *label);
 /**
   @brief Externalize a vnode label for auditing
   @param label Label to be externalized
@@ -5825,11 +4766,8 @@ typedef void mpo_vnode_label_destroy_t(
   externalizing the label data.
 
 */
-typedef int mpo_vnode_label_externalize_audit_t(
-	struct label *label,
-	char *element_name,
-	struct sbuf *sb
-);
+typedef int mpo_vnode_label_externalize_audit_t(struct label *label, char *element_name,
+                                                struct sbuf *sb);
 /**
   @brief Externalize a vnode label
   @param label Label to be externalized
@@ -5846,11 +4784,7 @@ typedef int mpo_vnode_label_externalize_audit_t(
   externalizing the label data.
 
 */
-typedef int mpo_vnode_label_externalize_t(
-	struct label *label,
-	char *element_name,
-	struct sbuf *sb
-);
+typedef int mpo_vnode_label_externalize_t(struct label *label, char *element_name, struct sbuf *sb);
 /**
   @brief Initialize vnode label
   @param label New label to initialize
@@ -5862,9 +4796,7 @@ typedef int mpo_vnode_label_externalize_t(
   with persistent label storage facilities, such as extended attributes.
   Sleeping is permitted.
 */
-typedef void mpo_vnode_label_init_t(
-	struct label *label
-);
+typedef void mpo_vnode_label_init_t(struct label *label);
 /**
   @brief Internalize a vnode label
   @param label Label to be internalized
@@ -5884,11 +4816,8 @@ typedef void mpo_vnode_label_init_t(
   @return 0 on success, Otherwise, return non-zero if an error occurs
   while internalizing the label data.
 */
-typedef int mpo_vnode_label_internalize_t(
-	struct label *label,
-	char *element_name,
-	char *element_data
-);
+typedef int mpo_vnode_label_internalize_t(struct label *label, char *element_name,
+                                          char *element_data);
 /**
   @brief Clean up a vnode label
   @param label The label to be cleaned for re-use
@@ -5897,9 +4826,7 @@ typedef int mpo_vnode_label_internalize_t(
   typically never frees them.  Before vnodes are placed back on free lists for
   re-use, policies can cleanup or overwrite any information present in the label.
 */
-typedef void mpo_vnode_label_recycle_t(
-	struct label *label
-);
+typedef void mpo_vnode_label_recycle_t(struct label *label);
 /**
   @brief Write a label to a extended attribute
   @param cred Subject credential
@@ -5918,12 +4845,8 @@ typedef void mpo_vnode_label_recycle_t(
   @warning XXX After examining the extended attribute implementation on
   Apple's future release, this entry point may be changed.
 */
-typedef int mpo_vnode_label_store_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *vlabel,
-	struct label *intlabel
-);
+typedef int mpo_vnode_label_store_t(kauth_cred_t cred, struct vnode *vp, struct label *vlabel,
+                                    struct label *intlabel);
 /**
   @brief Update vnode label from extended attributes
   @param mp File system mount point
@@ -5951,13 +4874,9 @@ typedef int mpo_vnode_label_store_t(
   a non-zero value.  The vnode label will be marked for re-association
   by the framework.
 */
-typedef int mpo_vnode_label_update_extattr_t(
-	struct mount *mp,
-	struct label *mntlabel,
-	struct vnode *vp,
-	struct label *vlabel,
-	const char *name
-);
+typedef int mpo_vnode_label_update_extattr_t(struct mount *mp, struct label *mntlabel,
+                                             struct vnode *vp, struct label *vlabel,
+                                             const char *name);
 /**
   @brief Update a vnode label
   @param cred Subject credential
@@ -5971,12 +4890,8 @@ typedef int mpo_vnode_label_update_extattr_t(
   policies to perform the actual relabel operation.  Policies should
   update vnodelabel using the label stored in the label parameter.
 */
-typedef void mpo_vnode_label_update_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *vnodelabel,
-	struct label *label
-);
+typedef void mpo_vnode_label_update_t(kauth_cred_t cred, struct vnode *vp, struct label *vnodelabel,
+                                      struct label *label);
 /**
   @brief Create a new vnode, backed by extended attributes
   @param cred User credential for the creating process
@@ -5997,16 +4912,9 @@ typedef void mpo_vnode_label_update_t(
   @return If the operation succeeds, store the new label in vlabel and
   return 0.  Otherwise, return an appropriate errno value.
 */
-typedef int mpo_vnode_notify_create_t(
-	kauth_cred_t cred,
-	struct mount *mp,
-	struct label *mntlabel,
-	struct vnode *dvp,
-	struct label *dlabel,
-	struct vnode *vp,
-	struct label *vlabel,
-	struct componentname *cnp
-);
+typedef int mpo_vnode_notify_create_t(kauth_cred_t cred, struct mount *mp, struct label *mntlabel,
+                                      struct vnode *dvp, struct label *dlabel, struct vnode *vp,
+                                      struct label *vlabel, struct componentname *cnp);
 
 /**
   @brief Inform MAC policies that a vnode has been opened
@@ -6018,12 +4926,8 @@ typedef int mpo_vnode_notify_create_t(
   Inform Mac policies that a vnode have been successfully opened
   (passing all MAC polices and DAC).
 */
-typedef void mpo_vnode_notify_open_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	int acc_mode
-);
+typedef void mpo_vnode_notify_open_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                     int acc_mode);
 
 /**
   @brief Inform MAC policies that a vnode has been renamed
@@ -6036,14 +4940,9 @@ typedef void mpo_vnode_notify_open_t(
 
   Inform MAC policies that a vnode has been renamed.
  */
-typedef void mpo_vnode_notify_rename_t(
-	kauth_cred_t cred,
-	struct vnode *vp,
-	struct label *label,
-	struct vnode *dvp,
-	struct label *dlabel,
-	struct componentname *cnp
-);
+typedef void mpo_vnode_notify_rename_t(kauth_cred_t cred, struct vnode *vp, struct label *label,
+                                       struct vnode *dvp, struct label *dlabel,
+                                       struct componentname *cnp);
 
 /*
  * Placeholder for future events that may need mac hooks.
@@ -6055,341 +4954,341 @@ typedef void mpo_reserved_hook_t(void);
 */
 #define MAC_POLICY_OPS_VERSION 13 /* inc when new reserved slots are taken */
 struct mac_policy_ops {
-	mpo_audit_check_postselect_t		*mpo_audit_check_postselect;
-	mpo_audit_check_preselect_t		*mpo_audit_check_preselect;
-	mpo_bpfdesc_label_associate_t		*mpo_bpfdesc_label_associate;
-	mpo_bpfdesc_label_destroy_t		*mpo_bpfdesc_label_destroy;
-	mpo_bpfdesc_label_init_t		*mpo_bpfdesc_label_init;
-	mpo_bpfdesc_check_receive_t		*mpo_bpfdesc_check_receive;
-	mpo_cred_check_label_update_execve_t	*mpo_cred_check_label_update_execve;
-	mpo_cred_check_label_update_t		*mpo_cred_check_label_update;
-	mpo_cred_check_visible_t		*mpo_cred_check_visible;
-	mpo_cred_label_associate_fork_t		*mpo_cred_label_associate_fork;
-	mpo_cred_label_associate_kernel_t	*mpo_cred_label_associate_kernel;
-	mpo_cred_label_associate_t		*mpo_cred_label_associate;
-	mpo_cred_label_associate_user_t		*mpo_cred_label_associate_user;
-	mpo_cred_label_destroy_t		*mpo_cred_label_destroy;
-	mpo_cred_label_externalize_audit_t	*mpo_cred_label_externalize_audit;
-	mpo_cred_label_externalize_t		*mpo_cred_label_externalize;
-	mpo_cred_label_init_t			*mpo_cred_label_init;
-	mpo_cred_label_internalize_t		*mpo_cred_label_internalize;
-	mpo_cred_label_update_execve_t		*mpo_cred_label_update_execve;
-	mpo_cred_label_update_t			*mpo_cred_label_update;
-	mpo_devfs_label_associate_device_t	*mpo_devfs_label_associate_device;
-	mpo_devfs_label_associate_directory_t	*mpo_devfs_label_associate_directory;
-	mpo_devfs_label_copy_t			*mpo_devfs_label_copy;
-	mpo_devfs_label_destroy_t		*mpo_devfs_label_destroy;
-	mpo_devfs_label_init_t			*mpo_devfs_label_init;
-	mpo_devfs_label_update_t		*mpo_devfs_label_update;
-	mpo_file_check_change_offset_t		*mpo_file_check_change_offset;
-	mpo_file_check_create_t			*mpo_file_check_create;
-	mpo_file_check_dup_t			*mpo_file_check_dup;
-	mpo_file_check_fcntl_t			*mpo_file_check_fcntl;
-	mpo_file_check_get_offset_t		*mpo_file_check_get_offset;
-	mpo_file_check_get_t			*mpo_file_check_get;
-	mpo_file_check_inherit_t		*mpo_file_check_inherit;
-	mpo_file_check_ioctl_t			*mpo_file_check_ioctl;
-	mpo_file_check_lock_t			*mpo_file_check_lock;
-	mpo_file_check_mmap_downgrade_t		*mpo_file_check_mmap_downgrade;
-	mpo_file_check_mmap_t			*mpo_file_check_mmap;
-	mpo_file_check_receive_t		*mpo_file_check_receive;
-	mpo_file_check_set_t			*mpo_file_check_set;
-	mpo_file_label_init_t			*mpo_file_label_init;
-	mpo_file_label_destroy_t		*mpo_file_label_destroy;
-	mpo_file_label_associate_t		*mpo_file_label_associate;
-	mpo_ifnet_check_label_update_t		*mpo_ifnet_check_label_update;
-	mpo_ifnet_check_transmit_t		*mpo_ifnet_check_transmit;
-	mpo_ifnet_label_associate_t		*mpo_ifnet_label_associate;
-	mpo_ifnet_label_copy_t			*mpo_ifnet_label_copy;
-	mpo_ifnet_label_destroy_t		*mpo_ifnet_label_destroy;
-	mpo_ifnet_label_externalize_t		*mpo_ifnet_label_externalize;
-	mpo_ifnet_label_init_t			*mpo_ifnet_label_init;
-	mpo_ifnet_label_internalize_t		*mpo_ifnet_label_internalize;
-	mpo_ifnet_label_update_t		*mpo_ifnet_label_update;
-	mpo_ifnet_label_recycle_t		*mpo_ifnet_label_recycle;
-	mpo_inpcb_check_deliver_t		*mpo_inpcb_check_deliver;
-	mpo_inpcb_label_associate_t		*mpo_inpcb_label_associate;
-	mpo_inpcb_label_destroy_t		*mpo_inpcb_label_destroy;
-	mpo_inpcb_label_init_t			*mpo_inpcb_label_init;
-	mpo_inpcb_label_recycle_t		*mpo_inpcb_label_recycle;
-	mpo_inpcb_label_update_t		*mpo_inpcb_label_update;
-	mpo_iokit_check_device_t		*mpo_iokit_check_device;
-	mpo_ipq_label_associate_t		*mpo_ipq_label_associate;
-	mpo_ipq_label_compare_t			*mpo_ipq_label_compare;
-	mpo_ipq_label_destroy_t			*mpo_ipq_label_destroy;
-	mpo_ipq_label_init_t			*mpo_ipq_label_init;
-	mpo_ipq_label_update_t			*mpo_ipq_label_update;
-	mpo_lctx_check_label_update_t		*mpo_lctx_check_label_update;
-	mpo_lctx_label_destroy_t		*mpo_lctx_label_destroy;
-	mpo_lctx_label_externalize_t		*mpo_lctx_label_externalize;
-	mpo_lctx_label_init_t			*mpo_lctx_label_init;
-	mpo_lctx_label_internalize_t		*mpo_lctx_label_internalize;
-	mpo_lctx_label_update_t			*mpo_lctx_label_update;
-	mpo_lctx_notify_create_t		*mpo_lctx_notify_create;
-	mpo_lctx_notify_join_t			*mpo_lctx_notify_join;
-	mpo_lctx_notify_leave_t			*mpo_lctx_notify_leave;
-	mpo_mbuf_label_associate_bpfdesc_t	*mpo_mbuf_label_associate_bpfdesc;
-	mpo_mbuf_label_associate_ifnet_t	*mpo_mbuf_label_associate_ifnet;
-	mpo_mbuf_label_associate_inpcb_t	*mpo_mbuf_label_associate_inpcb;
-	mpo_mbuf_label_associate_ipq_t		*mpo_mbuf_label_associate_ipq;
-	mpo_mbuf_label_associate_linklayer_t	*mpo_mbuf_label_associate_linklayer;
-	mpo_mbuf_label_associate_multicast_encap_t *mpo_mbuf_label_associate_multicast_encap;
-	mpo_mbuf_label_associate_netlayer_t	*mpo_mbuf_label_associate_netlayer;
-	mpo_mbuf_label_associate_socket_t	*mpo_mbuf_label_associate_socket;
-	mpo_mbuf_label_copy_t			*mpo_mbuf_label_copy;
-	mpo_mbuf_label_destroy_t		*mpo_mbuf_label_destroy;
-	mpo_mbuf_label_init_t			*mpo_mbuf_label_init;
-	mpo_mount_check_fsctl_t			*mpo_mount_check_fsctl;
-	mpo_mount_check_getattr_t		*mpo_mount_check_getattr;
-	mpo_mount_check_label_update_t		*mpo_mount_check_label_update;
-	mpo_mount_check_mount_t			*mpo_mount_check_mount;
-	mpo_mount_check_remount_t		*mpo_mount_check_remount;
-	mpo_mount_check_setattr_t		*mpo_mount_check_setattr;
-	mpo_mount_check_stat_t			*mpo_mount_check_stat;
-	mpo_mount_check_umount_t		*mpo_mount_check_umount;
-	mpo_mount_label_associate_t		*mpo_mount_label_associate;
-	mpo_mount_label_destroy_t		*mpo_mount_label_destroy;
-	mpo_mount_label_externalize_t		*mpo_mount_label_externalize;
-	mpo_mount_label_init_t			*mpo_mount_label_init;
-	mpo_mount_label_internalize_t		*mpo_mount_label_internalize;
-	mpo_netinet_fragment_t			*mpo_netinet_fragment;
-	mpo_netinet_icmp_reply_t		*mpo_netinet_icmp_reply;
-	mpo_netinet_tcp_reply_t			*mpo_netinet_tcp_reply;
-	mpo_pipe_check_ioctl_t			*mpo_pipe_check_ioctl;
-	mpo_pipe_check_kqfilter_t		*mpo_pipe_check_kqfilter;
-	mpo_pipe_check_label_update_t		*mpo_pipe_check_label_update;
-	mpo_pipe_check_read_t			*mpo_pipe_check_read;
-	mpo_pipe_check_select_t			*mpo_pipe_check_select;
-	mpo_pipe_check_stat_t			*mpo_pipe_check_stat;
-	mpo_pipe_check_write_t			*mpo_pipe_check_write;
-	mpo_pipe_label_associate_t		*mpo_pipe_label_associate;
-	mpo_pipe_label_copy_t			*mpo_pipe_label_copy;
-	mpo_pipe_label_destroy_t		*mpo_pipe_label_destroy;
-	mpo_pipe_label_externalize_t		*mpo_pipe_label_externalize;
-	mpo_pipe_label_init_t			*mpo_pipe_label_init;
-	mpo_pipe_label_internalize_t		*mpo_pipe_label_internalize;
-	mpo_pipe_label_update_t			*mpo_pipe_label_update;
-	mpo_policy_destroy_t			*mpo_policy_destroy;
-	mpo_policy_init_t			*mpo_policy_init;
-	mpo_policy_initbsd_t			*mpo_policy_initbsd;
-	mpo_policy_syscall_t			*mpo_policy_syscall;
-	mpo_port_check_copy_send_t		*mpo_port_check_copy_send;
-	mpo_port_check_hold_receive_t		*mpo_port_check_hold_receive;
-	mpo_port_check_hold_send_once_t		*mpo_port_check_hold_send_once;
-	mpo_port_check_hold_send_t		*mpo_port_check_hold_send;
-	mpo_port_check_label_update_t		*mpo_port_check_label_update;
-	mpo_port_check_make_send_once_t		*mpo_port_check_make_send_once;
-	mpo_port_check_make_send_t		*mpo_port_check_make_send;
-	mpo_port_check_method_t			*mpo_port_check_method;
-	mpo_port_check_move_receive_t		*mpo_port_check_move_receive;
-	mpo_port_check_move_send_once_t		*mpo_port_check_move_send_once;
-	mpo_port_check_move_send_t		*mpo_port_check_move_send;
-	mpo_port_check_receive_t		*mpo_port_check_receive;
-	mpo_port_check_send_t			*mpo_port_check_send;
-	mpo_port_check_service_t		*mpo_port_check_service;
-	mpo_port_label_associate_kernel_t	*mpo_port_label_associate_kernel;
-	mpo_port_label_associate_t		*mpo_port_label_associate;
-	mpo_port_label_compute_t		*mpo_port_label_compute;
-	mpo_port_label_copy_t			*mpo_port_label_copy;
-	mpo_port_label_destroy_t		*mpo_port_label_destroy;
-	mpo_port_label_init_t			*mpo_port_label_init;
-	mpo_port_label_update_cred_t		*mpo_port_label_update_cred;
-	mpo_port_label_update_kobject_t		*mpo_port_label_update_kobject;
-	mpo_posixsem_check_create_t		*mpo_posixsem_check_create;
-	mpo_posixsem_check_open_t		*mpo_posixsem_check_open;
-	mpo_posixsem_check_post_t		*mpo_posixsem_check_post;
-	mpo_posixsem_check_unlink_t		*mpo_posixsem_check_unlink;
-	mpo_posixsem_check_wait_t		*mpo_posixsem_check_wait;
-	mpo_posixsem_label_associate_t		*mpo_posixsem_label_associate;
-	mpo_posixsem_label_destroy_t		*mpo_posixsem_label_destroy;
-	mpo_posixsem_label_init_t		*mpo_posixsem_label_init;
-	mpo_posixshm_check_create_t		*mpo_posixshm_check_create;
-	mpo_posixshm_check_mmap_t		*mpo_posixshm_check_mmap;
-	mpo_posixshm_check_open_t		*mpo_posixshm_check_open;
-	mpo_posixshm_check_stat_t		*mpo_posixshm_check_stat;
-	mpo_posixshm_check_truncate_t		*mpo_posixshm_check_truncate;
-	mpo_posixshm_check_unlink_t		*mpo_posixshm_check_unlink;
-	mpo_posixshm_label_associate_t		*mpo_posixshm_label_associate;
-	mpo_posixshm_label_destroy_t		*mpo_posixshm_label_destroy;
-	mpo_posixshm_label_init_t		*mpo_posixshm_label_init;
-	mpo_proc_check_debug_t			*mpo_proc_check_debug;
-	mpo_proc_check_fork_t			*mpo_proc_check_fork;
-	mpo_proc_check_get_task_name_t		*mpo_proc_check_get_task_name;
-	mpo_proc_check_get_task_t		*mpo_proc_check_get_task;
-	mpo_proc_check_getaudit_t		*mpo_proc_check_getaudit;
-	mpo_proc_check_getauid_t		*mpo_proc_check_getauid;
-	mpo_proc_check_getlcid_t		*mpo_proc_check_getlcid;
-	mpo_proc_check_mprotect_t		*mpo_proc_check_mprotect;
-	mpo_proc_check_sched_t			*mpo_proc_check_sched;
-	mpo_proc_check_setaudit_t		*mpo_proc_check_setaudit;
-	mpo_proc_check_setauid_t		*mpo_proc_check_setauid;
-	mpo_proc_check_setlcid_t		*mpo_proc_check_setlcid;
-	mpo_proc_check_signal_t			*mpo_proc_check_signal;
-	mpo_proc_check_wait_t			*mpo_proc_check_wait;
-	mpo_proc_label_destroy_t		*mpo_proc_label_destroy;
-	mpo_proc_label_init_t			*mpo_proc_label_init;
-	mpo_socket_check_accept_t		*mpo_socket_check_accept;
-	mpo_socket_check_accepted_t		*mpo_socket_check_accepted;
-	mpo_socket_check_bind_t			*mpo_socket_check_bind;
-	mpo_socket_check_connect_t		*mpo_socket_check_connect;
-	mpo_socket_check_create_t		*mpo_socket_check_create;
-	mpo_socket_check_deliver_t		*mpo_socket_check_deliver;
-	mpo_socket_check_kqfilter_t		*mpo_socket_check_kqfilter;
-	mpo_socket_check_label_update_t		*mpo_socket_check_label_update;
-	mpo_socket_check_listen_t		*mpo_socket_check_listen;
-	mpo_socket_check_receive_t		*mpo_socket_check_receive;
-	mpo_socket_check_received_t		*mpo_socket_check_received;
-	mpo_socket_check_select_t		*mpo_socket_check_select;
-	mpo_socket_check_send_t			*mpo_socket_check_send;
-	mpo_socket_check_stat_t			*mpo_socket_check_stat;
-	mpo_socket_check_setsockopt_t		*mpo_socket_check_setsockopt;
-	mpo_socket_check_getsockopt_t		*mpo_socket_check_getsockopt;
-	mpo_socket_label_associate_accept_t	*mpo_socket_label_associate_accept;
-	mpo_socket_label_associate_t		*mpo_socket_label_associate;
-	mpo_socket_label_copy_t			*mpo_socket_label_copy;
-	mpo_socket_label_destroy_t		*mpo_socket_label_destroy;
-	mpo_socket_label_externalize_t		*mpo_socket_label_externalize;
-	mpo_socket_label_init_t			*mpo_socket_label_init;
-	mpo_socket_label_internalize_t		*mpo_socket_label_internalize;
-	mpo_socket_label_update_t		*mpo_socket_label_update;
-	mpo_socketpeer_label_associate_mbuf_t	*mpo_socketpeer_label_associate_mbuf;
-	mpo_socketpeer_label_associate_socket_t	*mpo_socketpeer_label_associate_socket;
-	mpo_socketpeer_label_destroy_t		*mpo_socketpeer_label_destroy;
-	mpo_socketpeer_label_externalize_t	*mpo_socketpeer_label_externalize;
-	mpo_socketpeer_label_init_t		*mpo_socketpeer_label_init;
-	mpo_system_check_acct_t			*mpo_system_check_acct;
-	mpo_system_check_audit_t		*mpo_system_check_audit;
-	mpo_system_check_auditctl_t		*mpo_system_check_auditctl;
-	mpo_system_check_auditon_t		*mpo_system_check_auditon;
-	mpo_system_check_host_priv_t		*mpo_system_check_host_priv;
-	mpo_system_check_nfsd_t			*mpo_system_check_nfsd;
-	mpo_system_check_reboot_t		*mpo_system_check_reboot;
-	mpo_system_check_settime_t		*mpo_system_check_settime;
-	mpo_system_check_swapoff_t		*mpo_system_check_swapoff;
-	mpo_system_check_swapon_t		*mpo_system_check_swapon;
-	mpo_system_check_sysctl_t		*mpo_system_check_sysctl;
-	mpo_sysvmsg_label_associate_t		*mpo_sysvmsg_label_associate;
-	mpo_sysvmsg_label_destroy_t		*mpo_sysvmsg_label_destroy;
-	mpo_sysvmsg_label_init_t		*mpo_sysvmsg_label_init;
-	mpo_sysvmsg_label_recycle_t		*mpo_sysvmsg_label_recycle;
-	mpo_sysvmsq_check_enqueue_t		*mpo_sysvmsq_check_enqueue;
-	mpo_sysvmsq_check_msgrcv_t		*mpo_sysvmsq_check_msgrcv;
-	mpo_sysvmsq_check_msgrmid_t		*mpo_sysvmsq_check_msgrmid;
-	mpo_sysvmsq_check_msqctl_t		*mpo_sysvmsq_check_msqctl;
-	mpo_sysvmsq_check_msqget_t		*mpo_sysvmsq_check_msqget;
-	mpo_sysvmsq_check_msqrcv_t		*mpo_sysvmsq_check_msqrcv;
-	mpo_sysvmsq_check_msqsnd_t		*mpo_sysvmsq_check_msqsnd;
-	mpo_sysvmsq_label_associate_t		*mpo_sysvmsq_label_associate;
-	mpo_sysvmsq_label_destroy_t		*mpo_sysvmsq_label_destroy;
-	mpo_sysvmsq_label_init_t		*mpo_sysvmsq_label_init;
-	mpo_sysvmsq_label_recycle_t		*mpo_sysvmsq_label_recycle;
-	mpo_sysvsem_check_semctl_t		*mpo_sysvsem_check_semctl;
-	mpo_sysvsem_check_semget_t		*mpo_sysvsem_check_semget;
-	mpo_sysvsem_check_semop_t		*mpo_sysvsem_check_semop;
-	mpo_sysvsem_label_associate_t		*mpo_sysvsem_label_associate;
-	mpo_sysvsem_label_destroy_t		*mpo_sysvsem_label_destroy;
-	mpo_sysvsem_label_init_t		*mpo_sysvsem_label_init;
-	mpo_sysvsem_label_recycle_t		*mpo_sysvsem_label_recycle;
-	mpo_sysvshm_check_shmat_t		*mpo_sysvshm_check_shmat;
-	mpo_sysvshm_check_shmctl_t		*mpo_sysvshm_check_shmctl;
-	mpo_sysvshm_check_shmdt_t		*mpo_sysvshm_check_shmdt;
-	mpo_sysvshm_check_shmget_t		*mpo_sysvshm_check_shmget;
-	mpo_sysvshm_label_associate_t		*mpo_sysvshm_label_associate;
-	mpo_sysvshm_label_destroy_t		*mpo_sysvshm_label_destroy;
-	mpo_sysvshm_label_init_t		*mpo_sysvshm_label_init;
-	mpo_sysvshm_label_recycle_t		*mpo_sysvshm_label_recycle;
-	mpo_task_label_associate_kernel_t	*mpo_task_label_associate_kernel;
-	mpo_task_label_associate_t		*mpo_task_label_associate;
-	mpo_task_label_copy_t			*mpo_task_label_copy;
-	mpo_task_label_destroy_t		*mpo_task_label_destroy;
-	mpo_task_label_externalize_t		*mpo_task_label_externalize;
-	mpo_task_label_init_t			*mpo_task_label_init;
-	mpo_task_label_internalize_t		*mpo_task_label_internalize;
-	mpo_task_label_update_t			*mpo_task_label_update;
-	mpo_iokit_check_hid_control_t	*mpo_iokit_check_hid_control;
-	mpo_vnode_check_access_t		*mpo_vnode_check_access;
-	mpo_vnode_check_chdir_t			*mpo_vnode_check_chdir;
-	mpo_vnode_check_chroot_t		*mpo_vnode_check_chroot;
-	mpo_vnode_check_create_t		*mpo_vnode_check_create;
-	mpo_vnode_check_deleteextattr_t		*mpo_vnode_check_deleteextattr;
-	mpo_vnode_check_exchangedata_t		*mpo_vnode_check_exchangedata;
-	mpo_vnode_check_exec_t			*mpo_vnode_check_exec;
-	mpo_vnode_check_getattrlist_t		*mpo_vnode_check_getattrlist;
-	mpo_vnode_check_getextattr_t		*mpo_vnode_check_getextattr;
-	mpo_vnode_check_ioctl_t			*mpo_vnode_check_ioctl;
-	mpo_vnode_check_kqfilter_t		*mpo_vnode_check_kqfilter;
-	mpo_vnode_check_label_update_t		*mpo_vnode_check_label_update;
-	mpo_vnode_check_link_t			*mpo_vnode_check_link;
-	mpo_vnode_check_listextattr_t		*mpo_vnode_check_listextattr;
-	mpo_vnode_check_lookup_t		*mpo_vnode_check_lookup;
-	mpo_vnode_check_open_t			*mpo_vnode_check_open;
-	mpo_vnode_check_read_t			*mpo_vnode_check_read;
-	mpo_vnode_check_readdir_t		*mpo_vnode_check_readdir;
-	mpo_vnode_check_readlink_t		*mpo_vnode_check_readlink;
-	mpo_vnode_check_rename_from_t		*mpo_vnode_check_rename_from;
-	mpo_vnode_check_rename_to_t		*mpo_vnode_check_rename_to;
-	mpo_vnode_check_revoke_t		*mpo_vnode_check_revoke;
-	mpo_vnode_check_select_t		*mpo_vnode_check_select;
-	mpo_vnode_check_setattrlist_t		*mpo_vnode_check_setattrlist;
-	mpo_vnode_check_setextattr_t		*mpo_vnode_check_setextattr;
-	mpo_vnode_check_setflags_t		*mpo_vnode_check_setflags;
-	mpo_vnode_check_setmode_t		*mpo_vnode_check_setmode;
-	mpo_vnode_check_setowner_t		*mpo_vnode_check_setowner;
-	mpo_vnode_check_setutimes_t		*mpo_vnode_check_setutimes;
-	mpo_vnode_check_stat_t			*mpo_vnode_check_stat;
-	mpo_vnode_check_truncate_t		*mpo_vnode_check_truncate;
-	mpo_vnode_check_unlink_t		*mpo_vnode_check_unlink;
-	mpo_vnode_check_write_t			*mpo_vnode_check_write;
-	mpo_vnode_label_associate_devfs_t	*mpo_vnode_label_associate_devfs;
-	mpo_vnode_label_associate_extattr_t	*mpo_vnode_label_associate_extattr;
-	mpo_vnode_label_associate_file_t	*mpo_vnode_label_associate_file;
-	mpo_vnode_label_associate_pipe_t	*mpo_vnode_label_associate_pipe;
-	mpo_vnode_label_associate_posixsem_t	*mpo_vnode_label_associate_posixsem;
-	mpo_vnode_label_associate_posixshm_t	*mpo_vnode_label_associate_posixshm;
-	mpo_vnode_label_associate_singlelabel_t	*mpo_vnode_label_associate_singlelabel;
-	mpo_vnode_label_associate_socket_t	*mpo_vnode_label_associate_socket;
-	mpo_vnode_label_copy_t			*mpo_vnode_label_copy;
-	mpo_vnode_label_destroy_t		*mpo_vnode_label_destroy;
-	mpo_vnode_label_externalize_audit_t	*mpo_vnode_label_externalize_audit;
-	mpo_vnode_label_externalize_t		*mpo_vnode_label_externalize;
-	mpo_vnode_label_init_t			*mpo_vnode_label_init;
-	mpo_vnode_label_internalize_t		*mpo_vnode_label_internalize;
-	mpo_vnode_label_recycle_t		*mpo_vnode_label_recycle;
-	mpo_vnode_label_store_t			*mpo_vnode_label_store;
-	mpo_vnode_label_update_extattr_t	*mpo_vnode_label_update_extattr;
-	mpo_vnode_label_update_t		*mpo_vnode_label_update;
-	mpo_vnode_notify_create_t		*mpo_vnode_notify_create;
-	mpo_vnode_check_signature_t		*mpo_vnode_check_signature;
-	mpo_vnode_check_uipc_bind_t		*mpo_vnode_check_uipc_bind;
-	mpo_vnode_check_uipc_connect_t		*mpo_vnode_check_uipc_connect;
-	mac_proc_check_run_cs_invalid_t		*mpo_proc_check_run_cs_invalid;
-	mpo_proc_check_suspend_resume_t		*mpo_proc_check_suspend_resume;
-	mpo_thread_userret_t			*mpo_thread_userret;
-	mpo_iokit_check_set_properties_t	*mpo_iokit_check_set_properties;
-	mpo_system_check_chud_t			*mpo_system_check_chud;
-	mpo_vnode_check_searchfs_t		*mpo_vnode_check_searchfs;
-	mpo_priv_check_t			*mpo_priv_check;
-	mpo_priv_grant_t			*mpo_priv_grant;
-	mpo_proc_check_map_anon_t		*mpo_proc_check_map_anon;
-	mpo_vnode_check_fsgetpath_t		*mpo_vnode_check_fsgetpath;
-	mpo_iokit_check_open_t			*mpo_iokit_check_open;
- 	mpo_proc_check_ledger_t			*mpo_proc_check_ledger;
-	mpo_vnode_notify_rename_t		*mpo_vnode_notify_rename;
-	mpo_thread_label_init_t			*mpo_thread_label_init;
-	mpo_thread_label_destroy_t		*mpo_thread_label_destroy;
-	mpo_system_check_kas_info_t	*mpo_system_check_kas_info;
-	mpo_reserved_hook_t			*mpo_reserved18;
- 	mpo_vnode_notify_open_t			*mpo_vnode_notify_open;
-	mpo_reserved_hook_t			*mpo_reserved20;
-	mpo_reserved_hook_t			*mpo_reserved21;
-	mpo_reserved_hook_t			*mpo_reserved22;
-	mpo_reserved_hook_t			*mpo_reserved23;
-	mpo_reserved_hook_t			*mpo_reserved24;
-	mpo_reserved_hook_t			*mpo_reserved25;
-	mpo_reserved_hook_t			*mpo_reserved26;
-	mpo_reserved_hook_t			*mpo_reserved27;
-	mpo_reserved_hook_t			*mpo_reserved28;
-	mpo_reserved_hook_t			*mpo_reserved29;
+    mpo_audit_check_postselect_t *mpo_audit_check_postselect;
+    mpo_audit_check_preselect_t *mpo_audit_check_preselect;
+    mpo_bpfdesc_label_associate_t *mpo_bpfdesc_label_associate;
+    mpo_bpfdesc_label_destroy_t *mpo_bpfdesc_label_destroy;
+    mpo_bpfdesc_label_init_t *mpo_bpfdesc_label_init;
+    mpo_bpfdesc_check_receive_t *mpo_bpfdesc_check_receive;
+    mpo_cred_check_label_update_execve_t *mpo_cred_check_label_update_execve;
+    mpo_cred_check_label_update_t *mpo_cred_check_label_update;
+    mpo_cred_check_visible_t *mpo_cred_check_visible;
+    mpo_cred_label_associate_fork_t *mpo_cred_label_associate_fork;
+    mpo_cred_label_associate_kernel_t *mpo_cred_label_associate_kernel;
+    mpo_cred_label_associate_t *mpo_cred_label_associate;
+    mpo_cred_label_associate_user_t *mpo_cred_label_associate_user;
+    mpo_cred_label_destroy_t *mpo_cred_label_destroy;
+    mpo_cred_label_externalize_audit_t *mpo_cred_label_externalize_audit;
+    mpo_cred_label_externalize_t *mpo_cred_label_externalize;
+    mpo_cred_label_init_t *mpo_cred_label_init;
+    mpo_cred_label_internalize_t *mpo_cred_label_internalize;
+    mpo_cred_label_update_execve_t *mpo_cred_label_update_execve;
+    mpo_cred_label_update_t *mpo_cred_label_update;
+    mpo_devfs_label_associate_device_t *mpo_devfs_label_associate_device;
+    mpo_devfs_label_associate_directory_t *mpo_devfs_label_associate_directory;
+    mpo_devfs_label_copy_t *mpo_devfs_label_copy;
+    mpo_devfs_label_destroy_t *mpo_devfs_label_destroy;
+    mpo_devfs_label_init_t *mpo_devfs_label_init;
+    mpo_devfs_label_update_t *mpo_devfs_label_update;
+    mpo_file_check_change_offset_t *mpo_file_check_change_offset;
+    mpo_file_check_create_t *mpo_file_check_create;
+    mpo_file_check_dup_t *mpo_file_check_dup;
+    mpo_file_check_fcntl_t *mpo_file_check_fcntl;
+    mpo_file_check_get_offset_t *mpo_file_check_get_offset;
+    mpo_file_check_get_t *mpo_file_check_get;
+    mpo_file_check_inherit_t *mpo_file_check_inherit;
+    mpo_file_check_ioctl_t *mpo_file_check_ioctl;
+    mpo_file_check_lock_t *mpo_file_check_lock;
+    mpo_file_check_mmap_downgrade_t *mpo_file_check_mmap_downgrade;
+    mpo_file_check_mmap_t *mpo_file_check_mmap;
+    mpo_file_check_receive_t *mpo_file_check_receive;
+    mpo_file_check_set_t *mpo_file_check_set;
+    mpo_file_label_init_t *mpo_file_label_init;
+    mpo_file_label_destroy_t *mpo_file_label_destroy;
+    mpo_file_label_associate_t *mpo_file_label_associate;
+    mpo_ifnet_check_label_update_t *mpo_ifnet_check_label_update;
+    mpo_ifnet_check_transmit_t *mpo_ifnet_check_transmit;
+    mpo_ifnet_label_associate_t *mpo_ifnet_label_associate;
+    mpo_ifnet_label_copy_t *mpo_ifnet_label_copy;
+    mpo_ifnet_label_destroy_t *mpo_ifnet_label_destroy;
+    mpo_ifnet_label_externalize_t *mpo_ifnet_label_externalize;
+    mpo_ifnet_label_init_t *mpo_ifnet_label_init;
+    mpo_ifnet_label_internalize_t *mpo_ifnet_label_internalize;
+    mpo_ifnet_label_update_t *mpo_ifnet_label_update;
+    mpo_ifnet_label_recycle_t *mpo_ifnet_label_recycle;
+    mpo_inpcb_check_deliver_t *mpo_inpcb_check_deliver;
+    mpo_inpcb_label_associate_t *mpo_inpcb_label_associate;
+    mpo_inpcb_label_destroy_t *mpo_inpcb_label_destroy;
+    mpo_inpcb_label_init_t *mpo_inpcb_label_init;
+    mpo_inpcb_label_recycle_t *mpo_inpcb_label_recycle;
+    mpo_inpcb_label_update_t *mpo_inpcb_label_update;
+    mpo_iokit_check_device_t *mpo_iokit_check_device;
+    mpo_ipq_label_associate_t *mpo_ipq_label_associate;
+    mpo_ipq_label_compare_t *mpo_ipq_label_compare;
+    mpo_ipq_label_destroy_t *mpo_ipq_label_destroy;
+    mpo_ipq_label_init_t *mpo_ipq_label_init;
+    mpo_ipq_label_update_t *mpo_ipq_label_update;
+    mpo_lctx_check_label_update_t *mpo_lctx_check_label_update;
+    mpo_lctx_label_destroy_t *mpo_lctx_label_destroy;
+    mpo_lctx_label_externalize_t *mpo_lctx_label_externalize;
+    mpo_lctx_label_init_t *mpo_lctx_label_init;
+    mpo_lctx_label_internalize_t *mpo_lctx_label_internalize;
+    mpo_lctx_label_update_t *mpo_lctx_label_update;
+    mpo_lctx_notify_create_t *mpo_lctx_notify_create;
+    mpo_lctx_notify_join_t *mpo_lctx_notify_join;
+    mpo_lctx_notify_leave_t *mpo_lctx_notify_leave;
+    mpo_mbuf_label_associate_bpfdesc_t *mpo_mbuf_label_associate_bpfdesc;
+    mpo_mbuf_label_associate_ifnet_t *mpo_mbuf_label_associate_ifnet;
+    mpo_mbuf_label_associate_inpcb_t *mpo_mbuf_label_associate_inpcb;
+    mpo_mbuf_label_associate_ipq_t *mpo_mbuf_label_associate_ipq;
+    mpo_mbuf_label_associate_linklayer_t *mpo_mbuf_label_associate_linklayer;
+    mpo_mbuf_label_associate_multicast_encap_t *mpo_mbuf_label_associate_multicast_encap;
+    mpo_mbuf_label_associate_netlayer_t *mpo_mbuf_label_associate_netlayer;
+    mpo_mbuf_label_associate_socket_t *mpo_mbuf_label_associate_socket;
+    mpo_mbuf_label_copy_t *mpo_mbuf_label_copy;
+    mpo_mbuf_label_destroy_t *mpo_mbuf_label_destroy;
+    mpo_mbuf_label_init_t *mpo_mbuf_label_init;
+    mpo_mount_check_fsctl_t *mpo_mount_check_fsctl;
+    mpo_mount_check_getattr_t *mpo_mount_check_getattr;
+    mpo_mount_check_label_update_t *mpo_mount_check_label_update;
+    mpo_mount_check_mount_t *mpo_mount_check_mount;
+    mpo_mount_check_remount_t *mpo_mount_check_remount;
+    mpo_mount_check_setattr_t *mpo_mount_check_setattr;
+    mpo_mount_check_stat_t *mpo_mount_check_stat;
+    mpo_mount_check_umount_t *mpo_mount_check_umount;
+    mpo_mount_label_associate_t *mpo_mount_label_associate;
+    mpo_mount_label_destroy_t *mpo_mount_label_destroy;
+    mpo_mount_label_externalize_t *mpo_mount_label_externalize;
+    mpo_mount_label_init_t *mpo_mount_label_init;
+    mpo_mount_label_internalize_t *mpo_mount_label_internalize;
+    mpo_netinet_fragment_t *mpo_netinet_fragment;
+    mpo_netinet_icmp_reply_t *mpo_netinet_icmp_reply;
+    mpo_netinet_tcp_reply_t *mpo_netinet_tcp_reply;
+    mpo_pipe_check_ioctl_t *mpo_pipe_check_ioctl;
+    mpo_pipe_check_kqfilter_t *mpo_pipe_check_kqfilter;
+    mpo_pipe_check_label_update_t *mpo_pipe_check_label_update;
+    mpo_pipe_check_read_t *mpo_pipe_check_read;
+    mpo_pipe_check_select_t *mpo_pipe_check_select;
+    mpo_pipe_check_stat_t *mpo_pipe_check_stat;
+    mpo_pipe_check_write_t *mpo_pipe_check_write;
+    mpo_pipe_label_associate_t *mpo_pipe_label_associate;
+    mpo_pipe_label_copy_t *mpo_pipe_label_copy;
+    mpo_pipe_label_destroy_t *mpo_pipe_label_destroy;
+    mpo_pipe_label_externalize_t *mpo_pipe_label_externalize;
+    mpo_pipe_label_init_t *mpo_pipe_label_init;
+    mpo_pipe_label_internalize_t *mpo_pipe_label_internalize;
+    mpo_pipe_label_update_t *mpo_pipe_label_update;
+    mpo_policy_destroy_t *mpo_policy_destroy;
+    mpo_policy_init_t *mpo_policy_init;
+    mpo_policy_initbsd_t *mpo_policy_initbsd;
+    mpo_policy_syscall_t *mpo_policy_syscall;
+    mpo_port_check_copy_send_t *mpo_port_check_copy_send;
+    mpo_port_check_hold_receive_t *mpo_port_check_hold_receive;
+    mpo_port_check_hold_send_once_t *mpo_port_check_hold_send_once;
+    mpo_port_check_hold_send_t *mpo_port_check_hold_send;
+    mpo_port_check_label_update_t *mpo_port_check_label_update;
+    mpo_port_check_make_send_once_t *mpo_port_check_make_send_once;
+    mpo_port_check_make_send_t *mpo_port_check_make_send;
+    mpo_port_check_method_t *mpo_port_check_method;
+    mpo_port_check_move_receive_t *mpo_port_check_move_receive;
+    mpo_port_check_move_send_once_t *mpo_port_check_move_send_once;
+    mpo_port_check_move_send_t *mpo_port_check_move_send;
+    mpo_port_check_receive_t *mpo_port_check_receive;
+    mpo_port_check_send_t *mpo_port_check_send;
+    mpo_port_check_service_t *mpo_port_check_service;
+    mpo_port_label_associate_kernel_t *mpo_port_label_associate_kernel;
+    mpo_port_label_associate_t *mpo_port_label_associate;
+    mpo_port_label_compute_t *mpo_port_label_compute;
+    mpo_port_label_copy_t *mpo_port_label_copy;
+    mpo_port_label_destroy_t *mpo_port_label_destroy;
+    mpo_port_label_init_t *mpo_port_label_init;
+    mpo_port_label_update_cred_t *mpo_port_label_update_cred;
+    mpo_port_label_update_kobject_t *mpo_port_label_update_kobject;
+    mpo_posixsem_check_create_t *mpo_posixsem_check_create;
+    mpo_posixsem_check_open_t *mpo_posixsem_check_open;
+    mpo_posixsem_check_post_t *mpo_posixsem_check_post;
+    mpo_posixsem_check_unlink_t *mpo_posixsem_check_unlink;
+    mpo_posixsem_check_wait_t *mpo_posixsem_check_wait;
+    mpo_posixsem_label_associate_t *mpo_posixsem_label_associate;
+    mpo_posixsem_label_destroy_t *mpo_posixsem_label_destroy;
+    mpo_posixsem_label_init_t *mpo_posixsem_label_init;
+    mpo_posixshm_check_create_t *mpo_posixshm_check_create;
+    mpo_posixshm_check_mmap_t *mpo_posixshm_check_mmap;
+    mpo_posixshm_check_open_t *mpo_posixshm_check_open;
+    mpo_posixshm_check_stat_t *mpo_posixshm_check_stat;
+    mpo_posixshm_check_truncate_t *mpo_posixshm_check_truncate;
+    mpo_posixshm_check_unlink_t *mpo_posixshm_check_unlink;
+    mpo_posixshm_label_associate_t *mpo_posixshm_label_associate;
+    mpo_posixshm_label_destroy_t *mpo_posixshm_label_destroy;
+    mpo_posixshm_label_init_t *mpo_posixshm_label_init;
+    mpo_proc_check_debug_t *mpo_proc_check_debug;
+    mpo_proc_check_fork_t *mpo_proc_check_fork;
+    mpo_proc_check_get_task_name_t *mpo_proc_check_get_task_name;
+    mpo_proc_check_get_task_t *mpo_proc_check_get_task;
+    mpo_proc_check_getaudit_t *mpo_proc_check_getaudit;
+    mpo_proc_check_getauid_t *mpo_proc_check_getauid;
+    mpo_proc_check_getlcid_t *mpo_proc_check_getlcid;
+    mpo_proc_check_mprotect_t *mpo_proc_check_mprotect;
+    mpo_proc_check_sched_t *mpo_proc_check_sched;
+    mpo_proc_check_setaudit_t *mpo_proc_check_setaudit;
+    mpo_proc_check_setauid_t *mpo_proc_check_setauid;
+    mpo_proc_check_setlcid_t *mpo_proc_check_setlcid;
+    mpo_proc_check_signal_t *mpo_proc_check_signal;
+    mpo_proc_check_wait_t *mpo_proc_check_wait;
+    mpo_proc_label_destroy_t *mpo_proc_label_destroy;
+    mpo_proc_label_init_t *mpo_proc_label_init;
+    mpo_socket_check_accept_t *mpo_socket_check_accept;
+    mpo_socket_check_accepted_t *mpo_socket_check_accepted;
+    mpo_socket_check_bind_t *mpo_socket_check_bind;
+    mpo_socket_check_connect_t *mpo_socket_check_connect;
+    mpo_socket_check_create_t *mpo_socket_check_create;
+    mpo_socket_check_deliver_t *mpo_socket_check_deliver;
+    mpo_socket_check_kqfilter_t *mpo_socket_check_kqfilter;
+    mpo_socket_check_label_update_t *mpo_socket_check_label_update;
+    mpo_socket_check_listen_t *mpo_socket_check_listen;
+    mpo_socket_check_receive_t *mpo_socket_check_receive;
+    mpo_socket_check_received_t *mpo_socket_check_received;
+    mpo_socket_check_select_t *mpo_socket_check_select;
+    mpo_socket_check_send_t *mpo_socket_check_send;
+    mpo_socket_check_stat_t *mpo_socket_check_stat;
+    mpo_socket_check_setsockopt_t *mpo_socket_check_setsockopt;
+    mpo_socket_check_getsockopt_t *mpo_socket_check_getsockopt;
+    mpo_socket_label_associate_accept_t *mpo_socket_label_associate_accept;
+    mpo_socket_label_associate_t *mpo_socket_label_associate;
+    mpo_socket_label_copy_t *mpo_socket_label_copy;
+    mpo_socket_label_destroy_t *mpo_socket_label_destroy;
+    mpo_socket_label_externalize_t *mpo_socket_label_externalize;
+    mpo_socket_label_init_t *mpo_socket_label_init;
+    mpo_socket_label_internalize_t *mpo_socket_label_internalize;
+    mpo_socket_label_update_t *mpo_socket_label_update;
+    mpo_socketpeer_label_associate_mbuf_t *mpo_socketpeer_label_associate_mbuf;
+    mpo_socketpeer_label_associate_socket_t *mpo_socketpeer_label_associate_socket;
+    mpo_socketpeer_label_destroy_t *mpo_socketpeer_label_destroy;
+    mpo_socketpeer_label_externalize_t *mpo_socketpeer_label_externalize;
+    mpo_socketpeer_label_init_t *mpo_socketpeer_label_init;
+    mpo_system_check_acct_t *mpo_system_check_acct;
+    mpo_system_check_audit_t *mpo_system_check_audit;
+    mpo_system_check_auditctl_t *mpo_system_check_auditctl;
+    mpo_system_check_auditon_t *mpo_system_check_auditon;
+    mpo_system_check_host_priv_t *mpo_system_check_host_priv;
+    mpo_system_check_nfsd_t *mpo_system_check_nfsd;
+    mpo_system_check_reboot_t *mpo_system_check_reboot;
+    mpo_system_check_settime_t *mpo_system_check_settime;
+    mpo_system_check_swapoff_t *mpo_system_check_swapoff;
+    mpo_system_check_swapon_t *mpo_system_check_swapon;
+    mpo_system_check_sysctl_t *mpo_system_check_sysctl;
+    mpo_sysvmsg_label_associate_t *mpo_sysvmsg_label_associate;
+    mpo_sysvmsg_label_destroy_t *mpo_sysvmsg_label_destroy;
+    mpo_sysvmsg_label_init_t *mpo_sysvmsg_label_init;
+    mpo_sysvmsg_label_recycle_t *mpo_sysvmsg_label_recycle;
+    mpo_sysvmsq_check_enqueue_t *mpo_sysvmsq_check_enqueue;
+    mpo_sysvmsq_check_msgrcv_t *mpo_sysvmsq_check_msgrcv;
+    mpo_sysvmsq_check_msgrmid_t *mpo_sysvmsq_check_msgrmid;
+    mpo_sysvmsq_check_msqctl_t *mpo_sysvmsq_check_msqctl;
+    mpo_sysvmsq_check_msqget_t *mpo_sysvmsq_check_msqget;
+    mpo_sysvmsq_check_msqrcv_t *mpo_sysvmsq_check_msqrcv;
+    mpo_sysvmsq_check_msqsnd_t *mpo_sysvmsq_check_msqsnd;
+    mpo_sysvmsq_label_associate_t *mpo_sysvmsq_label_associate;
+    mpo_sysvmsq_label_destroy_t *mpo_sysvmsq_label_destroy;
+    mpo_sysvmsq_label_init_t *mpo_sysvmsq_label_init;
+    mpo_sysvmsq_label_recycle_t *mpo_sysvmsq_label_recycle;
+    mpo_sysvsem_check_semctl_t *mpo_sysvsem_check_semctl;
+    mpo_sysvsem_check_semget_t *mpo_sysvsem_check_semget;
+    mpo_sysvsem_check_semop_t *mpo_sysvsem_check_semop;
+    mpo_sysvsem_label_associate_t *mpo_sysvsem_label_associate;
+    mpo_sysvsem_label_destroy_t *mpo_sysvsem_label_destroy;
+    mpo_sysvsem_label_init_t *mpo_sysvsem_label_init;
+    mpo_sysvsem_label_recycle_t *mpo_sysvsem_label_recycle;
+    mpo_sysvshm_check_shmat_t *mpo_sysvshm_check_shmat;
+    mpo_sysvshm_check_shmctl_t *mpo_sysvshm_check_shmctl;
+    mpo_sysvshm_check_shmdt_t *mpo_sysvshm_check_shmdt;
+    mpo_sysvshm_check_shmget_t *mpo_sysvshm_check_shmget;
+    mpo_sysvshm_label_associate_t *mpo_sysvshm_label_associate;
+    mpo_sysvshm_label_destroy_t *mpo_sysvshm_label_destroy;
+    mpo_sysvshm_label_init_t *mpo_sysvshm_label_init;
+    mpo_sysvshm_label_recycle_t *mpo_sysvshm_label_recycle;
+    mpo_task_label_associate_kernel_t *mpo_task_label_associate_kernel;
+    mpo_task_label_associate_t *mpo_task_label_associate;
+    mpo_task_label_copy_t *mpo_task_label_copy;
+    mpo_task_label_destroy_t *mpo_task_label_destroy;
+    mpo_task_label_externalize_t *mpo_task_label_externalize;
+    mpo_task_label_init_t *mpo_task_label_init;
+    mpo_task_label_internalize_t *mpo_task_label_internalize;
+    mpo_task_label_update_t *mpo_task_label_update;
+    mpo_iokit_check_hid_control_t *mpo_iokit_check_hid_control;
+    mpo_vnode_check_access_t *mpo_vnode_check_access;
+    mpo_vnode_check_chdir_t *mpo_vnode_check_chdir;
+    mpo_vnode_check_chroot_t *mpo_vnode_check_chroot;
+    mpo_vnode_check_create_t *mpo_vnode_check_create;
+    mpo_vnode_check_deleteextattr_t *mpo_vnode_check_deleteextattr;
+    mpo_vnode_check_exchangedata_t *mpo_vnode_check_exchangedata;
+    mpo_vnode_check_exec_t *mpo_vnode_check_exec;
+    mpo_vnode_check_getattrlist_t *mpo_vnode_check_getattrlist;
+    mpo_vnode_check_getextattr_t *mpo_vnode_check_getextattr;
+    mpo_vnode_check_ioctl_t *mpo_vnode_check_ioctl;
+    mpo_vnode_check_kqfilter_t *mpo_vnode_check_kqfilter;
+    mpo_vnode_check_label_update_t *mpo_vnode_check_label_update;
+    mpo_vnode_check_link_t *mpo_vnode_check_link;
+    mpo_vnode_check_listextattr_t *mpo_vnode_check_listextattr;
+    mpo_vnode_check_lookup_t *mpo_vnode_check_lookup;
+    mpo_vnode_check_open_t *mpo_vnode_check_open;
+    mpo_vnode_check_read_t *mpo_vnode_check_read;
+    mpo_vnode_check_readdir_t *mpo_vnode_check_readdir;
+    mpo_vnode_check_readlink_t *mpo_vnode_check_readlink;
+    mpo_vnode_check_rename_from_t *mpo_vnode_check_rename_from;
+    mpo_vnode_check_rename_to_t *mpo_vnode_check_rename_to;
+    mpo_vnode_check_revoke_t *mpo_vnode_check_revoke;
+    mpo_vnode_check_select_t *mpo_vnode_check_select;
+    mpo_vnode_check_setattrlist_t *mpo_vnode_check_setattrlist;
+    mpo_vnode_check_setextattr_t *mpo_vnode_check_setextattr;
+    mpo_vnode_check_setflags_t *mpo_vnode_check_setflags;
+    mpo_vnode_check_setmode_t *mpo_vnode_check_setmode;
+    mpo_vnode_check_setowner_t *mpo_vnode_check_setowner;
+    mpo_vnode_check_setutimes_t *mpo_vnode_check_setutimes;
+    mpo_vnode_check_stat_t *mpo_vnode_check_stat;
+    mpo_vnode_check_truncate_t *mpo_vnode_check_truncate;
+    mpo_vnode_check_unlink_t *mpo_vnode_check_unlink;
+    mpo_vnode_check_write_t *mpo_vnode_check_write;
+    mpo_vnode_label_associate_devfs_t *mpo_vnode_label_associate_devfs;
+    mpo_vnode_label_associate_extattr_t *mpo_vnode_label_associate_extattr;
+    mpo_vnode_label_associate_file_t *mpo_vnode_label_associate_file;
+    mpo_vnode_label_associate_pipe_t *mpo_vnode_label_associate_pipe;
+    mpo_vnode_label_associate_posixsem_t *mpo_vnode_label_associate_posixsem;
+    mpo_vnode_label_associate_posixshm_t *mpo_vnode_label_associate_posixshm;
+    mpo_vnode_label_associate_singlelabel_t *mpo_vnode_label_associate_singlelabel;
+    mpo_vnode_label_associate_socket_t *mpo_vnode_label_associate_socket;
+    mpo_vnode_label_copy_t *mpo_vnode_label_copy;
+    mpo_vnode_label_destroy_t *mpo_vnode_label_destroy;
+    mpo_vnode_label_externalize_audit_t *mpo_vnode_label_externalize_audit;
+    mpo_vnode_label_externalize_t *mpo_vnode_label_externalize;
+    mpo_vnode_label_init_t *mpo_vnode_label_init;
+    mpo_vnode_label_internalize_t *mpo_vnode_label_internalize;
+    mpo_vnode_label_recycle_t *mpo_vnode_label_recycle;
+    mpo_vnode_label_store_t *mpo_vnode_label_store;
+    mpo_vnode_label_update_extattr_t *mpo_vnode_label_update_extattr;
+    mpo_vnode_label_update_t *mpo_vnode_label_update;
+    mpo_vnode_notify_create_t *mpo_vnode_notify_create;
+    mpo_vnode_check_signature_t *mpo_vnode_check_signature;
+    mpo_vnode_check_uipc_bind_t *mpo_vnode_check_uipc_bind;
+    mpo_vnode_check_uipc_connect_t *mpo_vnode_check_uipc_connect;
+    mac_proc_check_run_cs_invalid_t *mpo_proc_check_run_cs_invalid;
+    mpo_proc_check_suspend_resume_t *mpo_proc_check_suspend_resume;
+    mpo_thread_userret_t *mpo_thread_userret;
+    mpo_iokit_check_set_properties_t *mpo_iokit_check_set_properties;
+    mpo_system_check_chud_t *mpo_system_check_chud;
+    mpo_vnode_check_searchfs_t *mpo_vnode_check_searchfs;
+    mpo_priv_check_t *mpo_priv_check;
+    mpo_priv_grant_t *mpo_priv_grant;
+    mpo_proc_check_map_anon_t *mpo_proc_check_map_anon;
+    mpo_vnode_check_fsgetpath_t *mpo_vnode_check_fsgetpath;
+    mpo_iokit_check_open_t *mpo_iokit_check_open;
+    mpo_proc_check_ledger_t *mpo_proc_check_ledger;
+    mpo_vnode_notify_rename_t *mpo_vnode_notify_rename;
+    mpo_thread_label_init_t *mpo_thread_label_init;
+    mpo_thread_label_destroy_t *mpo_thread_label_destroy;
+    mpo_system_check_kas_info_t *mpo_system_check_kas_info;
+    mpo_reserved_hook_t *mpo_reserved18;
+    mpo_vnode_notify_open_t *mpo_vnode_notify_open;
+    mpo_reserved_hook_t *mpo_reserved20;
+    mpo_reserved_hook_t *mpo_reserved21;
+    mpo_reserved_hook_t *mpo_reserved22;
+    mpo_reserved_hook_t *mpo_reserved23;
+    mpo_reserved_hook_t *mpo_reserved24;
+    mpo_reserved_hook_t *mpo_reserved25;
+    mpo_reserved_hook_t *mpo_reserved26;
+    mpo_reserved_hook_t *mpo_reserved27;
+    mpo_reserved_hook_t *mpo_reserved28;
+    mpo_reserved_hook_t *mpo_reserved29;
 };
 
 /**
@@ -6402,7 +5301,7 @@ struct mac_policy_ops {
  */
 typedef unsigned int mac_policy_handle_t;
 
-#define mpc_t	struct mac_policy_conf *
+#define mpc_t struct mac_policy_conf *
 
 /**
   @brief Mac policy configuration
@@ -6425,16 +5324,16 @@ typedef unsigned int mac_policy_handle_t;
 */
 /* XXX - reorder these for better aligment on 64bit platforms */
 struct mac_policy_conf {
-	const char		*mpc_name;		/** policy name */
-	const char		*mpc_fullname;		/** full name */
-	const char		**mpc_labelnames;	/** managed label namespaces */
-	unsigned int		 mpc_labelname_count;	/** number of managed label namespaces */
-	struct mac_policy_ops	*mpc_ops;		/** operation vector */
-	int			 mpc_loadtime_flags;	/** load time flags */
-	int			*mpc_field_off;		/** label slot */
-	int			 mpc_runtime_flags;	/** run time flags */
-	mpc_t			 mpc_list;		/** List reference */
-	void			*mpc_data;		/** module data */
+    const char *mpc_name;             /** policy name */
+    const char *mpc_fullname;         /** full name */
+    const char **mpc_labelnames;      /** managed label namespaces */
+    unsigned int mpc_labelname_count; /** number of managed label namespaces */
+    struct mac_policy_ops *mpc_ops;   /** operation vector */
+    int mpc_loadtime_flags;           /** load time flags */
+    int *mpc_field_off;               /** label slot */
+    int mpc_runtime_flags;            /** run time flags */
+    mpc_t mpc_list;                   /** List reference */
+    void *mpc_data;                   /** module data */
 };
 
 /**
@@ -6444,8 +5343,7 @@ struct mac_policy_conf {
    MAC framework.  A policy module will typically call this from the
    Darwin KEXT registration routine.
  */
-int	mac_policy_register(struct mac_policy_conf *mpc,
-    mac_policy_handle_t *handlep, void *xd);
+int mac_policy_register(struct mac_policy_conf *mpc, mac_policy_handle_t *handlep, void *xd);
 
 /**
    @brief MAC policy module de-registration routine
@@ -6454,35 +5352,34 @@ int	mac_policy_register(struct mac_policy_conf *mpc,
    MAC framework.  A policy module will typically call this from the
    Darwin KEXT de-registration routine.
  */
-int	mac_policy_unregister(mac_policy_handle_t handle);
+int mac_policy_unregister(mac_policy_handle_t handle);
 
 /*
  * Framework entry points for the policies to add audit data.
  */
-int	mac_audit_text(char *text, mac_policy_handle_t handle);
+int mac_audit_text(char *text, mac_policy_handle_t handle);
 
 /*
  * Calls to assist with use of Apple XATTRs within policy modules.
  */
-int	mac_vnop_setxattr(struct vnode *, const char *, char *, size_t);
-int	mac_vnop_getxattr(struct vnode *, const char *, char *, size_t,
-			  size_t *);
-int	mac_vnop_removexattr(struct vnode *, const char *);
+int mac_vnop_setxattr(struct vnode *, const char *, char *, size_t);
+int mac_vnop_getxattr(struct vnode *, const char *, char *, size_t, size_t *);
+int mac_vnop_removexattr(struct vnode *, const char *);
 
 /*
  * Arbitrary limit on how much data will be logged by the audit
  * entry points above.
  */
-#define	MAC_AUDIT_DATA_LIMIT	1024
+#define MAC_AUDIT_DATA_LIMIT 1024
 
 /*
  * Values returned by mac_audit_{pre,post}select. To combine the responses
  * of the security policies into a single decision,
  * mac_audit_{pre,post}select() choose the greatest value returned.
  */
-#define	MAC_AUDIT_DEFAULT	0	/* use system behavior */
-#define	MAC_AUDIT_NO		1	/* force not auditing this event */
-#define	MAC_AUDIT_YES		2	/* force auditing this event */
+#define MAC_AUDIT_DEFAULT 0 /* use system behavior */
+#define MAC_AUDIT_NO 1      /* force not auditing this event */
+#define MAC_AUDIT_YES 2     /* force auditing this event */
 
 //  \defgroup mpc_loadtime_flags Flags for the mpc_loadtime_flags field
 
@@ -6508,7 +5405,7 @@ int	mac_vnop_removexattr(struct vnode *, const char *);
   system objects, and cannot handle objects that have not been
   properly initialized by the policy.
  */
-#define	MPC_LOADTIME_FLAG_NOTLATE	0x00000001
+#define MPC_LOADTIME_FLAG_NOTLATE 0x00000001
 
 /**
   @brief Flag to indicate unload preference
@@ -6519,14 +5416,14 @@ int	mac_vnop_removexattr(struct vnode *, const char *);
   label state and are unable to free that state at runtime, or for
   modules that simply do not want to permit unload operations.
 */
-#define	MPC_LOADTIME_FLAG_UNLOADOK	0x00000002
+#define MPC_LOADTIME_FLAG_UNLOADOK 0x00000002
 
 /**
   @brief Unsupported
 
   XXX This flag is not yet supported.
 */
-#define	MPC_LOADTIME_FLAG_LABELMBUFS	0x00000004
+#define MPC_LOADTIME_FLAG_LABELMBUFS 0x00000004
 
 /**
   @brief Flag to indicate a base policy
@@ -6535,7 +5432,7 @@ int	mac_vnop_removexattr(struct vnode *, const char *);
   one module can declare itself as base, otherwise the boot process
   will be halted.
  */
-#define	MPC_LOADTIME_BASE_POLICY	0x00000008
+#define MPC_LOADTIME_BASE_POLICY 0x00000008
 
 /*@}*/
 
@@ -6548,61 +5445,55 @@ int	mac_vnop_removexattr(struct vnode *, const char *);
   set this flag in the mpc_runtime_flags field of the policy's
   mac_policy_conf structure after registering the policy.
  */
-#define	MPC_RUNTIME_FLAG_REGISTERED	0x00000001
+#define MPC_RUNTIME_FLAG_REGISTERED 0x00000001
 
 /*
  * Depends on POLICY_VER
  */
 
 #ifndef POLICY_VER
-#define	POLICY_VER	1.0
+    #define POLICY_VER 1.0
 #endif
 
-#define	MAC_POLICY_SET(handle, mpops, mpname, mpfullname, lnames, lcount, slot, lflags, rflags) \
-	static struct mac_policy_conf mpname##_mac_policy_conf = {	\
-		.mpc_name		= #mpname,			\
-		.mpc_fullname		= mpfullname,			\
-		.mpc_labelnames		= lnames,			\
-		.mpc_labelname_count	= lcount,			\
-		.mpc_ops		= mpops,			\
-		.mpc_loadtime_flags	= lflags,			\
-		.mpc_field_off		= slot,				\
-		.mpc_runtime_flags	= rflags			\
-	};								\
-									\
-	static kern_return_t						\
-	kmod_start(kmod_info_t *ki, void *xd)				\
-	{								\
-		return mac_policy_register(&mpname##_mac_policy_conf,	\
-		    &handle, xd);					\
-	}								\
-									\
-	static kern_return_t						\
-	kmod_stop(kmod_info_t *ki, void *xd)				\
-	{								\
-		return mac_policy_unregister(handle);			\
-	}								\
-									\
-	extern kern_return_t _start(kmod_info_t *ki, void *data);	\
-	extern kern_return_t _stop(kmod_info_t *ki, void *data);	\
-									\
-	KMOD_EXPLICIT_DECL(security.mpname, POLICY_VER, _start, _stop)	\
-	kmod_start_func_t *_realmain = kmod_start;			\
-	kmod_stop_func_t *_antimain = kmod_stop;			\
-	int _kext_apple_cc = __APPLE_CC__
+#define MAC_POLICY_SET(handle, mpops, mpname, mpfullname, lnames, lcount, slot, lflags, rflags) \
+    static struct mac_policy_conf mpname##_mac_policy_conf = {.mpc_name = #mpname,              \
+                                                              .mpc_fullname = mpfullname,       \
+                                                              .mpc_labelnames = lnames,         \
+                                                              .mpc_labelname_count = lcount,    \
+                                                              .mpc_ops = mpops,                 \
+                                                              .mpc_loadtime_flags = lflags,     \
+                                                              .mpc_field_off = slot,            \
+                                                              .mpc_runtime_flags = rflags};     \
+                                                                                                \
+    static kern_return_t kmod_start(kmod_info_t *ki, void *xd)                                  \
+    {                                                                                           \
+        return mac_policy_register(&mpname##_mac_policy_conf, &handle, xd);                     \
+    }                                                                                           \
+                                                                                                \
+    static kern_return_t kmod_stop(kmod_info_t *ki, void *xd)                                   \
+    {                                                                                           \
+        return mac_policy_unregister(handle);                                                   \
+    }                                                                                           \
+                                                                                                \
+    extern kern_return_t _start(kmod_info_t *ki, void *data);                                   \
+    extern kern_return_t _stop(kmod_info_t *ki, void *data);                                    \
+                                                                                                \
+    KMOD_EXPLICIT_DECL(security.mpname, POLICY_VER, _start, _stop)                              \
+    kmod_start_func_t *_realmain = kmod_start;                                                  \
+    kmod_stop_func_t *_antimain = kmod_stop;                                                    \
+    int _kext_apple_cc = __APPLE_CC__
 
-
-#define	LABEL_TO_SLOT(l, s)	(l)->l_perpolicy[s]
+#define LABEL_TO_SLOT(l, s) (l)->l_perpolicy[s]
 
 /*
  * Policy interface to map a struct label pointer to per-policy data.
  * Typically, policies wrap this in their own accessor macro that casts an
  * intptr_t to a policy-specific data type.
  */
-intptr_t        mac_label_get(struct label *l, int slot);
-void            mac_label_set(struct label *l, int slot, intptr_t v);
+intptr_t mac_label_get(struct label *l, int slot);
+void mac_label_set(struct label *l, int slot, intptr_t v);
 
-#define	mac_get_mpc(h)		(mac_policy_list.entries[h].mpc)
+#define mac_get_mpc(h) (mac_policy_list.entries[h].mpc)
 
 /**
   @name Flags for MAC allocator interfaces
@@ -6623,7 +5514,7 @@ void            mac_label_set(struct label *l, int slot, intptr_t v);
 
     @warning Inappropriate use of this flag may cause kernel panics.
  */
-#define MAC_WAITOK  0
+#define MAC_WAITOK 0
 
 /**
     @brief Allocation operations may not block
@@ -6632,7 +5523,7 @@ void            mac_label_set(struct label *l, int slot, intptr_t v);
     is not immediately available.  This type of allocation will not
     sleep, preserving locking semantics.
  */
-#define MAC_NOWAIT  1
+#define MAC_NOWAIT 1
 
 /*@}*/
 

@@ -43,7 +43,7 @@
 
 /* For the 386, we don't need to wrap synchronization variable writes
    at all.  */
-#define SYNCVAR_WRITE(statement)  statement
+#define SYNCVAR_WRITE(statement) statement
 
 /* And similarly (I believe; check on this), for the 386 there isn't any
    requirement for write fences.  */
@@ -63,18 +63,18 @@
  */
 
 #define SIMPLE_LOCK_INITIALIZER 0
-#define FLIPC_DECL_SIMPLE_LOCK(class,lockname) \
-class flipc_simple_lock (lockname) = SIMPLE_LOCK_INITIALIZER
+#define FLIPC_DECL_SIMPLE_LOCK(class, lockname) \
+    class flipc_simple_lock(lockname) = SIMPLE_LOCK_INITIALIZER
 
 /*
  * Lower case because they may be macros or functions.
  * I'll include the function prototypes just for examples here.
  */
 
-#define flipc_simple_lock_init(lock)		\
-do {						\
-    *(lock) = SIMPLE_LOCK_INITIALIZER;		\
-} while (0)
+#define flipc_simple_lock_init(lock)       \
+    do {                                   \
+        *(lock) = SIMPLE_LOCK_INITIALIZER; \
+    } while (0)
 
 /*
  * Defines of the actual routines, for gcc.
@@ -83,22 +83,22 @@ do {						\
 #define flipc_simple_lock_locked(lock) ((*lock) != SIMPLE_LOCK_INITIALIZER)
 
 #ifdef __GNUC__
-     extern __inline__ int flipc_simple_lock_try(flipc_simple_lock *lock)
+extern __inline__ int flipc_simple_lock_try(flipc_simple_lock *lock)
 {
     int r;
-    __asm__ volatile("movl $1, %0; xchgl %0, %1" : "=&r" (r), "=m" (*lock));
+    __asm__ volatile("movl $1, %0; xchgl %0, %1" : "=&r"(r), "=m"(*lock));
     return !r;
 }
 
 /* I don't know why this requires an ASM, but I'll follow the leader. */
 extern __inline__ void flipc_simple_lock_release(flipc_simple_lock *lock)
 {
-    register int t;				
-    
-    __asm__ volatile("xorl %0, %0; xchgl %0, %1" : "=&r" (t), "=m" (*lock));
-} 
-#else	/* __GNUC__ */
+    register int t;
+
+    __asm__ volatile("xorl %0, %0; xchgl %0, %1" : "=&r"(t), "=m"(*lock));
+}
+#else  /* __GNUC__ */
 /* If we aren't compiling with gcc, the above need to be functions.  */
-#endif	/* __GNUC__ */
+#endif /* __GNUC__ */
 
 #endif /* _MACH_FLIPC_DEP_H_ */

@@ -33,17 +33,17 @@
 #include <_types.h>
 
 #ifndef SIZE_T
-#define SIZE_T
+    #define SIZE_T
 typedef __darwin_size_t size_t;
 #endif
 
 #ifndef NULL
-#define NULL __DARWIN_NULL
+    #define NULL __DARWIN_NULL
 #endif
 
 #ifndef _UINTPTR_T
-#define _UINTPTR_T
-typedef unsigned long   uintptr_t;
+    #define _UINTPTR_T
+typedef unsigned long uintptr_t;
 #endif /* _UINTPTR_T */
 
 // We're purposefully called "string.h" in order to superceed any use

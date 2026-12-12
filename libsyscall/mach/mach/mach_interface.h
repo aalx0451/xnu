@@ -36,7 +36,7 @@
  * wraps up all the new interface headers generated from
  * each of the new .defs resulting from that decomposition.
  */
-#ifndef	_MACH_INTERFACE_H_
+#ifndef _MACH_INTERFACE_H_
 #define _MACH_INTERFACE_H_
 
 #include <mach/clock_priv.h>

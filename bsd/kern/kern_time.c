@@ -85,19 +85,18 @@
 #include <kern/task.h>
 #include <kern/thread_call.h>
 #if CONFIG_MACF
-#include <security/mac_framework.h>
+    #include <security/mac_framework.h>
 #endif
 
-#define HZ	100	/* XXX */
+#define HZ 100 /* XXX */
 
 /* simple lock used to access timezone, tz structure */
-lck_spin_t * tz_slock;
-lck_grp_t * tz_slock_grp;
-lck_attr_t * tz_slock_attr;
-lck_grp_attr_t	*tz_slock_grp_attr;
+lck_spin_t *tz_slock;
+lck_grp_t *tz_slock_grp;
+lck_attr_t *tz_slock_attr;
+lck_grp_attr_t *tz_slock_grp_attr;
 
-static void		setthetime(
-					struct timeval	*tv);
+static void setthetime(struct timeval *tv);
 
 void time_zone_slock_init(void) __attribute__((section("__TEXT, initcode")));
 
@@ -111,160 +110,150 @@ void time_zone_slock_init(void) __attribute__((section("__TEXT, initcode")));
  * timers when they expire.
  */
 /* ARGSUSED */
-int
-gettimeofday(
-__unused	struct proc	*p,
-			struct gettimeofday_args *uap, 
-			int32_t *retval)
+int gettimeofday(__unused struct proc *p, struct gettimeofday_args *uap, int32_t *retval)
 {
-	int error = 0;
-	struct timezone ltz; /* local copy */
+    int error = 0;
+    struct timezone ltz; /* local copy */
 
-	if (uap->tp) {
-		clock_sec_t		secs;
-		clock_usec_t	usecs;
+    if (uap->tp) {
+        clock_sec_t secs;
+        clock_usec_t usecs;
 
-		clock_gettimeofday(&secs, &usecs);
-		retval[0] = secs;
-		retval[1] = usecs;
-	}
-	
-	if (uap->tzp) {
-		lck_spin_lock(tz_slock);
-		ltz = tz;
-		lck_spin_unlock(tz_slock);
+        clock_gettimeofday(&secs, &usecs);
+        retval[0] = secs;
+        retval[1] = usecs;
+    }
 
-		error = copyout((caddr_t)&ltz, CAST_USER_ADDR_T(uap->tzp), sizeof (tz));
-	}
+    if (uap->tzp) {
+        lck_spin_lock(tz_slock);
+        ltz = tz;
+        lck_spin_unlock(tz_slock);
 
-	return (error);
+        error = copyout((caddr_t)&ltz, CAST_USER_ADDR_T(uap->tzp), sizeof(tz));
+    }
+
+    return (error);
 }
 
 /*
  * XXX Y2038 bug because of setthetime() argument
  */
 /* ARGSUSED */
-int
-settimeofday(__unused struct proc *p, struct settimeofday_args  *uap, __unused int32_t *retval)
+int settimeofday(__unused struct proc *p, struct settimeofday_args *uap, __unused int32_t *retval)
 {
-	struct timeval atv;
-	struct timezone atz;
-	int error;
+    struct timeval atv;
+    struct timezone atz;
+    int error;
 
-	bzero(&atv, sizeof(atv));
+    bzero(&atv, sizeof(atv));
 
 #if CONFIG_MACF
-	error = mac_system_check_settime(kauth_cred_get());
-	if (error)
-		return (error);
+    error = mac_system_check_settime(kauth_cred_get());
+    if (error)
+        return (error);
 #endif
 #ifndef CONFIG_EMBEDDED
-	if ((error = suser(kauth_cred_get(), &p->p_acflag)))
-		return (error);
+    if ((error = suser(kauth_cred_get(), &p->p_acflag)))
+        return (error);
 #endif
-	/* Verify all parameters before changing time */
-	if (uap->tv) {
-		if (IS_64BIT_PROCESS(p)) {
-			struct user64_timeval user_atv;
-			error = copyin(uap->tv, &user_atv, sizeof(user_atv));
-			atv.tv_sec = user_atv.tv_sec;
-			atv.tv_usec = user_atv.tv_usec;
-		} else {
-			struct user32_timeval user_atv;
-			error = copyin(uap->tv, &user_atv, sizeof(user_atv));
-			atv.tv_sec = user_atv.tv_sec;
-			atv.tv_usec = user_atv.tv_usec;
-		}
-		if (error)
-			return (error);
-	}
-	if (uap->tzp && (error = copyin(uap->tzp, (caddr_t)&atz, sizeof(atz))))
-		return (error);
-	if (uap->tv) {
-		timevalfix(&atv);
-		if (atv.tv_sec < 0 || (atv.tv_sec == 0 && atv.tv_usec < 0))
-			return (EPERM);
-		setthetime(&atv);
-	}
-	if (uap->tzp) {
-		lck_spin_lock(tz_slock);
-		tz = atz;
-		lck_spin_unlock(tz_slock);
-	}
-	return (0);
+    /* Verify all parameters before changing time */
+    if (uap->tv) {
+        if (IS_64BIT_PROCESS(p)) {
+            struct user64_timeval user_atv;
+            error = copyin(uap->tv, &user_atv, sizeof(user_atv));
+            atv.tv_sec = user_atv.tv_sec;
+            atv.tv_usec = user_atv.tv_usec;
+        } else {
+            struct user32_timeval user_atv;
+            error = copyin(uap->tv, &user_atv, sizeof(user_atv));
+            atv.tv_sec = user_atv.tv_sec;
+            atv.tv_usec = user_atv.tv_usec;
+        }
+        if (error)
+            return (error);
+    }
+    if (uap->tzp && (error = copyin(uap->tzp, (caddr_t)&atz, sizeof(atz))))
+        return (error);
+    if (uap->tv) {
+        timevalfix(&atv);
+        if (atv.tv_sec < 0 || (atv.tv_sec == 0 && atv.tv_usec < 0))
+            return (EPERM);
+        setthetime(&atv);
+    }
+    if (uap->tzp) {
+        lck_spin_lock(tz_slock);
+        tz = atz;
+        lck_spin_unlock(tz_slock);
+    }
+    return (0);
 }
 
-static void
-setthetime(
-	struct timeval	*tv)
+static void setthetime(struct timeval *tv)
 {
-	clock_set_calendar_microtime(tv->tv_sec, tv->tv_usec);
+    clock_set_calendar_microtime(tv->tv_sec, tv->tv_usec);
 }
 
 /*
  * XXX Y2038 bug because of clock_adjtime() first argument
  */
 /* ARGSUSED */
-int
-adjtime(struct proc *p, struct adjtime_args *uap, __unused int32_t *retval)
+int adjtime(struct proc *p, struct adjtime_args *uap, __unused int32_t *retval)
 {
-	struct timeval atv;
-	int error;
+    struct timeval atv;
+    int error;
 
 #if CONFIG_MACF
-	error = mac_system_check_settime(kauth_cred_get());
-	if (error)
-		return (error);
+    error = mac_system_check_settime(kauth_cred_get());
+    if (error)
+        return (error);
 #endif
-	if ((error = priv_check_cred(kauth_cred_get(), PRIV_ADJTIME, 0)))
-		return (error);
-	if (IS_64BIT_PROCESS(p)) {
-		struct user64_timeval user_atv;
-		error = copyin(uap->delta, &user_atv, sizeof(user_atv));
-		atv.tv_sec = user_atv.tv_sec;
-		atv.tv_usec = user_atv.tv_usec;
-	} else {
-		struct user32_timeval user_atv;
-		error = copyin(uap->delta, &user_atv, sizeof(user_atv));
-		atv.tv_sec = user_atv.tv_sec;
-		atv.tv_usec = user_atv.tv_usec;
-	}
-	if (error)
-		return (error);
-		
-	/*
+    if ((error = priv_check_cred(kauth_cred_get(), PRIV_ADJTIME, 0)))
+        return (error);
+    if (IS_64BIT_PROCESS(p)) {
+        struct user64_timeval user_atv;
+        error = copyin(uap->delta, &user_atv, sizeof(user_atv));
+        atv.tv_sec = user_atv.tv_sec;
+        atv.tv_usec = user_atv.tv_usec;
+    } else {
+        struct user32_timeval user_atv;
+        error = copyin(uap->delta, &user_atv, sizeof(user_atv));
+        atv.tv_sec = user_atv.tv_sec;
+        atv.tv_usec = user_atv.tv_usec;
+    }
+    if (error)
+        return (error);
+
+    /*
 	 * Compute the total correction and the rate at which to apply it.
 	 */
-	clock_adjtime(&atv.tv_sec, &atv.tv_usec);
+    clock_adjtime(&atv.tv_sec, &atv.tv_usec);
 
-	if (uap->olddelta) {
-		if (IS_64BIT_PROCESS(p)) {
-			struct user64_timeval user_atv;
-			user_atv.tv_sec = atv.tv_sec;
-			user_atv.tv_usec = atv.tv_usec;
-			error = copyout(&user_atv, uap->olddelta, sizeof(user_atv));
-		} else {
-			struct user32_timeval user_atv;
-			user_atv.tv_sec = atv.tv_sec;
-			user_atv.tv_usec = atv.tv_usec;
-			error = copyout(&user_atv, uap->olddelta, sizeof(user_atv));
-		}
-	}
+    if (uap->olddelta) {
+        if (IS_64BIT_PROCESS(p)) {
+            struct user64_timeval user_atv;
+            user_atv.tv_sec = atv.tv_sec;
+            user_atv.tv_usec = atv.tv_usec;
+            error = copyout(&user_atv, uap->olddelta, sizeof(user_atv));
+        } else {
+            struct user32_timeval user_atv;
+            user_atv.tv_sec = atv.tv_sec;
+            user_atv.tv_usec = atv.tv_usec;
+            error = copyout(&user_atv, uap->olddelta, sizeof(user_atv));
+        }
+    }
 
-	return (0);
+    return (0);
 }
 
 /*
  *	Verify the calendar value.  If negative,
  *	reset to zero (the epoch).
  */
-void
-inittodr(
-	__unused time_t	base)
+void inittodr(__unused time_t base)
 {
-	struct timeval	tv;
+    struct timeval tv;
 
-	/*
+    /*
 	 * Assertion:
 	 * The calendar has already been
 	 * set up from the platform clock.
@@ -272,25 +261,24 @@ inittodr(
 	 * The value returned by microtime()
 	 * is gotten from the calendar.
 	 */
-	microtime(&tv);
+    microtime(&tv);
 
-	if (tv.tv_sec < 0 || tv.tv_usec < 0) {
-		printf ("WARNING: preposterous time in Real Time Clock");
-		tv.tv_sec = 0;		/* the UNIX epoch */
-		tv.tv_usec = 0;
-		setthetime(&tv);
-		printf(" -- CHECK AND RESET THE DATE!\n");
-	}
+    if (tv.tv_sec < 0 || tv.tv_usec < 0) {
+        printf("WARNING: preposterous time in Real Time Clock");
+        tv.tv_sec = 0; /* the UNIX epoch */
+        tv.tv_usec = 0;
+        setthetime(&tv);
+        printf(" -- CHECK AND RESET THE DATE!\n");
+    }
 }
 
-time_t
-boottime_sec(void)
+time_t boottime_sec(void)
 {
-	clock_sec_t		secs;
-	clock_nsec_t	nanosecs;
+    clock_sec_t secs;
+    clock_nsec_t nanosecs;
 
-	clock_get_boottime_nanotime(&secs, &nanosecs);
-	return (secs);
+    clock_get_boottime_nanotime(&secs, &nanosecs);
+    return (secs);
 }
 
 /*
@@ -316,67 +304,65 @@ boottime_sec(void)
  *	copyout:EFAULT			Bad address
  */
 /* ARGSUSED */
-int
-getitimer(struct proc *p, struct getitimer_args *uap, __unused int32_t *retval)
+int getitimer(struct proc *p, struct getitimer_args *uap, __unused int32_t *retval)
 {
-	struct itimerval aitv;
+    struct itimerval aitv;
 
-	if (uap->which > ITIMER_PROF)
-		return(EINVAL);
+    if (uap->which > ITIMER_PROF)
+        return (EINVAL);
 
-	bzero(&aitv, sizeof(aitv));
+    bzero(&aitv, sizeof(aitv));
 
-	proc_spinlock(p);
-	switch (uap->which) {
+    proc_spinlock(p);
+    switch (uap->which) {
 
-	case ITIMER_REAL:
-		/*
+    case ITIMER_REAL:
+        /*
 		 * If time for real time timer has passed return 0,
 		 * else return difference between current time and
 		 * time for the timer to go off.
 		 */
-		aitv = p->p_realtimer;
-		if (timerisset(&p->p_rtime)) {
-			struct timeval		now;
+        aitv = p->p_realtimer;
+        if (timerisset(&p->p_rtime)) {
+            struct timeval now;
 
-			microuptime(&now);
-			if (timercmp(&p->p_rtime, &now, <))
-				timerclear(&aitv.it_value);
-			else {
-				aitv.it_value = p->p_rtime;
-				timevalsub(&aitv.it_value, &now);
-			}
-		}
-		else
-			timerclear(&aitv.it_value);
-		break;
+            microuptime(&now);
+            if (timercmp(&p->p_rtime, &now, <))
+                timerclear(&aitv.it_value);
+            else {
+                aitv.it_value = p->p_rtime;
+                timevalsub(&aitv.it_value, &now);
+            }
+        } else
+            timerclear(&aitv.it_value);
+        break;
 
-	case ITIMER_VIRTUAL:
-		aitv = p->p_vtimer_user;
-		break;
+    case ITIMER_VIRTUAL:
+        aitv = p->p_vtimer_user;
+        break;
 
-	case ITIMER_PROF:
-		aitv = p->p_vtimer_prof;
-		break;
-	}
+    case ITIMER_PROF:
+        aitv = p->p_vtimer_prof;
+        break;
+    }
 
-	proc_spinunlock(p);
+    proc_spinunlock(p);
 
-	if (IS_64BIT_PROCESS(p)) {
-		struct user64_itimerval user_itv;
-		user_itv.it_interval.tv_sec = aitv.it_interval.tv_sec;
-		user_itv.it_interval.tv_usec = aitv.it_interval.tv_usec;
-		user_itv.it_value.tv_sec = aitv.it_value.tv_sec;
-		user_itv.it_value.tv_usec = aitv.it_value.tv_usec;
-		return (copyout((caddr_t)&user_itv, uap->itv, sizeof (user_itv)));
-	} else {
-		struct user32_itimerval user_itv;
-		user_itv.it_interval.tv_sec = aitv.it_interval.tv_sec;
-		user_itv.it_interval.tv_usec = aitv.it_interval.tv_usec;
-		user_itv.it_value.tv_sec = aitv.it_value.tv_sec;
-		user_itv.it_value.tv_usec = aitv.it_value.tv_usec;
-		return (copyout((caddr_t)&user_itv, uap->itv, sizeof (user_itv)));
-	}
+    if (IS_64BIT_PROCESS(p)) {
+        struct user64_itimerval user_itv;
+        user_itv.it_interval.tv_sec = aitv.it_interval.tv_sec;
+        user_itv.it_interval.tv_usec = aitv.it_interval.tv_usec;
+        user_itv.it_value.tv_sec = aitv.it_value.tv_sec;
+        user_itv.it_value.tv_usec = aitv.it_value.tv_usec;
+        return (copyout((caddr_t)&user_itv, uap->itv, sizeof(user_itv)));
+    } else {
+        struct user32_itimerval user_itv;
+        user_itv.it_interval.tv_sec = aitv.it_interval.tv_sec;
+        user_itv.it_interval.tv_usec = aitv.it_interval.tv_usec;
+        user_itv.it_value.tv_sec = aitv.it_value.tv_sec;
+        user_itv.it_value.tv_usec = aitv.it_value.tv_usec;
+        return (copyout((caddr_t)&user_itv, uap->itv, sizeof(user_itv)));
+    }
 }
 
 /*
@@ -387,88 +373,86 @@ getitimer(struct proc *p, struct getitimer_args *uap, __unused int32_t *retval)
  *	getitimer:EFAULT		Bad address
  */
 /* ARGSUSED */
-int
-setitimer(struct proc *p, struct setitimer_args *uap, int32_t *retval)
+int setitimer(struct proc *p, struct setitimer_args *uap, int32_t *retval)
 {
-	struct itimerval aitv;
-	user_addr_t itvp;
-	int error;
+    struct itimerval aitv;
+    user_addr_t itvp;
+    int error;
 
-	bzero(&aitv, sizeof(aitv));
+    bzero(&aitv, sizeof(aitv));
 
-	if (uap->which > ITIMER_PROF)
-		return (EINVAL);
-	if ((itvp = uap->itv)) {
-		if (IS_64BIT_PROCESS(p)) {
-			struct user64_itimerval user_itv;
-			if ((error = copyin(itvp, (caddr_t)&user_itv, sizeof (user_itv))))
-				return (error);
-			aitv.it_interval.tv_sec = user_itv.it_interval.tv_sec;
-			aitv.it_interval.tv_usec = user_itv.it_interval.tv_usec;
-			aitv.it_value.tv_sec = user_itv.it_value.tv_sec;
-			aitv.it_value.tv_usec = user_itv.it_value.tv_usec;
-		} else { 
-			struct user32_itimerval user_itv;
-			if ((error = copyin(itvp, (caddr_t)&user_itv, sizeof (user_itv))))
-				return (error);
-			aitv.it_interval.tv_sec = user_itv.it_interval.tv_sec;
-			aitv.it_interval.tv_usec = user_itv.it_interval.tv_usec;
-			aitv.it_value.tv_sec = user_itv.it_value.tv_sec;
-			aitv.it_value.tv_usec = user_itv.it_value.tv_usec;
-		}
-	}
-	if ((uap->itv = uap->oitv) && (error = getitimer(p, (struct getitimer_args *)uap, retval)))
-		return (error);
-	if (itvp == 0)
-		return (0);
-	if (itimerfix(&aitv.it_value) || itimerfix(&aitv.it_interval))
-		return (EINVAL);
+    if (uap->which > ITIMER_PROF)
+        return (EINVAL);
+    if ((itvp = uap->itv)) {
+        if (IS_64BIT_PROCESS(p)) {
+            struct user64_itimerval user_itv;
+            if ((error = copyin(itvp, (caddr_t)&user_itv, sizeof(user_itv))))
+                return (error);
+            aitv.it_interval.tv_sec = user_itv.it_interval.tv_sec;
+            aitv.it_interval.tv_usec = user_itv.it_interval.tv_usec;
+            aitv.it_value.tv_sec = user_itv.it_value.tv_sec;
+            aitv.it_value.tv_usec = user_itv.it_value.tv_usec;
+        } else {
+            struct user32_itimerval user_itv;
+            if ((error = copyin(itvp, (caddr_t)&user_itv, sizeof(user_itv))))
+                return (error);
+            aitv.it_interval.tv_sec = user_itv.it_interval.tv_sec;
+            aitv.it_interval.tv_usec = user_itv.it_interval.tv_usec;
+            aitv.it_value.tv_sec = user_itv.it_value.tv_sec;
+            aitv.it_value.tv_usec = user_itv.it_value.tv_usec;
+        }
+    }
+    if ((uap->itv = uap->oitv) && (error = getitimer(p, (struct getitimer_args *)uap, retval)))
+        return (error);
+    if (itvp == 0)
+        return (0);
+    if (itimerfix(&aitv.it_value) || itimerfix(&aitv.it_interval))
+        return (EINVAL);
 
-	switch (uap->which) {
+    switch (uap->which) {
 
-	case ITIMER_REAL:
-		proc_spinlock(p);
-		if (timerisset(&aitv.it_value)) {
-			microuptime(&p->p_rtime);
-			timevaladd(&p->p_rtime, &aitv.it_value);
-			p->p_realtimer = aitv;
-			if (!thread_call_enter_delayed(p->p_rcall, tvtoabstime(&p->p_rtime)))
-				p->p_ractive++;
-		} else  {
-			timerclear(&p->p_rtime);
-			p->p_realtimer = aitv;
-			if (thread_call_cancel(p->p_rcall))
-				p->p_ractive--;
-		}
-		proc_spinunlock(p);
+    case ITIMER_REAL:
+        proc_spinlock(p);
+        if (timerisset(&aitv.it_value)) {
+            microuptime(&p->p_rtime);
+            timevaladd(&p->p_rtime, &aitv.it_value);
+            p->p_realtimer = aitv;
+            if (!thread_call_enter_delayed(p->p_rcall, tvtoabstime(&p->p_rtime)))
+                p->p_ractive++;
+        } else {
+            timerclear(&p->p_rtime);
+            p->p_realtimer = aitv;
+            if (thread_call_cancel(p->p_rcall))
+                p->p_ractive--;
+        }
+        proc_spinunlock(p);
 
-		break;
+        break;
 
+    case ITIMER_VIRTUAL:
+        if (timerisset(&aitv.it_value))
+            task_vtimer_set(p->task, TASK_VTIMER_USER);
+        else
+            task_vtimer_clear(p->task, TASK_VTIMER_USER);
 
-	case ITIMER_VIRTUAL:
-		if (timerisset(&aitv.it_value))
-			task_vtimer_set(p->task, TASK_VTIMER_USER);
-	else
-			task_vtimer_clear(p->task, TASK_VTIMER_USER);
+        proc_spinlock(p);
+        p->p_vtimer_user = aitv;
+        proc_spinunlock(p);
+        break;
 
-		proc_spinlock(p);
-		p->p_vtimer_user = aitv;
-		proc_spinunlock(p);
-		break;
+    case ITIMER_PROF:
+        if (timerisset(&aitv.it_value))
+            task_vtimer_set(p->task, TASK_VTIMER_PROF);
+        else
+            task_vtimer_clear(p->task, TASK_VTIMER_PROF);
 
-	case ITIMER_PROF:
-		if (timerisset(&aitv.it_value))
-			task_vtimer_set(p->task, TASK_VTIMER_PROF);
-		else
-			task_vtimer_clear(p->task, TASK_VTIMER_PROF);
+        proc_spinlock(p);
+        p->p_vtimer_prof = aitv;
+        proc_spinunlock(p);
+        break;
+    }
 
-		proc_spinlock(p);
-		p->p_vtimer_prof = aitv;
-		proc_spinunlock(p);
-		break;
-	}
-
-	return (0);
+    return (0);
 }
 
 /*
@@ -479,71 +463,65 @@ setitimer(struct proc *p, struct setitimer_args *uap, int32_t *retval)
  * This is where delay in processing this timeout causes multiple
  * SIGALRM calls to be compressed into one.
  */
-void
-realitexpire(
-	struct proc	*p)
+void realitexpire(struct proc *p)
 {
-	struct proc *r;
-	struct timeval	t;
+    struct proc *r;
+    struct timeval t;
 
-	r = proc_find(p->p_pid);
+    r = proc_find(p->p_pid);
 
-	proc_spinlock(p);
+    proc_spinlock(p);
 
-	if (--p->p_ractive > 0 || r != p) {
-		proc_spinunlock(p);
+    if (--p->p_ractive > 0 || r != p) {
+        proc_spinunlock(p);
 
-		if (r != NULL)
-			proc_rele(r);
-		return;
-	}
-	
-	if (!timerisset(&p->p_realtimer.it_interval)) {
-		timerclear(&p->p_rtime);
-		proc_spinunlock(p);
+        if (r != NULL)
+            proc_rele(r);
+        return;
+    }
 
-		psignal(p, SIGALRM);
-		proc_rele(p);
-		return;
-	}
+    if (!timerisset(&p->p_realtimer.it_interval)) {
+        timerclear(&p->p_rtime);
+        proc_spinunlock(p);
 
-	microuptime(&t);
-	timevaladd(&p->p_rtime, &p->p_realtimer.it_interval);
-	if (timercmp(&p->p_rtime, &t, <=)) {
-		if ((p->p_rtime.tv_sec + 2) >= t.tv_sec) {
-			for (;;) {
-				timevaladd(&p->p_rtime, &p->p_realtimer.it_interval);
-				if (timercmp(&p->p_rtime, &t, >))
-					break;
-			}
-		}
-		else {
-			p->p_rtime = p->p_realtimer.it_interval;
-			timevaladd(&p->p_rtime, &t);
-		}
-	}
+        psignal(p, SIGALRM);
+        proc_rele(p);
+        return;
+    }
 
-	if (!thread_call_enter_delayed(p->p_rcall, tvtoabstime(&p->p_rtime)))
-		p->p_ractive++;
-	proc_spinunlock(p);
+    microuptime(&t);
+    timevaladd(&p->p_rtime, &p->p_realtimer.it_interval);
+    if (timercmp(&p->p_rtime, &t, <=)) {
+        if ((p->p_rtime.tv_sec + 2) >= t.tv_sec) {
+            for (;;) {
+                timevaladd(&p->p_rtime, &p->p_realtimer.it_interval);
+                if (timercmp(&p->p_rtime, &t, >))
+                    break;
+            }
+        } else {
+            p->p_rtime = p->p_realtimer.it_interval;
+            timevaladd(&p->p_rtime, &t);
+        }
+    }
 
-	psignal(p, SIGALRM);
-	proc_rele(p);
+    if (!thread_call_enter_delayed(p->p_rcall, tvtoabstime(&p->p_rtime)))
+        p->p_ractive++;
+    proc_spinunlock(p);
+
+    psignal(p, SIGALRM);
+    proc_rele(p);
 }
 
 /*
  * Check that a proposed value to load into the .it_value or
  * .it_interval part of an interval timer is acceptable.
  */
-int
-itimerfix(
-	struct timeval *tv)
+int itimerfix(struct timeval *tv)
 {
 
-	if (tv->tv_sec < 0 || tv->tv_sec > 100000000 ||
-	    tv->tv_usec < 0 || tv->tv_usec >= 1000000)
-		return (EINVAL);
-	return (0);
+    if (tv->tv_sec < 0 || tv->tv_sec > 100000000 || tv->tv_usec < 0 || tv->tv_usec >= 1000000)
+        return (EINVAL);
+    return (0);
 }
 
 /*
@@ -556,43 +534,41 @@ itimerfix(
  * that it is called in a context where the timers
  * on which it is operating cannot change in value.
  */
-int
-itimerdecr(proc_t p,
-	struct itimerval *itp, int usec)
+int itimerdecr(proc_t p, struct itimerval *itp, int usec)
 {
 
-	proc_spinlock(p);
-	
-	if (itp->it_value.tv_usec < usec) {
-		if (itp->it_value.tv_sec == 0) {
-			/* expired, and already in next interval */
-			usec -= itp->it_value.tv_usec;
-			goto expire;
-		}
-		itp->it_value.tv_usec += 1000000;
-		itp->it_value.tv_sec--;
-	}
-	itp->it_value.tv_usec -= usec;
-	usec = 0;
-	if (timerisset(&itp->it_value)) {
-		proc_spinunlock(p);
-		return (1);
-	}
-	/* expired, exactly at end of interval */
+    proc_spinlock(p);
+
+    if (itp->it_value.tv_usec < usec) {
+        if (itp->it_value.tv_sec == 0) {
+            /* expired, and already in next interval */
+            usec -= itp->it_value.tv_usec;
+            goto expire;
+        }
+        itp->it_value.tv_usec += 1000000;
+        itp->it_value.tv_sec--;
+    }
+    itp->it_value.tv_usec -= usec;
+    usec = 0;
+    if (timerisset(&itp->it_value)) {
+        proc_spinunlock(p);
+        return (1);
+    }
+    /* expired, exactly at end of interval */
 expire:
-	if (timerisset(&itp->it_interval)) {
-		itp->it_value = itp->it_interval;
-		if (itp->it_value.tv_sec > 0) {
-		itp->it_value.tv_usec -= usec;
-		if (itp->it_value.tv_usec < 0) {
-			itp->it_value.tv_usec += 1000000;
-			itp->it_value.tv_sec--;
-			}
-		}
-	} else
-		itp->it_value.tv_usec = 0;		/* sec is already 0 */
-	proc_spinunlock(p);
-	return (0);
+    if (timerisset(&itp->it_interval)) {
+        itp->it_value = itp->it_interval;
+        if (itp->it_value.tv_sec > 0) {
+            itp->it_value.tv_usec -= usec;
+            if (itp->it_value.tv_usec < 0) {
+                itp->it_value.tv_usec += 1000000;
+                itp->it_value.tv_sec--;
+            }
+        }
+    } else
+        itp->it_value.tv_usec = 0; /* sec is already 0 */
+    proc_spinunlock(p);
+    return (0);
 }
 
 /*
@@ -602,124 +578,103 @@ expire:
  * it just gets very confused in this case.
  * Caveat emptor.
  */
-void
-timevaladd(
-	struct timeval *t1,
-	struct timeval *t2)
+void timevaladd(struct timeval *t1, struct timeval *t2)
 {
 
-	t1->tv_sec += t2->tv_sec;
-	t1->tv_usec += t2->tv_usec;
-	timevalfix(t1);
+    t1->tv_sec += t2->tv_sec;
+    t1->tv_usec += t2->tv_usec;
+    timevalfix(t1);
 }
-void
-timevalsub(
-	struct timeval *t1,
-	struct timeval *t2)
+void timevalsub(struct timeval *t1, struct timeval *t2)
 {
 
-	t1->tv_sec -= t2->tv_sec;
-	t1->tv_usec -= t2->tv_usec;
-	timevalfix(t1);
+    t1->tv_sec -= t2->tv_sec;
+    t1->tv_usec -= t2->tv_usec;
+    timevalfix(t1);
 }
-void
-timevalfix(
-	struct timeval *t1)
+void timevalfix(struct timeval *t1)
 {
 
-	if (t1->tv_usec < 0) {
-		t1->tv_sec--;
-		t1->tv_usec += 1000000;
-	}
-	if (t1->tv_usec >= 1000000) {
-		t1->tv_sec++;
-		t1->tv_usec -= 1000000;
-	}
+    if (t1->tv_usec < 0) {
+        t1->tv_sec--;
+        t1->tv_usec += 1000000;
+    }
+    if (t1->tv_usec >= 1000000) {
+        t1->tv_sec++;
+        t1->tv_usec -= 1000000;
+    }
 }
 
 /*
  * Return the best possible estimate of the time in the timeval
  * to which tvp points.
  */
-void
-microtime(
-	struct timeval	*tvp)
+void microtime(struct timeval *tvp)
 {
-	clock_sec_t		tv_sec;
-	clock_usec_t	tv_usec;
+    clock_sec_t tv_sec;
+    clock_usec_t tv_usec;
 
-	clock_get_calendar_microtime(&tv_sec, &tv_usec);
+    clock_get_calendar_microtime(&tv_sec, &tv_usec);
 
-	tvp->tv_sec = tv_sec;
-	tvp->tv_usec = tv_usec;
+    tvp->tv_sec = tv_sec;
+    tvp->tv_usec = tv_usec;
 }
 
-void
-microuptime(
-	struct timeval	*tvp)
+void microuptime(struct timeval *tvp)
 {
-	clock_sec_t		tv_sec;
-	clock_usec_t	tv_usec;
+    clock_sec_t tv_sec;
+    clock_usec_t tv_usec;
 
-	clock_get_system_microtime(&tv_sec, &tv_usec);
+    clock_get_system_microtime(&tv_sec, &tv_usec);
 
-	tvp->tv_sec = tv_sec;
-	tvp->tv_usec = tv_usec;
+    tvp->tv_sec = tv_sec;
+    tvp->tv_usec = tv_usec;
 }
 
 /*
  * Ditto for timespec.
  */
-void
-nanotime(
-	struct timespec *tsp)
+void nanotime(struct timespec *tsp)
 {
-	clock_sec_t		tv_sec;
-	clock_nsec_t	tv_nsec;
+    clock_sec_t tv_sec;
+    clock_nsec_t tv_nsec;
 
-	clock_get_calendar_nanotime(&tv_sec, &tv_nsec);
+    clock_get_calendar_nanotime(&tv_sec, &tv_nsec);
 
-	tsp->tv_sec = tv_sec;
-	tsp->tv_nsec = tv_nsec;
+    tsp->tv_sec = tv_sec;
+    tsp->tv_nsec = tv_nsec;
 }
 
-void
-nanouptime(
-	struct timespec *tsp)
+void nanouptime(struct timespec *tsp)
 {
-	clock_sec_t		tv_sec;
-	clock_nsec_t	tv_nsec;
+    clock_sec_t tv_sec;
+    clock_nsec_t tv_nsec;
 
-	clock_get_system_nanotime(&tv_sec, &tv_nsec);
+    clock_get_system_nanotime(&tv_sec, &tv_nsec);
 
-	tsp->tv_sec = tv_sec;
-	tsp->tv_nsec = tv_nsec;
+    tsp->tv_sec = tv_sec;
+    tsp->tv_nsec = tv_nsec;
 }
 
-uint64_t
-tvtoabstime(
-	struct timeval	*tvp)
+uint64_t tvtoabstime(struct timeval *tvp)
 {
-	uint64_t	result, usresult;
+    uint64_t result, usresult;
 
-	clock_interval_to_absolutetime_interval(
-						tvp->tv_sec, NSEC_PER_SEC, &result);
-	clock_interval_to_absolutetime_interval(
-						tvp->tv_usec, NSEC_PER_USEC, &usresult);
+    clock_interval_to_absolutetime_interval(tvp->tv_sec, NSEC_PER_SEC, &result);
+    clock_interval_to_absolutetime_interval(tvp->tv_usec, NSEC_PER_USEC, &usresult);
 
-	return (result + usresult);
+    return (result + usresult);
 }
-void
-time_zone_slock_init(void)
+void time_zone_slock_init(void)
 {
-	/* allocate lock group attribute and group */
-	tz_slock_grp_attr = lck_grp_attr_alloc_init();
+    /* allocate lock group attribute and group */
+    tz_slock_grp_attr = lck_grp_attr_alloc_init();
 
-	tz_slock_grp =  lck_grp_alloc_init("tzlock", tz_slock_grp_attr);
+    tz_slock_grp = lck_grp_alloc_init("tzlock", tz_slock_grp_attr);
 
-	/* Allocate lock attribute */
-	tz_slock_attr = lck_attr_alloc_init();
+    /* Allocate lock attribute */
+    tz_slock_attr = lck_attr_alloc_init();
 
-	/* Allocate the spin lock */
-	tz_slock = lck_spin_alloc_init(tz_slock_grp, tz_slock_attr);
+    /* Allocate the spin lock */
+    tz_slock = lck_spin_alloc_init(tz_slock_grp, tz_slock_attr);
 }

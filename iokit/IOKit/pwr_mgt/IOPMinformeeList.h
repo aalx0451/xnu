@@ -34,34 +34,33 @@ class IOService;
 
 class IOPMinformeeList : public OSObject
 {
-OSDeclareDefaultStructors(IOPMinformeeList)
+    OSDeclareDefaultStructors(IOPMinformeeList)
     friend class IOPMinformee;
 
-private:
+  private:
     // pointer to first informee in the list
-    IOPMinformee       *firstItem;
+    IOPMinformee *firstItem;
     // how many informees are in the list
-    unsigned long       length;
+    unsigned long length;
 
-public:
-    void initialize ( void );
-    void free ( void );
+  public:
+    void initialize(void);
+    void free(void);
 
-    unsigned long numberOfItems ( void );
+    unsigned long numberOfItems(void);
 
-    IOPMinformee *appendNewInformee( IOService * newObject );
-    
+    IOPMinformee *appendNewInformee(IOService *newObject);
+
     // OBSOLETE
     // do not use addToList(); Use appendNewInformee() instead
-    IOReturn addToList ( IOPMinformee *   newInformee );
-    IOReturn removeFromList ( IOService * theItem );
-    
-    IOPMinformee * firstInList ( void );
-    IOPMinformee * nextInList ( IOPMinformee * currentItem );
-    
-    IOPMinformee * findItem ( IOService * driverOrChild );        
+    IOReturn addToList(IOPMinformee *newInformee);
+    IOReturn removeFromList(IOService *theItem);
+
+    IOPMinformee *firstInList(void);
+    IOPMinformee *nextInList(IOPMinformee *currentItem);
+
+    IOPMinformee *findItem(IOService *driverOrChild);
 
     // This lock must be held while modifying list or length
-    static IORecursiveLock * getSharedRecursiveLock( void );
+    static IORecursiveLock *getSharedRecursiveLock(void);
 };
-

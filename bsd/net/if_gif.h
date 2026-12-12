@@ -71,37 +71,37 @@
 struct encaptab;
 
 struct gif_softc {
-	ifnet_t			gif_if;	   /* pointer back to the interface */
-	struct sockaddr	*gif_psrc; /* Physical src addr */
-	struct sockaddr	*gif_pdst; /* Physical dst addr */
-#ifdef __APPLE__
-	protocol_family_t gif_proto; /* dlil protocol attached */
-#endif
-	union {
-		struct route  gifscr_ro;    /* xxx */
-#if INET6
-		struct route_in6 gifscr_ro6; /* xxx */
-#endif
-	} gifsc_gifscr;
-	int		gif_flags;
-	int		gif_called;
-	const struct encaptab *encap_cookie4;
-	const struct encaptab *encap_cookie6;
-	TAILQ_ENTRY(gif_softc) gif_link; /* all gif's are linked */
-	bpf_tap_mode	tap_mode;
-	bpf_packet_func tap_callback;
-	char 	gif_ifname[IFNAMSIZ];
+    ifnet_t gif_if;            /* pointer back to the interface */
+    struct sockaddr *gif_psrc; /* Physical src addr */
+    struct sockaddr *gif_pdst; /* Physical dst addr */
+    #ifdef __APPLE__
+    protocol_family_t gif_proto; /* dlil protocol attached */
+    #endif
+    union {
+        struct route gifscr_ro; /* xxx */
+    #if INET6
+        struct route_in6 gifscr_ro6; /* xxx */
+    #endif
+    } gifsc_gifscr;
+    int gif_flags;
+    int gif_called;
+    const struct encaptab *encap_cookie4;
+    const struct encaptab *encap_cookie6;
+    TAILQ_ENTRY(gif_softc) gif_link; /* all gif's are linked */
+    bpf_tap_mode tap_mode;
+    bpf_packet_func tap_callback;
+    char gif_ifname[IFNAMSIZ];
 };
 
-#define gif_ro gifsc_gifscr.gifscr_ro
-#if INET6
-#define gif_ro6 gifsc_gifscr.gifscr_ro6
-#endif
+    #define gif_ro gifsc_gifscr.gifscr_ro
+    #if INET6
+        #define gif_ro6 gifsc_gifscr.gifscr_ro6
+    #endif
 
 #endif /* KERNEL_PRIVATE */
 
-#define GIF_MTU		(1280)	/* Default MTU */
-#define	GIF_MTU_MIN	(1280)	/* Minimum MTU */
-#define	GIF_MTU_MAX	(8192)	/* Maximum MTU */
+#define GIF_MTU (1280)     /* Default MTU */
+#define GIF_MTU_MIN (1280) /* Minimum MTU */
+#define GIF_MTU_MAX (8192) /* Maximum MTU */
 
 #endif /* _NET_IF_GIF_H_ */

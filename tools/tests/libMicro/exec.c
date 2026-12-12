@@ -43,59 +43,55 @@
 static char exec_path[1024];
 static char *argv[3];
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	lm_defB = 128;
-	lm_tsdsize = 0;
+    lm_defB = 128;
+    lm_tsdsize = 0;
 
-	(void) sprintf(lm_usage,
-	    "notes: measures execv time of simple process()\n");
+    (void)sprintf(lm_usage, "notes: measures execv time of simple process()\n");
 
-	return (0);
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark_initbatch(void *tsd)
+int benchmark_initbatch(void *tsd)
 {
-	char			buffer[80];
+    char buffer[80];
 
-	(void) strcpy(exec_path, lm_procpath);
-	(void) strcat(exec_path, "/exec_bin");
+    (void)strcpy(exec_path, lm_procpath);
+    (void)strcat(exec_path, "/exec_bin");
 
-	(void) sprintf(buffer, "%d", lm_optB);
-	argv[0] = exec_path;
-	argv[1] = strdup(buffer);
-	argv[2] = NULL;
+    (void)sprintf(buffer, "%d", lm_optB);
+    argv[0] = exec_path;
+    argv[1] = strdup(buffer);
+    argv[2] = NULL;
 
-	return (0);
+    return (0);
 }
 
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int c;
-	int status;
+    int c;
+    int status;
 
-	switch (c = fork()) {
-	case -1:
-		res->re_errors++;
-		break;
-	default:
-		if (waitpid(c, &status, 0) < 0)
-			res->re_errors++;
+    switch (c = fork()) {
+    case -1:
+        res->re_errors++;
+        break;
+    default:
+        if (waitpid(c, &status, 0) < 0)
+            res->re_errors++;
 
-		if (WIFEXITED(status) && WEXITSTATUS(status) != 0)
-			res->re_errors++;
-		break;
-	case 0:
-		if (execv(exec_path, argv) < 0)
-			res->re_errors++;
-	}
+        if (WIFEXITED(status) && WEXITSTATUS(status) != 0)
+            res->re_errors++;
+        break;
+    case 0:
+        if (execv(exec_path, argv) < 0)
+            res->re_errors++;
+    }
 
-	res->re_count = lm_optB;
+    res->re_count = lm_optB;
 
-	return (0);
+    return (0);
 }

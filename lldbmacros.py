@@ -40,6 +40,7 @@ class Output(object):
        will be printed/saved only if it matches the expression.
        The command header will not be filtered in any case.
     """
+
     STDOUT = 1
     FILEOUT = 2
     FILTER = False
@@ -51,7 +52,7 @@ class Output(object):
         self.FILTER = False
 
     def printString(self, s):
-        """ Handler for all commands output. By default just print to stdout """
+        """Handler for all commands output. By default just print to stdout"""
         if self.FILTER and not self.reg.search(s):
             return
         if self.out == Output.STDOUT:
@@ -66,17 +67,17 @@ class Output(object):
             self.fhandle.write(s + "\n")
 
     def done(self):
-        """ closes any open files. report on any errors """
+        """closes any open files. report on any errors"""
         if self.fhandle is not None:
             self.fhandle.close()
 
     def setOptions(self, args):
-        """ parse the arguments passed to the command
-            param : args => [] of <str> (typically args.split())
+        """parse the arguments passed to the command
+        param : args => [] of <str> (typically args.split())
         """
         opts = ()
         try:
-            opts, args = getopt.getopt(args, 'o:s:', [])
+            opts, args = getopt.getopt(args, "o:s:", [])
         except getopt.GetoptError as err:
             print(str(err))
         # continue with processing
@@ -112,7 +113,10 @@ def _summarizeallkexts(kext_summary_header):
     summaries = kext_summary_header.GetChildMemberWithName("summaries")
     count = int(kext_summary_header.GetChildMemberWithName("numSummaries").GetValue())
     for i in range(0, count):
-        summary += summaries.GetChildAtIndex(i, lldb.eNoDynamicValues, True).GetSummary() + "\n"
+        summary += (
+            summaries.GetChildAtIndex(i, lldb.eNoDynamicValues, True).GetSummary()
+            + "\n"
+        )
     return summary
 
 
@@ -125,17 +129,49 @@ def memstats_command(debugger, args, result, lldb_dict):
 
 
 def memstats(ostream):
-    ostream.printString("kern_memorystatus_level: {0}".format(findGlobalValue("kern_memorystatus_level")))
-    ostream.printString("vm_page_throttled_count: {0}".format(findGlobalValue("vm_page_throttled_count")))
-    ostream.printString("vm_page_active_count:    {0}".format(findGlobalValue("vm_page_active_count")))
-    ostream.printString("vm_page_inactive_count:  {0}".format(findGlobalValue("vm_page_inactive_count")))
-    ostream.printString("vm_page_wire_count:      {0}".format(findGlobalValue("vm_page_wire_count")))
-    ostream.printString("vm_page_free_count:      {0}".format(findGlobalValue("vm_page_free_count")))
-    ostream.printString("vm_page_purgeable_count: {0}".format(findGlobalValue("vm_page_purgeable_count")))
-    ostream.printString("vm_page_inactive_target: {0}".format(findGlobalValue("vm_page_inactive_target")))
-    ostream.printString("vm_page_free_target:     {0}".format(findGlobalValue("vm_page_free_target")))
-    ostream.printString("insue_ptepages_count:    {0}".format(findGlobalValue("inuse_ptepages_count")))
-    ostream.printString("vm_page_free_reserved:   {0}".format(findGlobalValue("vm_page_free_reserved")))
+    ostream.printString(
+        "kern_memorystatus_level: {0}".format(
+            findGlobalValue("kern_memorystatus_level")
+        )
+    )
+    ostream.printString(
+        "vm_page_throttled_count: {0}".format(
+            findGlobalValue("vm_page_throttled_count")
+        )
+    )
+    ostream.printString(
+        "vm_page_active_count:    {0}".format(findGlobalValue("vm_page_active_count"))
+    )
+    ostream.printString(
+        "vm_page_inactive_count:  {0}".format(findGlobalValue("vm_page_inactive_count"))
+    )
+    ostream.printString(
+        "vm_page_wire_count:      {0}".format(findGlobalValue("vm_page_wire_count"))
+    )
+    ostream.printString(
+        "vm_page_free_count:      {0}".format(findGlobalValue("vm_page_free_count"))
+    )
+    ostream.printString(
+        "vm_page_purgeable_count: {0}".format(
+            findGlobalValue("vm_page_purgeable_count")
+        )
+    )
+    ostream.printString(
+        "vm_page_inactive_target: {0}".format(
+            findGlobalValue("vm_page_inactive_target")
+        )
+    )
+    ostream.printString(
+        "vm_page_free_target:     {0}".format(findGlobalValue("vm_page_free_target"))
+    )
+    ostream.printString(
+        "insue_ptepages_count:    {0}".format(findGlobalValue("inuse_ptepages_count"))
+    )
+    ostream.printString(
+        "vm_page_free_reserved:   {0}".format(findGlobalValue("vm_page_free_reserved"))
+    )
+
+
 # EndMacro: memstats
 
 
@@ -149,10 +185,21 @@ def zprint_command(debugger, args, result, lldb_dict):
 
 def _zprint(ostream):
     """Display info about memory zones"""
-    ostream.printHeader("{0: ^20s} {1: >5s} {2: >12s} {3: >12s} {4: >7s} {5: >8s} {6: >9s} {7: >8s} {8: <20s} {9} ".format(
-        'ZONE', 'COUNT', 'TOT_SZ', 'MAX_SZ', 'ELT_SZ', 'ALLOC_SZ', 'TOT_ALLOC', 'TOT_FREE', 'NAME', ''
-    ))
-    format_string = '{0: >#020x} {1: >5d} {2: >12d} {3: >12d} {4: >7d} {5: >8d} {6: >9d} {7: >8d} {8: <20s} {9}'
+    ostream.printHeader(
+        "{0: ^20s} {1: >5s} {2: >12s} {3: >12s} {4: >7s} {5: >8s} {6: >9s} {7: >8s} {8: <20s} {9} ".format(
+            "ZONE",
+            "COUNT",
+            "TOT_SZ",
+            "MAX_SZ",
+            "ELT_SZ",
+            "ALLOC_SZ",
+            "TOT_ALLOC",
+            "TOT_FREE",
+            "NAME",
+            "",
+        )
+    )
+    format_string = "{0: >#020x} {1: >5d} {2: >12d} {3: >12d} {4: >7d} {5: >8d} {6: >9d} {7: >8d} {8: <20s} {9}"
     zone_ptr = findGlobal("first_zone")
 
     while zone_ptr.GetValueAsUnsigned() != 0:
@@ -166,21 +213,34 @@ def _zprint(ostream):
         num_frees = readMemberUnsigned(zone_ptr, "num_frees")
         name = str(readMemberString(zone_ptr, "zone_name"))
         markings = ""
-        if str(zone_ptr.GetChildMemberWithName("exhaustible").GetValue()) == '1':
+        if str(zone_ptr.GetChildMemberWithName("exhaustible").GetValue()) == "1":
             markings += "H"
-        if str(zone_ptr.GetChildMemberWithName("collectable").GetValue()) == '1':
+        if str(zone_ptr.GetChildMemberWithName("collectable").GetValue()) == "1":
             markings += "C"
-        if str(zone_ptr.GetChildMemberWithName("expandable").GetValue()) == '1':
+        if str(zone_ptr.GetChildMemberWithName("expandable").GetValue()) == "1":
             markings += "X"
-        if str(zone_ptr.GetChildMemberWithName("noencrypt").GetValue()) == '1':
+        if str(zone_ptr.GetChildMemberWithName("noencrypt").GetValue()) == "1":
             markings += "$"
 
-        ostream.printString(format_string.format(
-            addr, count, cur_size, max_size, elem_size, alloc_size, num_allocs, num_frees, name, markings
-        ))
+        ostream.printString(
+            format_string.format(
+                addr,
+                count,
+                cur_size,
+                max_size,
+                elem_size,
+                alloc_size,
+                num_allocs,
+                num_frees,
+                name,
+                markings,
+            )
+        )
 
         zone_ptr = zone_ptr.GetChildMemberWithName("next_zone")
     return None
+
+
 # EndMacro: zprint
 
 
@@ -194,13 +254,35 @@ def showioalloc_command(debugger, args, result, lldb_dict):
 
 def _showioalloc(ostream):
     ivars_size = findGlobal("debug_ivars_size").GetValueAsUnsigned()
-    container_malloc_size = findGlobal("debug_container_malloc_size").GetValueAsUnsigned()
+    container_malloc_size = findGlobal(
+        "debug_container_malloc_size"
+    ).GetValueAsUnsigned()
     iomalloc_size = findGlobal("debug_iomalloc_size").GetValueAsUnsigned()
-    iomallocpageable_size = findGlobal("debug_iomallocpageable_size").GetValueAsUnsigned()
+    iomallocpageable_size = findGlobal(
+        "debug_iomallocpageable_size"
+    ).GetValueAsUnsigned()
 
-    ostream.printString("Instance allocation  = {0:#0x} = {1:d} K".format(ivars_size, ivars_size // 1024))
-    ostream.printString("Container allocation = {0:#0x} = {1:d} K".format(container_malloc_size, container_malloc_size // 1024))
-    ostream.printString("IOMalloc allocation  = {0:#0x} = {1:d} K".format(iomalloc_size, iomalloc_size // 1024))
-    ostream.printString("Pageable allocation  = {0:#0x} = {1:d} K".format(iomallocpageable_size, iomallocpageable_size // 1024))
+    ostream.printString(
+        "Instance allocation  = {0:#0x} = {1:d} K".format(
+            ivars_size, ivars_size // 1024
+        )
+    )
+    ostream.printString(
+        "Container allocation = {0:#0x} = {1:d} K".format(
+            container_malloc_size, container_malloc_size // 1024
+        )
+    )
+    ostream.printString(
+        "IOMalloc allocation  = {0:#0x} = {1:d} K".format(
+            iomalloc_size, iomalloc_size // 1024
+        )
+    )
+    ostream.printString(
+        "Pageable allocation  = {0:#0x} = {1:d} K".format(
+            iomallocpageable_size, iomallocpageable_size // 1024
+        )
+    )
     return None
+
+
 # EndMacro: showioalloc

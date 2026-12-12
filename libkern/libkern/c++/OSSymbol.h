@@ -39,7 +39,7 @@
  * @abstract
  * This header declares the OSSymbol container class.
  */
- 
+
 // xx-review: OSSymbol does not override setChar
 
 /*!
@@ -84,11 +84,12 @@ class OSSymbol : public OSString
 
     OSDeclareAbstractStructors(OSSymbol)
 
-private:
-    struct ExpansionData { };
-    
+  private:
+    struct ExpansionData {
+    };
+
     /* Reserved for future use. (Internal use only)  */
-    ExpansionData * reserved;
+    ExpansionData *reserved;
 
     static void initialize();
 
@@ -97,7 +98,7 @@ private:
 
     // xx-review: these should be removed from the symbol set.
 
-   /*!
+    /*!
     * @function initWithString
     *
     * @abstract
@@ -112,10 +113,9 @@ private:
     * Overrides OSString's implementation to prevent creation
     * of distinct OSSymbols with the same string value.
     */
-    virtual bool initWithString(const OSString * aString);
+    virtual bool initWithString(const OSString *aString);
 
-
-   /*!
+    /*!
     * @function initWithCString
     *
     * @abstract
@@ -130,10 +130,9 @@ private:
     * Overrides OSString's implementation to prevent creation
     * of distinct OSSymbols with the same string value.
     */
-    virtual bool initWithCString(const char * cString);
+    virtual bool initWithCString(const char *cString);
 
-
-   /*!
+    /*!
     * @function initWithCStringNoCopy
     *
     * @abstract
@@ -150,10 +149,9 @@ private:
     */
     virtual bool initWithCStringNoCopy(const char *cString);
 
-protected:
-
-// xx-review: should we just omit this from headerdoc?
-   /*!
+  protected:
+    // xx-review: should we just omit this from headerdoc?
+    /*!
     * @function taggedRelease
     *
     * @abstract
@@ -172,13 +170,10 @@ protected:
     * must synchronize access to the class-internal tables
     * used to track those instances.
     */
-    virtual void taggedRelease(
-        const void * tag,
-        const int    freeWhen) const;
+    virtual void taggedRelease(const void *tag, const int freeWhen) const;
 
-
-// xx-review: should we just omit this from headerdoc?
-   /*!
+    // xx-review: should we just omit this from headerdoc?
+    /*!
     * @function free
     *
     * @abstract
@@ -195,10 +190,9 @@ protected:
     */
     virtual void free();
 
-public:
-
-// xx-review: should we just omit this from headerdoc?
-   /*!
+  public:
+    // xx-review: should we just omit this from headerdoc?
+    /*!
     * @function taggedRelease
     *
     * @abstract
@@ -215,8 +209,8 @@ public:
     * must synchronize access to the class-internal tables
     * used to track those instances.
     */
-    
-   /* Original note (not for headerdoc):
+
+    /* Original note (not for headerdoc):
     * The C++ language has forced me to override this method
     * even though I have implemented it as
     * <code>{ super::taggedRelease(tag) }</code>.
@@ -227,10 +221,9 @@ public:
     * //apple_ref/cpp/instm/OSObject/taggedRelease/virtualvoid/(constvoid*,constint)
     * OSObject::taggedRelease(const void *, const int)@/link</code>.
     */
-    virtual void taggedRelease(const void * tag) const;
+    virtual void taggedRelease(const void *tag) const;
 
-
-   /*!
+    /*!
     * @function withString
     *
     * @abstract
@@ -254,10 +247,9 @@ public:
     * new OSSymbol with a retain count of 1,
     * or increments the retain count of the existing instance.
     */
-    static const OSSymbol * withString(const OSString * aString);
+    static const OSSymbol *withString(const OSString *aString);
 
-
-   /*!
+    /*!
     * @function withCString
     *
     * @abstract
@@ -281,10 +273,9 @@ public:
     * new OSSymbol with a retain count of 1,
     * or increments the retain count of the existing instance.
     */
-    static const OSSymbol * withCString(const char * cString);
+    static const OSSymbol *withCString(const char *cString);
 
-
-   /*!
+    /*!
     * @function withCStringNoCopy
     *
     * @abstract
@@ -311,10 +302,9 @@ public:
     * new OSSymbol with a retain count of 1,
     * or increments the retain count of the existing instance.
     */
-    static const OSSymbol * withCStringNoCopy(const char * cString);
+    static const OSSymbol *withCStringNoCopy(const char *cString);
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -330,10 +320,9 @@ public:
     * Two OSSymbol objects are considered equal if they have the same address;
     * that is, this function is equivalent to the <code>==</code> operator.
     */
-    virtual bool isEqualTo(const OSSymbol * aSymbol) const;
+    virtual bool isEqualTo(const OSSymbol *aSymbol) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract Tests the equality of an OSSymbol object with a C string.
@@ -345,10 +334,9 @@ public:
     * are equivalent to the C string's,
     * <code>false</code> otherwise.
     */
-    virtual bool isEqualTo(const char * cString) const;
+    virtual bool isEqualTo(const char *cString) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract Tests the equality of an OSSymbol object to an arbitrary object.
@@ -363,23 +351,17 @@ public:
     * @link //apple_ref/doc/class/OSMetaClassBase OSString@/link
     * and contains the equivalent bytes of the same length.
     */
-    virtual bool isEqualTo(const OSMetaClassBase * anObject) const;
-
+    virtual bool isEqualTo(const OSMetaClassBase *anObject) const;
 
 #ifdef XNU_KERNEL_PRIVATE
-   /* OSRuntime only INTERNAL API - DO NOT USE */
-   /* Not to be included in headerdoc. */
+    /* OSRuntime only INTERNAL API - DO NOT USE */
+    /* Not to be included in headerdoc. */
     // xx-review: this should be removed from the symbol set.
 
-    static void checkForPageUnload(
-        void * startAddr,
-        void * endAddr);
+    static void checkForPageUnload(void *startAddr, void *endAddr);
 
-    static unsigned int bsearch(
-	const void *  key,
-	const void *  array,
-	unsigned int  arrayCount,
-	size_t        memberSize);
+    static unsigned int bsearch(const void *key, const void *array, unsigned int arrayCount,
+                                size_t memberSize);
 #endif /* XNU_KERNEL_PRIVATE */
 
     OSMetaClassDeclareReservedUnused(OSSymbol, 0);

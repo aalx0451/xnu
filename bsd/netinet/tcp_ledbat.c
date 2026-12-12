@@ -38,7 +38,7 @@
 #include <netinet/ip.h>
 
 #if INET6
-#include <netinet/ip6.h>
+    #include <netinet/ip6.h>
 #endif
 #include <netinet/ip_var.h>
 #include <netinet/tcp.h>
@@ -67,20 +67,18 @@ void tcp_ledbat_after_timeout(struct tcpcb *tp);
 int tcp_ledbat_delay_ack(struct tcpcb *tp, struct tcphdr *th);
 void tcp_ledbat_switch_cc(struct tcpcb *tp, uint16_t old_cc_index);
 
-struct tcp_cc_algo tcp_cc_ledbat = {
-	.name = "ledbat",
-	.init = tcp_ledbat_init,
-	.cleanup = tcp_ledbat_cleanup,
-	.cwnd_init = tcp_ledbat_cwnd_init,
-	.inseq_ack_rcvd = tcp_ledbat_inseq_ack_rcvd,
-	.ack_rcvd = tcp_ledbat_ack_rcvd,
-	.pre_fr = tcp_ledbat_pre_fr,
-	.post_fr = tcp_ledbat_post_fr,
-	.after_idle = tcp_ledbat_after_idle,
-	.after_timeout = tcp_ledbat_after_timeout,
-	.delay_ack = tcp_ledbat_delay_ack,
-	.switch_to = tcp_ledbat_switch_cc
-};
+struct tcp_cc_algo tcp_cc_ledbat = {.name = "ledbat",
+                                    .init = tcp_ledbat_init,
+                                    .cleanup = tcp_ledbat_cleanup,
+                                    .cwnd_init = tcp_ledbat_cwnd_init,
+                                    .inseq_ack_rcvd = tcp_ledbat_inseq_ack_rcvd,
+                                    .ack_rcvd = tcp_ledbat_ack_rcvd,
+                                    .pre_fr = tcp_ledbat_pre_fr,
+                                    .post_fr = tcp_ledbat_post_fr,
+                                    .after_idle = tcp_ledbat_after_idle,
+                                    .after_timeout = tcp_ledbat_after_timeout,
+                                    .delay_ack = tcp_ledbat_delay_ack,
+                                    .switch_to = tcp_ledbat_switch_cc};
 
 extern int tcp_do_rfc3465;
 extern int tcp_do_rfc3465_lim2;
@@ -96,8 +94,8 @@ extern uint32_t get_base_rtt(struct tcpcb *tp);
  * inter-operability.
  */
 int target_qdelay = 100;
-SYSCTL_INT(_net_inet_tcp, OID_AUTO, bg_target_qdelay, CTLFLAG_RW | CTLFLAG_LOCKED, 
-	&target_qdelay , 100, "Target queuing delay");
+SYSCTL_INT(_net_inet_tcp, OID_AUTO, bg_target_qdelay, CTLFLAG_RW | CTLFLAG_LOCKED, &target_qdelay,
+           100, "Target queuing delay");
 
 /* Allowed increase and tether are used to place an upper bound on
  * congestion window based on the amount of data that is outstanding.
@@ -115,15 +113,16 @@ SYSCTL_INT(_net_inet_tcp, OID_AUTO, bg_target_qdelay, CTLFLAG_RW | CTLFLAG_LOCKE
  * 
  * 'Tether' is also set to 2. We do not want this to limit the growth of cwnd
  * during slow-start.
- */ 
+ */
 int allowed_increase = 8;
-SYSCTL_INT(_net_inet_tcp, OID_AUTO, bg_allowed_increase, CTLFLAG_RW | CTLFLAG_LOCKED, 
-	&allowed_increase, 1, "Additive constant used to calculate max allowed congestion window");
+SYSCTL_INT(_net_inet_tcp, OID_AUTO, bg_allowed_increase, CTLFLAG_RW | CTLFLAG_LOCKED,
+           &allowed_increase, 1,
+           "Additive constant used to calculate max allowed congestion window");
 
 /* Left shift for cwnd to get tether value of 2 */
 int tether_shift = 1;
-SYSCTL_INT(_net_inet_tcp, OID_AUTO, bg_tether_shift, CTLFLAG_RW | CTLFLAG_LOCKED, 
-	&tether_shift, 1, "Tether shift for max allowed congestion window");
+SYSCTL_INT(_net_inet_tcp, OID_AUTO, bg_tether_shift, CTLFLAG_RW | CTLFLAG_LOCKED, &tether_shift, 1,
+           "Tether shift for max allowed congestion window");
 
 /* Start with an initial window of 2. This will help to get more accurate 
  * minimum RTT measurement in the beginning. It will help to probe
@@ -131,31 +130,32 @@ SYSCTL_INT(_net_inet_tcp, OID_AUTO, bg_tether_shift, CTLFLAG_RW | CTLFLAG_LOCKED
  * already congested. Using 2 packets will reduce the delay induced by delayed-ack.
  */
 uint32_t bg_ss_fltsz = 2;
-SYSCTL_INT(_net_inet_tcp, OID_AUTO, bg_ss_fltsz, CTLFLAG_RW | CTLFLAG_LOCKED,
-	&bg_ss_fltsz, 2, "Initial congestion window for background transport");
+SYSCTL_INT(_net_inet_tcp, OID_AUTO, bg_ss_fltsz, CTLFLAG_RW | CTLFLAG_LOCKED, &bg_ss_fltsz, 2,
+           "Initial congestion window for background transport");
 
 extern int rtt_samples_per_slot;
 
-static void update_cwnd(struct tcpcb *tp, uint32_t incr) {
-	uint32_t max_allowed_cwnd = 0, flight_size = 0;
-	uint32_t qdelay, base_rtt;
-	int32_t off_target;
+static void update_cwnd(struct tcpcb *tp, uint32_t incr)
+{
+    uint32_t max_allowed_cwnd = 0, flight_size = 0;
+    uint32_t qdelay, base_rtt;
+    int32_t off_target;
 
-	base_rtt = get_base_rtt(tp);
+    base_rtt = get_base_rtt(tp);
 
-	/* If we do not have a good RTT measurement yet, increment
+    /* If we do not have a good RTT measurement yet, increment
 	 * congestion window by the default value.  
 	 */
-	if (base_rtt == 0 || tp->t_rttcur == 0) {
-		tp->snd_cwnd += incr;
-		goto check_max;
-	}
-		
-	qdelay = tp->t_rttcur - base_rtt;
-	off_target = (int32_t)(target_qdelay - qdelay);
+    if (base_rtt == 0 || tp->t_rttcur == 0) {
+        tp->snd_cwnd += incr;
+        goto check_max;
+    }
 
-	if (off_target >= 0) {
-		/* Delay decreased or remained the same, we can increase 
+    qdelay = tp->t_rttcur - base_rtt;
+    off_target = (int32_t)(target_qdelay - qdelay);
+
+    if (off_target >= 0) {
+        /* Delay decreased or remained the same, we can increase 
 		 * the congestion window according to RFC 3465.
 		 *
 		 * Move background slow-start threshold to current
@@ -163,87 +163,88 @@ static void update_cwnd(struct tcpcb *tp, uint32_t incr) {
 		 * period), we can attempt to do slow-start till here if there 
 		 * is no increase in rtt
 		 */
-		if (tp->bg_ssthresh < tp->snd_cwnd)
-			tp->bg_ssthresh = tp->snd_cwnd;
-		tp->snd_cwnd += incr;	
+        if (tp->bg_ssthresh < tp->snd_cwnd)
+            tp->bg_ssthresh = tp->snd_cwnd;
+        tp->snd_cwnd += incr;
 
-	} else {
-		/* In response to an increase in rtt, reduce the congestion 
+    } else {
+        /* In response to an increase in rtt, reduce the congestion 
 		 * window by one-eighth. This will help to yield immediately 
 		 * to a competing stream.
 		 */
-		uint32_t redwin;
+        uint32_t redwin;
 
-		redwin = tp->snd_cwnd >> 3;  
-		tp->snd_cwnd -= redwin;
-		if (tp->snd_cwnd < bg_ss_fltsz * tp->t_maxseg)
-			tp->snd_cwnd = bg_ss_fltsz * tp->t_maxseg;
+        redwin = tp->snd_cwnd >> 3;
+        tp->snd_cwnd -= redwin;
+        if (tp->snd_cwnd < bg_ss_fltsz * tp->t_maxseg)
+            tp->snd_cwnd = bg_ss_fltsz * tp->t_maxseg;
 
-		/* Lower background slow-start threshold so that the connection 
+        /* Lower background slow-start threshold so that the connection 
 		 * will go into congestion avoidance phase
 		 */
-		if (tp->bg_ssthresh > tp->snd_cwnd)
-			tp->bg_ssthresh = tp->snd_cwnd;
-	}
+        if (tp->bg_ssthresh > tp->snd_cwnd)
+            tp->bg_ssthresh = tp->snd_cwnd;
+    }
 check_max:
-	/* Calculate the outstanding flight size and restrict the
+    /* Calculate the outstanding flight size and restrict the
 	 * congestion window to a factor of flight size.
 	 */
-	flight_size = tp->snd_max - tp->snd_una;
+    flight_size = tp->snd_max - tp->snd_una;
 
-	max_allowed_cwnd = (allowed_increase * tp->t_maxseg) 
-		+ (flight_size << tether_shift);
-	tp->snd_cwnd = min(tp->snd_cwnd, max_allowed_cwnd);
-	return;
+    max_allowed_cwnd = (allowed_increase * tp->t_maxseg) + (flight_size << tether_shift);
+    tp->snd_cwnd = min(tp->snd_cwnd, max_allowed_cwnd);
+    return;
 }
 
-int tcp_ledbat_init(struct tcpcb *tp) {
+int tcp_ledbat_init(struct tcpcb *tp)
+{
 #pragma unused(tp)
-	OSIncrementAtomic((volatile SInt32 *)&tcp_cc_ledbat.num_sockets);
-	return 0;
+    OSIncrementAtomic((volatile SInt32 *)&tcp_cc_ledbat.num_sockets);
+    return 0;
 }
 
-int tcp_ledbat_cleanup(struct tcpcb *tp) {
+int tcp_ledbat_cleanup(struct tcpcb *tp)
+{
 #pragma unused(tp)
-	OSDecrementAtomic((volatile SInt32 *)&tcp_cc_ledbat.num_sockets);
-	return 0;
+    OSDecrementAtomic((volatile SInt32 *)&tcp_cc_ledbat.num_sockets);
+    return 0;
 }
 
 /* Initialize the congestion window for a connection 
  * 
  */
 
-void
-tcp_ledbat_cwnd_init(struct tcpcb *tp) {
-	tp->snd_cwnd = tp->t_maxseg * bg_ss_fltsz;
-	tp->bg_ssthresh = tp->snd_ssthresh;
+void tcp_ledbat_cwnd_init(struct tcpcb *tp)
+{
+    tp->snd_cwnd = tp->t_maxseg * bg_ss_fltsz;
+    tp->bg_ssthresh = tp->snd_ssthresh;
 }
 
 /* Function to handle an in-sequence ack which is fast-path processing 
  * of an in sequence ack in tcp_input function (called as header prediction). 
  * This gets called only during congestion avoidance phase.
  */
-void
-tcp_ledbat_inseq_ack_rcvd(struct tcpcb *tp, struct tcphdr *th) {
-	int acked = 0;
-	u_int32_t incr = 0;
+void tcp_ledbat_inseq_ack_rcvd(struct tcpcb *tp, struct tcphdr *th)
+{
+    int acked = 0;
+    u_int32_t incr = 0;
 
-	acked = th->th_ack - tp->snd_una;
-	tp->t_bytes_acked += acked;
-	if (tp->t_bytes_acked > tp->snd_cwnd) {
-		tp->t_bytes_acked -= tp->snd_cwnd;
-		incr = tp->t_maxseg;
-	}
+    acked = th->th_ack - tp->snd_una;
+    tp->t_bytes_acked += acked;
+    if (tp->t_bytes_acked > tp->snd_cwnd) {
+        tp->t_bytes_acked -= tp->snd_cwnd;
+        incr = tp->t_maxseg;
+    }
 
-	if (tp->snd_cwnd < tp->snd_wnd && incr > 0) {
-		update_cwnd(tp, incr);
-	}
+    if (tp->snd_cwnd < tp->snd_wnd && incr > 0) {
+        update_cwnd(tp, incr);
+    }
 }
 /* Function to process an ack.
  */
-void
-tcp_ledbat_ack_rcvd(struct tcpcb *tp, struct tcphdr *th) {
-	/*
+void tcp_ledbat_ack_rcvd(struct tcpcb *tp, struct tcphdr *th)
+{
+    /*
 	 * RFC 3465 - Appropriate Byte Counting.
 	 *
 	 * If the window is currently less than ssthresh,
@@ -256,61 +257,59 @@ tcp_ledbat_ack_rcvd(struct tcpcb *tp, struct tcphdr *th) {
 	 * greater than or equal to the congestion window.
 	 */
 
-	register u_int cw = tp->snd_cwnd;
-	register u_int incr = tp->t_maxseg;
-	int acked = 0;
+    register u_int cw = tp->snd_cwnd;
+    register u_int incr = tp->t_maxseg;
+    int acked = 0;
 
-	acked = th->th_ack - tp->snd_una;
-	tp->t_bytes_acked += acked;
-	if (cw >= tp->bg_ssthresh) {
-		/* congestion-avoidance */
-		if (tp->t_bytes_acked < cw) {
-			/* No need to increase yet. */
-			incr = 0;
-		}
-	} else {
-		/*
+    acked = th->th_ack - tp->snd_una;
+    tp->t_bytes_acked += acked;
+    if (cw >= tp->bg_ssthresh) {
+        /* congestion-avoidance */
+        if (tp->t_bytes_acked < cw) {
+            /* No need to increase yet. */
+            incr = 0;
+        }
+    } else {
+        /*
 		 * If the user explicitly enables RFC3465
 		 * use 2*SMSS for the "L" param.  Otherwise
 		 * use the more conservative 1*SMSS.
 		 *
 		 * (See RFC 3465 2.3 Choosing the Limit)
 		 */
-		u_int abc_lim;
+        u_int abc_lim;
 
-		abc_lim = (tcp_do_rfc3465_lim2 &&
-			tp->snd_nxt == tp->snd_max) ? incr * 2 : incr;
+        abc_lim = (tcp_do_rfc3465_lim2 && tp->snd_nxt == tp->snd_max) ? incr * 2 : incr;
 
-		incr = lmin(acked, abc_lim);
-	}
-	if (tp->t_bytes_acked >= cw)
-		tp->t_bytes_acked -= cw;
-	if (incr > 0) 
-		update_cwnd(tp, incr);
+        incr = lmin(acked, abc_lim);
+    }
+    if (tp->t_bytes_acked >= cw)
+        tp->t_bytes_acked -= cw;
+    if (incr > 0)
+        update_cwnd(tp, incr);
 }
 
-void
-tcp_ledbat_pre_fr(struct tcpcb *tp) {
-	uint32_t win;
+void tcp_ledbat_pre_fr(struct tcpcb *tp)
+{
+    uint32_t win;
 
-	win = min(tp->snd_wnd, tp->snd_cwnd) / 
-		2 / tp->t_maxseg;
-	if ( win < 2 )
-		win = 2;
-	tp->snd_ssthresh = win * tp->t_maxseg; 
-	if (tp->bg_ssthresh > tp->snd_ssthresh)
-		tp->bg_ssthresh = tp->snd_ssthresh;
+    win = min(tp->snd_wnd, tp->snd_cwnd) / 2 / tp->t_maxseg;
+    if (win < 2)
+        win = 2;
+    tp->snd_ssthresh = win * tp->t_maxseg;
+    if (tp->bg_ssthresh > tp->snd_ssthresh)
+        tp->bg_ssthresh = tp->snd_ssthresh;
 
-	tcp_cc_resize_sndbuf(tp);
+    tcp_cc_resize_sndbuf(tp);
 }
 
-void
-tcp_ledbat_post_fr(struct tcpcb *tp, struct tcphdr *th) {
-	int32_t ss;
+void tcp_ledbat_post_fr(struct tcpcb *tp, struct tcphdr *th)
+{
+    int32_t ss;
 
-	ss = tp->snd_max - th->th_ack;
+    ss = tp->snd_max - th->th_ack;
 
-	/*
+    /*
 	 * Complete ack.  Inflate the congestion window to
 	 * ssthresh and exit fast recovery.
 	 *
@@ -319,11 +318,11 @@ tcp_ledbat_post_fr(struct tcpcb *tp, struct tcphdr *th) {
 	 * would be inclined to send a burst, better to do
 	 * it via the slow start mechanism.
 	 */
-	if (ss < (int32_t)tp->snd_ssthresh)
-		tp->snd_cwnd = ss + tp->t_maxseg;
-	else
-		tp->snd_cwnd = tp->snd_ssthresh;
-	tp->t_bytes_acked = 0;
+    if (ss < (int32_t)tp->snd_ssthresh)
+        tp->snd_cwnd = ss + tp->t_maxseg;
+    else
+        tp->snd_cwnd = tp->snd_ssthresh;
+    tp->t_bytes_acked = 0;
 }
 
 /*
@@ -331,33 +330,33 @@ tcp_ledbat_post_fr(struct tcpcb *tp, struct tcphdr *th) {
  * some time. Slow start to get ack "clock" running again.
  * Clear base history after idle time.
  */
-void
-tcp_ledbat_after_idle(struct tcpcb *tp) {
-	int32_t n = N_RTT_BASE, i = (N_RTT_BASE - 1);
+void tcp_ledbat_after_idle(struct tcpcb *tp)
+{
+    int32_t n = N_RTT_BASE, i = (N_RTT_BASE - 1);
 
-	/* Decide how many base history entries have to be cleared 
+    /* Decide how many base history entries have to be cleared 
 	 * based on how long the connection has been idle.
 	 */
-	
-	if (tp->t_rttcur > 0) {
-		int32_t nrtt, idle_time;
 
-		idle_time = tcp_now - tp->t_rcvtime;
-		nrtt = idle_time / tp->t_rttcur; 
-		n = nrtt / rtt_samples_per_slot;
-		if (n > N_RTT_BASE)
-			n = N_RTT_BASE;
-	}
-	for (i = (N_RTT_BASE - 1); n > 0; --i, --n) {
-		tp->rtt_hist[i] = 0;
-	}
-	for (n = (N_RTT_BASE - 1); i >= 0; --i, --n) {
-		tp->rtt_hist[n] = tp->rtt_hist[i];
-		tp->rtt_hist[i] = 0;
-	}
-	
-	/* Reset the congestion window */
-	tp->snd_cwnd = tp->t_maxseg * bg_ss_fltsz;
+    if (tp->t_rttcur > 0) {
+        int32_t nrtt, idle_time;
+
+        idle_time = tcp_now - tp->t_rcvtime;
+        nrtt = idle_time / tp->t_rttcur;
+        n = nrtt / rtt_samples_per_slot;
+        if (n > N_RTT_BASE)
+            n = N_RTT_BASE;
+    }
+    for (i = (N_RTT_BASE - 1); n > 0; --i, --n) {
+        tp->rtt_hist[i] = 0;
+    }
+    for (n = (N_RTT_BASE - 1); i >= 0; --i, --n) {
+        tp->rtt_hist[n] = tp->rtt_hist[i];
+        tp->rtt_hist[i] = 0;
+    }
+
+    /* Reset the congestion window */
+    tp->snd_cwnd = tp->t_maxseg * bg_ss_fltsz;
 }
 
 /* Function to change the congestion window when the retransmit 
@@ -367,22 +366,22 @@ tcp_ledbat_after_idle(struct tcpcb *tp) {
  * to half of the current window. Lower the background slow start
  * threshold also.
  */
-void
-tcp_ledbat_after_timeout(struct tcpcb *tp) {
-	if (tp->t_state >=  TCPS_ESTABLISHED) {
-		u_int win = min(tp->snd_wnd, tp->snd_cwnd) / 2 / tp->t_maxseg;
-		if (win < 2)
-			win = 2;
-		tp->snd_cwnd = tp->t_maxseg;
-		tp->snd_ssthresh = win * tp->t_maxseg;
-		tp->t_bytes_acked = 0;
-		tp->t_dupacks = 0;
+void tcp_ledbat_after_timeout(struct tcpcb *tp)
+{
+    if (tp->t_state >= TCPS_ESTABLISHED) {
+        u_int win = min(tp->snd_wnd, tp->snd_cwnd) / 2 / tp->t_maxseg;
+        if (win < 2)
+            win = 2;
+        tp->snd_cwnd = tp->t_maxseg;
+        tp->snd_ssthresh = win * tp->t_maxseg;
+        tp->t_bytes_acked = 0;
+        tp->t_dupacks = 0;
 
-		if (tp->bg_ssthresh > tp->snd_ssthresh)
-			tp->bg_ssthresh = tp->snd_ssthresh;
+        if (tp->bg_ssthresh > tp->snd_ssthresh)
+            tp->bg_ssthresh = tp->snd_ssthresh;
 
-		tcp_cc_resize_sndbuf(tp);
-	}
+        tcp_cc_resize_sndbuf(tp);
+    }
 }
 
 /*
@@ -399,38 +398,37 @@ tcp_ledbat_after_timeout(struct tcpcb *tp) {
  * 
  */
 
-int
-tcp_ledbat_delay_ack(struct tcpcb *tp, struct tcphdr *th) {
-	if ((tp->t_flags & TF_RXWIN0SENT) == 0 &&
-		(th->th_flags & TH_PUSH) == 0 &&
-		(tp->t_unacksegs == 1))
-		return(1);
-	return(0);
+int tcp_ledbat_delay_ack(struct tcpcb *tp, struct tcphdr *th)
+{
+    if ((tp->t_flags & TF_RXWIN0SENT) == 0 && (th->th_flags & TH_PUSH) == 0 &&
+        (tp->t_unacksegs == 1))
+        return (1);
+    return (0);
 }
 
 /* Change a connection to use ledbat. First, lower bg_ssthresh value
  * if it needs to be. 
  */
-void
-tcp_ledbat_switch_cc(struct tcpcb *tp, uint16_t old_cc_index) {
+void tcp_ledbat_switch_cc(struct tcpcb *tp, uint16_t old_cc_index)
+{
 #pragma unused(old_cc_index)
-	uint32_t cwnd;
+    uint32_t cwnd;
 
-	if (tp->bg_ssthresh == 0 || tp->bg_ssthresh > tp->snd_ssthresh)
-		tp->bg_ssthresh = tp->snd_ssthresh;
+    if (tp->bg_ssthresh == 0 || tp->bg_ssthresh > tp->snd_ssthresh)
+        tp->bg_ssthresh = tp->snd_ssthresh;
 
-	cwnd = min(tp->snd_wnd, tp->snd_cwnd);
+    cwnd = min(tp->snd_wnd, tp->snd_cwnd);
 
-	if (tp->snd_cwnd > tp->bg_ssthresh)
-		cwnd = cwnd / tp->t_maxseg;
-	else
-		cwnd = cwnd / 2 / tp->t_maxseg;
+    if (tp->snd_cwnd > tp->bg_ssthresh)
+        cwnd = cwnd / tp->t_maxseg;
+    else
+        cwnd = cwnd / 2 / tp->t_maxseg;
 
-	if (cwnd < bg_ss_fltsz)
-		cwnd = bg_ss_fltsz;
+    if (cwnd < bg_ss_fltsz)
+        cwnd = bg_ss_fltsz;
 
-	tp->snd_cwnd = cwnd * tp->t_maxseg;
-	tp->t_bytes_acked = 0;
+    tp->snd_cwnd = cwnd * tp->t_maxseg;
+    tp->t_bytes_acked = 0;
 
-	OSIncrementAtomic((volatile SInt32 *)&tcp_cc_ledbat.num_sockets);
+    OSIncrementAtomic((volatile SInt32 *)&tcp_cc_ledbat.num_sockets);
 }

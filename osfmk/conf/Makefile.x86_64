@@ -5,11 +5,11 @@
 CWARNFLAGS = $(CWARNFLAGS_STD) -Wshorten-64-to-32
 
 # Files that must go in the __HIB segment:
-UNCONFIGURED_HIB_FILES=					\
-           hibernate_restore.o          \
+UNCONFIGURED_HIB_FILES = \
+           hibernate_restore.o \
            hibernate_bootstrap.o
 
-HIB_FILES=$(filter $(UNCONFIGURED_HIB_FILES),$(OBJS))
+HIB_FILES = $(filter $(UNCONFIGURED_HIB_FILES),$(OBJS))
 
 hibernate_restore.o_CFLAGS_ADD += -fno-stack-protector
 hibernate_bootstrap.o_CFLAGS_ADD += -fno-stack-protector

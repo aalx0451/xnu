@@ -12,8 +12,14 @@ import sys
 
 COMPONENTS = ["osfmk", "bsd", "libkern", "iokit", "pexpert", "libsa", "security"]
 OSFMK_MIG_SUBDIRS = [
-    "mach", "default_pager", "device", "mach_debug",
-    "gssd", "kextd", "lockd", "UserNotification",
+    "mach",
+    "default_pager",
+    "device",
+    "mach_debug",
+    "gssd",
+    "kextd",
+    "lockd",
+    "UserNotification",
 ]
 SYSCALL_OUT = {
     "table": "init_sysent.c",
@@ -25,7 +31,10 @@ C_COMPILERS = ("clang", "clang++", "cc", "c++", "gcc", "g++")
 
 
 def usage():
-    print("usage: %s [KERNEL_CONFIG [ARCH_CONFIG [MACHINE_CONFIG]]] [VAR=VAL ...]" % sys.argv[0])
+    print(
+        "usage: %s [KERNEL_CONFIG [ARCH_CONFIG [MACHINE_CONFIG]]] [VAR=VAL ...]"
+        % sys.argv[0]
+    )
     print("\tDefaults: RELEASE X86_64 DEFAULT (or set TARGET_CONFIGS)")
     sys.exit(1)
 
@@ -34,8 +43,13 @@ def run(cmd, cwd=None, env=None, stdin_data=None, check=True):
     "run command and return stdout"
     stdin_mode = None if stdin_data is not None else subprocess.DEVNULL
     proc = subprocess.run(
-        cmd, cwd=cwd, env=env, input=stdin_data,
-        stdin=stdin_mode, text=True, capture_output=True,
+        cmd,
+        cwd=cwd,
+        env=env,
+        input=stdin_data,
+        stdin=stdin_mode,
+        text=True,
+        capture_output=True,
     )
     if check and proc.returncode != 0:
         sys.stderr.write("error running %s:\n%s\n" % (" ".join(cmd), proc.stderr))
@@ -107,7 +121,8 @@ def make_exists_checker():
             try:
                 with os.scandir(parent) as it:
                     entries = {
-                        entry.name for entry in it
+                        entry.name
+                        for entry in it
                         if not entry.is_symlink() or os.path.exists(entry.path)
                     }
             except OSError:
@@ -160,6 +175,7 @@ def parse_args(argv):
             defaults[i] = part
         kcfg, acfg, mcfg = defaults
     else:
+
         def pick(name, idx, default):
             val = cli_vars.get(name) or env.get(name)
             if val:
@@ -180,7 +196,11 @@ def query_make_vars(srcroot, makefile, extra_args, env, names):
         rules.append("\t@printf '%s=%%s\\n' '$(%s)'" % (name, name))
     mk = "\n".join(rules) + "\n"
 
-    out = run(["make", "-s", "-C", srcroot, "-f", "-", "__v"] + extra_args, env=env, stdin_data=mk)
+    out = run(
+        ["make", "-s", "-C", srcroot, "-f", "-", "__v"] + extra_args,
+        env=env,
+        stdin_data=mk,
+    )
     result = {}
     for line in out.splitlines():
         if "=" in line:
@@ -196,15 +216,23 @@ def run_doconf(srcroot, objpath, kcfg, make_args, env, comp):
     os.makedirs(conf_obj, exist_ok=True)
     print("  DOCONF  %s" % comp)
 
-    run([
-        "make", "-s", "-C", conf_obj,
-        "MAKEFILES=%s/%s/conf/Makefile" % (srcroot, comp),
-        "SOURCE=%s/%s/conf/" % (srcroot, comp),
-        "RELATIVE_SOURCE_PATH=./%s/conf" % comp,
-        "TARGET=%s/" % comp_obj,
-        "COMPOBJROOT=%s" % comp_obj,
-        "COMPONENT=%s" % comp,
-    ] + make_args + [os.path.join(comp_obj, kcfg, "Makefile")], env=env)
+    run(
+        [
+            "make",
+            "-s",
+            "-C",
+            conf_obj,
+            "MAKEFILES=%s/%s/conf/Makefile" % (srcroot, comp),
+            "SOURCE=%s/%s/conf/" % (srcroot, comp),
+            "RELATIVE_SOURCE_PATH=./%s/conf" % comp,
+            "TARGET=%s/" % comp_obj,
+            "COMPOBJROOT=%s" % comp_obj,
+            "COMPONENT=%s" % comp,
+        ]
+        + make_args
+        + [os.path.join(comp_obj, kcfg, "Makefile")],
+        env=env,
+    )
 
     # osfmk expects compatibility symlinks in its build directory
     if comp == "osfmk":
@@ -226,12 +254,31 @@ def prepare_and_query(srcroot, objpath, kcfg, acfg, make_args, env, workers):
         run(["make", "-C", srcroot] + j_args + make_args + [step], env=env)
 
     top_var_names = [
-        "CC", "LD", "LDFLAGS_KERNEL", "LD_KERNEL_LIBS", "STRIP", "STRIP_FLAGS",
-        "CFLAGS", "INCFLAGS", "NM", "NO_DTRACE_PLEASE", "BUILD_DWARF",
-        "DSYMUTIL", "DSYMUTIL_FLAGS", "DSYMRESDIR",
-        "CTFCONVERT", "CTFSCRUB", "CTFMERGE", "CTFINSERT", "ARCH_FLAGS_%s" % acfg,
+        "CC",
+        "LD",
+        "LDFLAGS_KERNEL",
+        "LD_KERNEL_LIBS",
+        "STRIP",
+        "STRIP_FLAGS",
+        "CFLAGS",
+        "INCFLAGS",
+        "NM",
+        "NO_DTRACE_PLEASE",
+        "BUILD_DWARF",
+        "DSYMUTIL",
+        "DSYMUTIL_FLAGS",
+        "DSYMRESDIR",
+        "CTFCONVERT",
+        "CTFSCRUB",
+        "CTFMERGE",
+        "CTFINSERT",
+        "ARCH_FLAGS_%s" % acfg,
     ]
-    cfg_var_names = ["SYMBOL_COMPONENT_LIST", "SUPPORT_SYSTEM60_KEXT", "KEXT_CREATE_SYMBOL_SET"]
+    cfg_var_names = [
+        "SYMBOL_COMPONENT_LIST",
+        "SUPPORT_SYSTEM60_KEXT",
+        "KEXT_CREATE_SYMBOL_SET",
+    ]
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         doconf_futs = [
@@ -239,13 +286,25 @@ def prepare_and_query(srcroot, objpath, kcfg, acfg, make_args, env, workers):
             for comp in COMPONENTS
         ]
         top_fut = pool.submit(
-            query_make_vars, srcroot, "%s/Makefile" % srcroot,
-            make_args + ["TARGET=%s/" % objpath], env, top_var_names,
+            query_make_vars,
+            srcroot,
+            "%s/Makefile" % srcroot,
+            make_args + ["TARGET=%s/" % objpath],
+            env,
+            top_var_names,
         )
         cfg_fut = pool.submit(
-            query_make_vars, srcroot, "%s/config/Makefile" % srcroot,
-            make_args + ["SOURCE=%s/config/" % srcroot, "TARGET=%s/" % objpath, "COMPONENT=config"],
-            env, cfg_var_names,
+            query_make_vars,
+            srcroot,
+            "%s/config/Makefile" % srcroot,
+            make_args
+            + [
+                "SOURCE=%s/config/" % srcroot,
+                "TARGET=%s/" % objpath,
+                "COMPONENT=config",
+            ],
+            env,
+            cfg_var_names,
         )
 
         for fut in doconf_futs:
@@ -264,11 +323,25 @@ def scan_mig_subdir(srcroot, osfmk_rel, make_args, env, sub):
     os.makedirs(out_dir, exist_ok=True)
 
     # Combine both targets in one make -n invocation
-    out = run([
-        "make", "-n", "-k", "-B", "VERBOSE=YES", "INCL_MAKEDEP=FALSE",
-        "-C", sub_src, "SOURCE=%s/" % sub_src, "TARGET=%s/" % out_dir,
-        "COMPONENT=osfmk",
-    ] + make_args + ["do_build_all", "build_installhdrs_mi"], env=env, check=False)
+    out = run(
+        [
+            "make",
+            "-n",
+            "-k",
+            "-B",
+            "VERBOSE=YES",
+            "INCL_MAKEDEP=FALSE",
+            "-C",
+            sub_src,
+            "SOURCE=%s/" % sub_src,
+            "TARGET=%s/" % out_dir,
+            "COMPONENT=osfmk",
+        ]
+        + make_args
+        + ["do_build_all", "build_installhdrs_mi"],
+        env=env,
+        check=False,
+    )
 
     exists_fn = make_exists_checker()
     format_cmd = make_cmd_formatter()
@@ -294,7 +367,11 @@ def scan_mig_subdir(srcroot, osfmk_rel, make_args, env, sub):
                 if val == "/dev/null":
                     cmd_toks.append(val)
                 else:
-                    out_p = val if os.path.isabs(val) else os.path.normpath(os.path.join(out_dir, val))
+                    out_p = (
+                        val
+                        if os.path.isabs(val)
+                        else os.path.normpath(os.path.join(out_dir, val))
+                    )
                     outputs.append(out_p)
                     cmd_toks.append(out_p)
                     if out_p.endswith(".h"):
@@ -319,11 +396,26 @@ def scan_component(srcroot, objpath, kcfg, make_args, env, base_incs_str, comp):
     if not os.path.exists(os.path.join(comp_dir, "Makefile")):
         return comp, [], [], [], []
 
-    out = run([
-        "make", "-n", "-k", "-B", "VERBOSE=YES", "INCL_MAKEDEP=FALSE",
-        "-C", comp_dir, "SOURCE=%s/%s/" % (srcroot, comp),
-        "TARGET=%s/%s/" % (objpath, comp), "COMPONENT=%s" % comp,
-    ] + make_args + ["do_build_all"], cwd=comp_dir, env=env, check=False)
+    out = run(
+        [
+            "make",
+            "-n",
+            "-k",
+            "-B",
+            "VERBOSE=YES",
+            "INCL_MAKEDEP=FALSE",
+            "-C",
+            comp_dir,
+            "SOURCE=%s/%s/" % (srcroot, comp),
+            "TARGET=%s/%s/" % (objpath, comp),
+            "COMPONENT=%s" % comp,
+        ]
+        + make_args
+        + ["do_build_all"],
+        cwd=comp_dir,
+        env=env,
+        check=False,
+    )
 
     exists_fn = make_exists_checker()
     format_cmd = make_cmd_formatter()
@@ -349,7 +441,9 @@ def scan_component(srcroot, objpath, kcfg, make_args, env, base_incs_str, comp):
             out_p = os.path.join(comp_dir, out_name)
             if out_p not in local_seen_sys:
                 local_seen_sys.add(out_p)
-                sys_rules.append((out_p, toks[1], toks[0], toks[2], comp_dir, "bsd/%s" % out_name))
+                sys_rules.append(
+                    (out_p, toks[1], toks[0], toks[2], comp_dir, "bsd/%s" % out_name)
+                )
             continue
 
         if not (is_compiler(tool) and "-c" in toks):
@@ -377,7 +471,9 @@ def scan_component(srcroot, objpath, kcfg, make_args, env, base_incs_str, comp):
                 idx += 1
 
         if out_obj is None:
-            out_obj = os.path.join(comp_dir, "%s.o" % os.path.splitext(os.path.basename(src))[0])
+            out_obj = os.path.join(
+                comp_dir, "%s.o" % os.path.splitext(os.path.basename(src))[0]
+            )
         elif not os.path.isabs(out_obj):
             out_obj = os.path.normpath(os.path.join(comp_dir, out_obj))
 
@@ -402,7 +498,9 @@ def scan_component(srcroot, objpath, kcfg, make_args, env, base_incs_str, comp):
         else:
             rule = "cc"
 
-        tail = format_cmd(["-MD", "-MF", "%s.d" % out_obj, "-MT", out_obj, "-o", out_obj, src])
+        tail = format_cmd(
+            ["-MD", "-MF", "%s.d" % out_obj, "-MT", out_obj, "-o", out_obj, src]
+        )
         if not has_export_hdrs and base_incs_str:
             cmd_str = "%s %s %s" % (format_cmd(cmd_toks), base_incs_str, tail)
         else:
@@ -428,7 +526,16 @@ def scan_all_parallel(srcroot, objpath, kcfg, make_args, env, incflags, workers)
             for sub in OSFMK_MIG_SUBDIRS
         ]
         comp_futs = [
-            pool.submit(scan_component, srcroot, objpath, kcfg, make_args, env, base_incs_str, comp)
+            pool.submit(
+                scan_component,
+                srcroot,
+                objpath,
+                kcfg,
+                make_args,
+                env,
+                base_incs_str,
+                comp,
+            )
             for comp in COMPONENTS
         ]
 
@@ -466,26 +573,61 @@ def scan_all_parallel(srcroot, objpath, kcfg, make_args, env, incflags, workers)
                     seen_objs.add(entry[0])
                     cc_rules.append(entry)
 
-    return mig_rules, mig_hdrs, sys_rules, assym_rules, cc_rules, all_objs, objs_by_comp, assym_by_comp
+    return (
+        mig_rules,
+        mig_hdrs,
+        sys_rules,
+        assym_rules,
+        cc_rules,
+        all_objs,
+        objs_by_comp,
+        assym_by_comp,
+    )
 
 
-def write_ninja(script_path, srcroot, objroot, objpath, cfg_tag, acfg, make_args, make_vars, cfg_vars, scan_data):
+def write_ninja(
+    script_path,
+    srcroot,
+    objroot,
+    objpath,
+    cfg_tag,
+    acfg,
+    make_args,
+    make_vars,
+    cfg_vars,
+    scan_data,
+):
     "emit link.filelist, <objpath>/build.ninja, and root build.ninja"
-    mig_rules, mig_hdrs, sys_rules, assym_rules, cc_rules, all_objs, objs_by_comp, assym_by_comp = scan_data
+    (
+        mig_rules,
+        mig_hdrs,
+        sys_rules,
+        assym_rules,
+        cc_rules,
+        all_objs,
+        objs_by_comp,
+        assym_by_comp,
+    ) = scan_data
     os.makedirs(objpath, exist_ok=True)
 
     filelist = os.path.join(objpath, "link.filelist")
     with open(filelist, "w") as fp:
         fp.write("\n".join(all_objs) + "\n")
 
-    no_dtrace = (make_vars.get("NO_DTRACE_PLEASE", "1") == "1")
-    build_dwarf = (make_vars.get("BUILD_DWARF", "0") == "1")
+    no_dtrace = make_vars.get("NO_DTRACE_PLEASE", "1") == "1"
+    build_dwarf = make_vars.get("BUILD_DWARF", "0") == "1"
     use_ctf = (not no_dtrace) and build_dwarf
 
     src_e, obj_e, objp_e = ninja_path(srcroot), ninja_path(objroot), ninja_path(objpath)
-    ver_c, ver_o = os.path.join(objpath, "version.c"), os.path.join(objpath, "version.o")
-    last_c, last_o = os.path.join(srcroot, "libsa", "lastkernelconstructor.c"), os.path.join(objpath, "lastkernelconstructor.o")
-    sys_bin, out_bin = os.path.join(objpath, "mach_kernel.sys"), os.path.join(objpath, "mach_kernel")
+    ver_c, ver_o = os.path.join(objpath, "version.c"), os.path.join(
+        objpath, "version.o"
+    )
+    last_c, last_o = os.path.join(
+        srcroot, "libsa", "lastkernelconstructor.c"
+    ), os.path.join(objpath, "lastkernelconstructor.o")
+    sys_bin, out_bin = os.path.join(objpath, "mach_kernel.sys"), os.path.join(
+        objpath, "mach_kernel"
+    )
     kmods = os.path.join(srcroot, "kmods.a")
     kmods_arg = ninja_path(kmods) if os.path.exists(kmods) else ""
 
@@ -494,7 +636,11 @@ def write_ninja(script_path, srcroot, objroot, objpath, cfg_tag, acfg, make_args
         ctf_suffix = (
             " && (%s -l xnu -v -o $out.ctf $out > /dev/null && "
             "%s `cat %s/config/DtraceIgnored.symbols` $out.ctf || true)"
-            % (escape_ninja(make_vars["CTFCONVERT"]), escape_ninja(make_vars["CTFSCRUB"]), src_e)
+            % (
+                escape_ninja(make_vars["CTFCONVERT"]),
+                escape_ninja(make_vars["CTFSCRUB"]),
+                src_e,
+            )
         )
 
     strip_cmd = "%s %s $in -o $out" % (
@@ -507,7 +653,13 @@ def write_ninja(script_path, srcroot, objroot, objpath, cfg_tag, acfg, make_args
             " && find %s/ -name '*.ctf' -size 0 -exec rm -rf {} \\;"
             " && (find %s/ -name '*.ctf' | xargs %s -l xnu -o $out -Z $out.ctfdata || true)"
             " && (%s $out %s $out.ctfdata -o $out || true) && rm -f $out.ctfdata"
-            % (objp_e, objp_e, escape_ninja(make_vars["CTFMERGE"]), escape_ninja(make_vars["CTFINSERT"]), arch_flags)
+            % (
+                objp_e,
+                objp_e,
+                escape_ninja(make_vars["CTFMERGE"]),
+                escape_ninja(make_vars["CTFINSERT"]),
+                arch_flags,
+            )
         )
 
     gen_deps = sorted(
@@ -517,11 +669,14 @@ def write_ninja(script_path, srcroot, objroot, objpath, cfg_tag, acfg, make_args
         + glob.glob("%s/*/conf/files*" % srcroot)
         + glob.glob("%s/*/conf/Makefile*" % srcroot)
     )
-    gen_cmd = " ".join(shlex.quote(x) for x in [sys.executable, script_path] + make_args)
+    gen_cmd = " ".join(
+        shlex.quote(x) for x in [sys.executable, script_path] + make_args
+    )
     dsym_resdir = escape_ninja(make_vars.get("DSYMRESDIR", "Contents/Resources"))
     cfg_ninja = os.path.join(objpath, "build.ninja")
 
-    chunks = [r"""# Auto-generated (%s)
+    chunks = [
+        r"""# Auto-generated (%s)
 builddir = %s
 
 rule gen_ninja
@@ -586,41 +741,77 @@ rule symbolset
   command = $cmd
   description = $label
 
-""" % (
-        cfg_tag, objp_e, escape_ninja(gen_cmd), cfg_tag,
-        ninja_path(cfg_ninja), " ".join(ninja_path(d) for d in gen_deps),
-        ctf_suffix, ctf_suffix,
-        src_e, src_e, obj_e, src_e,
-        escape_ninja(make_vars.get("LD", "clang++ -nostdlib")),
-        escape_ninja(make_vars.get("LDFLAGS_KERNEL", "")),
-        ninja_path(filelist), ninja_path(ver_o), ninja_path(last_o), kmods_arg,
-        escape_ninja(make_vars.get("LD_KERNEL_LIBS", "-lcc_kext")),
-        escape_ninja(make_vars.get("DSYMUTIL", "dsymutil")),
-        escape_ninja(make_vars.get("DSYMUTIL_FLAGS", "")),
-        dsym_resdir, src_e, dsym_resdir,
-        strip_cmd,
-        escape_ninja(make_vars.get("NM", "nm")),
-    )]
+"""
+        % (
+            cfg_tag,
+            objp_e,
+            escape_ninja(gen_cmd),
+            cfg_tag,
+            ninja_path(cfg_ninja),
+            " ".join(ninja_path(d) for d in gen_deps),
+            ctf_suffix,
+            ctf_suffix,
+            src_e,
+            src_e,
+            obj_e,
+            src_e,
+            escape_ninja(make_vars.get("LD", "clang++ -nostdlib")),
+            escape_ninja(make_vars.get("LDFLAGS_KERNEL", "")),
+            ninja_path(filelist),
+            ninja_path(ver_o),
+            ninja_path(last_o),
+            kmods_arg,
+            escape_ninja(make_vars.get("LD_KERNEL_LIBS", "-lcc_kext")),
+            escape_ninja(make_vars.get("DSYMUTIL", "dsymutil")),
+            escape_ninja(make_vars.get("DSYMUTIL_FLAGS", "")),
+            dsym_resdir,
+            src_e,
+            dsym_resdir,
+            strip_cmd,
+            escape_ninja(make_vars.get("NM", "nm")),
+        )
+    ]
 
     for out_p, master, script, mode, cdir, label in sys_rules:
         cdir_p, script_p = ninja_path(cdir), ninja_path(script)
         chunks.append(
             "build %s: makesyscalls %s | %s\n  comp_dir = %s\n  script = %s\n  mode = %s\n  label = %s\n\n"
-            % (ninja_path(out_p), ninja_path(master), script_p, cdir_p, script_p, mode, label)
+            % (
+                ninja_path(out_p),
+                ninja_path(master),
+                script_p,
+                cdir_p,
+                script_p,
+                mode,
+                label,
+            )
         )
 
     for outs, defs, cdir, cmd_s, label in mig_rules:
         chunks.append(
             "build %s: mig %s\n  comp_dir = %s\n  cmd = %s\n  label = %s\n\n"
-            % (" ".join(ninja_path(o) for o in outs), ninja_path(defs), ninja_path(cdir), cmd_s, label)
+            % (
+                " ".join(ninja_path(o) for o in outs),
+                ninja_path(defs),
+                ninja_path(cdir),
+                cmd_s,
+                label,
+            )
         )
 
-    chunks.append("build mig_headers: phony %s\n\n" % " ".join(ninja_path(h) for h in mig_hdrs))
+    chunks.append(
+        "build mig_headers: phony %s\n\n" % " ".join(ninja_path(h) for h in mig_hdrs)
+    )
 
     for assym_s, gen_o, label in assym_rules:
-        chunks.append("build %s: assym %s\n  label = %s\n\n" % (ninja_path(assym_s), ninja_path(gen_o), label))
+        chunks.append(
+            "build %s: assym %s\n  label = %s\n\n"
+            % (ninja_path(assym_s), ninja_path(gen_o), label)
+        )
 
-    assym_ninja = dict((comp, " " + ninja_path(path)) for comp, path in assym_by_comp.items())
+    assym_ninja = dict(
+        (comp, " " + ninja_path(path)) for comp, path in assym_by_comp.items()
+    )
     for obj, src, rule, cmd_s, label, comp in cc_rules:
         extra = assym_ninja.get(comp, "") if rule == "as" else ""
         chunks.append(
@@ -642,32 +833,61 @@ rule symbolset
         "build %s: cc %s || mig_headers\n  cmd = %s -MD -MF %s.d -MT %s -o %s %s\n  label = version.o\n\n"
         "build %s: cc %s || mig_headers\n  cmd = %s -MD -MF %s.d -MT %s -o %s %s\n  label = lastkernelconstructor.o\n\n"
         "build %s: ld %s %s %s\n  label = mach_kernel.sys\n\n"
-        "build %s: strip %s\n  label = mach_kernel\n\n" % (
-            ver_c_p, src_e, src_e,
-            ver_o_p, ver_c_p, base_cc, ver_o_p, ver_o_p, ver_o_p, ver_c_p,
-            last_o_p, last_c_p, base_cc, last_o_p, last_o_p, last_o_p, last_c_p,
-            ninja_path(sys_bin), all_objs_str, ver_o_p, last_o_p,
-            ninja_path(out_bin), ninja_path(sys_bin),
+        "build %s: strip %s\n  label = mach_kernel\n\n"
+        % (
+            ver_c_p,
+            src_e,
+            src_e,
+            ver_o_p,
+            ver_c_p,
+            base_cc,
+            ver_o_p,
+            ver_o_p,
+            ver_o_p,
+            ver_c_p,
+            last_o_p,
+            last_c_p,
+            base_cc,
+            last_o_p,
+            last_o_p,
+            last_o_p,
+            last_c_p,
+            ninja_path(sys_bin),
+            all_objs_str,
+            ver_o_p,
+            last_o_p,
+            ninja_path(out_bin),
+            ninja_path(sys_bin),
         )
     )
 
     default_targets = [out_bin]
     if build_dwarf:
         dsym_bin = "%s.dSYM" % sys_bin
-        chunks.append("build %s: dsymutil %s | %s/kgmacros\n  label = mach_kernel.sys.dSYM\n\n" % (
-            ninja_path(dsym_bin), ninja_path(sys_bin), src_e,
-        ))
+        chunks.append(
+            "build %s: dsymutil %s | %s/kgmacros\n  label = mach_kernel.sys.dSYM\n\n"
+            % (
+                ninja_path(dsym_bin),
+                ninja_path(sys_bin),
+                src_e,
+            )
+        )
         default_targets.append(dsym_bin)
 
     sym_sets = cfg_vars.get("SYMBOL_COMPONENT_LIST", "").split()
     sym_targets = []
     if sym_sets:
         allsyms = os.path.join(objpath, "allsymbols")
-        chunks.append("build %s: nm_syms %s\n  label = allsymbols\n\n" % (ninja_path(allsyms), ninja_path(out_bin)))
+        chunks.append(
+            "build %s: nm_syms %s\n  label = allsymbols\n\n"
+            % (ninja_path(allsyms), ninja_path(out_bin))
+        )
 
-        kextsymboltool = cfg_vars.get("KEXT_CREATE_SYMBOL_SET", "%s/SETUP/kextsymboltool/kextsymboltool" % objroot)
+        kextsymboltool = cfg_vars.get(
+            "KEXT_CREATE_SYMBOL_SET", "%s/SETUP/kextsymboltool/kextsymboltool" % objroot
+        )
         arch_flags = make_vars.get("ARCH_FLAGS_%s" % acfg, "")
-        support_sym60 = (cfg_vars.get("SUPPORT_SYSTEM60_KEXT", "0") == "1")
+        support_sym60 = cfg_vars.get("SUPPORT_SYSTEM60_KEXT", "0") == "1"
         acfg_lc = acfg.lower()
 
         for sname in sym_sets:
@@ -683,23 +903,36 @@ rule symbolset
             else:
                 exps = " ".join("-export %s" % shlex.quote(p) for p in deps[1:])
                 scmd = "%s %s -import %s %s -output %s > /dev/null" % (
-                    shlex.quote(kextsymboltool), arch_flags,
-                    shlex.quote(allsyms), exps, shlex.quote(out_sym),
+                    shlex.quote(kextsymboltool),
+                    arch_flags,
+                    shlex.quote(allsyms),
+                    exps,
+                    shlex.quote(out_sym),
                 )
-            chunks.append("build %s: symbolset %s\n  cmd = %s\n  label = %s.symbolset\n\n" % (
-                ninja_path(out_sym), " ".join(ninja_path(d) for d in deps),
-                escape_ninja(scmd), sname,
-            ))
+            chunks.append(
+                "build %s: symbolset %s\n  cmd = %s\n  label = %s.symbolset\n\n"
+                % (
+                    ninja_path(out_sym),
+                    " ".join(ninja_path(d) for d in deps),
+                    escape_ninja(scmd),
+                    sname,
+                )
+            )
             sym_targets.append(out_sym)
         default_targets.extend(sym_targets)
 
     for comp, cobjs in objs_by_comp.items():
         if cobjs:
-            chunks.append("build %s: phony %s\n" % (comp, " ".join(ninja_path(o) for o in cobjs)))
+            chunks.append(
+                "build %s: phony %s\n" % (comp, " ".join(ninja_path(o) for o in cobjs))
+            )
     chunks.append("build mach_kernel.sys: phony %s\n" % ninja_path(sys_bin))
     chunks.append("build mach_kernel: phony %s\n" % ninja_path(out_bin))
     if sym_targets:
-        chunks.append("build symbolsets: phony %s\n" % " ".join(ninja_path(s) for s in sym_targets))
+        chunks.append(
+            "build symbolsets: phony %s\n"
+            % " ".join(ninja_path(s) for s in sym_targets)
+        )
     chunks.append("\ndefault %s\n" % " ".join(ninja_path(t) for t in default_targets))
 
     with open(cfg_ninja, "w") as fp:
@@ -715,30 +948,53 @@ def main():
     kcfg, acfg, mcfg, cli_vars, env = parse_args(sys.argv[1:])
 
     objroot = os.path.join(srcroot, "BUILD", "obj")
-    cfg_tag = "%s_%s" % (kcfg, acfg) if mcfg == "DEFAULT" else "%s_%s_%s" % (kcfg, acfg, mcfg)
+    cfg_tag = (
+        "%s_%s" % (kcfg, acfg) if mcfg == "DEFAULT" else "%s_%s_%s" % (kcfg, acfg, mcfg)
+    )
     objpath = os.path.join(objroot, cfg_tag)
 
-    env.update({
-        "SRCROOT": srcroot,
-        "VERSDIR": srcroot,
-        "OBJROOT": objroot,
-        "DSTROOT": os.path.join(srcroot, "BUILD", "dst"),
-        "SYMROOT": os.path.join(srcroot, "BUILD", "sym"),
-        "MakeInc_cmd": "%s/makedefs/MakeInc.cmd" % srcroot,
-        "MakeInc_def": "%s/makedefs/MakeInc.def" % srcroot,
-        "MakeInc_rule": "%s/makedefs/MakeInc.rule" % srcroot,
-        "MakeInc_dir": "%s/makedefs/MakeInc.dir" % srcroot,
-        "NO_DTRACE_PLEASE": env.get("NO_DTRACE_PLEASE", "1"),
-    })
-    make_args = ["KERNEL_CONFIG=%s" % kcfg, "ARCH_CONFIG=%s" % acfg, "MACHINE_CONFIG=%s" % mcfg]
+    env.update(
+        {
+            "SRCROOT": srcroot,
+            "VERSDIR": srcroot,
+            "OBJROOT": objroot,
+            "DSTROOT": os.path.join(srcroot, "BUILD", "dst"),
+            "SYMROOT": os.path.join(srcroot, "BUILD", "sym"),
+            "MakeInc_cmd": "%s/makedefs/MakeInc.cmd" % srcroot,
+            "MakeInc_def": "%s/makedefs/MakeInc.def" % srcroot,
+            "MakeInc_rule": "%s/makedefs/MakeInc.rule" % srcroot,
+            "MakeInc_dir": "%s/makedefs/MakeInc.dir" % srcroot,
+            "NO_DTRACE_PLEASE": env.get("NO_DTRACE_PLEASE", "1"),
+        }
+    )
+    make_args = [
+        "KERNEL_CONFIG=%s" % kcfg,
+        "ARCH_CONFIG=%s" % acfg,
+        "MACHINE_CONFIG=%s" % mcfg,
+    ]
     for key, val in cli_vars.items():
         if key not in ("KERNEL_CONFIG", "ARCH_CONFIG", "MACHINE_CONFIG"):
             make_args.append("%s=%s" % (key, val))
 
     workers = max(4, min(16, (os.cpu_count() or 4) * 2))
-    make_vars, cfg_vars = prepare_and_query(srcroot, objpath, kcfg, acfg, make_args, env, workers)
-    scan_data = scan_all_parallel(srcroot, objpath, kcfg, make_args, env, make_vars.get("INCFLAGS", ""), workers)
-    write_ninja(script_path, srcroot, objroot, objpath, cfg_tag, acfg, make_args, make_vars, cfg_vars, scan_data)
+    make_vars, cfg_vars = prepare_and_query(
+        srcroot, objpath, kcfg, acfg, make_args, env, workers
+    )
+    scan_data = scan_all_parallel(
+        srcroot, objpath, kcfg, make_args, env, make_vars.get("INCFLAGS", ""), workers
+    )
+    write_ninja(
+        script_path,
+        srcroot,
+        objroot,
+        objpath,
+        cfg_tag,
+        acfg,
+        make_args,
+        make_vars,
+        cfg_vars,
+        scan_data,
+    )
 
 
 if __name__ == "__main__":

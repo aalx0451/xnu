@@ -30,7 +30,7 @@
 #ifndef _CRYPTO_CRYPTO_INTERNAL_H_
 #define _CRYPTO_CRYPTO_INTERNAL_H_
 
-#ifdef  __cplusplus
+#ifdef __cplusplus
 extern "C" {
 #endif
 
@@ -38,7 +38,7 @@ extern "C" {
 
 extern crypto_functions_t g_crypto_funcs;
 
-#ifdef  __cplusplus
+#ifdef __cplusplus
 }
 #endif
 

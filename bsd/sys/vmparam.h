@@ -36,7 +36,7 @@
  * HISTORY
  */
 
-#ifndef	_SYS_VMPARAM_H_
+#ifndef _SYS_VMPARAM_H_
 #define _SYS_VMPARAM_H_
 
 /*
@@ -45,4 +45,4 @@
 
 #include <machine/vmparam.h>
 
-#endif	/* _SYS_VMPARAM_H_ */
+#endif /* _SYS_VMPARAM_H_ */

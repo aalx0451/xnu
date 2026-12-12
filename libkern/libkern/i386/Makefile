@@ -20,17 +20,15 @@ EXPINC_SUBDIRS_X86_64 = ${INSTINC_SUBDIRS_X86_64}
 
 DATAFILES = \
           OSByteOrder.h \
-	  _OSByteOrder.h
+          _OSByteOrder.h
 
-INSTALL_MD_LIST	= ${DATAFILES}
+INSTALL_MD_LIST = ${DATAFILES}
 
 INSTALL_MD_DIR = libkern/i386
 
-EXPORT_MD_LIST	= ${DATAFILES}
+EXPORT_MD_LIST = ${DATAFILES}
 
 EXPORT_MD_DIR = libkern/i386
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)
-
-

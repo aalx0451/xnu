@@ -29,10 +29,8 @@
 #include <IOKit/IOLib.h>
 #include "AppleNVRAM.h"
 
-
 #define super IONVRAMController
 OSDefineMetaClassAndStructors(AppleNVRAM, IONVRAMController);
-
 
 // ****************************************************************************
 // start
@@ -40,37 +38,40 @@ OSDefineMetaClassAndStructors(AppleNVRAM, IONVRAMController);
 // ****************************************************************************
 bool AppleNVRAM::start(IOService *provider)
 {
-  IOItemCount numRanges;
-  IOMemoryMap *map;
-  
-  numRanges = provider->getDeviceMemoryCount();
-  
-  if (numRanges == 1) {
-    _nvramType = kNVRAMTypeIOMem;
-    
-    // Get the address of the data register.
-    map = provider->mapDeviceMemoryWithIndex(0);
-    if (map == 0) return false;
-    _nvramData = (UInt8 *)map->getVirtualAddress();
-    
-  } else if (numRanges == 2) {
-    _nvramType = kNVRAMTypePort;
-    
-    // Get the address of the port register.
-    map = provider->mapDeviceMemoryWithIndex(0);
-    if (map == 0) return false;
-    _nvramPort = (UInt8 *)map->getVirtualAddress();
-    
-    // Get the address of the data register.
-    map = provider->mapDeviceMemoryWithIndex(1);
-    if (map == 0) return false;
-    _nvramData = (UInt8 *)map->getVirtualAddress();
-    
-  } else {
-    return false;
-  }
-  
-  return super::start(provider);
+    IOItemCount numRanges;
+    IOMemoryMap *map;
+
+    numRanges = provider->getDeviceMemoryCount();
+
+    if (numRanges == 1) {
+        _nvramType = kNVRAMTypeIOMem;
+
+        // Get the address of the data register.
+        map = provider->mapDeviceMemoryWithIndex(0);
+        if (map == 0)
+            return false;
+        _nvramData = (UInt8 *)map->getVirtualAddress();
+
+    } else if (numRanges == 2) {
+        _nvramType = kNVRAMTypePort;
+
+        // Get the address of the port register.
+        map = provider->mapDeviceMemoryWithIndex(0);
+        if (map == 0)
+            return false;
+        _nvramPort = (UInt8 *)map->getVirtualAddress();
+
+        // Get the address of the data register.
+        map = provider->mapDeviceMemoryWithIndex(1);
+        if (map == 0)
+            return false;
+        _nvramData = (UInt8 *)map->getVirtualAddress();
+
+    } else {
+        return false;
+    }
+
+    return super::start(provider);
 }
 
 // ****************************************************************************
@@ -79,37 +80,35 @@ bool AppleNVRAM::start(IOService *provider)
 // Read data from the NVRAM and return it in buffer.
 //
 // ****************************************************************************
-IOReturn AppleNVRAM::read(IOByteCount offset, UInt8 *buffer,
-			  IOByteCount length)
+IOReturn AppleNVRAM::read(IOByteCount offset, UInt8 *buffer, IOByteCount length)
 {
-  UInt32 cnt;
- 
-  // length and offset can't be less than zero (unsigned), so we don't check
-  if ((buffer == 0) || (length == 0) || (offset + length > kNVRAMImageSize))
-    return kIOReturnBadArgument;
-  
-  switch (_nvramType) {
-  case kNVRAMTypeIOMem :
-    for (cnt = 0; cnt < length; cnt++) {
-      buffer[cnt] = _nvramData[(offset + cnt)  << 4];
-    }
-    break;
-    
-  case kNVRAMTypePort:
-    for (cnt = 0; cnt < length; cnt++) {
-      *_nvramPort = (offset + length) >> 5;
-      eieio();
-      buffer[cnt] = _nvramData[((offset + length) & 0x1F) << 4];
-    }
-    break;
-    
-  default :
-    return kIOReturnNotReady;
-  }
-  
-  return kIOReturnSuccess;
-}
+    UInt32 cnt;
 
+    // length and offset can't be less than zero (unsigned), so we don't check
+    if ((buffer == 0) || (length == 0) || (offset + length > kNVRAMImageSize))
+        return kIOReturnBadArgument;
+
+    switch (_nvramType) {
+    case kNVRAMTypeIOMem:
+        for (cnt = 0; cnt < length; cnt++) {
+            buffer[cnt] = _nvramData[(offset + cnt) << 4];
+        }
+        break;
+
+    case kNVRAMTypePort:
+        for (cnt = 0; cnt < length; cnt++) {
+            *_nvramPort = (offset + length) >> 5;
+            eieio();
+            buffer[cnt] = _nvramData[((offset + length) & 0x1F) << 4];
+        }
+        break;
+
+    default:
+        return kIOReturnNotReady;
+    }
+
+    return kIOReturnSuccess;
+}
 
 // ****************************************************************************
 // write
@@ -117,35 +116,34 @@ IOReturn AppleNVRAM::read(IOByteCount offset, UInt8 *buffer,
 // Write data from buffer into NVRAM.
 //
 // ****************************************************************************
-IOReturn AppleNVRAM::write(IOByteCount offset, UInt8 *buffer,
-			   IOByteCount length)
+IOReturn AppleNVRAM::write(IOByteCount offset, UInt8 *buffer, IOByteCount length)
 {
-  UInt32 cnt;
-  
-  // length and offset can't be less than zero (unsigned), so we don't check
-  if ((buffer == 0) || (length == 0) || (offset + length > kNVRAMImageSize))
-    return kIOReturnBadArgument;
-  
-  switch (_nvramType) {
-  case kNVRAMTypeIOMem :
-    for (cnt = 0; cnt < length; cnt++) {
-      _nvramData[(offset + cnt)  << 4] = buffer[cnt];
-      eieio();
+    UInt32 cnt;
+
+    // length and offset can't be less than zero (unsigned), so we don't check
+    if ((buffer == 0) || (length == 0) || (offset + length > kNVRAMImageSize))
+        return kIOReturnBadArgument;
+
+    switch (_nvramType) {
+    case kNVRAMTypeIOMem:
+        for (cnt = 0; cnt < length; cnt++) {
+            _nvramData[(offset + cnt) << 4] = buffer[cnt];
+            eieio();
+        }
+        break;
+
+    case kNVRAMTypePort:
+        for (cnt = 0; cnt < length; cnt++) {
+            *_nvramPort = (offset + length) >> 5;
+            eieio();
+            _nvramData[((offset + length) & 0x1F) << 4] = buffer[cnt];
+            eieio();
+        }
+        break;
+
+    default:
+        return kIOReturnNotReady;
     }
-    break;
-    
-  case kNVRAMTypePort:
-    for (cnt = 0; cnt < length; cnt++) {
-      *_nvramPort = (offset + length) >> 5;
-      eieio();
-      _nvramData[((offset + length) & 0x1F) << 4] = buffer[cnt];
-      eieio();
-    }
-    break;
-    
-  default :
-    return kIOReturnNotReady;
-  }
-  
-  return kIOReturnSuccess;
+
+    return kIOReturnSuccess;
 }

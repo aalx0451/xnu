@@ -29,13 +29,13 @@
 /*
  *		Header files for the Low Memory Globals (lg) 
  */
-#ifndef	_LOW_MEMORY_GLOBALS_H_
-#define	_LOW_MEMORY_GLOBALS_H_
+#ifndef _LOW_MEMORY_GLOBALS_H_
+#define _LOW_MEMORY_GLOBALS_H_
 
 #if defined(__x86_64__)
-#include <x86_64/lowglobals.h>
+    #include <x86_64/lowglobals.h>
 #elif !defined(__i386__)
-#error	Wrong architecture - this file is meant for i386
+    #error Wrong architecture - this file is meant for i386
 #endif
 
 #include <mach/mach_types.h>
@@ -47,34 +47,34 @@
  * Don't change these structures unless you change the corresponding assembly code
  * which is in lowmem_vectors.s
  */
- 
+
 /* 
  *	This is where we put constants, pointers, and data areas that must be accessed
  *	quickly through assembler.  They are designed to be accessed directly with 
  *	absolute addresses, not via a base register.  This is a global area, and not
  *	per processor.
  */
- 
-#pragma pack(4)		/* Make sure the structure stays as we defined it */
+
+#pragma pack(4) /* Make sure the structure stays as we defined it */
 typedef struct lowglo {
 
-	unsigned char	lgVerCode[8];		/* 0x2000 System verification code */
-	unsigned long long lgZero;		/* 0x2008 Double constant 0 */
-	uint32_t	lgRsv010;		/* 0x2010 Reserved */
-	uint32_t	lgCHUDXNUfnStart;	/* 0x2014 CHUD XNU function glue
+    unsigned char lgVerCode[8]; /* 0x2000 System verification code */
+    unsigned long long lgZero;  /* 0x2008 Double constant 0 */
+    uint32_t lgRsv010;          /* 0x2010 Reserved */
+    uint32_t lgCHUDXNUfnStart;  /* 0x2014 CHUD XNU function glue
 						 * table */
-	uint32_t	lgRsv018;		/* 0x2018 Reserved */
-	uint32_t	lgVersion;		/* 0x201C Pointer to kernel version string */
-	uint32_t	lgRsv020[280];		/* 0X2020 Reserved */
-	uint32_t	lgKmodptr;		/* 0x2480 Pointer to kmod, debugging aid */
-	uint32_t	lgTransOff;		/* 0x2484 Pointer to kdp_trans_off, debugging aid */
-	uint32_t	lgReadIO;		/* 0x2488 Pointer to kdp_read_io, debugging aid */
-	uint32_t	lgDevSlot1;		/* 0x248C For developer use */
-	uint32_t	lgDevSlot2;		/* 0x2490 For developer use */
-	uint32_t	lgOSVersion;		/* 0x2494 Pointer to OS version string */
-	uint32_t	lgRebootFlag;		/* 0x2498 Pointer to debugger reboot trigger */
-	uint32_t        lgManualPktAddr;        /* 0x249C Pointer to manual packet structure */
-	uint32_t	lgRsv49C[728];		/* 0x24A0 Reserved - push to 1 page */
+    uint32_t lgRsv018;          /* 0x2018 Reserved */
+    uint32_t lgVersion;         /* 0x201C Pointer to kernel version string */
+    uint32_t lgRsv020[280];     /* 0X2020 Reserved */
+    uint32_t lgKmodptr;         /* 0x2480 Pointer to kmod, debugging aid */
+    uint32_t lgTransOff;        /* 0x2484 Pointer to kdp_trans_off, debugging aid */
+    uint32_t lgReadIO;          /* 0x2488 Pointer to kdp_read_io, debugging aid */
+    uint32_t lgDevSlot1;        /* 0x248C For developer use */
+    uint32_t lgDevSlot2;        /* 0x2490 For developer use */
+    uint32_t lgOSVersion;       /* 0x2494 Pointer to OS version string */
+    uint32_t lgRebootFlag;      /* 0x2498 Pointer to debugger reboot trigger */
+    uint32_t lgManualPktAddr;   /* 0x249C Pointer to manual packet structure */
+    uint32_t lgRsv49C[728];     /* 0x24A0 Reserved - push to 1 page */
 } lowglo;
 #pragma pack()
 extern lowglo lowGlo;

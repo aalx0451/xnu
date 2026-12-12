@@ -26,27 +26,27 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-#ifdef	KERNEL_PRIVATE
+#ifdef KERNEL_PRIVATE
 
-#ifndef _KERN_WAIT_QUEUE_H_
-#define _KERN_WAIT_QUEUE_H_
+    #ifndef _KERN_WAIT_QUEUE_H_
+        #define _KERN_WAIT_QUEUE_H_
 
-#include <mach/mach_types.h>
-#include <mach/sync_policy.h>
-#include <mach/kern_return.h>		/* for kern_return_t */
+        #include <mach/mach_types.h>
+        #include <mach/sync_policy.h>
+        #include <mach/kern_return.h> /* for kern_return_t */
 
-#include <kern/kern_types.h>		/* for wait_queue_t */
-#include <kern/queue.h>
+        #include <kern/kern_types.h> /* for wait_queue_t */
+        #include <kern/queue.h>
 
-#include <sys/cdefs.h>
+        #include <sys/cdefs.h>
 
-#ifdef	MACH_KERNEL_PRIVATE
+        #ifdef MACH_KERNEL_PRIVATE
 
-#include <kern/lock.h>
-#include <mach/branch_predicates.h>
+            #include <kern/lock.h>
+            #include <mach/branch_predicates.h>
 
-#include <machine/cpu_number.h>
-#include <machine/machine_routines.h> /* machine_timeout_suspended() */
+            #include <machine/cpu_number.h>
+            #include <machine/machine_routines.h> /* machine_timeout_suspended() */
 /*
  *	wait_queue_t
  *	This is the definition of the common event wait queue
@@ -63,13 +63,13 @@
  *	them.
  */
 typedef struct wait_queue {
-    unsigned int                    /* flags */
-    /* boolean_t */	wq_type:16,		/* only public field */
-					wq_fifo:1,		/* fifo wakeup policy? */
-					wq_prepost:1,	/* waitq supports prepost? set only */
-					:0;				/* force to long boundary */
-    hw_lock_data_t	wq_interlock;	/* interlock */
-    queue_head_t	wq_queue;		/* queue of elements */
+    unsigned int                      /* flags */
+        /* boolean_t */ wq_type : 16, /* only public field */
+        wq_fifo : 1,                  /* fifo wakeup policy? */
+        wq_prepost : 1,               /* waitq supports prepost? set only */
+        : 0;                          /* force to long boundary */
+    hw_lock_data_t wq_interlock;      /* interlock */
+    queue_head_t wq_queue;            /* queue of elements */
 } WaitQueue;
 
 /*
@@ -80,15 +80,15 @@ typedef struct wait_queue {
  *	identify the linkage structures that point to them.
  */
 typedef struct wait_queue_set {
-	WaitQueue		wqs_wait_queue; /* our wait queue */
-	queue_head_t	wqs_setlinks;	/* links from set perspective */
-	queue_head_t	wqs_preposts;	/* preposted links */
+    WaitQueue wqs_wait_queue;  /* our wait queue */
+    queue_head_t wqs_setlinks; /* links from set perspective */
+    queue_head_t wqs_preposts; /* preposted links */
 } WaitQueueSet;
 
-#define wqs_type		wqs_wait_queue.wq_type
-#define wqs_fifo		wqs_wait_queue.wq_fifo
-#define wqs_prepost	wqs_wait_queue.wq_prepost
-#define wqs_queue		wqs_wait_queue.wq_queue
+            #define wqs_type wqs_wait_queue.wq_type
+            #define wqs_fifo wqs_wait_queue.wq_fifo
+            #define wqs_prepost wqs_wait_queue.wq_prepost
+            #define wqs_queue wqs_wait_queue.wq_queue
 
 /*
  *	wait_queue_element_t
@@ -103,9 +103,9 @@ typedef struct wait_queue_set {
  *	the layout here will have to be matched with a change there.
  */
 typedef struct wait_queue_element {
-	queue_chain_t	wqe_links;	/* link of elements on this queue */
-	void *			wqe_type;	/* Identifies link vs. thread */
-	wait_queue_t	wqe_queue;	/* queue this element is on */
+    queue_chain_t wqe_links; /* link of elements on this queue */
+    void *wqe_type;          /* Identifies link vs. thread */
+    wait_queue_t wqe_queue;  /* queue this element is on */
 } WaitQueueElement;
 
 typedef WaitQueueElement *wait_queue_element_t;
@@ -126,39 +126,36 @@ typedef WaitQueueElement *wait_queue_element_t;
  *	or one that was waiting locally on the port itself.
  */
 typedef struct _wait_queue_link {
-	WaitQueueElement		wql_element;	/* element on master */
-	queue_chain_t			wql_setlinks;	/* element on set */
-	queue_chain_t			wql_preposts;	/* element on set prepost list */
-    wait_queue_set_t		wql_setqueue;	/* set queue */
+    WaitQueueElement wql_element;  /* element on master */
+    queue_chain_t wql_setlinks;    /* element on set */
+    queue_chain_t wql_preposts;    /* element on set prepost list */
+    wait_queue_set_t wql_setqueue; /* set queue */
 } WaitQueueLink;
 
-#define wql_links wql_element.wqe_links
-#define wql_type  wql_element.wqe_type
-#define wql_queue wql_element.wqe_queue
+            #define wql_links wql_element.wqe_links
+            #define wql_type wql_element.wqe_type
+            #define wql_queue wql_element.wqe_queue
 
-#define _WAIT_QUEUE_inited			0xf1d0
-#define _WAIT_QUEUE_SET_inited		0xf1d1
+            #define _WAIT_QUEUE_inited 0xf1d0
+            #define _WAIT_QUEUE_SET_inited 0xf1d1
 
-#define wait_queue_is_queue(wq)	\
-	((wq)->wq_type == _WAIT_QUEUE_inited)
+            #define wait_queue_is_queue(wq) ((wq)->wq_type == _WAIT_QUEUE_inited)
 
-#define wait_queue_is_set(wqs)	\
-	((wqs)->wqs_type == _WAIT_QUEUE_SET_inited)
+            #define wait_queue_is_set(wqs) ((wqs)->wqs_type == _WAIT_QUEUE_SET_inited)
 
-#define wait_queue_is_valid(wq)	\
-	(((wq)->wq_type & ~1) == _WAIT_QUEUE_inited)
+            #define wait_queue_is_valid(wq) (((wq)->wq_type & ~1) == _WAIT_QUEUE_inited)
 
-#define wait_queue_empty(wq)	(queue_empty(&(wq)->wq_queue))
+            #define wait_queue_empty(wq) (queue_empty(&(wq)->wq_queue))
 
-#define wait_queue_held(wq)		(hw_lock_held(&(wq)->wq_interlock))
-#define wait_queue_lock_try(wq) (hw_lock_try(&(wq)->wq_interlock))
+            #define wait_queue_held(wq) (hw_lock_held(&(wq)->wq_interlock))
+            #define wait_queue_lock_try(wq) (hw_lock_try(&(wq)->wq_interlock))
 
-/* For x86, the hardware timeout is in TSC units. */
-#if defined(i386) || defined(x86_64)
-#define	hwLockTimeOut LockTimeOutTSC
-#else
-#define	hwLockTimeOut LockTimeOut
-#endif
+            /* For x86, the hardware timeout is in TSC units. */
+            #if defined(i386) || defined(x86_64)
+                #define hwLockTimeOut LockTimeOutTSC
+            #else
+                #define hwLockTimeOut LockTimeOut
+            #endif
 /*
  * Double the standard lock timeout, because wait queues tend
  * to iterate over a number of threads - locking each.  If there is
@@ -166,41 +163,43 @@ typedef struct _wait_queue_link {
  * queue level first, hiding the real problem.
  */
 
-static inline void wait_queue_lock(wait_queue_t wq) {
-	if (__improbable(hw_lock_to(&(wq)->wq_interlock, hwLockTimeOut * 2) == 0)) {
-		boolean_t wql_acquired = FALSE;
+static inline void wait_queue_lock(wait_queue_t wq)
+{
+    if (__improbable(hw_lock_to(&(wq)->wq_interlock, hwLockTimeOut * 2) == 0)) {
+        boolean_t wql_acquired = FALSE;
 
-		while (machine_timeout_suspended()) {
-#if	defined(__i386__) || defined(__x86_64__)
-/*
+        while (machine_timeout_suspended()) {
+            #if defined(__i386__) || defined(__x86_64__)
+            /*
  * i386/x86_64 return with preemption disabled on a timeout for
  * diagnostic purposes.
  */
-			mp_enable_preemption();
-#endif
-			if ((wql_acquired = hw_lock_to(&(wq)->wq_interlock, hwLockTimeOut * 2)))
-				break;
-		}
-		if (wql_acquired == FALSE)
-			panic("wait queue deadlock - wq=%p, cpu=%d\n", wq, cpu_number());
-	}
+            mp_enable_preemption();
+            #endif
+            if ((wql_acquired = hw_lock_to(&(wq)->wq_interlock, hwLockTimeOut * 2)))
+                break;
+        }
+        if (wql_acquired == FALSE)
+            panic("wait queue deadlock - wq=%p, cpu=%d\n", wq, cpu_number());
+    }
 }
 
-static inline void wait_queue_unlock(wait_queue_t wq) {
-	assert(wait_queue_held(wq));
-	hw_lock_unlock(&(wq)->wq_interlock);
+static inline void wait_queue_unlock(wait_queue_t wq)
+{
+    assert(wait_queue_held(wq));
+    hw_lock_unlock(&(wq)->wq_interlock);
 }
 
-#define wqs_lock(wqs)		wait_queue_lock(&(wqs)->wqs_wait_queue)
-#define wqs_unlock(wqs)		wait_queue_unlock(&(wqs)->wqs_wait_queue)
-#define wqs_lock_try(wqs)	wait_queue__try_lock(&(wqs)->wqs_wait_queue)
-#define wqs_is_preposted(wqs)	((wqs)->wqs_prepost && !queue_empty(&(wqs)->wqs_preposts))
+            #define wqs_lock(wqs) wait_queue_lock(&(wqs)->wqs_wait_queue)
+            #define wqs_unlock(wqs) wait_queue_unlock(&(wqs)->wqs_wait_queue)
+            #define wqs_lock_try(wqs) wait_queue__try_lock(&(wqs)->wqs_wait_queue)
+            #define wqs_is_preposted(wqs) ((wqs)->wqs_prepost && !queue_empty(&(wqs)->wqs_preposts))
 
-#define wql_is_preposted(wql)	((wql)->wql_preposts.next != NULL)
-#define wql_clear_prepost(wql)  ((wql)->wql_preposts.next = (wql)->wql_preposts.prev = NULL)
+            #define wql_is_preposted(wql) ((wql)->wql_preposts.next != NULL)
+            #define wql_clear_prepost(wql) \
+                ((wql)->wql_preposts.next = (wql)->wql_preposts.prev = NULL)
 
-#define wait_queue_assert_possible(thread) \
-			((thread)->wait_queue == WAIT_QUEUE_NULL)
+            #define wait_queue_assert_possible(thread) ((thread)->wait_queue == WAIT_QUEUE_NULL)
 
 /* bootstrap interface - can allocate/link wait_queues and sets after calling this */
 __private_extern__ void wait_queue_bootstrap(void);
@@ -208,47 +207,36 @@ __private_extern__ void wait_queue_bootstrap(void);
 /******** Decomposed interfaces (to build higher level constructs) ***********/
 
 /* assert intent to wait on a locked wait queue */
-__private_extern__ wait_result_t wait_queue_assert_wait64_locked(
-			wait_queue_t wait_queue,
-			event64_t wait_event,
-			wait_interrupt_t interruptible,
-			uint64_t deadline,
-			thread_t thread);
+__private_extern__ wait_result_t
+wait_queue_assert_wait64_locked(wait_queue_t wait_queue, event64_t wait_event,
+                                wait_interrupt_t interruptible, uint64_t deadline, thread_t thread);
 
 /* pull a thread from its wait queue */
-__private_extern__ void wait_queue_pull_thread_locked(
-			wait_queue_t wait_queue,
-			thread_t thread,
-			boolean_t unlock);
+__private_extern__ void wait_queue_pull_thread_locked(wait_queue_t wait_queue, thread_t thread,
+                                                      boolean_t unlock);
 
 /* wakeup all threads waiting for a particular event on locked queue */
-__private_extern__ kern_return_t wait_queue_wakeup64_all_locked(
-			wait_queue_t wait_queue,
-			event64_t wake_event,
-			wait_result_t result,
-			boolean_t unlock);
+__private_extern__ kern_return_t wait_queue_wakeup64_all_locked(wait_queue_t wait_queue,
+                                                                event64_t wake_event,
+                                                                wait_result_t result,
+                                                                boolean_t unlock);
 
 /* wakeup one thread waiting for a particular event on locked queue */
-__private_extern__ kern_return_t wait_queue_wakeup64_one_locked(
-			wait_queue_t wait_queue,
-			event64_t wake_event,
-			wait_result_t result,
-			boolean_t unlock);
+__private_extern__ kern_return_t wait_queue_wakeup64_one_locked(wait_queue_t wait_queue,
+                                                                event64_t wake_event,
+                                                                wait_result_t result,
+                                                                boolean_t unlock);
 
 /* return identity of a thread awakened for a particular <wait_queue,event> */
-__private_extern__ thread_t wait_queue_wakeup64_identity_locked(
-			wait_queue_t wait_queue,
-			event64_t wake_event,
-			wait_result_t result,
-			boolean_t unlock);
+__private_extern__ thread_t wait_queue_wakeup64_identity_locked(wait_queue_t wait_queue,
+                                                                event64_t wake_event,
+                                                                wait_result_t result,
+                                                                boolean_t unlock);
 
 /* wakeup thread iff its still waiting for a particular event on locked queue */
-__private_extern__ kern_return_t wait_queue_wakeup64_thread_locked(
-			wait_queue_t wait_queue,
-			event64_t wake_event,
-			thread_t thread,
-			wait_result_t result,
-			boolean_t unlock);
+__private_extern__ kern_return_t
+wait_queue_wakeup64_thread_locked(wait_queue_t wait_queue, event64_t wake_event, thread_t thread,
+                                  wait_result_t result, boolean_t unlock);
 
 __private_extern__ uint32_t num_wait_queues;
 __private_extern__ struct wait_queue *wait_queues;
@@ -258,26 +246,26 @@ __private_extern__ struct wait_queue *wait_queues;
  */
 static inline uint32_t wq_hash(char *key)
 {
-	uint32_t hash = 0;
-	size_t i, length = sizeof(char *);
+    uint32_t hash = 0;
+    size_t i, length = sizeof(char *);
 
-	for (i = 0; i < length; i++) {
-		hash += key[i];
-		hash += (hash << 10);
-		hash ^= (hash >> 6);
-	}
- 
-	hash += (hash << 3);
-	hash ^= (hash >> 11);
-	hash += (hash << 15);
+    for (i = 0; i < length; i++) {
+        hash += key[i];
+        hash += (hash << 10);
+        hash ^= (hash >> 6);
+    }
 
-	hash &= (num_wait_queues - 1);
-	return hash;
+    hash += (hash << 3);
+    hash ^= (hash >> 11);
+    hash += (hash << 15);
+
+    hash &= (num_wait_queues - 1);
+    return hash;
 }
 
-#define	wait_hash(event) wq_hash((char *)&event) 
+            #define wait_hash(event) wq_hash((char *)&event)
 
-#endif	/* MACH_KERNEL_PRIVATE */
+        #endif /* MACH_KERNEL_PRIVATE */
 
 __BEGIN_DECLS
 
@@ -286,113 +274,71 @@ __BEGIN_DECLS
 extern unsigned int wait_queue_set_size(void);
 extern unsigned int wait_queue_link_size(void);
 
-extern kern_return_t wait_queue_init(
-			wait_queue_t wait_queue,
-			int policy);
+extern kern_return_t wait_queue_init(wait_queue_t wait_queue, int policy);
 
-extern wait_queue_set_t wait_queue_set_alloc(
-			int policy);
+extern wait_queue_set_t wait_queue_set_alloc(int policy);
 
-extern kern_return_t wait_queue_set_init(
-			wait_queue_set_t set_queue,
-			int policy);
+extern kern_return_t wait_queue_set_init(wait_queue_set_t set_queue, int policy);
 
-extern kern_return_t wait_queue_set_free(
-			wait_queue_set_t set_queue);
+extern kern_return_t wait_queue_set_free(wait_queue_set_t set_queue);
 
-extern wait_queue_link_t wait_queue_link_alloc(
-			int policy);
+extern wait_queue_link_t wait_queue_link_alloc(int policy);
 
-extern kern_return_t wait_queue_link_free(
-			wait_queue_link_t link_element);
+extern kern_return_t wait_queue_link_free(wait_queue_link_t link_element);
 
-extern kern_return_t wait_queue_link(
-			wait_queue_t wait_queue,
-			wait_queue_set_t set_queue);
+extern kern_return_t wait_queue_link(wait_queue_t wait_queue, wait_queue_set_t set_queue);
 
-extern kern_return_t wait_queue_link_noalloc(
-			wait_queue_t wait_queue,
-			wait_queue_set_t set_queue,
-			wait_queue_link_t link);
+extern kern_return_t wait_queue_link_noalloc(wait_queue_t wait_queue, wait_queue_set_t set_queue,
+                                             wait_queue_link_t link);
 
-extern boolean_t wait_queue_member(
-			wait_queue_t wait_queue,
-			wait_queue_set_t set_queue);
+extern boolean_t wait_queue_member(wait_queue_t wait_queue, wait_queue_set_t set_queue);
 
-extern kern_return_t wait_queue_unlink(
-			wait_queue_t wait_queue,
-			wait_queue_set_t set_queue);
+extern kern_return_t wait_queue_unlink(wait_queue_t wait_queue, wait_queue_set_t set_queue);
 
-extern kern_return_t wait_queue_unlink_all(
-			wait_queue_t wait_queue);
+extern kern_return_t wait_queue_unlink_all(wait_queue_t wait_queue);
 
-extern kern_return_t wait_queue_set_unlink_all(
-			wait_queue_set_t set_queue);
+extern kern_return_t wait_queue_set_unlink_all(wait_queue_set_t set_queue);
 
-#ifdef XNU_KERNEL_PRIVATE
-extern kern_return_t wait_queue_set_unlink_one(
-			wait_queue_set_t set_queue,
-			wait_queue_link_t link);
+        #ifdef XNU_KERNEL_PRIVATE
+extern kern_return_t wait_queue_set_unlink_one(wait_queue_set_t set_queue, wait_queue_link_t link);
 
-extern kern_return_t wait_queue_unlink_nofree(
-			wait_queue_t wait_queue,
-			wait_queue_set_t set_queue,
-			wait_queue_link_t *wqlp);
+extern kern_return_t wait_queue_unlink_nofree(wait_queue_t wait_queue, wait_queue_set_t set_queue,
+                                              wait_queue_link_t *wqlp);
 
-extern kern_return_t wait_queue_unlink_all_nofree(
-			wait_queue_t wait_queue,
-			queue_t links);
+extern kern_return_t wait_queue_unlink_all_nofree(wait_queue_t wait_queue, queue_t links);
 
-extern kern_return_t wait_queue_set_unlink_all_nofree(
-			wait_queue_set_t set_queue,
-			queue_t links);
+extern kern_return_t wait_queue_set_unlink_all_nofree(wait_queue_set_t set_queue, queue_t links);
 
 extern wait_queue_link_t wait_queue_link_allocate(void);
 
-#endif /* XNU_KERNEL_PRIVATE */
+        #endif /* XNU_KERNEL_PRIVATE */
 
 /* legacy API */
-kern_return_t wait_queue_sub_init(
-			wait_queue_set_t set_queue,
-			int policy);
+kern_return_t wait_queue_sub_init(wait_queue_set_t set_queue, int policy);
 
-kern_return_t wait_queue_sub_clearrefs(
-			wait_queue_set_t wq_set);
+kern_return_t wait_queue_sub_clearrefs(wait_queue_set_t wq_set);
 
-extern kern_return_t wait_subqueue_unlink_all(
-			wait_queue_set_t set_queue);
+extern kern_return_t wait_subqueue_unlink_all(wait_queue_set_t set_queue);
 
-extern wait_queue_t wait_queue_alloc(
-			int policy);
+extern wait_queue_t wait_queue_alloc(int policy);
 
-extern kern_return_t wait_queue_free(
-			wait_queue_t wait_queue);
+extern kern_return_t wait_queue_free(wait_queue_t wait_queue);
 
 /* assert intent to wait on <wait_queue,event64> pair */
-extern wait_result_t wait_queue_assert_wait64(
-			wait_queue_t wait_queue,
-			event64_t wait_event,
-			wait_interrupt_t interruptible,
-			uint64_t deadline);
+extern wait_result_t wait_queue_assert_wait64(wait_queue_t wait_queue, event64_t wait_event,
+                                              wait_interrupt_t interruptible, uint64_t deadline);
 
 /* wakeup the most appropriate thread waiting on <wait_queue,event64> pair */
-extern kern_return_t wait_queue_wakeup64_one(
-			wait_queue_t wait_queue,
-			event64_t wake_event,
-			wait_result_t result);
+extern kern_return_t wait_queue_wakeup64_one(wait_queue_t wait_queue, event64_t wake_event,
+                                             wait_result_t result);
 
 /* wakeup all the threads waiting on <wait_queue,event64> pair */
-extern kern_return_t wait_queue_wakeup64_all(
-			wait_queue_t wait_queue,
-			event64_t wake_event,
-			wait_result_t result);
+extern kern_return_t wait_queue_wakeup64_all(wait_queue_t wait_queue, event64_t wake_event,
+                                             wait_result_t result);
 
 /* wakeup a specified thread waiting iff waiting on <wait_queue,event64> pair */
-extern kern_return_t wait_queue_wakeup64_thread(
-			wait_queue_t wait_queue,
-			event64_t wake_event,
-			thread_t thread,
-			wait_result_t result);
+extern kern_return_t wait_queue_wakeup64_thread(wait_queue_t wait_queue, event64_t wake_event,
+                                                thread_t thread, wait_result_t result);
 
 /*
  * Compatibility Wait Queue APIs based on pointer events instead of 64bit
@@ -400,34 +346,23 @@ extern kern_return_t wait_queue_wakeup64_thread(
  */
 
 /* assert intent to wait on <wait_queue,event> pair */
-extern wait_result_t wait_queue_assert_wait(
-			wait_queue_t wait_queue,
-			event_t wait_event,
-			wait_interrupt_t interruptible,
-			uint64_t deadline);
+extern wait_result_t wait_queue_assert_wait(wait_queue_t wait_queue, event_t wait_event,
+                                            wait_interrupt_t interruptible, uint64_t deadline);
 
 /* wakeup the most appropriate thread waiting on <wait_queue,event> pair */
-extern kern_return_t wait_queue_wakeup_one(
-			wait_queue_t wait_queue,
-			event_t wake_event,
-			wait_result_t result,
-	                int priority);
+extern kern_return_t wait_queue_wakeup_one(wait_queue_t wait_queue, event_t wake_event,
+                                           wait_result_t result, int priority);
 
 /* wakeup all the threads waiting on <wait_queue,event> pair */
-extern kern_return_t wait_queue_wakeup_all(
-			wait_queue_t wait_queue,
-			event_t wake_event,
-			wait_result_t result);
+extern kern_return_t wait_queue_wakeup_all(wait_queue_t wait_queue, event_t wake_event,
+                                           wait_result_t result);
 
 /* wakeup a specified thread waiting iff waiting on <wait_queue,event> pair */
-extern kern_return_t wait_queue_wakeup_thread(
-			wait_queue_t wait_queue,
-			event_t wake_event,
-			thread_t thread,
-			wait_result_t result);
+extern kern_return_t wait_queue_wakeup_thread(wait_queue_t wait_queue, event_t wake_event,
+                                              thread_t thread, wait_result_t result);
 
 __END_DECLS
 
-#endif	/* _KERN_WAIT_QUEUE_H_ */
+    #endif /* _KERN_WAIT_QUEUE_H_ */
 
-#endif	/* KERNEL_PRIVATE */
+#endif /* KERNEL_PRIVATE */

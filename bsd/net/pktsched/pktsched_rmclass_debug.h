@@ -60,7 +60,7 @@
  */
 
 #ifndef _NET_PKTSCHED_PKTSCHED_RMCLASS_DEBUG_H_
-#define	_NET_PKTSCHED_PKTSCHED_RMCLASS_DEBUG_H_
+#define _NET_PKTSCHED_PKTSCHED_RMCLASS_DEBUG_H_
 
 /* #pragma ident	"@(#)rm_class_debug.h	1.7	98/05/04 SMI" */
 
@@ -74,10 +74,10 @@ extern "C" {
 
 #ifdef BSD_KERNEL_PRIVATE
 
-#ifdef	CBQ_TRACE
-#ifndef NCBQTRACE
-#define	NCBQTRACE (16 * 1024)
-#endif
+    #ifdef CBQ_TRACE
+        #ifndef NCBQTRACE
+            #define NCBQTRACE (16 * 1024)
+        #endif
 
 /*
  * To view the trace output, using adb, type:
@@ -92,44 +92,46 @@ extern "C" {
  */
 
 struct cbqtrace {
-	int count;
-	int function;		/* address of function */
-	int trace_action;	/* descriptive 4 characters */
-	int object;		/* object operated on */
+    int count;
+    int function;     /* address of function */
+    int trace_action; /* descriptive 4 characters */
+    int object;       /* object operated on */
 };
 
 extern struct cbqtrace cbqtrace_buffer[];
 extern struct cbqtrace *cbqtrace_ptr;
 extern int cbqtrace_count;
 
-#define	CBQTRACEINIT() {						\
-	if (cbqtrace_ptr == NULL)					\
-		cbqtrace_ptr = cbqtrace_buffer;				\
-	else {								\
-		cbqtrace_ptr = cbqtrace_buffer;				\
-		bzero((void *)cbqtrace_ptr, sizeof (cbqtrace_buffer));	\
-		cbqtrace_count = 0;					\
-	}								\
-}
+        #define CBQTRACEINIT()                                            \
+            {                                                             \
+                if (cbqtrace_ptr == NULL)                                 \
+                    cbqtrace_ptr = cbqtrace_buffer;                       \
+                else {                                                    \
+                    cbqtrace_ptr = cbqtrace_buffer;                       \
+                    bzero((void *)cbqtrace_ptr, sizeof(cbqtrace_buffer)); \
+                    cbqtrace_count = 0;                                   \
+                }                                                         \
+            }
 
-#define	CBQTRACE(func, act, obj) {					\
-	int *_p = &cbqtrace_ptr->count;					\
-	*_p++ = ++cbqtrace_count;					\
-	*_p++ = (int)(func);						\
-	*_p++ = (int)(act);						\
-	*_p++ = (int)(obj);						\
-	if ((struct cbqtrace *)(void *)_p >= &cbqtrace_buffer[NCBQTRACE]) \
-		cbqtrace_ptr = cbqtrace_buffer;				\
-	else								\
-		cbqtrace_ptr = (struct cbqtrace *)(void *)_p;		\
-	}
-#else
+        #define CBQTRACE(func, act, obj)                                          \
+            {                                                                     \
+                int *_p = &cbqtrace_ptr->count;                                   \
+                *_p++ = ++cbqtrace_count;                                         \
+                *_p++ = (int)(func);                                              \
+                *_p++ = (int)(act);                                               \
+                *_p++ = (int)(obj);                                               \
+                if ((struct cbqtrace *)(void *)_p >= &cbqtrace_buffer[NCBQTRACE]) \
+                    cbqtrace_ptr = cbqtrace_buffer;                               \
+                else                                                              \
+                    cbqtrace_ptr = (struct cbqtrace *)(void *)_p;                 \
+            }
+    #else
 
-/* If no tracing, define no-ops */
-#define	CBQTRACEINIT()
-#define	CBQTRACE(a, b, c)
+        /* If no tracing, define no-ops */
+        #define CBQTRACEINIT()
+        #define CBQTRACE(a, b, c)
 
-#endif	/* !CBQ_TRACE */
+    #endif /* !CBQ_TRACE */
 
 #endif /* BSD_KERNEL_PRIVATE */
 
@@ -137,4 +139,4 @@ extern int cbqtrace_count;
 }
 #endif
 
-#endif	/* _NET_PKTSCHED_PKTSCHED_RMCLASS_DEBUG_H_ */
+#endif /* _NET_PKTSCHED_PKTSCHED_RMCLASS_DEBUG_H_ */

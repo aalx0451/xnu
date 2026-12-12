@@ -26,7 +26,6 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-
 /*
  *	Order of Execution
  *
@@ -52,13 +51,9 @@
  *	benchmark_fini
  */
 
-
-
-#ifdef	__sun
-#pragma ident	"@(#)lmbench_lat_sig_catch.c	1.0	08/16/06 Apple Inc."
+#ifdef __sun
+    #pragma ident "@(#)lmbench_lat_sig_catch.c	1.0	08/16/06 Apple Inc."
 #endif
-
-
 
 #include <unistd.h>
 #include <stdlib.h>
@@ -71,47 +66,44 @@
 /*
  *	Your state variables should live in the tsd_t struct below
  */
- 
+
 static int optp = 1;
 static int optw = 0;
 static int optn = -1;
 
-u_int64_t	caught, n;
-double	adj;
-void	handler(int s) { }
-jmp_buf	prot_env;
+u_int64_t caught, n;
+double adj;
+void handler(int s) {}
+jmp_buf prot_env;
 
 typedef struct {
-        int     pid;
+    int pid;
 } tsd_t;
 
 /*ARGSUSED*/
-int
-benchmark_initbatch(void *tsd)
+int benchmark_initbatch(void *tsd)
 {
-	/*
+    /*
 	 * initialize your state variables here second
 	 */
-	return (0);
+    return (0);
 }
 
-int
-benchmark_finirun()
+int benchmark_finirun()
 {
-	return (0);
+    return (0);
 }
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	/* 
+    /* 
 	 *	the lm_optstr must be defined here or no options for you
 	 *
 	 * 	...and the framework will throw an error
 	 *
 	 */
-	(void) sprintf(lm_optstr, "p:w:n");
-	/*
+    (void)sprintf(lm_optstr, "p:w:n");
+    /*
 	 *	working hypothesis:
 	 *	
 	 * 	tsd_t is the struct that we can pass around our
@@ -120,107 +112,98 @@ benchmark_init()
 	 *	lm_tsdsize will allocate the space we need for this
 	 *	structure throughout the rest of the framework
 	 */
-	lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
 
-	(void) sprintf(lm_usage,
-	    "       [-p <parallelism>]\n"	    
-	    "       [-w <warmup>]\n"
-	    "       [-n <repetitions>]\n"
-	    "notes: measures lmbench lat_sig install\n");
-	lm_defB = 1;
-	return (0);
+    (void)sprintf(lm_usage, "       [-p <parallelism>]\n"
+                            "       [-w <warmup>]\n"
+                            "       [-n <repetitions>]\n"
+                            "notes: measures lmbench lat_sig install\n");
+    lm_defB = 1;
+    return (0);
 }
 
-int
-benchmark_fini()
+int benchmark_fini()
 {
-	return (0);
+    return (0);
 }
 
-int
-benchmark_finibatch(void *tsd)
+int benchmark_finibatch(void *tsd)
 {
-	/* 
+    /* 
 	 *	more proof of state passing
 	 */
-	return (0);
+    return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-	static char		result = '\0';
-	(void) fprintf(stderr, "benchmark_result\n");
-	return (&result);
+    static char result = '\0';
+    (void)fprintf(stderr, "benchmark_result\n");
+    return (&result);
 }
 
-int
-benchmark_finiworker(void *tsd)
+int benchmark_finiworker(void *tsd)
 {
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	
-	switch (opt) {
-	case 'w':
-		optw = sizetoint(optarg);
-		break;
-	case 'n':
-		optn = sizetoint(optarg);
-		break;
-	case 'p':
-		optp = sizetoint(optarg);
-		break;
-	default:
-		return (-1);
-	}
-	return (0);
+
+    switch (opt) {
+    case 'w':
+        optw = sizetoint(optarg);
+        break;
+    case 'n':
+        optn = sizetoint(optarg);
+        break;
+    case 'p':
+        optp = sizetoint(optarg);
+        break;
+    default:
+        return (-1);
+    }
+    return (0);
 }
 
-int
-benchmark_initworker(void *tsd)
+int benchmark_initworker(void *tsd)
 {
-	/*
+    /*
 	 *	initialize your state variables here first
 	 */
-	tsd_t* ts = (tsd_t*)tsd;
-	struct	sigaction sa, old;
-	
-	sa.sa_handler = handler;
-	(void) sigemptyset(&sa.sa_mask);	
-	sa.sa_flags = 0;
-	(void) sigaction(SIGUSR1, &sa, &old);
+    tsd_t *ts = (tsd_t *)tsd;
+    struct sigaction sa, old;
+
+    sa.sa_handler = handler;
+    (void)sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    (void)sigaction(SIGUSR1, &sa, &old);
 
     ts->pid = getpid();
-	return (0);
+    return (0);
 }
 
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	/* 
+    /* 
 	 *	initialize your state variables here last
 	 * 
 	 * 	and realize that you are paying for your initialization here
 	 *	and it is really a bad idea
 	 */
-	int i;
-	tsd_t* ts = (tsd_t*)tsd;
-	
-	for (i = 0; i < lm_optB; i++) {
-		(void) kill(ts->pid, SIGUSR1);
-	}
-	res->re_count = i;
+    int i;
+    tsd_t *ts = (tsd_t *)tsd;
 
-	return (0);
+    for (i = 0; i < lm_optB; i++) {
+        (void)kill(ts->pid, SIGUSR1);
+    }
+    res->re_count = i;
+
+    return (0);
 }

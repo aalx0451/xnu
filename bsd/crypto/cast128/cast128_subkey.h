@@ -86,7 +86,6 @@
 #define zE byte2(buf[7])
 #define zF byte3(buf[7])
 
-#define circular_leftshift(x, y) ( ((x) << (y)) | ((x) >> (32-(y))) )
+#define circular_leftshift(x, y) (((x) << (y)) | ((x) >> (32 - (y))))
 
 #endif
-

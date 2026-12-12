@@ -64,69 +64,69 @@
  * Version 2.0.
  */
 #ifndef _SYS_IMGACT_H_
-#define	_SYS_IMGACT_H_
+#define _SYS_IMGACT_H_
 
-#define	IMG_SHSIZE	512	/* largest shell interpreter, in bytes */
+#define IMG_SHSIZE 512 /* largest shell interpreter, in bytes */
 
 struct label;
 struct proc;
 struct nameidata;
 
 struct image_params {
-	user_addr_t	ip_user_fname;		/* argument */
-	user_addr_t	ip_user_argv;		/* argument */
-	user_addr_t	ip_user_envv;		/* argument */
-	int		ip_seg;			/* segment for arguments */
-	struct vnode	*ip_vp;			/* file */
-	struct vnode_attr	*ip_vattr;	/* run file attributes */
-	struct vnode_attr	*ip_origvattr;	/* invocation file attributes */
-	cpu_type_t	ip_origcputype;		/* cputype of invocation file */
-	cpu_subtype_t	ip_origcpusubtype;	/* subtype of invocation file */
-	char		*ip_vdata;		/* file data (up to one page) */
-	int		ip_flags;		/* image flags */
-	int		ip_argc;		/* argument count */
-	int		ip_envc;		/* environment count */
-	int		ip_applec;		/* apple vector count */
+    user_addr_t ip_user_fname;       /* argument */
+    user_addr_t ip_user_argv;        /* argument */
+    user_addr_t ip_user_envv;        /* argument */
+    int ip_seg;                      /* segment for arguments */
+    struct vnode *ip_vp;             /* file */
+    struct vnode_attr *ip_vattr;     /* run file attributes */
+    struct vnode_attr *ip_origvattr; /* invocation file attributes */
+    cpu_type_t ip_origcputype;       /* cputype of invocation file */
+    cpu_subtype_t ip_origcpusubtype; /* subtype of invocation file */
+    char *ip_vdata;                  /* file data (up to one page) */
+    int ip_flags;                    /* image flags */
+    int ip_argc;                     /* argument count */
+    int ip_envc;                     /* environment count */
+    int ip_applec;                   /* apple vector count */
 
-	char		*ip_startargv;		/* argument vector beginning */
-	char		*ip_endargv;	/* end of argv/start of envv */
-	char		*ip_endenvv;	/* end of envv/start of applev */
+    char *ip_startargv; /* argument vector beginning */
+    char *ip_endargv;   /* end of argv/start of envv */
+    char *ip_endenvv;   /* end of envv/start of applev */
 
-	char		*ip_strings;		/* base address for strings */
-	char		*ip_strendp;		/* current end pointer */
+    char *ip_strings; /* base address for strings */
+    char *ip_strendp; /* current end pointer */
 
-	int 		ip_argspace;	/* remaining space of NCARGS limit (argv+envv) */
-	int		ip_strspace;		/* remaining total string space */
+    int ip_argspace; /* remaining space of NCARGS limit (argv+envv) */
+    int ip_strspace; /* remaining total string space */
 
-	user_size_t 	ip_arch_offset;		/* subfile offset in ip_vp */
-	user_size_t 	ip_arch_size;		/* subfile length in ip_vp */
-	char		ip_interp_buffer[IMG_SHSIZE];	/* interpreter buffer space */
-	int		ip_interp_sugid_fd;		/* fd for sugid script */
+    user_size_t ip_arch_offset;        /* subfile offset in ip_vp */
+    user_size_t ip_arch_size;          /* subfile length in ip_vp */
+    char ip_interp_buffer[IMG_SHSIZE]; /* interpreter buffer space */
+    int ip_interp_sugid_fd;            /* fd for sugid script */
 
-	/* Next two fields are for support of architecture translation... */
-	char		*ip_p_comm;		/* optional alt p->p_comm */
-	struct vfs_context	*ip_vfs_context;	/* VFS context */
-	struct nameidata *ip_ndp;		/* current nameidata */
-	thread_t	ip_new_thread;		/* thread for spawn/vfork */
+    /* Next two fields are for support of architecture translation... */
+    char *ip_p_comm;                    /* optional alt p->p_comm */
+    struct vfs_context *ip_vfs_context; /* VFS context */
+    struct nameidata *ip_ndp;           /* current nameidata */
+    thread_t ip_new_thread;             /* thread for spawn/vfork */
 
-	struct label	*ip_execlabelp;		/* label of the executable */
-	struct label	*ip_scriptlabelp;	/* label of the script */
-	unsigned int	ip_csflags;		/* code signing flags */
-	void		*ip_px_sa;
-	void		*ip_px_sfa;
-	void		*ip_px_spa;
+    struct label *ip_execlabelp;   /* label of the executable */
+    struct label *ip_scriptlabelp; /* label of the script */
+    unsigned int ip_csflags;       /* code signing flags */
+    void *ip_px_sa;
+    void *ip_px_sfa;
+    void *ip_px_spa;
 };
 
 /*
  * Image flags
  */
-#define	IMGPF_NONE		0x00000000	/* No flags */
-#define	IMGPF_INTERPRET		0x00000001	/* Interpreter invoked */
-#define	IMGPF_RESERVED		0x00000002
-#define	IMGPF_WAS_64BIT		0x00000004	/* exec from a 64Bit binary */
-#define	IMGPF_IS_64BIT		0x00000008	/* exec to a 64Bit binary */
-#define	IMGPF_SPAWN		0x00000010	/* spawn (without setexec) */
-#define	IMGPF_DISABLE_ASLR	0x00000020	/* disable ASLR */
-#define	IMGPF_ALLOW_DATA_EXEC	0x00000040	/* forcibly disallow data execution */
+#define IMGPF_NONE 0x00000000      /* No flags */
+#define IMGPF_INTERPRET 0x00000001 /* Interpreter invoked */
+#define IMGPF_RESERVED 0x00000002
+#define IMGPF_WAS_64BIT 0x00000004       /* exec from a 64Bit binary */
+#define IMGPF_IS_64BIT 0x00000008        /* exec to a 64Bit binary */
+#define IMGPF_SPAWN 0x00000010           /* spawn (without setexec) */
+#define IMGPF_DISABLE_ASLR 0x00000020    /* disable ASLR */
+#define IMGPF_ALLOW_DATA_EXEC 0x00000040 /* forcibly disallow data execution */
 
-#endif	/* !_SYS_IMGACT */
+#endif /* !_SYS_IMGACT */

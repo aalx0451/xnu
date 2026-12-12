@@ -33,7 +33,7 @@
 
 #include <libkern/c++/OSObject.h>
 
-class OSString; 
+class OSString;
 
 /*!
  * @header
@@ -41,8 +41,7 @@ class OSString;
  * @abstract
  * This header declares the OSData container class.
  */
- 
- 
+
 /*!
  * @class OSData
  *
@@ -75,20 +74,19 @@ class OSData : public OSObject
 {
     OSDeclareDefaultStructors(OSData)
 
-protected:
-    void         * data;
-    unsigned int   length;
-    unsigned int   capacity;
-    unsigned int   capacityIncrement;
+  protected:
+    void *data;
+    unsigned int length;
+    unsigned int capacity;
+    unsigned int capacityIncrement;
 
     struct ExpansionData;
-    
-   /* Reserved for future use. (Internal use only)  */
-    ExpansionData * reserved;
 
-public:
+    /* Reserved for future use. (Internal use only)  */
+    ExpansionData *reserved;
 
-   /*!
+  public:
+    /*!
     * @function withCapacity
     *
     * @abstract
@@ -107,10 +105,9 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001498 CFMutableData@/link,
     * for which a nonzero initial capacity is a hard limit).
     */
-    static OSData * withCapacity(unsigned int capacity);
+    static OSData *withCapacity(unsigned int capacity);
 
-
-   /*!
+    /*!
     * @function withBytes
     *
     * @abstract
@@ -130,12 +127,9 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001498 CFMutableData@/link,
     * for which a nonzero initial capacity is a hard limit).
     */
-    static OSData * withBytes(
-        const void   * bytes,
-        unsigned int   numBytes);
+    static OSData *withBytes(const void *bytes, unsigned int numBytes);
 
-
-   /*!
+    /*!
     * @function withBytesNoCopy
     *
     * @abstract
@@ -163,12 +157,9 @@ public:
     * but you can get the byte pointer and
     * modify bytes within the shared buffer.
     */
-    static OSData * withBytesNoCopy(
-        void         * bytes,
-        unsigned int   numBytes);
+    static OSData *withBytesNoCopy(void *bytes, unsigned int numBytes);
 
-
-   /*!
+    /*!
     * @function withData
     *
     * @abstract
@@ -187,10 +178,9 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001498 CFMutableData@/link,
     * for which a nonzero initial capacity is a hard limit).
     */
-    static OSData * withData(const OSData * inData);
+    static OSData *withData(const OSData *inData);
 
-
-   /*!
+    /*!
     * @function withData
     *
     * @abstract
@@ -212,13 +202,9 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001498 CFMutableData@/link,
     * for which a nonzero initial capacity is a hard limit).
     */
-    static OSData * withData(
-        const OSData * inData,
-        unsigned int   start,
-        unsigned int   numBytes);
+    static OSData *withData(const OSData *inData, unsigned int start, unsigned int numBytes);
 
-
-   /*!
+    /*!
     * @function initWithCapacity
     *
     * @abstract
@@ -243,8 +229,7 @@ public:
     */
     virtual bool initWithCapacity(unsigned int capacity);
 
-
-   /*!
+    /*!
     * @function initWithBytes
     *
     * @abstract
@@ -265,12 +250,9 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001498 CFMutableData@/link,
     * for which a nonzero initial capacity is a hard limit).
     */
-    virtual bool initWithBytes(
-        const void   * bytes,
-        unsigned int   numBytes);
+    virtual bool initWithBytes(const void *bytes, unsigned int numBytes);
 
-
-   /*!
+    /*!
     * @function initWithBytesNoCopy
     *
     * @abstract
@@ -295,12 +277,9 @@ public:
     * but you can get the byte pointer and
     * modify bytes within the shared buffer.
     */
-    virtual bool initWithBytesNoCopy(
-        void         * bytes,
-        unsigned int   numBytes);
+    virtual bool initWithBytesNoCopy(void *bytes, unsigned int numBytes);
 
-
-   /*!
+    /*!
     * @function initWithData
     *
     * @abstract
@@ -323,10 +302,9 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001498 CFMutableData@/link,
     * for which a nonzero initial capacity is a hard limit).
     */
-    virtual bool initWithData(const OSData * inData);
+    virtual bool initWithData(const OSData *inData);
 
-
-   /*!
+    /*!
     * @function initWithData
     *
     * @abstract
@@ -351,13 +329,9 @@ public:
     * (<i>unlike</i> @link //apple_ref/doc/uid/20001498 CFMutableData@/link,
     * for which a nonzero initial capacity is a hard limit).
     */
-    virtual bool initWithData(
-        const OSData * inData,
-        unsigned int   start,
-        unsigned int   numBytes);
+    virtual bool initWithData(const OSData *inData, unsigned int start, unsigned int numBytes);
 
-
-   /*!
+    /*!
     * @function free
     *
     * @abstract
@@ -374,8 +348,7 @@ public:
     */
     virtual void free();
 
-
-   /*!
+    /*!
     * @function getLength
     *
     * @abstract
@@ -386,8 +359,7 @@ public:
     */
     virtual unsigned int getLength() const;
 
-
-   /*!
+    /*!
     * @function getCapacity
     *
     * @abstract
@@ -412,8 +384,7 @@ public:
     */
     virtual unsigned int getCapacity() const;
 
-
-   /*!
+    /*!
     * @function getCapacityIncrement
     *
     * @abstract
@@ -431,8 +402,7 @@ public:
     */
     virtual unsigned int getCapacityIncrement() const;
 
-
-   /*!
+    /*!
     * @function setCapacityIncrement
     *
     * @abstract
@@ -450,10 +420,9 @@ public:
     */
     virtual unsigned int setCapacityIncrement(unsigned increment);
 
+    // xx-review: does not check for capacity == EXTERNAL
 
-// xx-review: does not check for capacity == EXTERNAL
-
-   /*!
+    /*!
     * @function ensureCapacity
     *
     * @abstract
@@ -480,8 +449,7 @@ public:
     */
     virtual unsigned int ensureCapacity(unsigned int newCapacity);
 
-
-   /*!
+    /*!
     * @function appendBytes
     *
     * @abstract
@@ -504,12 +472,9 @@ public:
     * An OSData object created "NoCopy" does not allow bytes
     * to be appended.
     */
-    virtual bool appendBytes(
-        const void   * bytes,
-        unsigned int   numBytes);
+    virtual bool appendBytes(const void *bytes, unsigned int numBytes);
 
-
-   /*!
+    /*!
     * @function appendBytes
     *
     * @abstract
@@ -528,10 +493,9 @@ public:
     * An OSData object created "NoCopy" does not allow bytes
     * to be appended.
     */
-    virtual bool appendBytes(const OSData * aDataObj);
+    virtual bool appendBytes(const OSData *aDataObj);
 
-
-   /*!
+    /*!
     * @function getBytesNoCopy
     *
     * @abstract
@@ -550,10 +514,9 @@ public:
     * it may have to reallocate its internal storage,
     * rendering invalid an extrated pointer to that storage.
     */
-    virtual const void * getBytesNoCopy() const;
+    virtual const void *getBytesNoCopy() const;
 
-
-   /*!
+    /*!
     * @function getBytesNoCopy
     *
     * @abstract
@@ -579,12 +542,9 @@ public:
     * it may have to reallocate its internal storage,
     * rendering invalid an extrated pointer to that storage.
     */
-    virtual const void * getBytesNoCopy(
-        unsigned int start,
-        unsigned int numBytes) const;
+    virtual const void *getBytesNoCopy(unsigned int start, unsigned int numBytes) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -601,10 +561,9 @@ public:
     * if they have same length and if their
     * byte buffers hold the same contents.
     */
-    virtual bool isEqualTo(const OSData * aDataObj) const;
+    virtual bool isEqualTo(const OSData *aDataObj) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -619,12 +578,9 @@ public:
     * over the given length,
     * <code>false</code> otherwise.
     */
-    virtual bool isEqualTo(
-        const void   * bytes,
-        unsigned int   numBytes) const;
+    virtual bool isEqualTo(const void *bytes, unsigned int numBytes) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -641,10 +597,9 @@ public:
     * if that object is derived from OSData
     * and contains the equivalent bytes of the same length.
     */
-    virtual bool isEqualTo(const OSMetaClassBase * anObject) const;
+    virtual bool isEqualTo(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -667,10 +622,9 @@ public:
     * or  <'u', 's', 'b'>
     * will compare as equal to the OSString containing "usb".
     */
-    virtual bool isEqualTo(const OSString * aString) const;
+    virtual bool isEqualTo(const OSString *aString) const;
 
-
-   /*!
+    /*!
     * @function serialize
     *
     * @abstract
@@ -682,10 +636,9 @@ public:
     * @result
     * <code>true</code> if serialization succeeds, <code>false</code> if not.
     */
-    virtual bool serialize(OSSerialize * serializer) const;
+    virtual bool serialize(OSSerialize *serializer) const;
 
-
-   /*!
+    /*!
     * @function appendByte
     *
     * @abstract
@@ -707,25 +660,22 @@ public:
     * An OSData object created "NoCopy" does not allow bytes
     * to be appended.
     */
-    virtual bool appendByte(
-        unsigned char byte,
-        unsigned int  numBytes);
-
+    virtual bool appendByte(unsigned char byte, unsigned int numBytes);
 
     void setSerializable(bool serializable);
 
 #ifdef XNU_KERNEL_PRIVATE
-/* Available within xnu source only */
-public:
+    /* Available within xnu source only */
+  public:
 #else
-private:
+  private:
 #endif
     // xxx - DO NOT USE - This interface may change
-    typedef void (*DeallocFunction)(void * ptr, unsigned int length);
+    typedef void (*DeallocFunction)(void *ptr, unsigned int length);
     virtual void setDeallocFunction(DeallocFunction func);
     OSMetaClassDeclareReservedUsed(OSData, 0);
 
-private:
+  private:
     OSMetaClassDeclareReservedUnused(OSData, 1);
     OSMetaClassDeclareReservedUnused(OSData, 2);
     OSMetaClassDeclareReservedUnused(OSData, 3);

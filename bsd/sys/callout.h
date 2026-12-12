@@ -72,15 +72,14 @@
 
 #include <sys/queue.h>
 
-
 #ifdef __APPLE_API_OBSOLETE
-#define CALLOUT_PRI_SOFTINT0	0
-#define CALLOUT_PRI_SOFTINT1	1
-#define CALLOUT_PRI_RETRACE	2
-#define CALLOUT_PRI_DSP		3
-#define CALLOUT_PRI_THREAD	4	/* run in a thread */
-#define CALLOUT_PRI_NOW		5	/* must be last */
-#define N_CALLOUT_PRI		6
+    #define CALLOUT_PRI_SOFTINT0 0
+    #define CALLOUT_PRI_SOFTINT1 1
+    #define CALLOUT_PRI_RETRACE 2
+    #define CALLOUT_PRI_DSP 3
+    #define CALLOUT_PRI_THREAD 4 /* run in a thread */
+    #define CALLOUT_PRI_NOW 5    /* must be last */
+    #define N_CALLOUT_PRI 6
 
 #endif /* __APPLE_API_OBSOLETE */
 #endif /* _SYS_CALLOUT_H_ */

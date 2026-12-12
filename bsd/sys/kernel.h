@@ -65,16 +65,16 @@
  *
  *	@(#)kernel.h	8.3 (Berkeley) 1/21/94
  */
-#ifndef	_SYS_KERNEL_H_
+#ifndef _SYS_KERNEL_H_
 #define _SYS_KERNEL_H_
 
 #include <sys/appleapiopts.h>
 
-#ifdef	KERNEL
+#ifdef KERNEL
 
-#include <sys/param.h>
+    #include <sys/param.h>
 
-#ifdef BSD_KERNEL_PRIVATE
+    #ifdef BSD_KERNEL_PRIVATE
 /* Global variables for the kernel. */
 
 /* 1.1 */
@@ -85,21 +85,20 @@ extern char domainname[MAXHOSTNAMELEN];
 extern int domainnamelen;
 
 /* 1.2 */
-extern int stathz;		/* statistics clock's frequency */
-extern int profhz;		/* profiling clock's frequency */
-#endif /* BSD_KERNEL_PRIVATE */
+extern int stathz; /* statistics clock's frequency */
+extern int profhz; /* profiling clock's frequency */
+    #endif         /* BSD_KERNEL_PRIVATE */
 
+    #ifdef KERNEL_PRIVATE
+extern int lbolt; /* once a second sleep address */
 
-#ifdef KERNEL_PRIVATE
-extern int lbolt;		/* once a second sleep address */
+extern struct timezone tz; /* XXX */
 
-extern struct timezone tz;			/* XXX */
+extern int tick; /* usec per tick (1000000 / hz) */
+extern int hz;   /* system clock's frequency */
 
-extern int tick;		/* usec per tick (1000000 / hz) */
-extern int hz;			/* system clock's frequency */
+    #endif /* KERNEL_PRIVATE */
 
-#endif /* KERNEL_PRIVATE */
+#endif /* KERNEL */
 
-#endif	/* KERNEL */
-
-#endif	/* !_SYS_KERNEL_H_ */
+#endif /* !_SYS_KERNEL_H_ */

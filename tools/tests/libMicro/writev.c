@@ -36,114 +36,108 @@
 #include <fcntl.h>
 
 #ifndef IOV_MAX
-#define	IOV_MAX			UIO_MAXIOV
+    #define IOV_MAX UIO_MAXIOV
 #endif
 
 #include "libmicro.h"
 
 typedef struct {
-	int			ts_once;
-	struct iovec		*ts_iov;
-	int 			ts_fd;
+    int ts_once;
+    struct iovec *ts_iov;
+    int ts_fd;
 } tsd_t;
 
-#define	DEFF			"/dev/null"
-#define	DEFS			1024
-#define	DEFV			10
+#define DEFF "/dev/null"
+#define DEFS 1024
+#define DEFV 10
 
-static char			*optf = DEFF;
-static int			opts = DEFS;
-static int			optv = DEFV;
+static char *optf = DEFF;
+static int opts = DEFS;
+static int optv = DEFV;
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
 
-	(void) sprintf(lm_optstr, "f:s:v:");
+    (void)sprintf(lm_optstr, "f:s:v:");
 
-	(void) sprintf(lm_usage,
-	    "       [-f file-to-write (default %s)]\n"
-	    "       [-s buffer-size (default %d)]\n"
-	    "       [-v vector-size (default %d)]\n"
-	    "notes: measures writev()\n"
-	    "       IOV_MAX is %d\n"
-	    "       SSIZE_MAX is %ld\n",
-	    DEFF, DEFS, DEFV, IOV_MAX, SSIZE_MAX);
+    (void)sprintf(lm_usage,
+                  "       [-f file-to-write (default %s)]\n"
+                  "       [-s buffer-size (default %d)]\n"
+                  "       [-v vector-size (default %d)]\n"
+                  "notes: measures writev()\n"
+                  "       IOV_MAX is %d\n"
+                  "       SSIZE_MAX is %ld\n",
+                  DEFF, DEFS, DEFV, IOV_MAX, SSIZE_MAX);
 
-	(void) sprintf(lm_header, "%8s %4s", "size", "vec");
+    (void)sprintf(lm_header, "%8s %4s", "size", "vec");
 
-	lm_defB = 1;
+    lm_defB = 1;
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	switch (opt) {
-	case 'f':
-		optf = optarg;
-		break;
-	case 's':
-		opts = sizetoint(optarg);
-		break;
-	case 'v':
-		optv = atoi(optarg);
-		break;
-	default:
-		return (-1);
-	}
-	return (0);
+    switch (opt) {
+    case 'f':
+        optf = optarg;
+        break;
+    case 's':
+        opts = sizetoint(optarg);
+        break;
+    case 'v':
+        optv = atoi(optarg);
+        break;
+    default:
+        return (-1);
+    }
+    return (0);
 }
 
-int
-benchmark_initbatch(void *tsd)
+int benchmark_initbatch(void *tsd)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
-	int			i;
-	int			errors = 0;
+    tsd_t *ts = (tsd_t *)tsd;
+    int i;
+    int errors = 0;
 
-	if (ts->ts_once++ == 0) {
-		ts->ts_fd = open(optf, O_WRONLY);
-		if (ts->ts_fd == -1) {
-			errors++;
-		}
-		ts->ts_iov = (struct iovec *)malloc(
-		    optv * sizeof (struct iovec));
-		for (i = 0; i < optv; i++) {
-			ts->ts_iov[i].iov_base = malloc(opts);
-			ts->ts_iov[i].iov_len = opts;
-		}
-	}
+    if (ts->ts_once++ == 0) {
+        ts->ts_fd = open(optf, O_WRONLY);
+        if (ts->ts_fd == -1) {
+            errors++;
+        }
+        ts->ts_iov = (struct iovec *)malloc(optv * sizeof(struct iovec));
+        for (i = 0; i < optv; i++) {
+            ts->ts_iov[i].iov_base = malloc(opts);
+            ts->ts_iov[i].iov_len = opts;
+        }
+    }
 
-	(void) lseek(ts->ts_fd, 0, SEEK_SET);
+    (void)lseek(ts->ts_fd, 0, SEEK_SET);
 
-	return (errors);
+    return (errors);
 }
 
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
-	int			i;
+    tsd_t *ts = (tsd_t *)tsd;
+    int i;
 
-	for (i = 0; i < lm_optB; i++) {
-		if (writev(ts->ts_fd, ts->ts_iov, optv) != opts * optv) {
-			res->re_errors++;
-		}
-	}
-	res->re_count = i;
+    for (i = 0; i < lm_optB; i++) {
+        if (writev(ts->ts_fd, ts->ts_iov, optv) != opts * optv) {
+            res->re_errors++;
+        }
+    }
+    res->re_count = i;
 
-	return (0);
+    return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-	static char		result[256];
+    static char result[256];
 
-	(void) sprintf(result, "%8d %4d", opts, optv);
+    (void)sprintf(result, "%8d %4d", opts, optv);
 
-	return (result);
+    return (result);
 }

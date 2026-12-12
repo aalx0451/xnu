@@ -256,7 +256,7 @@
 
 typedef unsigned long flipc_cb_ptr;
 /* Define a null value, which doesn't point anywhere into the CB.  */
-#define FLIPC_CBPTR_NULL ((flipc_cb_ptr) -1)
+#define FLIPC_CBPTR_NULL ((flipc_cb_ptr) - 1)
 
 /*
  * Synchronization between message engine and application.
@@ -601,8 +601,10 @@ typedef unsigned long flipc_simple_lock;
 /* Set up the states so that FLIPC_buffer_processed can just do an
    & and a test.  */
 typedef enum {
-    flipc_Free = 0x0, flipc_Processing = 0x1,
-    flipc_Completed = 0x2, flipc_Ready = 0x3
+    flipc_Free = 0x0,
+    flipc_Processing = 0x1,
+    flipc_Completed = 0x2,
+    flipc_Ready = 0x3
 } flipc_buffer_state_t;
 #define FLIPC_BUFFER_PROCESSED_P(state) ((state) & 0x2)
 
@@ -628,8 +630,8 @@ typedef enum {
 
 typedef struct flipc_data_buffer {
     union {
-	FLIPC_address_t destination; /* For sending.  */
-	flipc_cb_ptr free;	/* Link for header free list.  */
+        FLIPC_address_t destination; /* For sending.  */
+        flipc_cb_ptr free;           /* Link for header free list.  */
     } u;
 
     /* ME owned if flipc_Processing, AIL owned otherwise.  May not ever
@@ -715,10 +717,9 @@ typedef struct flipc_endpoint {
     volatile unsigned long sailda_dpb_or_enabled;
 
 #define EXTRACT_DPB(dpb_or_enabled) ((dpb_or_enabled) >> 16)
-#define EXTRACT_ENABLED(dpb_or_enabled)  ((dpb_or_enabled) & 0xffff)
+#define EXTRACT_ENABLED(dpb_or_enabled) ((dpb_or_enabled) & 0xffff)
 #define DISABLED_OR_DPB_P(dpb_or_enabled) ((dpb_or_enabled) ^ 0x1)
-#define DOE_CONSTRUCT(dpb, enabled) \
-    (((dpb) ? 0x10000 : 0) | ((enabled) ? 0x1 : 0))
+#define DOE_CONSTRUCT(dpb, enabled) (((dpb) ? 0x10000 : 0) | ((enabled) ? 0x1 : 0))
 
     flipc_simple_lock pail_lock; /* Simple lock for serializing
 				    multiple thread access to
@@ -770,7 +771,7 @@ typedef struct flipc_endpoint {
 				     the number of messages that have
 				     arrived when there hasn't been
 				     space.  ME owned.   */
-    unsigned long pail_overruns_seen;	/* A count of the number of overruns
+    unsigned long pail_overruns_seen;    /* A count of the number of overruns
 				   that the AIL has noted and doesn't
 				   want to be bothered with again.
 				   The user only sees the difference
@@ -802,7 +803,7 @@ typedef struct flipc_endpoint {
      */
     flipc_cb_ptr pail_next_eg_endpoint; /* Next endpoint in endpoint group.
 					   AIL owned.  */
-    flipc_cb_ptr sail_epgroup;	/* Direct pointer to endpoint group that
+    flipc_cb_ptr sail_epgroup;          /* Direct pointer to endpoint group that
 				   we are part of.  FLIPC_CBPTR_NULL
 				   if none.  AIL owned.  */
 
@@ -827,11 +828,11 @@ typedef struct flipc_endpoint {
     /* General bufferlist pointer increment macro, with versions
        for ME and AIL.  */
 
-#define NEXT_BUFFERLIST_PTR(bufferlist_ptr, endpoint, suf)	\
-    (((bufferlist_ptr) + sizeof(flipc_data_buffer_t)		\
-      == ((endpoint)->const ## suf ## _next_buffer_list)) ? 	\
-     ((endpoint)->const ## suf ## _my_buffer_list) :		\
-     (bufferlist_ptr) + sizeof(flipc_data_buffer_t))
+#define NEXT_BUFFERLIST_PTR(bufferlist_ptr, endpoint, suf) \
+    (((bufferlist_ptr) + sizeof(flipc_data_buffer_t) ==    \
+      ((endpoint)->const##suf##_next_buffer_list))         \
+         ? ((endpoint)->const##suf##_my_buffer_list)       \
+         : (bufferlist_ptr) + sizeof(flipc_data_buffer_t))
 #define NEXT_BUFFERLIST_PTR_ME(bufferlist_ptr, endpoint) \
     NEXT_BUFFERLIST_PTR(bufferlist_ptr, endpoint, dm)
 #define NEXT_BUFFERLIST_PTR_AIL(bufferlist_ptr, endpoint) \
@@ -860,7 +861,7 @@ typedef struct flipc_endpoint {
           different from the local one.
 	  */
 
-/* This macro implements the synchronization check; local cbptr is
+    /* This macro implements the synchronization check; local cbptr is
    the pointer owned by the local processor which we want to compare
    with a pointer on the remote processor which we have a copy
    of locally.  Reads the remote pointer zero or one times; other
@@ -872,55 +873,46 @@ typedef struct flipc_endpoint {
    *) Otherwise, check the remote copy.  If it says the values aren't
       equal, update the local copy.  */
 
-#define ENDPOINT_SYNCNE_CHECK(local_cbptr, copy_rmt_cbptr,	\
-			      rmt_cbptr, tmp_cbptr)		\
-    ((local_cbptr) != (copy_rmt_cbptr)				\
-     || ((((tmp_cbptr) = (rmt_cbptr)) != (local_cbptr))		\
-	 && (((copy_rmt_cbptr) = (tmp_cbptr)), 1)))
+#define ENDPOINT_SYNCNE_CHECK(local_cbptr, copy_rmt_cbptr, rmt_cbptr, tmp_cbptr) \
+    ((local_cbptr) != (copy_rmt_cbptr) ||                                        \
+     ((((tmp_cbptr) = (rmt_cbptr)) != (local_cbptr)) && (((copy_rmt_cbptr) = (tmp_cbptr)), 1)))
 
-#define ENDPOINT_ACQUIRE_OK(acquire_cbptr, tmp_cbptr, endpoint)		\
-    ((acquire_cbptr) = (endpoint)->shrd_acquire_ptr,			\
-     ENDPOINT_SYNCNE_CHECK(acquire_cbptr, (endpoint)->pail_process_ptr,	\
-			   (endpoint)->sme_process_ptr, tmp_cbptr))
+#define ENDPOINT_ACQUIRE_OK(acquire_cbptr, tmp_cbptr, endpoint)         \
+    ((acquire_cbptr) = (endpoint)->shrd_acquire_ptr,                    \
+     ENDPOINT_SYNCNE_CHECK(acquire_cbptr, (endpoint)->pail_process_ptr, \
+                           (endpoint)->sme_process_ptr, tmp_cbptr))
 
-#define ENDPOINT_PROCESS_OK(process_cbptr, tmp_cbptr, endpoint)		\
-    ((process_cbptr) = (endpoint)->sme_process_ptr,			\
-     ENDPOINT_SYNCNE_CHECK(process_cbptr, (endpoint)->pme_release_ptr,	\
-			   (endpoint)->sail_release_ptr, tmp_cbptr))
-      
-#define NODPB_ENDPOINT_RELEASE_OK(release_cbptr, tmp_cbptr, endpoint)	\
-    ((release_cbptr) = (endpoint)->sail_release_ptr,			\
-     (tmp_cbptr) = (endpoint)->shrd_acquire_ptr,			\
-     (NEXT_BUFFERLIST_PTR_AIL(release_cbptr, endpoint)			\
-      != (tmp_cbptr)))	    
-	    
-/* Don't use NEXT_BUFFERLIST_PTR here to save a temporary variable.  */ 
-#define DPB_ENDPOINT_RELEASE_OK(release_cbptr, tmp_cbptr, endpoint)	   \
-    (release_cbptr = (endpoint)->sail_release_ptr,			   \
-     ((release_cbptr + sizeof(flipc_data_buffer_t) ==			   \
-       (endpoint)->constda_next_buffer_list)				   \
-      ? ENDPOINT_SYNCNE_CHECK((endpoint)->constda_my_buffer_list,	   \
-			      (endpoint)->pail_process_ptr,		   \
-			      (endpoint)->sme_process_ptr,		   \
-			      tmp_cbptr)				   \
-      : ENDPOINT_SYNCNE_CHECK(release_cbptr + sizeof(flipc_data_buffer_t), \
-			      (endpoint)->pail_process_ptr,		   \
-			      (endpoint)->sme_process_ptr,		   \
-			      tmp_cbptr)))
+#define ENDPOINT_PROCESS_OK(process_cbptr, tmp_cbptr, endpoint)        \
+    ((process_cbptr) = (endpoint)->sme_process_ptr,                    \
+     ENDPOINT_SYNCNE_CHECK(process_cbptr, (endpoint)->pme_release_ptr, \
+                           (endpoint)->sail_release_ptr, tmp_cbptr))
+
+#define NODPB_ENDPOINT_RELEASE_OK(release_cbptr, tmp_cbptr, endpoint)                            \
+    ((release_cbptr) = (endpoint)->sail_release_ptr, (tmp_cbptr) = (endpoint)->shrd_acquire_ptr, \
+     (NEXT_BUFFERLIST_PTR_AIL(release_cbptr, endpoint) != (tmp_cbptr)))
+
+/* Don't use NEXT_BUFFERLIST_PTR here to save a temporary variable.  */
+#define DPB_ENDPOINT_RELEASE_OK(release_cbptr, tmp_cbptr, endpoint)                          \
+    (release_cbptr = (endpoint)->sail_release_ptr,                                           \
+     ((release_cbptr + sizeof(flipc_data_buffer_t) == (endpoint)->constda_next_buffer_list)  \
+          ? ENDPOINT_SYNCNE_CHECK((endpoint)->constda_my_buffer_list,                        \
+                                  (endpoint)->pail_process_ptr, (endpoint)->sme_process_ptr, \
+                                  tmp_cbptr)                                                 \
+          : ENDPOINT_SYNCNE_CHECK(release_cbptr + sizeof(flipc_data_buffer_t),               \
+                                  (endpoint)->pail_process_ptr, (endpoint)->sme_process_ptr, \
+                                  tmp_cbptr)))
 
     /* This next is tricky; remember that acquire_ptr points
        to an actual bufferptr on the list, whereas release_ptr does
        not.  This macro is only used in FLIPC_endpoint_query, and so
        doesn't need to have an ME version.  */
 
-#define BUFFERS_ON_ENDPOINT_AIL(acquire_ptr, release_ptr, endpoint)	\
-    ((release_ptr) > (acquire_ptr)					\
-     ? ((release_ptr) - (acquire_ptr)) / sizeof(flipc_cb_ptr)		\
-     : ((((release_ptr) - (endpoint)->constda_my_buffer_list)		\
-	 + ((endpoint)->constda_next_buffer_list - acquire_ptr))	\
-	/ sizeof(flipc_cb_ptr)))
+#define BUFFERS_ON_ENDPOINT_AIL(acquire_ptr, release_ptr, endpoint)                            \
+    ((release_ptr) > (acquire_ptr) ? ((release_ptr) - (acquire_ptr)) / sizeof(flipc_cb_ptr)    \
+                                   : ((((release_ptr) - (endpoint)->constda_my_buffer_list) +  \
+                                       ((endpoint)->constda_next_buffer_list - acquire_ptr)) / \
+                                      sizeof(flipc_cb_ptr)))
 } *flipc_endpoint_t;
-
 
 /*
  * Endpoint groups.
@@ -932,31 +924,31 @@ typedef struct flipc_endpoint {
  */
 
 typedef struct flipc_epgroup {
-    flipc_simple_lock pail_lock;	/* Lock to synchronize threads (at the
+    flipc_simple_lock pail_lock;              /* Lock to synchronize threads (at the
 					   same priority level) accessing this
 					   structure.  */
-    volatile unsigned long sail_enabled;	/* Set if structure is active.  */
+    volatile unsigned long sail_enabled;      /* Set if structure is active.  */
     unsigned long const_semaphore_associated; /* Flag to indicate whether or not
 					  there is a semaphore associated
 					  with this endpoint group in the
 					  kernel flipc routines.  */
-    volatile unsigned long sail_wakeup_req; /* Incremented when a thread wants to
+    volatile unsigned long sail_wakeup_req;   /* Incremented when a thread wants to
 					be woken.  */
-    volatile unsigned long pme_wakeup_del; /* Incremented when the ME delivers a
+    volatile unsigned long pme_wakeup_del;    /* Incremented when the ME delivers a
 				       wakeup. */
-    unsigned long pail_version;		/* Incremented when epgroup membership
+    unsigned long pail_version;               /* Incremented when epgroup membership
 					   is changed; checked when retrieving
 					   a buffer from an epgroup.  */
-    unsigned long sail_msgs_per_wakeup;	/* How many messages need to arrive
+    unsigned long sail_msgs_per_wakeup;       /* How many messages need to arrive
 					   before the ME delivers a wakeup.  */
-    unsigned long pme_msgs_since_wakeup;	/* How many messages have arrived
+    unsigned long pme_msgs_since_wakeup;      /* How many messages have arrived
 					   since the last wakeup.  ME
 					   owned.  */
 
     flipc_cb_ptr pail_first_endpoint; /* First endpoint in the group.  The
 					 other endpoints are linked along
 					 behind him.  AIL owned.  */
-    flipc_cb_ptr pail_free;	/* Used to link this endpoint onto
+    flipc_cb_ptr pail_free;           /* Used to link this endpoint onto
 				   the freelist.  */
 } *flipc_epgroup_t;
 
@@ -982,10 +974,10 @@ typedef struct flipc_epgroup {
  * need the start and number information, though.
  */
 struct flipc_cb_type_ctl {
-    flipc_cb_ptr start;		/* Where there array of this type of
+    flipc_cb_ptr start;   /* Where there array of this type of
 				   data structure starts.  */
-    unsigned long number;		/* How many of them we've got.  */
-    flipc_cb_ptr free;		/* Where the beginning of the freelist
+    unsigned long number; /* How many of them we've got.  */
+    flipc_cb_ptr free;    /* Where the beginning of the freelist
 				   is.  */
 };
 
@@ -1051,17 +1043,17 @@ typedef struct flipc_comm_buffer_ctl {
        work with this kernel.  Checked as soon as the comm buffer is
        mapped.  */
     struct {
-	unsigned int real_time_primitives:1;
-	unsigned int message_engine_in_kernel:1;
-	unsigned int no_bus_locking:1; /* One way check -- if the kernel doesn't
+        unsigned int real_time_primitives : 1;
+        unsigned int message_engine_in_kernel : 1;
+        unsigned int no_bus_locking : 1; /* One way check -- if the kernel doesn't
 				   have this and the user does, that's
 				   an error.  */
     } kernel_configuration;
-    volatile unsigned long	send_ready;	/* A send(s) is ready to go */
+    volatile unsigned long send_ready; /* A send(s) is ready to go */
 
     /* These first three structures are constant after communications buffer
        initialization.  */
-    unsigned long data_buffer_size; /* Size of the data buffers.  */
+    unsigned long data_buffer_size;   /* Size of the data buffers.  */
     unsigned long local_node_address; /* Local node number.  */
     FLIPC_address_t null_destination; /* Local null destination value.  */
 
@@ -1092,7 +1084,7 @@ typedef struct flipc_comm_buffer_ctl {
     volatile unsigned long sail_request_sync; /* request_sync = !request_sync when the
 					  AIL wants to synchronize with the
 					  CB.  */
-    volatile unsigned long sme_respond_sync; /* respond_sync = !respond_sync when
+    volatile unsigned long sme_respond_sync;  /* respond_sync = !respond_sync when
 					 the ME has noticed the sync
 					 request.  By responding to the
 					 sync, the ME is stating that it has
@@ -1121,7 +1113,6 @@ typedef struct flipc_comm_buffer_ctl {
     struct FLIPC_domain_errors sme_error_log;
 
 } *flipc_comm_buffer_ctl_t;
-
 
 /*
  * The communications buffer.
@@ -1174,7 +1165,7 @@ typedef struct flipc_comm_buffer_ctl {
  * should be kept in sync with that file.
  */
 unsigned char *flipc_cb_base;
-unsigned long flipc_cb_length;		/* In bytes.  */
+unsigned long flipc_cb_length; /* In bytes.  */
 
 /*
  * Following is a set of macros to convert back and forth between
@@ -1186,19 +1177,13 @@ unsigned long flipc_cb_length;		/* In bytes.  */
  */
 
 /* Easy going one way.  */
-#define FLIPC_CBPTR(ptr) \
-(((unsigned char *) (ptr)) - flipc_cb_base)
+#define FLIPC_CBPTR(ptr) (((unsigned char *)(ptr)) - flipc_cb_base)
 
 /* Need to get the right types going the other way.  */
-#define FLIPC_ENDPOINT_PTR(cb_ptr) \
-((flipc_endpoint_t) ((cb_ptr) + flipc_cb_base))
-#define FLIPC_EPGROUP_PTR(cb_ptr) \
-((flipc_epgroup_t) ((cb_ptr) + flipc_cb_base))
-#define FLIPC_DATA_BUFFER_PTR(cb_ptr) \
-((flipc_data_buffer_t) ((cb_ptr) + flipc_cb_base))
-#define FLIPC_BUFFERLIST_PTR(cb_ptr) \
-((flipc_cb_ptr *) ((cb_ptr) + flipc_cb_base))
-
+#define FLIPC_ENDPOINT_PTR(cb_ptr) ((flipc_endpoint_t)((cb_ptr) + flipc_cb_base))
+#define FLIPC_EPGROUP_PTR(cb_ptr) ((flipc_epgroup_t)((cb_ptr) + flipc_cb_base))
+#define FLIPC_DATA_BUFFER_PTR(cb_ptr) ((flipc_data_buffer_t)((cb_ptr) + flipc_cb_base))
+#define FLIPC_BUFFERLIST_PTR(cb_ptr) ((flipc_cb_ptr *)((cb_ptr) + flipc_cb_base))
 
 /*
  * Flipc addresses.
@@ -1212,9 +1197,8 @@ unsigned long flipc_cb_length;		/* In bytes.  */
  * them much easier.
  */
 
-#define FLIPC_CREATE_ADDRESS(node, endpoint_idx) \
-((node << 16) | (endpoint_idx))
-#define FLIPC_ADDRESS_NODE(addr) (((unsigned long) (addr)) >> 16)
-#define FLIPC_ADDRESS_ENDPOINT(addr) (((unsigned long) (addr)) & 0xffff)
+#define FLIPC_CREATE_ADDRESS(node, endpoint_idx) ((node << 16) | (endpoint_idx))
+#define FLIPC_ADDRESS_NODE(addr) (((unsigned long)(addr)) >> 16)
+#define FLIPC_ADDRESS_ENDPOINT(addr) (((unsigned long)(addr)) & 0xffff)
 
 #endif /* _MACH_FLIPC_CB_H_ */

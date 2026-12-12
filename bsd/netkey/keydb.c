@@ -49,7 +49,7 @@
 
 #include <net/net_osdep.h>
 
-extern lck_mtx_t  *sadb_mutex;
+extern lck_mtx_t *sadb_mutex;
 
 MALLOC_DEFINE(M_SECA, "key mgmt", "security associations, key management");
 
@@ -58,51 +58,47 @@ MALLOC_DEFINE(M_SECA, "key mgmt", "security associations, key management");
 /*
  * secpolicy management
  */
-struct secpolicy *
-keydb_newsecpolicy()
+struct secpolicy *keydb_newsecpolicy()
 {
-	struct secpolicy *p;
+    struct secpolicy *p;
 
-	lck_mtx_assert(sadb_mutex, LCK_MTX_ASSERT_NOTOWNED);
+    lck_mtx_assert(sadb_mutex, LCK_MTX_ASSERT_NOTOWNED);
 
-	p = (struct secpolicy *)_MALLOC(sizeof(*p), M_SECA, M_WAITOK);
-	if (!p)
-		return p;
-	bzero(p, sizeof(*p));
-	return p;
+    p = (struct secpolicy *)_MALLOC(sizeof(*p), M_SECA, M_WAITOK);
+    if (!p)
+        return p;
+    bzero(p, sizeof(*p));
+    return p;
 }
 
-void
-keydb_delsecpolicy(p)
-	struct secpolicy *p;
+void keydb_delsecpolicy(p) struct secpolicy *p;
 {
 
-	_FREE(p, M_SECA);
+    _FREE(p, M_SECA);
 }
 
 /*
  * secashead management
  */
-struct secashead *
-keydb_newsecashead()
+struct secashead *keydb_newsecashead()
 {
-	struct secashead *p;
-	int i;
+    struct secashead *p;
+    int i;
 
-	lck_mtx_assert(sadb_mutex, LCK_MTX_ASSERT_OWNED);
+    lck_mtx_assert(sadb_mutex, LCK_MTX_ASSERT_OWNED);
 
-	p = (struct secashead *)_MALLOC(sizeof(*p), M_SECA, M_NOWAIT);
-	if (!p) {
-		lck_mtx_unlock(sadb_mutex);
-		p = (struct secashead *)_MALLOC(sizeof(*p), M_SECA, M_WAITOK);
-		lck_mtx_lock(sadb_mutex);
-	}
-	if (!p) 
-		return p;
-	bzero(p, sizeof(*p));
-	for (i = 0; i < sizeof(p->savtree)/sizeof(p->savtree[0]); i++)
-		LIST_INIT(&p->savtree[i]);
-	return p;
+    p = (struct secashead *)_MALLOC(sizeof(*p), M_SECA, M_NOWAIT);
+    if (!p) {
+        lck_mtx_unlock(sadb_mutex);
+        p = (struct secashead *)_MALLOC(sizeof(*p), M_SECA, M_WAITOK);
+        lck_mtx_lock(sadb_mutex);
+    }
+    if (!p)
+        return p;
+    bzero(p, sizeof(*p));
+    for (i = 0; i < sizeof(p->savtree) / sizeof(p->savtree[0]); i++)
+        LIST_INIT(&p->savtree[i]);
+    return p;
 }
 
 #if 0
@@ -172,49 +168,46 @@ keydb_delsecasvar(p)
 /*
  * secreplay management
  */
-struct secreplay *
-keydb_newsecreplay(wsize)
-	size_t wsize;
+struct secreplay *keydb_newsecreplay(wsize)
+size_t wsize;
 {
-	struct secreplay *p;
-	
-	lck_mtx_assert(sadb_mutex, LCK_MTX_ASSERT_OWNED);
+    struct secreplay *p;
 
-	p = (struct secreplay *)_MALLOC(sizeof(*p), M_SECA, M_NOWAIT);
-	if (!p) {
-		lck_mtx_unlock(sadb_mutex);
-		p = (struct secreplay *)_MALLOC(sizeof(*p), M_SECA, M_WAITOK);
-		lck_mtx_lock(sadb_mutex);
-	}
-	if (!p)
-		return p;
+    lck_mtx_assert(sadb_mutex, LCK_MTX_ASSERT_OWNED);
 
-	bzero(p, sizeof(*p));
-	if (wsize != 0) {
-		p->bitmap = (caddr_t)_MALLOC(wsize, M_SECA, M_NOWAIT);
-		if (!p->bitmap) {
-			lck_mtx_unlock(sadb_mutex);
-			p->bitmap = (caddr_t)_MALLOC(wsize, M_SECA, M_WAITOK);
-			lck_mtx_lock(sadb_mutex);
-			if (!p->bitmap) {
-				_FREE(p, M_SECA);
-				return NULL;
-			}
-		}
-		bzero(p->bitmap, wsize);
-	}
-	p->wsize = wsize;
-	return p;
+    p = (struct secreplay *)_MALLOC(sizeof(*p), M_SECA, M_NOWAIT);
+    if (!p) {
+        lck_mtx_unlock(sadb_mutex);
+        p = (struct secreplay *)_MALLOC(sizeof(*p), M_SECA, M_WAITOK);
+        lck_mtx_lock(sadb_mutex);
+    }
+    if (!p)
+        return p;
+
+    bzero(p, sizeof(*p));
+    if (wsize != 0) {
+        p->bitmap = (caddr_t)_MALLOC(wsize, M_SECA, M_NOWAIT);
+        if (!p->bitmap) {
+            lck_mtx_unlock(sadb_mutex);
+            p->bitmap = (caddr_t)_MALLOC(wsize, M_SECA, M_WAITOK);
+            lck_mtx_lock(sadb_mutex);
+            if (!p->bitmap) {
+                _FREE(p, M_SECA);
+                return NULL;
+            }
+        }
+        bzero(p->bitmap, wsize);
+    }
+    p->wsize = wsize;
+    return p;
 }
 
-void
-keydb_delsecreplay(p)
-	struct secreplay *p;
+void keydb_delsecreplay(p) struct secreplay *p;
 {
 
-	if (p->bitmap)
-		_FREE(p->bitmap, M_SECA);
-	_FREE(p, M_SECA);
+    if (p->bitmap)
+        _FREE(p->bitmap, M_SECA);
+    _FREE(p, M_SECA);
 }
 
 #if 0

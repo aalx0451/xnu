@@ -32,7 +32,6 @@
  * malloc benchmark (crude)
  */
 
-
 #include <unistd.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -41,100 +40,95 @@
 
 #include "libmicro.h"
 
-static int		optg = 100;
-static int		opts[32] = {32};
-static int		optscnt = 0;
+static int optg = 100;
+static int opts[32] = {32};
+static int optscnt = 0;
 
 typedef struct {
-	void 			**ts_glob;
+    void **ts_glob;
 } tsd_t;
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
 
-	(void) sprintf(lm_optstr, "s:g:");
+    (void)sprintf(lm_optstr, "s:g:");
 
-	(void) sprintf(lm_usage,
-	    "       [-g number of mallocs before free (default %d)]\n"
-	    "       [-s size to malloc (default %d)."
-	    "  Up to 32 sizes accepted\n"
-	    "notes: measures malloc()/free()",
-	    optg, opts[0]);
+    (void)sprintf(lm_usage,
+                  "       [-g number of mallocs before free (default %d)]\n"
+                  "       [-s size to malloc (default %d)."
+                  "  Up to 32 sizes accepted\n"
+                  "notes: measures malloc()/free()",
+                  optg, opts[0]);
 
-	(void) sprintf(lm_header, "%6s %6s", "glob", "sizes");
+    (void)sprintf(lm_header, "%6s %6s", "glob", "sizes");
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	int tmp;
-	switch (opt) {
-	case 'g':
-		optg = sizetoint(optarg);
-		break;
-	case 's':
-		opts[optscnt] = sizetoint(optarg);
-		tmp = ((++optscnt) & (0x1F));
-		optscnt = tmp;
-		break;
-	default:
-		return (-1);
-	}
+    int tmp;
+    switch (opt) {
+    case 'g':
+        optg = sizetoint(optarg);
+        break;
+    case 's':
+        opts[optscnt] = sizetoint(optarg);
+        tmp = ((++optscnt) & (0x1F));
+        optscnt = tmp;
+        break;
+    default:
+        return (-1);
+    }
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_initworker(void *tsd)
+int benchmark_initworker(void *tsd)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
+    tsd_t *ts = (tsd_t *)tsd;
 
-	if (optscnt == 0)
-		optscnt = 1;
+    if (optscnt == 0)
+        optscnt = 1;
 
-	ts->ts_glob = malloc(sizeof (void *)* optg);
-	if (ts->ts_glob == NULL) {
-		return (1);
-	}
-	return (0);
+    ts->ts_glob = malloc(sizeof(void *) * optg);
+    if (ts->ts_glob == NULL) {
+        return (1);
+    }
+    return (0);
 }
 
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
-	int			i, j, k;
+    tsd_t *ts = (tsd_t *)tsd;
+    int i, j, k;
 
-	for (i = 0; i < lm_optB; i++) {
-		for (k = j = 0; j < optg; j++) {
-			if ((ts->ts_glob[j] = malloc(opts[k++])) == NULL)
-				res->re_errors++;
-			if (k >= optscnt)
-				k = 0;
-		}
-		for (j = 0; j < optg; j++) {
-			free(ts->ts_glob[j]);
-		}
-	}
+    for (i = 0; i < lm_optB; i++) {
+        for (k = j = 0; j < optg; j++) {
+            if ((ts->ts_glob[j] = malloc(opts[k++])) == NULL)
+                res->re_errors++;
+            if (k >= optscnt)
+                k = 0;
+        }
+        for (j = 0; j < optg; j++) {
+            free(ts->ts_glob[j]);
+        }
+    }
 
-	res->re_count = i * j;
+    res->re_count = i * j;
 
-	return (0);
+    return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-	static char  result[256];
-	int i;
+    static char result[256];
+    int i;
 
-	(void) sprintf(result, "%6d ", optg);
+    (void)sprintf(result, "%6d ", optg);
 
-	for (i = 0; i < optscnt; i++)
-		(void) sprintf(result + strlen(result), "%d ", opts[i]);
-	return (result);
+    for (i = 0; i < optscnt; i++)
+        (void)sprintf(result + strlen(result), "%d ", opts[i]);
+    return (result);
 }

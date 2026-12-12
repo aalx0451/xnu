@@ -35,50 +35,47 @@
 
 #include "libmicro.h"
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	lm_tsdsize = 0;
+    lm_tsdsize = 0;
 
-	(void) sprintf(lm_usage, "notes: measures sigprocmask()\n");
+    (void)sprintf(lm_usage, "notes: measures sigprocmask()\n");
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
-	sigset_t		iset;
+    sigset_t iset;
 
-	(void) sigemptyset(&iset);
-	(void) sigprocmask(SIG_SETMASK, &iset, NULL);
+    (void)sigemptyset(&iset);
+    (void)sigprocmask(SIG_SETMASK, &iset, NULL);
 
-	return (0);
+    return (0);
 }
 /*ARGSUSED*/
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	int			i;
-	sigset_t		set0, set1;
+    int i;
+    sigset_t set0, set1;
 
-	(void) sigemptyset(&set0);
-	(void) sigaddset(&set0, SIGTERM);
+    (void)sigemptyset(&set0);
+    (void)sigaddset(&set0, SIGTERM);
 
-	for (i = 0; i < lm_optB; i += 10) {
-		(void) sigprocmask(SIG_SETMASK, &set0, &set1);
-		(void) sigprocmask(SIG_SETMASK, &set1, &set0);
-		(void) sigprocmask(SIG_SETMASK, &set0, &set1);
-		(void) sigprocmask(SIG_SETMASK, &set1, &set0);
-		(void) sigprocmask(SIG_SETMASK, &set0, &set1);
-		(void) sigprocmask(SIG_SETMASK, &set1, &set0);
-		(void) sigprocmask(SIG_SETMASK, &set0, &set1);
-		(void) sigprocmask(SIG_SETMASK, &set1, &set0);
-		(void) sigprocmask(SIG_SETMASK, &set0, &set1);
-		(void) sigprocmask(SIG_SETMASK, &set1, &set0);
-	}
+    for (i = 0; i < lm_optB; i += 10) {
+        (void)sigprocmask(SIG_SETMASK, &set0, &set1);
+        (void)sigprocmask(SIG_SETMASK, &set1, &set0);
+        (void)sigprocmask(SIG_SETMASK, &set0, &set1);
+        (void)sigprocmask(SIG_SETMASK, &set1, &set0);
+        (void)sigprocmask(SIG_SETMASK, &set0, &set1);
+        (void)sigprocmask(SIG_SETMASK, &set1, &set0);
+        (void)sigprocmask(SIG_SETMASK, &set0, &set1);
+        (void)sigprocmask(SIG_SETMASK, &set1, &set0);
+        (void)sigprocmask(SIG_SETMASK, &set0, &set1);
+        (void)sigprocmask(SIG_SETMASK, &set1, &set0);
+    }
 
-	res->re_count += i;
+    res->re_count += i;
 
-	return (0);
+    return (0);
 }

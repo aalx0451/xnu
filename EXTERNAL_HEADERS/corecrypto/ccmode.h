@@ -27,31 +27,30 @@ CC_INLINE size_t ccecb_context_size(const struct ccmode_ecb *mode)
 
 CC_INLINE unsigned long ccecb_block_size(const struct ccmode_ecb *mode)
 {
-	return mode->block_size;
+    return mode->block_size;
 }
 
-CC_INLINE void ccecb_init(const struct ccmode_ecb *mode, ccecb_ctx *ctx,
-                           unsigned long key_len, const void *key)
+CC_INLINE void ccecb_init(const struct ccmode_ecb *mode, ccecb_ctx *ctx, unsigned long key_len,
+                          const void *key)
 {
     mode->init(mode, ctx, key_len, key);
 }
 
 CC_INLINE void ccecb_update(const struct ccmode_ecb *mode, const ccecb_ctx *ctx,
-	unsigned long in_len, const void *in, void *out)
+                            unsigned long in_len, const void *in, void *out)
 {
-	unsigned long numBlocks = (in_len / mode->block_size);
-	mode->ecb(ctx, numBlocks, in, out);
+    unsigned long numBlocks = (in_len / mode->block_size);
+    mode->ecb(ctx, numBlocks, in, out);
 }
 
-CC_INLINE void ccecb_one_shot(const struct ccmode_ecb *mode,
-	unsigned long key_len, const void *key, unsigned long in_len,
-	const void *in, void *out)
+CC_INLINE void ccecb_one_shot(const struct ccmode_ecb *mode, unsigned long key_len, const void *key,
+                              unsigned long in_len, const void *in, void *out)
 {
-	unsigned long numBlocks = (in_len / mode->block_size);
-	ccecb_ctx_decl(mode->size, ctx);
-	mode->init(mode, ctx, key_len, key);
-	mode->ecb(ctx, numBlocks, in, out);
-	ccecb_ctx_clear(mode->size, ctx);
+    unsigned long numBlocks = (in_len / mode->block_size);
+    ccecb_ctx_decl(mode->size, ctx);
+    mode->init(mode, ctx, key_len, key);
+    mode->ecb(ctx, numBlocks, in, out);
+    ccecb_ctx_clear(mode->size, ctx);
 }
 
 /* CBC mode. */
@@ -87,42 +86,41 @@ CC_INLINE size_t cccbc_context_size(const struct ccmode_cbc *mode)
 
 CC_INLINE unsigned long cccbc_block_size(const struct ccmode_cbc *mode)
 {
-	return mode->block_size;
+    return mode->block_size;
 }
 
-CC_INLINE void cccbc_init(const struct ccmode_cbc *mode, cccbc_ctx *ctx,
-                           unsigned long key_len, const void *key)
+CC_INLINE void cccbc_init(const struct ccmode_cbc *mode, cccbc_ctx *ctx, unsigned long key_len,
+                          const void *key)
 {
     mode->init(mode, ctx, key_len, key);
 }
 
 CC_INLINE void cccbc_set_iv(const struct ccmode_cbc *mode, cccbc_iv *iv_ctx, const void *iv)
 {
-    if(iv)
+    if (iv)
         cc_copy(mode->block_size, iv_ctx, iv);
     else
         cc_zero(mode->block_size, iv_ctx);
 }
 
-CC_INLINE void cccbc_update(const struct ccmode_cbc *mode,  cccbc_ctx *ctx, cccbc_iv *iv,
-	unsigned long nblocks, const void *in, void *out)
+CC_INLINE void cccbc_update(const struct ccmode_cbc *mode, cccbc_ctx *ctx, cccbc_iv *iv,
+                            unsigned long nblocks, const void *in, void *out)
 {
-	mode->cbc(ctx, iv, nblocks, in, out);
+    mode->cbc(ctx, iv, nblocks, in, out);
 }
 
-CC_INLINE void cccbc_one_shot(const struct ccmode_cbc *mode,
-	unsigned long key_len, const void *key, const void *iv, unsigned long nblocks,
-	const void *in, void *out)
+CC_INLINE void cccbc_one_shot(const struct ccmode_cbc *mode, unsigned long key_len, const void *key,
+                              const void *iv, unsigned long nblocks, const void *in, void *out)
 {
-	cccbc_ctx_decl(mode->size, ctx);
-	cccbc_iv_decl(mode->block_size, iv_ctx);
-	mode->init(mode, ctx, key_len, key);
-    if(iv)
-        cccbc_set_iv      (mode, iv_ctx, iv);
+    cccbc_ctx_decl(mode->size, ctx);
+    cccbc_iv_decl(mode->block_size, iv_ctx);
+    mode->init(mode, ctx, key_len, key);
+    if (iv)
+        cccbc_set_iv(mode, iv_ctx, iv);
     else
         cc_zero(mode->block_size, iv_ctx);
     mode->cbc(ctx, iv_ctx, nblocks, in, out);
-	cccbc_ctx_clear(mode->size, ctx);
+    cccbc_ctx_clear(mode->size, ctx);
 }
 
 /* CFB mode. */
@@ -139,29 +137,28 @@ CC_INLINE size_t cccfb_context_size(const struct ccmode_cfb *mode)
 
 CC_INLINE unsigned long cccfb_block_size(const struct ccmode_cfb *mode)
 {
-	return mode->block_size;
+    return mode->block_size;
 }
 
-CC_INLINE void cccfb_init(const struct ccmode_cfb *mode, cccfb_ctx *ctx,
-                           unsigned long key_len, const void *key, const void *iv)
+CC_INLINE void cccfb_init(const struct ccmode_cfb *mode, cccfb_ctx *ctx, unsigned long key_len,
+                          const void *key, const void *iv)
 {
     mode->init(mode, ctx, key_len, key, iv);
 }
 
-CC_INLINE void cccfb_update(const struct ccmode_cfb *mode, cccfb_ctx *ctx,
-	unsigned long in_len, const void *in, void *out)
+CC_INLINE void cccfb_update(const struct ccmode_cfb *mode, cccfb_ctx *ctx, unsigned long in_len,
+                            const void *in, void *out)
 {
-	mode->cfb(ctx, in_len, in, out);
+    mode->cfb(ctx, in_len, in, out);
 }
 
-CC_INLINE void cccfb_one_shot(const struct ccmode_cfb *mode,
-	unsigned long key_len, const void *key, const void *iv,
-    unsigned long in_len, const void *in, void *out)
+CC_INLINE void cccfb_one_shot(const struct ccmode_cfb *mode, unsigned long key_len, const void *key,
+                              const void *iv, unsigned long in_len, const void *in, void *out)
 {
-	cccfb_ctx_decl(mode->size, ctx);
-	mode->init(mode, ctx, key_len, key, iv);
-	mode->cfb(ctx, in_len, in, out);
-	cccfb_ctx_clear(mode->size, ctx);
+    cccfb_ctx_decl(mode->size, ctx);
+    mode->init(mode, ctx, key_len, key, iv);
+    mode->cfb(ctx, in_len, in, out);
+    cccfb_ctx_clear(mode->size, ctx);
 }
 
 /* CFB8 mode. */
@@ -178,29 +175,29 @@ CC_INLINE size_t cccfb8_context_size(const struct ccmode_cfb8 *mode)
 
 CC_INLINE unsigned long cccfb8_block_size(const struct ccmode_cfb8 *mode)
 {
-	return mode->block_size;
+    return mode->block_size;
 }
 
-CC_INLINE void cccfb8_init(const struct ccmode_cfb8 *mode, cccfb8_ctx *ctx,
-                           unsigned long key_len, const void *key, const void *iv)
+CC_INLINE void cccfb8_init(const struct ccmode_cfb8 *mode, cccfb8_ctx *ctx, unsigned long key_len,
+                           const void *key, const void *iv)
 {
     mode->init(mode, ctx, key_len, key, iv);
 }
 
-CC_INLINE void cccfb8_update(const struct ccmode_cfb8 *mode,  cccfb8_ctx *ctx,
-	unsigned long in_len, const void *in, void *out)
+CC_INLINE void cccfb8_update(const struct ccmode_cfb8 *mode, cccfb8_ctx *ctx, unsigned long in_len,
+                             const void *in, void *out)
 {
-	mode->cfb8(ctx, in_len, in, out);
+    mode->cfb8(ctx, in_len, in, out);
 }
 
-CC_INLINE void cccfb8_one_shot(const struct ccmode_cfb8 *mode,
-	unsigned long key_len, const void *key, const void *iv,
-    unsigned long in_len, const void *in, void *out)
+CC_INLINE void cccfb8_one_shot(const struct ccmode_cfb8 *mode, unsigned long key_len,
+                               const void *key, const void *iv, unsigned long in_len,
+                               const void *in, void *out)
 {
-	cccfb8_ctx_decl(mode->size, ctx);
-	mode->init(mode, ctx, key_len, key, iv);
-	mode->cfb8(ctx, in_len, in, out);
-	cccfb8_ctx_clear(mode->size, ctx);
+    cccfb8_ctx_decl(mode->size, ctx);
+    mode->init(mode, ctx, key_len, key, iv);
+    mode->cfb8(ctx, in_len, in, out);
+    cccfb8_ctx_clear(mode->size, ctx);
 }
 
 /* CTR mode. */
@@ -221,33 +218,31 @@ CC_INLINE size_t ccctr_context_size(const struct ccmode_ctr *mode)
 
 CC_INLINE unsigned long ccctr_block_size(const struct ccmode_ctr *mode)
 {
-	return mode->block_size;
+    return mode->block_size;
 }
 
-CC_INLINE void ccctr_init(const struct ccmode_ctr *mode, ccctr_ctx *ctx,
-                           unsigned long key_len, const void *key, const void *iv)
+CC_INLINE void ccctr_init(const struct ccmode_ctr *mode, ccctr_ctx *ctx, unsigned long key_len,
+                          const void *key, const void *iv)
 {
     mode->init(mode, ctx, key_len, key, iv);
 }
 
-CC_INLINE void ccctr_update(const struct ccmode_ctr *mode, ccctr_ctx *ctx,
-	unsigned long in_len, const void *in, void *out)
+CC_INLINE void ccctr_update(const struct ccmode_ctr *mode, ccctr_ctx *ctx, unsigned long in_len,
+                            const void *in, void *out)
 {
-	unsigned long numBlocks = (in_len / mode->block_size);
-	mode->ctr(ctx, numBlocks, in, out);
+    unsigned long numBlocks = (in_len / mode->block_size);
+    mode->ctr(ctx, numBlocks, in, out);
 }
 
-CC_INLINE void ccctr_one_shot(const struct ccmode_ctr *mode,
-	unsigned long key_len, const void *key, const void *iv,
-    unsigned long in_len, const void *in, void *out)
+CC_INLINE void ccctr_one_shot(const struct ccmode_ctr *mode, unsigned long key_len, const void *key,
+                              const void *iv, unsigned long in_len, const void *in, void *out)
 {
-	unsigned long numBlocks = (in_len / mode->block_size);
-	ccctr_ctx_decl(mode->size, ctx);
-	mode->init(mode, ctx, key_len, key, iv);
-	mode->ctr(ctx, numBlocks, in, out);
-	ccctr_ctx_clear(mode->size, ctx);
+    unsigned long numBlocks = (in_len / mode->block_size);
+    ccctr_ctx_decl(mode->size, ctx);
+    mode->init(mode, ctx, key_len, key, iv);
+    mode->ctr(ctx, numBlocks, in, out);
+    ccctr_ctx_clear(mode->size, ctx);
 }
-
 
 /* OFB mode. */
 
@@ -263,29 +258,28 @@ CC_INLINE size_t ccofb_context_size(const struct ccmode_ofb *mode)
 
 CC_INLINE unsigned long ccofb_block_size(const struct ccmode_ofb *mode)
 {
-	return mode->block_size;
+    return mode->block_size;
 }
 
-CC_INLINE void ccofb_init(const struct ccmode_ofb *mode, ccofb_ctx *ctx,
-                           unsigned long key_len, const void *key, const void *iv)
+CC_INLINE void ccofb_init(const struct ccmode_ofb *mode, ccofb_ctx *ctx, unsigned long key_len,
+                          const void *key, const void *iv)
 {
     mode->init(mode, ctx, key_len, key, iv);
 }
 
-CC_INLINE void ccofb_update(const struct ccmode_ofb *mode, ccofb_ctx *ctx,
-	unsigned long in_len, const void *in, void *out)
+CC_INLINE void ccofb_update(const struct ccmode_ofb *mode, ccofb_ctx *ctx, unsigned long in_len,
+                            const void *in, void *out)
 {
-	mode->ofb(ctx, in_len, in, out);
+    mode->ofb(ctx, in_len, in, out);
 }
 
-CC_INLINE void ccofb_one_shot(const struct ccmode_ofb *mode,
-	unsigned long key_len, const void *key, const void *iv,
-    unsigned long in_len, const void *in, void *out)
+CC_INLINE void ccofb_one_shot(const struct ccmode_ofb *mode, unsigned long key_len, const void *key,
+                              const void *iv, unsigned long in_len, const void *in, void *out)
 {
-	ccofb_ctx_decl(mode->size, ctx);
-	mode->init(mode, ctx, key_len, key, iv);
-	mode->ofb(ctx, in_len, in, out);
-	ccofb_ctx_clear(mode->size, ctx);
+    ccofb_ctx_decl(mode->size, ctx);
+    mode->init(mode, ctx, key_len, key, iv);
+    mode->ofb(ctx, in_len, in, out);
+    ccofb_ctx_clear(mode->size, ctx);
 }
 
 /* Authenticated cipher modes. */
@@ -322,37 +316,37 @@ CC_INLINE size_t ccxts_context_size(const struct ccmode_xts *mode)
 
 CC_INLINE unsigned long ccxts_block_size(const struct ccmode_xts *mode)
 {
-	return mode->block_size;
+    return mode->block_size;
 }
 
-CC_INLINE void ccxts_init(const struct ccmode_xts *mode, ccxts_ctx *ctx,
-                           unsigned long key_len, const void *key, const void *tweak_key)
+CC_INLINE void ccxts_init(const struct ccmode_xts *mode, ccxts_ctx *ctx, unsigned long key_len,
+                          const void *key, const void *tweak_key)
 {
     mode->init(mode, ctx, key_len, key, tweak_key);
 }
 
-CC_INLINE void ccxts_set_tweak(const struct ccmode_xts *mode, ccxts_ctx *ctx, ccxts_tweak *tweak, const void *iv)
+CC_INLINE void ccxts_set_tweak(const struct ccmode_xts *mode, ccxts_ctx *ctx, ccxts_tweak *tweak,
+                               const void *iv)
 {
-	mode->set_tweak(ctx, tweak, iv);
-}
-
-CC_INLINE void *ccxts_update(const struct ccmode_xts *mode, ccxts_ctx *ctx,
-	ccxts_tweak *tweak, unsigned long in_len, const void *in, void *out)
-{
-	return mode->xts(ctx, tweak, in_len, in, out);
-}
-
-CC_INLINE void ccxts_one_shot(const struct ccmode_xts *mode,
-	unsigned long key_len, const void *key, const void *tweak_key,
-    const void* iv,
-	unsigned long in_len, const void *in, void *out)
-{
-	ccxts_ctx_decl(mode->size, ctx);
-    ccxts_tweak_decl(mode->tweak_size, tweak);
-	mode->init(mode, ctx, key_len, key, tweak_key);
     mode->set_tweak(ctx, tweak, iv);
-	mode->xts(ctx, tweak, in_len, in, out);
-	ccxts_ctx_clear(mode->size, ctx);
+}
+
+CC_INLINE void *ccxts_update(const struct ccmode_xts *mode, ccxts_ctx *ctx, ccxts_tweak *tweak,
+                             unsigned long in_len, const void *in, void *out)
+{
+    return mode->xts(ctx, tweak, in_len, in, out);
+}
+
+CC_INLINE void ccxts_one_shot(const struct ccmode_xts *mode, unsigned long key_len, const void *key,
+                              const void *tweak_key, const void *iv, unsigned long in_len,
+                              const void *in, void *out)
+{
+    ccxts_ctx_decl(mode->size, ctx);
+    ccxts_tweak_decl(mode->tweak_size, tweak);
+    mode->init(mode, ctx, key_len, key, tweak_key);
+    mode->set_tweak(ctx, tweak, iv);
+    mode->xts(ctx, tweak, in_len, in, out);
+    ccxts_ctx_clear(mode->size, ctx);
     ccxts_tweak_clear(mode->tweak_size, tweak);
 }
 
@@ -370,36 +364,37 @@ CC_INLINE size_t ccgcm_context_size(const struct ccmode_gcm *mode)
 
 CC_INLINE unsigned long ccgcm_block_size(const struct ccmode_gcm *mode)
 {
-	return mode->block_size;
+    return mode->block_size;
 }
 
-CC_INLINE void ccgcm_init(const struct ccmode_gcm *mode, ccgcm_ctx *ctx,
-                           unsigned long key_len, const void *key)
+CC_INLINE void ccgcm_init(const struct ccmode_gcm *mode, ccgcm_ctx *ctx, unsigned long key_len,
+                          const void *key)
 {
     mode->init(mode, ctx, key_len, key);
 }
 
-CC_INLINE void ccgcm_set_iv(const struct ccmode_gcm *mode, ccgcm_ctx *ctx, size_t iv_size, const void *iv)
+CC_INLINE void ccgcm_set_iv(const struct ccmode_gcm *mode, ccgcm_ctx *ctx, size_t iv_size,
+                            const void *iv)
 {
-	mode->set_iv(ctx, iv_size, iv);
+    mode->set_iv(ctx, iv_size, iv);
 }
 
-CC_INLINE void ccgcm_gmac(const struct ccmode_gcm *mode, ccgcm_ctx *ctx,
-	unsigned long nbytes, const void *in)
+CC_INLINE void ccgcm_gmac(const struct ccmode_gcm *mode, ccgcm_ctx *ctx, unsigned long nbytes,
+                          const void *in)
 {
-	mode->gmac(ctx, nbytes, in);
+    mode->gmac(ctx, nbytes, in);
 }
 
-CC_INLINE void ccgcm_update(const struct ccmode_gcm *mode, ccgcm_ctx *ctx,
-	unsigned long nbytes, const void *in, void *out)
+CC_INLINE void ccgcm_update(const struct ccmode_gcm *mode, ccgcm_ctx *ctx, unsigned long nbytes,
+                            const void *in, void *out)
 {
-	mode->gcm(ctx, nbytes, in, out);
+    mode->gcm(ctx, nbytes, in, out);
 }
 
-CC_INLINE void ccgcm_finalize(const struct ccmode_gcm *mode, ccgcm_ctx *ctx,
-	size_t tag_size, void *tag)
+CC_INLINE void ccgcm_finalize(const struct ccmode_gcm *mode, ccgcm_ctx *ctx, size_t tag_size,
+                              void *tag)
 {
-	mode->finalize(ctx, tag_size, tag);
+    mode->finalize(ctx, tag_size, tag);
 }
 
 CC_INLINE void ccgcm_reset(const struct ccmode_gcm *mode, ccgcm_ctx *ctx)
@@ -407,25 +402,21 @@ CC_INLINE void ccgcm_reset(const struct ccmode_gcm *mode, ccgcm_ctx *ctx)
     mode->reset(ctx);
 }
 
-
-CC_INLINE void ccgcm_one_shot(const struct ccmode_gcm *mode,
-	unsigned long key_len, const void *key,
-	unsigned long iv_len, const void *iv,
-	unsigned long nbytes, const void *in, void *out,
-	unsigned long adata_len, const void* adata,
-	size_t tag_len, void *tag)
+CC_INLINE void ccgcm_one_shot(const struct ccmode_gcm *mode, unsigned long key_len, const void *key,
+                              unsigned long iv_len, const void *iv, unsigned long nbytes,
+                              const void *in, void *out, unsigned long adata_len, const void *adata,
+                              size_t tag_len, void *tag)
 {
-	ccgcm_ctx_decl(mode->size, ctx);
-	mode->init(mode, ctx, key_len, key);
-	mode->set_iv(ctx, iv_len, iv);
-	mode->gmac(ctx, adata_len, adata);
-	mode->gcm(ctx, nbytes, in, out);
-	mode->finalize(ctx, tag_len, tag);
-	ccgcm_ctx_clear(mode->size, ctx);
+    ccgcm_ctx_decl(mode->size, ctx);
+    mode->init(mode, ctx, key_len, key);
+    mode->set_iv(ctx, iv_len, iv);
+    mode->gmac(ctx, adata_len, adata);
+    mode->gcm(ctx, nbytes, in, out);
+    mode->finalize(ctx, tag_len, tag);
+    ccgcm_ctx_clear(mode->size, ctx);
 }
 
 /* OMAC mode. */
-
 
 /* Declare a omac key named _name_.  Pass the size field of a struct ccmode_omac
  for _size_. */
@@ -439,31 +430,30 @@ CC_INLINE size_t ccomac_context_size(const struct ccmode_omac *mode)
 
 CC_INLINE unsigned long ccomac_block_size(const struct ccmode_omac *mode)
 {
-	return mode->block_size;
+    return mode->block_size;
 }
 
-CC_INLINE void ccomac_init(const struct ccmode_omac *mode, ccomac_ctx *ctx,
-                           unsigned long tweak_len, unsigned long key_len, const void *key)
+CC_INLINE void ccomac_init(const struct ccmode_omac *mode, ccomac_ctx *ctx, unsigned long tweak_len,
+                           unsigned long key_len, const void *key)
 {
     return mode->init(mode, ctx, tweak_len, key_len, key);
 }
 
-CC_INLINE int ccomac_update(const struct ccmode_omac *mode, ccomac_ctx *ctx,
-	unsigned long in_len, const void *tweak, const void *in, void *out)
+CC_INLINE int ccomac_update(const struct ccmode_omac *mode, ccomac_ctx *ctx, unsigned long in_len,
+                            const void *tweak, const void *in, void *out)
 {
-	return mode->omac(ctx, in_len, tweak, in, out);
+    return mode->omac(ctx, in_len, tweak, in, out);
 }
 
-CC_INLINE int ccomac_one_shot(const struct ccmode_omac *mode,
-	unsigned long tweak_len, unsigned long key_len, const void *key,
-	const void *tweak, unsigned long in_len, const void *in, void *out)
+CC_INLINE int ccomac_one_shot(const struct ccmode_omac *mode, unsigned long tweak_len,
+                              unsigned long key_len, const void *key, const void *tweak,
+                              unsigned long in_len, const void *in, void *out)
 {
-	ccomac_ctx_decl(mode->size, ctx);
-	mode->init(mode, ctx, tweak_len, key_len, key);
-	int result = mode->omac(ctx, in_len, tweak, in, out);
-	ccomac_ctx_clear(mode->size, ctx);
+    ccomac_ctx_decl(mode->size, ctx);
+    mode->init(mode, ctx, tweak_len, key_len, key);
+    int result = mode->omac(ctx, in_len, tweak, in, out);
+    ccomac_ctx_clear(mode->size, ctx);
     return result;
 }
-
 
 #endif /* _CORECRYPTO_CCMODE_H_ */

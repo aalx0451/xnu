@@ -36,21 +36,21 @@
 
 __BEGIN_DECLS
 
-#if !defined(_POSIX_C_SOURCE) || defined(_DARWIN_C_SOURCE)
+    #if !defined(_POSIX_C_SOURCE) || defined(_DARWIN_C_SOURCE)
 
-#ifndef _FILEPORT_T
-#define _FILEPORT_T
+        #ifndef _FILEPORT_T
+            #define _FILEPORT_T
 typedef __darwin_mach_port_t fileport_t;
-#define FILEPORT_NULL	((fileport_t)0)
-#endif /* _FILEPORT_T */
+            #define FILEPORT_NULL ((fileport_t)0)
+        #endif /* _FILEPORT_T */
 
-int	fileport_makeport(int, fileport_t *);
-int	fileport_makefd(fileport_t);
+int fileport_makeport(int, fileport_t *);
+int fileport_makefd(fileport_t);
 
-#endif /* (!_POSIX_C_SOURCE || _DARWIN_C_SOURCE) */
+    #endif /* (!_POSIX_C_SOURCE || _DARWIN_C_SOURCE) */
 
 __END_DECLS
 
 #endif /* !KERNEL */
 
-#endif	/* !_SYS_FILEPORT_H_ */
+#endif /* !_SYS_FILEPORT_H_ */

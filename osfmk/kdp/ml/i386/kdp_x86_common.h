@@ -39,16 +39,10 @@
  * Results are returned via a callback. If the callback returns an error,
  * traversal is aborted.
  */
-typedef int (*pmap_traverse_callback)(vm_map_offset_t start,
-									  vm_map_offset_t end,
-									  void *context);
+typedef int (*pmap_traverse_callback)(vm_map_offset_t start, vm_map_offset_t end, void *context);
 
-extern int pmap_traverse_present_mappings(pmap_t pmap,
-										  vm_map_offset_t start,
-										  vm_map_offset_t end,
-										  pmap_traverse_callback callback,
-										  void *context);
-
+extern int pmap_traverse_present_mappings(pmap_t pmap, vm_map_offset_t start, vm_map_offset_t end,
+                                          pmap_traverse_callback callback, void *context);
 
 extern int kern_dump(void);
 extern size_t kern_collectth_state_size(void);

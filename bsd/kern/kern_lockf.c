@@ -83,55 +83,55 @@
 static int maxlockdepth = MAXDEPTH;
 
 #ifdef LOCKF_DEBUGGING
-#include <sys/sysctl.h>
-#include <ufs/ufs/quota.h>
-#include <ufs/ufs/inode.h>
+    #include <sys/sysctl.h>
+    #include <ufs/ufs/quota.h>
+    #include <ufs/ufs/inode.h>
 void lf_print(const char *tag, struct lockf *lock);
 void lf_printlist(const char *tag, struct lockf *lock);
-static int	lockf_debug = 2;
+static int lockf_debug = 2;
 SYSCTL_INT(_debug, OID_AUTO, lockf_debug, CTLFLAG_RW | CTLFLAG_LOCKED, &lockf_debug, 0, "");
 
-/*
+    /*
  * If there is no mask bit selector, or there is on, and the selector is
  * set, then output the debugging diagnostic.
  */
-#define LOCKF_DEBUG(mask, ...)					\
-	do {							\
-		if( !(mask) || ((mask) & lockf_debug)) {	\
-			printf(__VA_ARGS__);			\
-		}						\
-	} while(0)
-#else	/* !LOCKF_DEBUGGING */
-#define LOCKF_DEBUG(mask, ...)		/* mask */
-#endif	/* !LOCKF_DEBUGGING */
+    #define LOCKF_DEBUG(mask, ...)                   \
+        do {                                         \
+            if (!(mask) || ((mask) & lockf_debug)) { \
+                printf(__VA_ARGS__);                 \
+            }                                        \
+        } while (0)
+#else                              /* !LOCKF_DEBUGGING */
+    #define LOCKF_DEBUG(mask, ...) /* mask */
+#endif                             /* !LOCKF_DEBUGGING */
 
 MALLOC_DEFINE(M_LOCKF, "lockf", "Byte-range locking structures");
 
 #define NOLOCKF (struct lockf *)0
-#define SELF	0x1
-#define OTHERS	0x2
-#define OFF_MAX	0x7fffffffffffffffULL	/* max off_t */
+#define SELF 0x1
+#define OTHERS 0x2
+#define OFF_MAX 0x7fffffffffffffffULL /* max off_t */
 
 /*
  * Overlapping lock states
  */
 typedef enum {
-	OVERLAP_NONE = 0,
-	OVERLAP_EQUALS_LOCK,
-	OVERLAP_CONTAINS_LOCK,
-	OVERLAP_CONTAINED_BY_LOCK,
-	OVERLAP_STARTS_BEFORE_LOCK,
-	OVERLAP_ENDS_AFTER_LOCK
+    OVERLAP_NONE = 0,
+    OVERLAP_EQUALS_LOCK,
+    OVERLAP_CONTAINS_LOCK,
+    OVERLAP_CONTAINED_BY_LOCK,
+    OVERLAP_STARTS_BEFORE_LOCK,
+    OVERLAP_ENDS_AFTER_LOCK
 } overlap_t;
 
-static int	 lf_clearlock(struct lockf *);
-static overlap_t lf_findoverlap(struct lockf *,
-	    struct lockf *, int, struct lockf ***, struct lockf **);
+static int lf_clearlock(struct lockf *);
+static overlap_t lf_findoverlap(struct lockf *, struct lockf *, int, struct lockf ***,
+                                struct lockf **);
 static struct lockf *lf_getblock(struct lockf *, pid_t);
-static int	 lf_getlock(struct lockf *, struct flock *, pid_t);
-static int	 lf_setlock(struct lockf *);
-static int	 lf_split(struct lockf *, struct lockf *);
-static void	 lf_wakelock(struct lockf *, boolean_t);
+static int lf_getlock(struct lockf *, struct flock *, pid_t);
+static int lf_setlock(struct lockf *);
+static int lf_split(struct lockf *, struct lockf *);
+static void lf_wakelock(struct lockf *, boolean_t);
 
 /*
  * lf_advlock
@@ -157,148 +157,146 @@ static void	 lf_wakelock(struct lockf *, boolean_t);
  *		such, there is no specific expectation limit other than the
  *		amount of available resources.
  */
-int
-lf_advlock(struct vnop_advlock_args *ap)
+int lf_advlock(struct vnop_advlock_args *ap)
 {
-	struct vnode *vp = ap->a_vp;
-	struct flock *fl = ap->a_fl;
-	vfs_context_t context = ap->a_context;
-	struct lockf *lock;
-	off_t start, end, oadd;
-	u_quad_t size;
-	int error;
-	struct lockf **head = &vp->v_lockf;
+    struct vnode *vp = ap->a_vp;
+    struct flock *fl = ap->a_fl;
+    vfs_context_t context = ap->a_context;
+    struct lockf *lock;
+    off_t start, end, oadd;
+    u_quad_t size;
+    int error;
+    struct lockf **head = &vp->v_lockf;
 
-	/* XXX HFS may need a !vnode_isreg(vp) EISDIR error here */
+    /* XXX HFS may need a !vnode_isreg(vp) EISDIR error here */
 
-	/*
+    /*
 	 * Avoid the common case of unlocking when inode has no locks.
 	 */
-	if (*head == (struct lockf *)0) {
-		if (ap->a_op != F_SETLK) {
-			fl->l_type = F_UNLCK;
-			LOCKF_DEBUG(0, "lf_advlock: '%s' unlock without lock\n", vfs_context_proc(context)->p_comm);
-			return (0);
-		}
-	}
+    if (*head == (struct lockf *)0) {
+        if (ap->a_op != F_SETLK) {
+            fl->l_type = F_UNLCK;
+            LOCKF_DEBUG(0, "lf_advlock: '%s' unlock without lock\n",
+                        vfs_context_proc(context)->p_comm);
+            return (0);
+        }
+    }
 
-	/*
+    /*
 	 * Convert the flock structure into a start and end.
 	 */
-	switch (fl->l_whence) {
+    switch (fl->l_whence) {
 
-	case SEEK_SET:
-	case SEEK_CUR:
-		/*
+    case SEEK_SET:
+    case SEEK_CUR:
+        /*
 		 * Caller is responsible for adding any necessary offset
 		 * when SEEK_CUR is used.
 		 */
-		start = fl->l_start;
-		break;
+        start = fl->l_start;
+        break;
 
-	case SEEK_END:
+    case SEEK_END:
 
-		/*
+        /*
 		 * It's OK to cast the u_quad_t to and off_t here, since they
 		 * are the same storage size, and the value of the returned
 		 * contents will never overflow into the sign bit.  We need to
 		 * do this because we will use size to force range checks.
 		 */
-		if ((error = vnode_size(vp, (off_t *)&size, context))) {
-			LOCKF_DEBUG(0, "lf_advlock: vnode_getattr failed: %d\n", error);
-			return (error);
-		}
+        if ((error = vnode_size(vp, (off_t *)&size, context))) {
+            LOCKF_DEBUG(0, "lf_advlock: vnode_getattr failed: %d\n", error);
+            return (error);
+        }
 
-		if (size > OFF_MAX ||
-		    (fl->l_start > 0 &&
-		     size > (u_quad_t)(OFF_MAX - fl->l_start)))
-			return (EOVERFLOW);
-		start = size + fl->l_start;
-		break;
+        if (size > OFF_MAX || (fl->l_start > 0 && size > (u_quad_t)(OFF_MAX - fl->l_start)))
+            return (EOVERFLOW);
+        start = size + fl->l_start;
+        break;
 
-	default:
-		LOCKF_DEBUG(0, "lf_advlock: unknown whence %d\n", fl->l_whence);
-		return (EINVAL);
-	}
-	if (start < 0) {
-		LOCKF_DEBUG(0, "lf_advlock: start < 0 (%qd)\n", start);
-		return (EINVAL);
-	}
-	if (fl->l_len < 0) {
-		if (start == 0) {
-			LOCKF_DEBUG(0, "lf_advlock: len < 0 & start == 0\n");
-			return (EINVAL);
-		}
-		end = start - 1;
-		start += fl->l_len;
-		if (start < 0) {
-			LOCKF_DEBUG(0, "lf_advlock: start < 0 (%qd)\n", start);
-			return (EINVAL);
-		}
-	} else if (fl->l_len == 0)
-		end = -1;
-	else {
-		oadd = fl->l_len - 1;
-		if (oadd > (off_t)(OFF_MAX - start)) {
-			LOCKF_DEBUG(0, "lf_advlock: overflow\n");
-			return (EOVERFLOW);
-		}
-		end = start + oadd;
-	}
-	/*
+    default:
+        LOCKF_DEBUG(0, "lf_advlock: unknown whence %d\n", fl->l_whence);
+        return (EINVAL);
+    }
+    if (start < 0) {
+        LOCKF_DEBUG(0, "lf_advlock: start < 0 (%qd)\n", start);
+        return (EINVAL);
+    }
+    if (fl->l_len < 0) {
+        if (start == 0) {
+            LOCKF_DEBUG(0, "lf_advlock: len < 0 & start == 0\n");
+            return (EINVAL);
+        }
+        end = start - 1;
+        start += fl->l_len;
+        if (start < 0) {
+            LOCKF_DEBUG(0, "lf_advlock: start < 0 (%qd)\n", start);
+            return (EINVAL);
+        }
+    } else if (fl->l_len == 0)
+        end = -1;
+    else {
+        oadd = fl->l_len - 1;
+        if (oadd > (off_t)(OFF_MAX - start)) {
+            LOCKF_DEBUG(0, "lf_advlock: overflow\n");
+            return (EOVERFLOW);
+        }
+        end = start + oadd;
+    }
+    /*
 	 * Create the lockf structure
 	 */
-	MALLOC(lock, struct lockf *, sizeof *lock, M_LOCKF, M_WAITOK);
-	if (lock == NULL)
-		return (ENOLCK);
-	lock->lf_start = start;
-	lock->lf_end = end;
-	lock->lf_id = ap->a_id;
-	lock->lf_vnode = vp;
-	lock->lf_type = fl->l_type;
-	lock->lf_head = head;
-	lock->lf_next = (struct lockf *)0;
-	TAILQ_INIT(&lock->lf_blkhd);
-	lock->lf_flags = ap->a_flags;
+    MALLOC(lock, struct lockf *, sizeof *lock, M_LOCKF, M_WAITOK);
+    if (lock == NULL)
+        return (ENOLCK);
+    lock->lf_start = start;
+    lock->lf_end = end;
+    lock->lf_id = ap->a_id;
+    lock->lf_vnode = vp;
+    lock->lf_type = fl->l_type;
+    lock->lf_head = head;
+    lock->lf_next = (struct lockf *)0;
+    TAILQ_INIT(&lock->lf_blkhd);
+    lock->lf_flags = ap->a_flags;
 
-	if (ap->a_flags & F_FLOCK)
-	        lock->lf_flags |= F_WAKE1_SAFE;
+    if (ap->a_flags & F_FLOCK)
+        lock->lf_flags |= F_WAKE1_SAFE;
 
-	lck_mtx_lock(&vp->v_lock);	/* protect the lockf list */
-	/*
+    lck_mtx_lock(&vp->v_lock); /* protect the lockf list */
+    /*
 	 * Do the requested operation.
 	 */
-	switch(ap->a_op) {
-	case F_SETLK:
-		error = lf_setlock(lock);
-		break;
+    switch (ap->a_op) {
+    case F_SETLK:
+        error = lf_setlock(lock);
+        break;
 
-	case F_UNLCK:
-		error = lf_clearlock(lock);
-		FREE(lock, M_LOCKF);
-		break;
+    case F_UNLCK:
+        error = lf_clearlock(lock);
+        FREE(lock, M_LOCKF);
+        break;
 
-	case F_GETLK:
-		error = lf_getlock(lock, fl, -1);
-		FREE(lock, M_LOCKF);
-		break;
+    case F_GETLK:
+        error = lf_getlock(lock, fl, -1);
+        FREE(lock, M_LOCKF);
+        break;
 
 #if CONFIG_EMBEDDED
-	case F_GETLKPID:
-		error = lf_getlock(lock, fl, fl->l_pid);
-		FREE(lock, M_LOCKF);
-		break;
+    case F_GETLKPID:
+        error = lf_getlock(lock, fl, fl->l_pid);
+        FREE(lock, M_LOCKF);
+        break;
 #endif
 
-	default:
-		FREE(lock, M_LOCKF);
-		error = EINVAL;
-		break;
-	}
-	lck_mtx_unlock(&vp->v_lock);	/* done manipulating the list */
+    default:
+        FREE(lock, M_LOCKF);
+        error = EINVAL;
+        break;
+    }
+    lck_mtx_unlock(&vp->v_lock); /* done manipulating the list */
 
-	LOCKF_DEBUG(0, "lf_advlock: normal exit: %d\n\n", error);
-	return (error);
+    LOCKF_DEBUG(0, "lf_advlock: normal exit: %d\n\n", error);
+    return (error);
 }
 
 /*
@@ -307,29 +305,28 @@ lf_advlock(struct vnop_advlock_args *ap)
  * a flock(2) invoker sleeping on a blocked lock holds an iocount reference
  * that prevents the vnode from ever being drained.  Force unmounting wins.
  */
-void
-lf_abort_advlocks(vnode_t vp)
+void lf_abort_advlocks(vnode_t vp)
 {
-	struct lockf *lock;
+    struct lockf *lock;
 
-	if ((lock = vp->v_lockf) == NULL)
-		return;	
+    if ((lock = vp->v_lockf) == NULL)
+        return;
 
-	lck_mtx_assert(&vp->v_lock, LCK_MTX_ASSERT_OWNED);
+    lck_mtx_assert(&vp->v_lock, LCK_MTX_ASSERT_OWNED);
 
-	if (!TAILQ_EMPTY(&lock->lf_blkhd)) {
-		struct lockf *tlock;
+    if (!TAILQ_EMPTY(&lock->lf_blkhd)) {
+        struct lockf *tlock;
 
-		TAILQ_FOREACH(tlock, &lock->lf_blkhd, lf_block) {
-			/*
+        TAILQ_FOREACH (tlock, &lock->lf_blkhd, lf_block) {
+            /*
 			 * Setting this flag should cause all
 			 * currently blocked F_SETLK request to
 			 * return to userland with an errno.
 			 */
-			tlock->lf_flags |= F_ABORT;
-		}
-		lf_wakelock(lock, TRUE);
-	}
+            tlock->lf_flags |= F_ABORT;
+        }
+        lf_wakelock(lock, TRUE);
+    }
 }
 
 /*
@@ -337,16 +334,15 @@ lf_abort_advlocks(vnode_t vp)
  * and mark them as blocked by a different lock ("to").  Used in the case
  * where a byte range currently occupied by "from" is to be occupied by "to."
  */
-static void
-lf_move_blocked(struct lockf *to, struct lockf *from)
+static void lf_move_blocked(struct lockf *to, struct lockf *from)
 {
-	struct lockf *tlock;
+    struct lockf *tlock;
 
-	TAILQ_FOREACH(tlock, &from->lf_blkhd, lf_block) {
-		tlock->lf_next = to;
-	}
+    TAILQ_FOREACH (tlock, &from->lf_blkhd, lf_block) {
+        tlock->lf_next = to;
+    }
 
-	TAILQ_CONCAT(&to->lf_blkhd, &from->lf_blkhd, lf_block);
+    TAILQ_CONCAT(&to->lf_blkhd, &from->lf_blkhd, lf_block);
 }
 
 /*
@@ -362,59 +358,53 @@ lf_move_blocked(struct lockf *to, struct lockf *from)
  *
  * Returns:	<void>
  */
-static void
-lf_coalesce_adjacent(struct lockf *lock)
+static void lf_coalesce_adjacent(struct lockf *lock)
 {
-	struct lockf **lf = lock->lf_head;
+    struct lockf **lf = lock->lf_head;
 
-	while (*lf != NOLOCKF) {
-		/* reject locks that obviously could not be coalesced */
-		if ((*lf == lock) ||
-		    ((*lf)->lf_id != lock->lf_id) ||
-		    ((*lf)->lf_type != lock->lf_type)) {
-			lf = &(*lf)->lf_next;
-			continue;
-		}
+    while (*lf != NOLOCKF) {
+        /* reject locks that obviously could not be coalesced */
+        if ((*lf == lock) || ((*lf)->lf_id != lock->lf_id) || ((*lf)->lf_type != lock->lf_type)) {
+            lf = &(*lf)->lf_next;
+            continue;
+        }
 
-		/*
+        /*
 		 * NOTE: Assumes that if two locks are adjacent on the number line 
 		 * and belong to the same owner, then they are adjacent on the list.
 		 */
-		if ((*lf)->lf_end != -1 &&
-		    ((*lf)->lf_end + 1) == lock->lf_start) {
-			struct lockf *adjacent = *lf;
+        if ((*lf)->lf_end != -1 && ((*lf)->lf_end + 1) == lock->lf_start) {
+            struct lockf *adjacent = *lf;
 
-			LOCKF_DEBUG(0, "lf_coalesce_adjacent: coalesce adjacent previous\n");
-			lock->lf_start = (*lf)->lf_start;
-			*lf = lock;
-			lf = &(*lf)->lf_next;
+            LOCKF_DEBUG(0, "lf_coalesce_adjacent: coalesce adjacent previous\n");
+            lock->lf_start = (*lf)->lf_start;
+            *lf = lock;
+            lf = &(*lf)->lf_next;
 
-			lf_move_blocked(lock, adjacent);
+            lf_move_blocked(lock, adjacent);
 
-			FREE(adjacent, M_LOCKF);
-			continue;
-		}
-		/* If the lock starts adjacent to us, we can coalesce it */
-		if (lock->lf_end != -1 &&
-		    (lock->lf_end + 1) == (*lf)->lf_start) {
-			struct lockf *adjacent = *lf;
+            FREE(adjacent, M_LOCKF);
+            continue;
+        }
+        /* If the lock starts adjacent to us, we can coalesce it */
+        if (lock->lf_end != -1 && (lock->lf_end + 1) == (*lf)->lf_start) {
+            struct lockf *adjacent = *lf;
 
-			LOCKF_DEBUG(0, "lf_coalesce_adjacent: coalesce adjacent following\n");
-			lock->lf_end = (*lf)->lf_end;
-			lock->lf_next = (*lf)->lf_next;
-			lf = &lock->lf_next;
+            LOCKF_DEBUG(0, "lf_coalesce_adjacent: coalesce adjacent following\n");
+            lock->lf_end = (*lf)->lf_end;
+            lock->lf_next = (*lf)->lf_next;
+            lf = &lock->lf_next;
 
-			lf_move_blocked(lock, adjacent);
+            lf_move_blocked(lock, adjacent);
 
-			FREE(adjacent, M_LOCKF);
-			continue;
-		}
+            FREE(adjacent, M_LOCKF);
+            continue;
+        }
 
-		/* no matching conditions; go on to next lock */
-		lf = &(*lf)->lf_next;
-	}
+        /* no matching conditions; go on to next lock */
+        lf = &(*lf)->lf_next;
+    }
 }
-
 
 /*
  * lf_setlock
@@ -438,44 +428,43 @@ lf_coalesce_adjacent(struct lockf *lock)
  *		coalesce at this time; this has implications for other lock
  *		requestors in the blocker search mechanism.
  */
-static int
-lf_setlock(struct lockf *lock)
+static int lf_setlock(struct lockf *lock)
 {
-	struct lockf *block;
-	struct lockf **head = lock->lf_head;
-	struct lockf **prev, *overlap, *ltmp;
-	static char lockstr[] = "lockf";
-	int priority, needtolink, error;
-	struct vnode *vp = lock->lf_vnode;
-	overlap_t ovcase;
+    struct lockf *block;
+    struct lockf **head = lock->lf_head;
+    struct lockf **prev, *overlap, *ltmp;
+    static char lockstr[] = "lockf";
+    int priority, needtolink, error;
+    struct vnode *vp = lock->lf_vnode;
+    overlap_t ovcase;
 
 #ifdef LOCKF_DEBUGGING
-	if (lockf_debug & 1) {
-		lf_print("lf_setlock", lock);
-		lf_printlist("lf_setlock(in)", lock);
-	}
+    if (lockf_debug & 1) {
+        lf_print("lf_setlock", lock);
+        lf_printlist("lf_setlock(in)", lock);
+    }
 #endif /* LOCKF_DEBUGGING */
 
-	/*
+    /*
 	 * Set the priority
 	 */
-	priority = PLOCK;
-	if (lock->lf_type == F_WRLCK)
-		priority += 4;
-	priority |= PCATCH;
-	/*
+    priority = PLOCK;
+    if (lock->lf_type == F_WRLCK)
+        priority += 4;
+    priority |= PCATCH;
+    /*
 	 * Scan lock list for this file looking for locks that would block us.
 	 */
-	while ((block = lf_getblock(lock, -1))) {
-		/*
+    while ((block = lf_getblock(lock, -1))) {
+        /*
 		 * Free the structure and return if nonblocking.
 		 */
-		if ((lock->lf_flags & F_WAIT) == 0) {
-			FREE(lock, M_LOCKF);
-			return (EAGAIN);
-		}
+        if ((lock->lf_flags & F_WAIT) == 0) {
+            FREE(lock, M_LOCKF);
+            return (EAGAIN);
+        }
 
-		/*
+        /*
 		 * We are blocked. Since flock style locks cover
 		 * the whole file, there is no chance for deadlock.
 		 * For byte-range locks we must check for deadlock.
@@ -485,18 +474,17 @@ lf_setlock(struct lockf *lock)
 		 * involve us. MAXDEPTH is set just to make sure we
 		 * do not go off into neverland.
 		 */
-		if ((lock->lf_flags & F_POSIX) &&
-		    (block->lf_flags & F_POSIX)) {
-			struct proc *wproc, *bproc;
-			struct uthread *ut;
-			struct lockf *waitblock;
-			int i = 0;
+        if ((lock->lf_flags & F_POSIX) && (block->lf_flags & F_POSIX)) {
+            struct proc *wproc, *bproc;
+            struct uthread *ut;
+            struct lockf *waitblock;
+            int i = 0;
 
-			/* The block is waiting on something */
-			wproc = (struct proc *)block->lf_id;
-			proc_lock(wproc);
-			TAILQ_FOREACH(ut, &wproc->p_uthlist, uu_list) {
-				/*
+            /* The block is waiting on something */
+            wproc = (struct proc *)block->lf_id;
+            proc_lock(wproc);
+            TAILQ_FOREACH (ut, &wproc->p_uthlist, uu_list) {
+                /*
 				 * While the thread is asleep (uu_wchan != 0)
 				 * in this code (uu_wmesg == lockstr)
 				 * and we have not exceeded the maximum cycle
@@ -504,11 +492,10 @@ lf_setlock(struct lockf *lock)
 				 * cycle to see if the lock is blocked behind
 				 * someone blocked behind us.
 				 */
-				while (((waitblock = (struct lockf *)ut->uu_wchan) != NULL) &&
-				    ut->uu_wmesg == lockstr &&
-				    (i++ < maxlockdepth)) {
-					waitblock = (struct lockf *)ut->uu_wchan;
-					/*
+                while (((waitblock = (struct lockf *)ut->uu_wchan) != NULL) &&
+                       ut->uu_wmesg == lockstr && (i++ < maxlockdepth)) {
+                    waitblock = (struct lockf *)ut->uu_wchan;
+                    /*
 					 * Get the lock blocking the lock
 					 * which would block us, and make
 					 * certain it hasn't come unblocked
@@ -517,73 +504,72 @@ lf_setlock(struct lockf *lock)
 					 * we successfully acquired the
 					 * proc_lock).
 					 */
-					waitblock = waitblock->lf_next;
-					if (waitblock == NULL)
-						break;
+                    waitblock = waitblock->lf_next;
+                    if (waitblock == NULL)
+                        break;
 
-					/*
+                    /*
 					 * Make sure it's an advisory range
 					 * lock and not an overall file lock;
 					 * if we mix lock types, it's our own
 					 * fault.
 					 */
-					if ((waitblock->lf_flags & F_POSIX) == 0)
-						break;
+                    if ((waitblock->lf_flags & F_POSIX) == 0)
+                        break;
 
-					/*
+                    /*
 					 * If the owner of the lock that's
 					 * blocking a lock that's blocking us
 					 * getting the requested lock, then we
 					 * would deadlock, so error out.
 					 */
-					bproc = (struct proc *)waitblock->lf_id;
-					if (bproc == (struct proc *)lock->lf_id) {
-						proc_unlock(wproc);
-						FREE(lock, M_LOCKF);
-						return (EDEADLK);
-					}
-				}
-			}
-			proc_unlock(wproc);
-		}
+                    bproc = (struct proc *)waitblock->lf_id;
+                    if (bproc == (struct proc *)lock->lf_id) {
+                        proc_unlock(wproc);
+                        FREE(lock, M_LOCKF);
+                        return (EDEADLK);
+                    }
+                }
+            }
+            proc_unlock(wproc);
+        }
 
-		/*
+        /*
 		 * For flock type locks, we must first remove
 		 * any shared locks that we hold before we sleep
 		 * waiting for an exclusive lock.
 		 */
-		if ((lock->lf_flags & F_FLOCK) &&
-		    lock->lf_type == F_WRLCK) {
-			lock->lf_type = F_UNLCK;
-			if ((error = lf_clearlock(lock)) != 0) {
-				FREE(lock, M_LOCKF);
-				return (error);
-			}
-			lock->lf_type = F_WRLCK;
-		}
-		/*
+        if ((lock->lf_flags & F_FLOCK) && lock->lf_type == F_WRLCK) {
+            lock->lf_type = F_UNLCK;
+            if ((error = lf_clearlock(lock)) != 0) {
+                FREE(lock, M_LOCKF);
+                return (error);
+            }
+            lock->lf_type = F_WRLCK;
+        }
+        /*
 		 * Add our lock to the blocked list and sleep until we're free.
 		 * Remember who blocked us (for deadlock detection).
 		 */
-		lock->lf_next = block;
-		TAILQ_INSERT_TAIL(&block->lf_blkhd, lock, lf_block);
+        lock->lf_next = block;
+        TAILQ_INSERT_TAIL(&block->lf_blkhd, lock, lf_block);
 
-		if ( !(lock->lf_flags & F_FLOCK))
-		        block->lf_flags &= ~F_WAKE1_SAFE;
+        if (!(lock->lf_flags & F_FLOCK))
+            block->lf_flags &= ~F_WAKE1_SAFE;
 
 #ifdef LOCKF_DEBUGGING
-		if (lockf_debug & 1) {
-			lf_print("lf_setlock: blocking on", block);
-			lf_printlist("lf_setlock(block)", block);
-		}
+        if (lockf_debug & 1) {
+            lf_print("lf_setlock: blocking on", block);
+            lf_printlist("lf_setlock(block)", block);
+        }
 #endif /* LOCKF_DEBUGGING */
-		error = msleep(lock, &vp->v_lock, priority, lockstr, 0);
+        error = msleep(lock, &vp->v_lock, priority, lockstr, 0);
 
-		if (error == 0 && (lock->lf_flags & F_ABORT) != 0)
-			error = EBADF;
+        if (error == 0 && (lock->lf_flags & F_ABORT) != 0)
+            error = EBADF;
 
-		if (lock->lf_next) {
-			/*
+        if (lock->lf_next) {
+            /*
 			 * lf_wakelock() always sets wakelock->lf_next to
 			 * NULL before a wakeup; so we've been woken early
 			 * - perhaps by a debugger, signal or other event.
@@ -591,33 +577,32 @@ lf_setlock(struct lockf *lock)
 			 * Remove 'lock' from the block list (avoids double-add
 			 * in the spurious case, which would create a cycle)
 			 */
-			TAILQ_REMOVE(&lock->lf_next->lf_blkhd, lock, lf_block);
-			lock->lf_next = NULL;
+            TAILQ_REMOVE(&lock->lf_next->lf_blkhd, lock, lf_block);
+            lock->lf_next = NULL;
 
-			if (error == 0) {
-				/*
+            if (error == 0) {
+                /*
 				 * If this was a spurious wakeup, retry
 				 */
-				printf("%s: spurious wakeup, retrying lock\n",
-				    __func__);
-				continue;
-			}
-		}
+                printf("%s: spurious wakeup, retrying lock\n", __func__);
+                continue;
+            }
+        }
 
-		if (!TAILQ_EMPTY(&lock->lf_blkhd)) {
-		        if ((block = lf_getblock(lock, -1)) != NULL)
-				lf_move_blocked(block, lock);
-		}
+        if (!TAILQ_EMPTY(&lock->lf_blkhd)) {
+            if ((block = lf_getblock(lock, -1)) != NULL)
+                lf_move_blocked(block, lock);
+        }
 
-		if (error) {
-			if (!TAILQ_EMPTY(&lock->lf_blkhd))
-			        lf_wakelock(lock, TRUE);
-			FREE(lock, M_LOCKF);
-			return (error);
-		}
-	}
+        if (error) {
+            if (!TAILQ_EMPTY(&lock->lf_blkhd))
+                lf_wakelock(lock, TRUE);
+            FREE(lock, M_LOCKF);
+            return (error);
+        }
+    }
 
-	/*
+    /*
 	 * No blocks!!  Add the lock.  Note that we will
 	 * downgrade or upgrade any overlapping locks this
 	 * process already owns.
@@ -625,14 +610,14 @@ lf_setlock(struct lockf *lock)
 	 * Skip over locks owned by other processes.
 	 * Handle any locks that overlap and are owned by ourselves.
 	 */
-	prev = head;
-	block = *head;
-	needtolink = 1;
-	for (;;) {
-		ovcase = lf_findoverlap(block, lock, SELF, &prev, &overlap);
-		if (ovcase)
-			block = overlap->lf_next;
-		/*
+    prev = head;
+    block = *head;
+    needtolink = 1;
+    for (;;) {
+        ovcase = lf_findoverlap(block, lock, SELF, &prev, &overlap);
+        if (ovcase)
+            block = overlap->lf_next;
+        /*
 		 * Six cases:
 		 *	0) no overlap
 		 *	1) overlap == lock
@@ -641,122 +626,117 @@ lf_setlock(struct lockf *lock)
 		 *	4) overlap starts before lock
 		 *	5) overlap ends after lock
 		 */
-		switch (ovcase) {
-		case OVERLAP_NONE:
-			if (needtolink) {
-				*prev = lock;
-				lock->lf_next = overlap;
-			}
-			break;
+        switch (ovcase) {
+        case OVERLAP_NONE:
+            if (needtolink) {
+                *prev = lock;
+                lock->lf_next = overlap;
+            }
+            break;
 
-		case OVERLAP_EQUALS_LOCK:
-			/*
+        case OVERLAP_EQUALS_LOCK:
+            /*
 			 * If downgrading lock, others may be
 			 * able to acquire it.
 			 */
-			if (lock->lf_type == F_RDLCK &&
-			    overlap->lf_type == F_WRLCK)
-			        lf_wakelock(overlap, TRUE);
-			overlap->lf_type = lock->lf_type;
-			FREE(lock, M_LOCKF);
-			lock = overlap; /* for lf_coalesce_adjacent() */
-			break;
+            if (lock->lf_type == F_RDLCK && overlap->lf_type == F_WRLCK)
+                lf_wakelock(overlap, TRUE);
+            overlap->lf_type = lock->lf_type;
+            FREE(lock, M_LOCKF);
+            lock = overlap; /* for lf_coalesce_adjacent() */
+            break;
 
-		case OVERLAP_CONTAINS_LOCK:
-			/*
+        case OVERLAP_CONTAINS_LOCK:
+            /*
 			 * Check for common starting point and different types.
 			 */
-			if (overlap->lf_type == lock->lf_type) {
-				FREE(lock, M_LOCKF);
-				lock = overlap; /* for lf_coalesce_adjacent() */
-				break;
-			}
-			if (overlap->lf_start == lock->lf_start) {
-				*prev = lock;
-				lock->lf_next = overlap;
-				overlap->lf_start = lock->lf_end + 1;
-			} else {
-				/*
+            if (overlap->lf_type == lock->lf_type) {
+                FREE(lock, M_LOCKF);
+                lock = overlap; /* for lf_coalesce_adjacent() */
+                break;
+            }
+            if (overlap->lf_start == lock->lf_start) {
+                *prev = lock;
+                lock->lf_next = overlap;
+                overlap->lf_start = lock->lf_end + 1;
+            } else {
+                /*
 				 * If we can't split the lock, we can't
 				 * grant it.  Claim a system limit for the
 				 * resource shortage.
 				 */
-				if (lf_split(overlap, lock)) {
-					FREE(lock, M_LOCKF);
-					return (ENOLCK);
-				}
-			}
-			lf_wakelock(overlap, TRUE);
-			break;
+                if (lf_split(overlap, lock)) {
+                    FREE(lock, M_LOCKF);
+                    return (ENOLCK);
+                }
+            }
+            lf_wakelock(overlap, TRUE);
+            break;
 
-		case OVERLAP_CONTAINED_BY_LOCK:
-			/*
+        case OVERLAP_CONTAINED_BY_LOCK:
+            /*
 			 * If downgrading lock, others may be able to
 			 * acquire it, otherwise take the list.
 			 */
-			if (lock->lf_type == F_RDLCK &&
-			    overlap->lf_type == F_WRLCK) {
-			        lf_wakelock(overlap, TRUE);
-			} else {
-				while (!TAILQ_EMPTY(&overlap->lf_blkhd)) {
-					ltmp = TAILQ_FIRST(&overlap->lf_blkhd);
-					TAILQ_REMOVE(&overlap->lf_blkhd, ltmp,
-					    lf_block);
-					TAILQ_INSERT_TAIL(&lock->lf_blkhd,
-					    ltmp, lf_block);
-					ltmp->lf_next = lock;
-				}
-			}
-			/*
+            if (lock->lf_type == F_RDLCK && overlap->lf_type == F_WRLCK) {
+                lf_wakelock(overlap, TRUE);
+            } else {
+                while (!TAILQ_EMPTY(&overlap->lf_blkhd)) {
+                    ltmp = TAILQ_FIRST(&overlap->lf_blkhd);
+                    TAILQ_REMOVE(&overlap->lf_blkhd, ltmp, lf_block);
+                    TAILQ_INSERT_TAIL(&lock->lf_blkhd, ltmp, lf_block);
+                    ltmp->lf_next = lock;
+                }
+            }
+            /*
 			 * Add the new lock if necessary and delete the overlap.
 			 */
-			if (needtolink) {
-				*prev = lock;
-				lock->lf_next = overlap->lf_next;
-				prev = &lock->lf_next;
-				needtolink = 0;
-			} else
-				*prev = overlap->lf_next;
-			FREE(overlap, M_LOCKF);
-			continue;
+            if (needtolink) {
+                *prev = lock;
+                lock->lf_next = overlap->lf_next;
+                prev = &lock->lf_next;
+                needtolink = 0;
+            } else
+                *prev = overlap->lf_next;
+            FREE(overlap, M_LOCKF);
+            continue;
 
-		case OVERLAP_STARTS_BEFORE_LOCK:
-			/*
+        case OVERLAP_STARTS_BEFORE_LOCK:
+            /*
 			 * Add lock after overlap on the list.
 			 */
-			lock->lf_next = overlap->lf_next;
-			overlap->lf_next = lock;
-			overlap->lf_end = lock->lf_start - 1;
-			prev = &lock->lf_next;
-			lf_wakelock(overlap, TRUE);
-			needtolink = 0;
-			continue;
+            lock->lf_next = overlap->lf_next;
+            overlap->lf_next = lock;
+            overlap->lf_end = lock->lf_start - 1;
+            prev = &lock->lf_next;
+            lf_wakelock(overlap, TRUE);
+            needtolink = 0;
+            continue;
 
-		case OVERLAP_ENDS_AFTER_LOCK:
-			/*
+        case OVERLAP_ENDS_AFTER_LOCK:
+            /*
 			 * Add the new lock before overlap.
 			 */
-			if (needtolink) {
-				*prev = lock;
-				lock->lf_next = overlap;
-			}
-			overlap->lf_start = lock->lf_end + 1;
-			lf_wakelock(overlap, TRUE);
-			break;
-		}
-		break;
-	}
-	/* Coalesce adjacent locks with identical attributes */
-	lf_coalesce_adjacent(lock);
+            if (needtolink) {
+                *prev = lock;
+                lock->lf_next = overlap;
+            }
+            overlap->lf_start = lock->lf_end + 1;
+            lf_wakelock(overlap, TRUE);
+            break;
+        }
+        break;
+    }
+    /* Coalesce adjacent locks with identical attributes */
+    lf_coalesce_adjacent(lock);
 #ifdef LOCKF_DEBUGGING
-	if (lockf_debug & 1) {
-		lf_print("lf_setlock: got the lock", lock);
-		lf_printlist("lf_setlock(out)", lock);
-	}
+    if (lockf_debug & 1) {
+        lf_print("lf_setlock: got the lock", lock);
+        lf_printlist("lf_setlock(out)", lock);
+    }
 #endif /* LOCKF_DEBUGGING */
-	return (0);
+    return (0);
 }
-
 
 /*
  * lf_clearlock
@@ -774,77 +754,75 @@ lf_setlock(struct lockf *lock)
  *		specifying the entire file range; locks owned by other
  *		callers are not effected by this operation.
  */
-static int
-lf_clearlock(struct lockf *unlock)
+static int lf_clearlock(struct lockf *unlock)
 {
-	struct lockf **head = unlock->lf_head;
-	struct lockf *lf = *head;
-	struct lockf *overlap, **prev;
-	overlap_t ovcase;
+    struct lockf **head = unlock->lf_head;
+    struct lockf *lf = *head;
+    struct lockf *overlap, **prev;
+    overlap_t ovcase;
 
-	if (lf == NOLOCKF)
-		return (0);
+    if (lf == NOLOCKF)
+        return (0);
 #ifdef LOCKF_DEBUGGING
-	if (unlock->lf_type != F_UNLCK)
-		panic("lf_clearlock: bad type");
-	if (lockf_debug & 1)
-		lf_print("lf_clearlock", unlock);
+    if (unlock->lf_type != F_UNLCK)
+        panic("lf_clearlock: bad type");
+    if (lockf_debug & 1)
+        lf_print("lf_clearlock", unlock);
 #endif /* LOCKF_DEBUGGING */
-	prev = head;
-	while ((ovcase = lf_findoverlap(lf, unlock, SELF, &prev, &overlap)) != OVERLAP_NONE) {
-		/*
+    prev = head;
+    while ((ovcase = lf_findoverlap(lf, unlock, SELF, &prev, &overlap)) != OVERLAP_NONE) {
+        /*
 		 * Wakeup the list of locks to be retried.
 		 */
-	        lf_wakelock(overlap, FALSE);
+        lf_wakelock(overlap, FALSE);
 
-		switch (ovcase) {
-		case OVERLAP_NONE:	/* satisfy compiler enum/switch */
-			break;
+        switch (ovcase) {
+        case OVERLAP_NONE: /* satisfy compiler enum/switch */
+            break;
 
-		case OVERLAP_EQUALS_LOCK:
-			*prev = overlap->lf_next;
-			FREE(overlap, M_LOCKF);
-			break;
+        case OVERLAP_EQUALS_LOCK:
+            *prev = overlap->lf_next;
+            FREE(overlap, M_LOCKF);
+            break;
 
-		case OVERLAP_CONTAINS_LOCK: /* split it */
-			if (overlap->lf_start == unlock->lf_start) {
-				overlap->lf_start = unlock->lf_end + 1;
-				break;
-			}
-			/*
+        case OVERLAP_CONTAINS_LOCK: /* split it */
+            if (overlap->lf_start == unlock->lf_start) {
+                overlap->lf_start = unlock->lf_end + 1;
+                break;
+            }
+            /*
 			 * If we can't split the lock, we can't grant it.
 			 * Claim a system limit for the resource shortage.
 			 */
-			if (lf_split(overlap, unlock))
-				return (ENOLCK);
-			overlap->lf_next = unlock->lf_next;
-			break;
+            if (lf_split(overlap, unlock))
+                return (ENOLCK);
+            overlap->lf_next = unlock->lf_next;
+            break;
 
-		case OVERLAP_CONTAINED_BY_LOCK:
-			*prev = overlap->lf_next;
-			lf = overlap->lf_next;
-			FREE(overlap, M_LOCKF);
-			continue;
+        case OVERLAP_CONTAINED_BY_LOCK:
+            *prev = overlap->lf_next;
+            lf = overlap->lf_next;
+            FREE(overlap, M_LOCKF);
+            continue;
 
-		case OVERLAP_STARTS_BEFORE_LOCK:
-			overlap->lf_end = unlock->lf_start - 1;
-			prev = &overlap->lf_next;
-			lf = overlap->lf_next;
-			continue;
+        case OVERLAP_STARTS_BEFORE_LOCK:
+            overlap->lf_end = unlock->lf_start - 1;
+            prev = &overlap->lf_next;
+            lf = overlap->lf_next;
+            continue;
 
-		case OVERLAP_ENDS_AFTER_LOCK:
-			overlap->lf_start = unlock->lf_end + 1;
-			break;
-		}
-		break;
-	}
+        case OVERLAP_ENDS_AFTER_LOCK:
+            overlap->lf_start = unlock->lf_end + 1;
+            break;
+        }
+        break;
+    }
 #ifdef LOCKF_DEBUGGING
-	if (lockf_debug & 1)
-		lf_printlist("lf_clearlock", unlock);
+    if (lockf_debug & 1)
+        lf_printlist("lf_clearlock", unlock);
 #endif /* LOCKF_DEBUGGING */
-	return (0);
+    return (0);
 }
-
 
 /*
  * lf_getlock
@@ -868,32 +846,31 @@ lf_clearlock(struct lockf *unlock)
  * Notes:	fl->l_pid will be (-1) for file locks and will only be set to
  *		the blocking process ID for advisory record locks.
  */
-static int
-lf_getlock(struct lockf *lock, struct flock *fl, pid_t matchpid)
+static int lf_getlock(struct lockf *lock, struct flock *fl, pid_t matchpid)
 {
-	struct lockf *block;
+    struct lockf *block;
 
 #ifdef LOCKF_DEBUGGING
-	if (lockf_debug & 1)
-		lf_print("lf_getlock", lock);
+    if (lockf_debug & 1)
+        lf_print("lf_getlock", lock);
 #endif /* LOCKF_DEBUGGING */
 
-	if ((block = lf_getblock(lock, matchpid))) {
-		fl->l_type = block->lf_type;
-		fl->l_whence = SEEK_SET;
-		fl->l_start = block->lf_start;
-		if (block->lf_end == -1)
-			fl->l_len = 0;
-		else
-			fl->l_len = block->lf_end - block->lf_start + 1;
-		if (block->lf_flags & F_POSIX)
-			fl->l_pid = proc_pid((struct proc *)(block->lf_id));
-		else
-			fl->l_pid = -1;
-	} else {
-		fl->l_type = F_UNLCK;
-	}
-	return (0);
+    if ((block = lf_getblock(lock, matchpid))) {
+        fl->l_type = block->lf_type;
+        fl->l_whence = SEEK_SET;
+        fl->l_start = block->lf_start;
+        if (block->lf_end == -1)
+            fl->l_len = 0;
+        else
+            fl->l_len = block->lf_end - block->lf_start + 1;
+        if (block->lf_flags & F_POSIX)
+            fl->l_pid = proc_pid((struct proc *)(block->lf_id));
+        else
+            fl->l_pid = -1;
+    } else {
+        fl->l_type = F_UNLCK;
+    }
+    return (0);
 }
 
 /*
@@ -912,33 +889,29 @@ lf_getlock(struct lockf *lock, struct flock *fl, pid_t matchpid)
  *		!NOLOCKF		The address of the blocking lock's
  *					struct lockf.
  */
-static struct lockf *
-lf_getblock(struct lockf *lock, pid_t matchpid)
+static struct lockf *lf_getblock(struct lockf *lock, pid_t matchpid)
 {
-	struct lockf **prev, *overlap, *lf = *(lock->lf_head);
+    struct lockf **prev, *overlap, *lf = *(lock->lf_head);
 
-	for (prev = lock->lf_head;
-	    lf_findoverlap(lf, lock, OTHERS, &prev, &overlap) != OVERLAP_NONE;
-	    lf = overlap->lf_next) {
-		/*
+    for (prev = lock->lf_head; lf_findoverlap(lf, lock, OTHERS, &prev, &overlap) != OVERLAP_NONE;
+         lf = overlap->lf_next) {
+        /*
 		 * Found an overlap.
 		 *
 		 * If we're matching pids, and it's a record lock,
 		 * but the pid doesn't match, then keep on looking ..
 		 */
-		if (matchpid != -1 &&
-		    (overlap->lf_flags & F_POSIX) != 0 &&
-		    proc_pid((struct proc *)(overlap->lf_id)) != matchpid)
-			continue;
-		/*
+        if (matchpid != -1 && (overlap->lf_flags & F_POSIX) != 0 &&
+            proc_pid((struct proc *)(overlap->lf_id)) != matchpid)
+            continue;
+        /*
 		 * does it block us?
 		 */
-		if ((lock->lf_type == F_WRLCK || overlap->lf_type == F_WRLCK))
-			return (overlap);
-	}
-	return (NOLOCKF);
+        if ((lock->lf_type == F_WRLCK || overlap->lf_type == F_WRLCK))
+            return (overlap);
+    }
+    return (NOLOCKF);
 }
-
 
 /*
  * lf_findoverlap
@@ -984,26 +957,25 @@ lf_getblock(struct lockf *lock, pid_t matchpid)
  *		The value of *overlap and *prev are modified, even if there is
  *		no overlapping lock found; always check the return code.
  */
-static overlap_t
-lf_findoverlap(struct lockf *lf, struct lockf *lock, int type,
-	       struct lockf ***prev, struct lockf **overlap)
+static overlap_t lf_findoverlap(struct lockf *lf, struct lockf *lock, int type,
+                                struct lockf ***prev, struct lockf **overlap)
 {
-	off_t start, end;
-	int found_self = 0;
+    off_t start, end;
+    int found_self = 0;
 
-	*overlap = lf;
-	if (lf == NOLOCKF)
-		return (0);
+    *overlap = lf;
+    if (lf == NOLOCKF)
+        return (0);
 #ifdef LOCKF_DEBUGGING
-	if (lockf_debug & 2)
-		lf_print("lf_findoverlap: looking for overlap in", lock);
+    if (lockf_debug & 2)
+        lf_print("lf_findoverlap: looking for overlap in", lock);
 #endif /* LOCKF_DEBUGGING */
-	start = lock->lf_start;
-	end = lock->lf_end;
-	while (lf != NOLOCKF) {
-		if (((type & SELF) && lf->lf_id != lock->lf_id) ||
-		    ((type & OTHERS) && lf->lf_id == lock->lf_id)) {
-			/* 
+    start = lock->lf_start;
+    end = lock->lf_end;
+    while (lf != NOLOCKF) {
+        if (((type & SELF) && lf->lf_id != lock->lf_id) ||
+            ((type & OTHERS) && lf->lf_id == lock->lf_id)) {
+            /* 
 			 * Locks belonging to one process are adjacent on the
 			 * list, so if we've found any locks belonging to us,
 			 * and we're now seeing something else, then we've
@@ -1012,73 +984,64 @@ lf_findoverlap(struct lockf *lf, struct lockf *lock, int type,
 			 * numerically adjacent locks from the same owner to 
 			 * be adjacent on the list.
 			 */
-			if ((type & SELF) && found_self) {
-				return OVERLAP_NONE;
-			}
+            if ((type & SELF) && found_self) {
+                return OVERLAP_NONE;
+            }
 
-			*prev = &lf->lf_next;
-			*overlap = lf = lf->lf_next;
-			continue;
-		}
+            *prev = &lf->lf_next;
+            *overlap = lf = lf->lf_next;
+            continue;
+        }
 
-		if ((type & SELF)) {
-			found_self = 1;
-		}
+        if ((type & SELF)) {
+            found_self = 1;
+        }
 
 #ifdef LOCKF_DEBUGGING
-		if (lockf_debug & 2)
-			lf_print("\tchecking", lf);
+        if (lockf_debug & 2)
+            lf_print("\tchecking", lf);
 #endif /* LOCKF_DEBUGGING */
-		/*
+        /*
 		 * OK, check for overlap
 		 */
-		if ((lf->lf_end != -1 && start > lf->lf_end) ||
-		    (end != -1 && lf->lf_start > end)) {
-			/* Case 0 */
-			LOCKF_DEBUG(2, "no overlap\n");
+        if ((lf->lf_end != -1 && start > lf->lf_end) || (end != -1 && lf->lf_start > end)) {
+            /* Case 0 */
+            LOCKF_DEBUG(2, "no overlap\n");
 
-			/*
+            /*
 			 * NOTE: assumes that locks for the same process are 
 			 * nonintersecting and ordered.
 			 */
-			if ((type & SELF) && end != -1 && lf->lf_start > end)
-				return (OVERLAP_NONE);
-			*prev = &lf->lf_next;
-			*overlap = lf = lf->lf_next;
-			continue;
-		}
-		if ((lf->lf_start == start) && (lf->lf_end == end)) {
-			LOCKF_DEBUG(2, "overlap == lock\n");
-			return (OVERLAP_EQUALS_LOCK);
-		}
-		if ((lf->lf_start <= start) &&
-		    (end != -1) &&
-		    ((lf->lf_end >= end) || (lf->lf_end == -1))) {
-			LOCKF_DEBUG(2, "overlap contains lock\n");
-			return (OVERLAP_CONTAINS_LOCK);
-		}
-		if (start <= lf->lf_start &&
-		           (end == -1 ||
-			   (lf->lf_end != -1 && end >= lf->lf_end))) {
-			LOCKF_DEBUG(2, "lock contains overlap\n");
-			return (OVERLAP_CONTAINED_BY_LOCK);
-		}
-		if ((lf->lf_start < start) &&
-			((lf->lf_end >= start) || (lf->lf_end == -1))) {
-			LOCKF_DEBUG(2, "overlap starts before lock\n");
-			return (OVERLAP_STARTS_BEFORE_LOCK);
-		}
-		if ((lf->lf_start > start) &&
-			(end != -1) &&
-			((lf->lf_end > end) || (lf->lf_end == -1))) {
-			LOCKF_DEBUG(2, "overlap ends after lock\n");
-			return (OVERLAP_ENDS_AFTER_LOCK);
-		}
-		panic("lf_findoverlap: default");
-	}
-	return (OVERLAP_NONE);
+            if ((type & SELF) && end != -1 && lf->lf_start > end)
+                return (OVERLAP_NONE);
+            *prev = &lf->lf_next;
+            *overlap = lf = lf->lf_next;
+            continue;
+        }
+        if ((lf->lf_start == start) && (lf->lf_end == end)) {
+            LOCKF_DEBUG(2, "overlap == lock\n");
+            return (OVERLAP_EQUALS_LOCK);
+        }
+        if ((lf->lf_start <= start) && (end != -1) && ((lf->lf_end >= end) || (lf->lf_end == -1))) {
+            LOCKF_DEBUG(2, "overlap contains lock\n");
+            return (OVERLAP_CONTAINS_LOCK);
+        }
+        if (start <= lf->lf_start && (end == -1 || (lf->lf_end != -1 && end >= lf->lf_end))) {
+            LOCKF_DEBUG(2, "lock contains overlap\n");
+            return (OVERLAP_CONTAINED_BY_LOCK);
+        }
+        if ((lf->lf_start < start) && ((lf->lf_end >= start) || (lf->lf_end == -1))) {
+            LOCKF_DEBUG(2, "overlap starts before lock\n");
+            return (OVERLAP_STARTS_BEFORE_LOCK);
+        }
+        if ((lf->lf_start > start) && (end != -1) && ((lf->lf_end > end) || (lf->lf_end == -1))) {
+            LOCKF_DEBUG(2, "overlap ends after lock\n");
+            return (OVERLAP_ENDS_AFTER_LOCK);
+        }
+        panic("lf_findoverlap: default");
+    }
+    return (OVERLAP_NONE);
 }
-
 
 /*
  * lf_split
@@ -1103,52 +1066,50 @@ lf_findoverlap(struct lockf *lf, struct lockf *lock, int type,
  *		locks, and there is insufficient memory to allocate the third
  *		lock; in that case, neither of the locks will be modified.
  */
-static int
-lf_split(struct lockf *lock1, struct lockf *lock2)
+static int lf_split(struct lockf *lock1, struct lockf *lock2)
 {
-	struct lockf *splitlock;
+    struct lockf *splitlock;
 
 #ifdef LOCKF_DEBUGGING
-	if (lockf_debug & 2) {
-		lf_print("lf_split", lock1);
-		lf_print("splitting from", lock2);
-	}
+    if (lockf_debug & 2) {
+        lf_print("lf_split", lock1);
+        lf_print("splitting from", lock2);
+    }
 #endif /* LOCKF_DEBUGGING */
-	/*
+    /*
 	 * Check to see if spliting into only two pieces.
 	 */
-	if (lock1->lf_start == lock2->lf_start) {
-		lock1->lf_start = lock2->lf_end + 1;
-		lock2->lf_next = lock1;
-		return (0);
-	}
-	if (lock1->lf_end == lock2->lf_end) {
-		lock1->lf_end = lock2->lf_start - 1;
-		lock2->lf_next = lock1->lf_next;
-		lock1->lf_next = lock2;
-		return (0);
-	}
-	/*
+    if (lock1->lf_start == lock2->lf_start) {
+        lock1->lf_start = lock2->lf_end + 1;
+        lock2->lf_next = lock1;
+        return (0);
+    }
+    if (lock1->lf_end == lock2->lf_end) {
+        lock1->lf_end = lock2->lf_start - 1;
+        lock2->lf_next = lock1->lf_next;
+        lock1->lf_next = lock2;
+        return (0);
+    }
+    /*
 	 * Make a new lock consisting of the last part of
 	 * the encompassing lock
 	 */
-	MALLOC(splitlock, struct lockf *, sizeof *splitlock, M_LOCKF, M_WAITOK);
-	if (splitlock == NULL)
-		return (ENOLCK);
-	bcopy(lock1, splitlock, sizeof *splitlock);
-	splitlock->lf_start = lock2->lf_end + 1;
-	TAILQ_INIT(&splitlock->lf_blkhd);
-	lock1->lf_end = lock2->lf_start - 1;
-	/*
+    MALLOC(splitlock, struct lockf *, sizeof *splitlock, M_LOCKF, M_WAITOK);
+    if (splitlock == NULL)
+        return (ENOLCK);
+    bcopy(lock1, splitlock, sizeof *splitlock);
+    splitlock->lf_start = lock2->lf_end + 1;
+    TAILQ_INIT(&splitlock->lf_blkhd);
+    lock1->lf_end = lock2->lf_start - 1;
+    /*
 	 * OK, now link it in
 	 */
-	splitlock->lf_next = lock1->lf_next;
-	lock2->lf_next = splitlock;
-	lock1->lf_next = lock2;
+    splitlock->lf_next = lock1->lf_next;
+    lock2->lf_next = splitlock;
+    lock1->lf_next = lock2;
 
-	return (0);
+    return (0);
 }
-
 
 /*
  * lf_wakelock
@@ -1168,51 +1129,49 @@ lf_split(struct lockf *lock1, struct lockf *lock2)
  *		this operation more efficient, if heavy contention ever results
  *		in a real-world performance problem.
  */
-static void
-lf_wakelock(struct lockf *listhead, boolean_t force_all)
+static void lf_wakelock(struct lockf *listhead, boolean_t force_all)
 {
-	struct lockf *wakelock;
-	boolean_t wake_all = TRUE;
+    struct lockf *wakelock;
+    boolean_t wake_all = TRUE;
 
-	if (force_all == FALSE && (listhead->lf_flags & F_WAKE1_SAFE))
-	        wake_all = FALSE;
+    if (force_all == FALSE && (listhead->lf_flags & F_WAKE1_SAFE))
+        wake_all = FALSE;
 
-	while (!TAILQ_EMPTY(&listhead->lf_blkhd)) {
-		wakelock = TAILQ_FIRST(&listhead->lf_blkhd);
-		TAILQ_REMOVE(&listhead->lf_blkhd, wakelock, lf_block);
+    while (!TAILQ_EMPTY(&listhead->lf_blkhd)) {
+        wakelock = TAILQ_FIRST(&listhead->lf_blkhd);
+        TAILQ_REMOVE(&listhead->lf_blkhd, wakelock, lf_block);
 
-		wakelock->lf_next = NOLOCKF;
+        wakelock->lf_next = NOLOCKF;
 #ifdef LOCKF_DEBUGGING
-		if (lockf_debug & 2)
-			lf_print("lf_wakelock: awakening", wakelock);
+        if (lockf_debug & 2)
+            lf_print("lf_wakelock: awakening", wakelock);
 #endif /* LOCKF_DEBUGGING */
-		if (wake_all == FALSE) {
-			/*
+        if (wake_all == FALSE) {
+            /*
 			 * If there are items on the list head block list,
 			 * move them to the wakelock list instead, and then
 			 * correct their lf_next pointers.
 			 */
-			if (!TAILQ_EMPTY(&listhead->lf_blkhd)) {
-				TAILQ_CONCAT(&wakelock->lf_blkhd, &listhead->lf_blkhd, lf_block);
+            if (!TAILQ_EMPTY(&listhead->lf_blkhd)) {
+                TAILQ_CONCAT(&wakelock->lf_blkhd, &listhead->lf_blkhd, lf_block);
 
-			        struct lockf *tlock;
+                struct lockf *tlock;
 
-			        TAILQ_FOREACH(tlock, &wakelock->lf_blkhd, lf_block) {
-					if (TAILQ_NEXT(tlock, lf_block) == tlock) {
-						/* See rdar://10887303 */
-						panic("cycle in wakelock list");
-					}
-				        tlock->lf_next = wakelock;
-				}
-			}
-		}
-		wakeup(wakelock);
+                TAILQ_FOREACH (tlock, &wakelock->lf_blkhd, lf_block) {
+                    if (TAILQ_NEXT(tlock, lf_block) == tlock) {
+                        /* See rdar://10887303 */
+                        panic("cycle in wakelock list");
+                    }
+                    tlock->lf_next = wakelock;
+                }
+            }
+        }
+        wakeup(wakelock);
 
-		if (wake_all == FALSE)
-		        break;
-	}
+        if (wake_all == FALSE)
+            break;
+    }
 }
-
 
 #ifdef LOCKF_DEBUGGING
 /*
@@ -1226,33 +1185,32 @@ lf_wakelock(struct lockf *listhead, boolean_t force_all)
  *
  * Returns:	<void>
  */
-void
-lf_print(const char *tag, struct lockf *lock)
+void lf_print(const char *tag, struct lockf *lock)
 {
-	printf("%s: lock %p for ", tag, (void *)lock);
-	if (lock->lf_flags & F_POSIX)
-		printf("proc %ld", (long)((struct proc *)lock->lf_id)->p_pid);
-	else
-		printf("id %p", (void *)lock->lf_id);
-	if (lock->lf_vnode != 0)
-		printf(" in vno %p, %s, start 0x%016llx, end 0x%016llx",
-		    lock->lf_vnode,
-		    lock->lf_type == F_RDLCK ? "shared" :
-		    lock->lf_type == F_WRLCK ? "exclusive" :
-		    lock->lf_type == F_UNLCK ? "unlock" : "unknown",
-		    (intmax_t)lock->lf_start, (intmax_t)lock->lf_end);
-	else
-		printf(" %s, start 0x%016llx, end 0x%016llx",
-		    lock->lf_type == F_RDLCK ? "shared" :
-		    lock->lf_type == F_WRLCK ? "exclusive" :
-		    lock->lf_type == F_UNLCK ? "unlock" : "unknown",
-		    (intmax_t)lock->lf_start, (intmax_t)lock->lf_end);
-	if (!TAILQ_EMPTY(&lock->lf_blkhd))
-		printf(" block %p\n", (void *)TAILQ_FIRST(&lock->lf_blkhd));
-	else
-		printf("\n");
+    printf("%s: lock %p for ", tag, (void *)lock);
+    if (lock->lf_flags & F_POSIX)
+        printf("proc %ld", (long)((struct proc *)lock->lf_id)->p_pid);
+    else
+        printf("id %p", (void *)lock->lf_id);
+    if (lock->lf_vnode != 0)
+        printf(" in vno %p, %s, start 0x%016llx, end 0x%016llx", lock->lf_vnode,
+               lock->lf_type == F_RDLCK   ? "shared"
+               : lock->lf_type == F_WRLCK ? "exclusive"
+               : lock->lf_type == F_UNLCK ? "unlock"
+                                          : "unknown",
+               (intmax_t)lock->lf_start, (intmax_t)lock->lf_end);
+    else
+        printf(" %s, start 0x%016llx, end 0x%016llx",
+               lock->lf_type == F_RDLCK   ? "shared"
+               : lock->lf_type == F_WRLCK ? "exclusive"
+               : lock->lf_type == F_UNLCK ? "unlock"
+                                          : "unknown",
+               (intmax_t)lock->lf_start, (intmax_t)lock->lf_end);
+    if (!TAILQ_EMPTY(&lock->lf_blkhd))
+        printf(" block %p\n", (void *)TAILQ_FIRST(&lock->lf_blkhd));
+    else
+        printf("\n");
 }
-
 
 /*
  * lf_printlist DEBUG
@@ -1266,45 +1224,42 @@ lf_print(const char *tag, struct lockf *lock)
  *
  * Returns:	<void>
  */
-void
-lf_printlist(const char *tag, struct lockf *lock)
+void lf_printlist(const char *tag, struct lockf *lock)
 {
-	struct lockf *lf, *blk;
+    struct lockf *lf, *blk;
 
-	if (lock->lf_vnode == 0)
-		return;
+    if (lock->lf_vnode == 0)
+        return;
 
-	printf("%s: Lock list for vno %p:\n",
-	    tag, lock->lf_vnode);
-	for (lf = lock->lf_vnode->v_lockf; lf; lf = lf->lf_next) {
-		printf("\tlock %p for ",(void *)lf);
-		if (lf->lf_flags & F_POSIX)
-			printf("proc %ld",
-			    (long)((struct proc *)lf->lf_id)->p_pid);
-		else
-			printf("id %p", (void *)lf->lf_id);
-		printf(", %s, start 0x%016llx, end 0x%016llx",
-		    lf->lf_type == F_RDLCK ? "shared" :
-		    lf->lf_type == F_WRLCK ? "exclusive" :
-		    lf->lf_type == F_UNLCK ? "unlock" :
-		    "unknown", (intmax_t)lf->lf_start, (intmax_t)lf->lf_end);
-		TAILQ_FOREACH(blk, &lf->lf_blkhd, lf_block) {
-			printf("\n\t\tlock request %p for ", (void *)blk);
-			if (blk->lf_flags & F_POSIX)
-				printf("proc %ld",
-				    (long)((struct proc *)blk->lf_id)->p_pid);
-			else
-				printf("id %p", (void *)blk->lf_id);
-			printf(", %s, start 0x%016llx, end 0x%016llx",
-			    blk->lf_type == F_RDLCK ? "shared" :
-			    blk->lf_type == F_WRLCK ? "exclusive" :
-			    blk->lf_type == F_UNLCK ? "unlock" :
-			    "unknown", (intmax_t)blk->lf_start,
-			    (intmax_t)blk->lf_end);
-			if (!TAILQ_EMPTY(&blk->lf_blkhd))
-				panic("lf_printlist: bad list");
-		}
-		printf("\n");
-	}
+    printf("%s: Lock list for vno %p:\n", tag, lock->lf_vnode);
+    for (lf = lock->lf_vnode->v_lockf; lf; lf = lf->lf_next) {
+        printf("\tlock %p for ", (void *)lf);
+        if (lf->lf_flags & F_POSIX)
+            printf("proc %ld", (long)((struct proc *)lf->lf_id)->p_pid);
+        else
+            printf("id %p", (void *)lf->lf_id);
+        printf(", %s, start 0x%016llx, end 0x%016llx",
+               lf->lf_type == F_RDLCK   ? "shared"
+               : lf->lf_type == F_WRLCK ? "exclusive"
+               : lf->lf_type == F_UNLCK ? "unlock"
+                                        : "unknown",
+               (intmax_t)lf->lf_start, (intmax_t)lf->lf_end);
+        TAILQ_FOREACH (blk, &lf->lf_blkhd, lf_block) {
+            printf("\n\t\tlock request %p for ", (void *)blk);
+            if (blk->lf_flags & F_POSIX)
+                printf("proc %ld", (long)((struct proc *)blk->lf_id)->p_pid);
+            else
+                printf("id %p", (void *)blk->lf_id);
+            printf(", %s, start 0x%016llx, end 0x%016llx",
+                   blk->lf_type == F_RDLCK   ? "shared"
+                   : blk->lf_type == F_WRLCK ? "exclusive"
+                   : blk->lf_type == F_UNLCK ? "unlock"
+                                             : "unknown",
+                   (intmax_t)blk->lf_start, (intmax_t)blk->lf_end);
+            if (!TAILQ_EMPTY(&blk->lf_blkhd))
+                panic("lf_printlist: bad list");
+        }
+        printf("\n");
+    }
 }
 #endif /* LOCKF_DEBUGGING */

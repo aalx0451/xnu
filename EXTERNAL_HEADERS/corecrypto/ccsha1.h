@@ -13,9 +13,9 @@
 #include <corecrypto/ccdigest.h>
 #include <corecrypto/cc_config.h>
 
-#define CCSHA1_BLOCK_SIZE   64
-#define CCSHA1_OUTPUT_SIZE  20
-#define CCSHA1_STATE_SIZE   20
+#define CCSHA1_BLOCK_SIZE 64
+#define CCSHA1_OUTPUT_SIZE 20
+#define CCSHA1_STATE_SIZE 20
 
 /* sha1 selector */
 const struct ccdigest_info *ccsha1_di(void);
@@ -23,9 +23,7 @@ const struct ccdigest_info *ccsha1_di(void);
 extern const uint32_t ccsha1_initial_state[5];
 
 /* shared between several implementations */
-void ccsha1_final(const struct ccdigest_info *di, ccdigest_ctx_t,
-                  unsigned char *digest);
-
+void ccsha1_final(const struct ccdigest_info *di, ccdigest_ctx_t, unsigned char *digest);
 
 /* Implementations */
 extern const struct ccdigest_info ccsha1_ltc_di;

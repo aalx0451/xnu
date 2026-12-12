@@ -32,7 +32,6 @@
  *
  */
 
-
 #ifndef _IOKIT_APPLEMACIO_H
 #define _IOKIT_APPLEMACIO_H
 
@@ -44,36 +43,36 @@ class AppleMacIO : public IOService
 {
     OSDeclareAbstractStructors(AppleMacIO);
 
-    IOService *		fNub;
-    IOMemoryMap *	fMemory;
+    IOService *fNub;
+    IOMemoryMap *fMemory;
 
-    struct ExpansionData { };
+    struct ExpansionData {
+    };
     ExpansionData *fReserved;
-    
-protected:
-    virtual bool selfTest( void );
 
-public:
-    virtual bool start(	IOService * provider );
+  protected:
+    virtual bool selfTest(void);
 
-    virtual IOService * createNub( IORegistryEntry * from );
+  public:
+    virtual bool start(IOService *provider);
 
-    virtual void processNub( IOService * nub );
+    virtual IOService *createNub(IORegistryEntry *from);
 
-    virtual void publishBelow( IORegistryEntry * root );
+    virtual void processNub(IOService *nub);
 
-    virtual const char * deleteList( void );
-    virtual const char * excludeList( void );
+    virtual void publishBelow(IORegistryEntry *root);
 
-    virtual bool compareNubName( const IOService * nub, OSString * name,
-				 OSString ** matched = 0 ) const;
+    virtual const char *deleteList(void);
+    virtual const char *excludeList(void);
 
-    virtual IOReturn getNubResources( IOService * nub );
+    virtual bool compareNubName(const IOService *nub, OSString *name, OSString **matched = 0) const;
 
-    OSMetaClassDeclareReservedUnused(AppleMacIO,  0);
-    OSMetaClassDeclareReservedUnused(AppleMacIO,  1);
-    OSMetaClassDeclareReservedUnused(AppleMacIO,  2);
-    OSMetaClassDeclareReservedUnused(AppleMacIO,  3);
+    virtual IOReturn getNubResources(IOService *nub);
+
+    OSMetaClassDeclareReservedUnused(AppleMacIO, 0);
+    OSMetaClassDeclareReservedUnused(AppleMacIO, 1);
+    OSMetaClassDeclareReservedUnused(AppleMacIO, 2);
+    OSMetaClassDeclareReservedUnused(AppleMacIO, 3);
 };
 
 #endif /* ! _IOKIT_APPLEMACIO_H */

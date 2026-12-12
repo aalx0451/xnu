@@ -114,24 +114,23 @@
 #include <mach/mach_port.h>
 
 #if CONFIG_PROTECT
-#include <sys/cprotect.h>
+    #include <sys/cprotect.h>
 #endif
 #include <hfs/hfs.h>
 
-kern_return_t ipc_object_copyin(ipc_space_t, mach_port_name_t,
-    mach_msg_type_name_t, ipc_port_t *);
+kern_return_t ipc_object_copyin(ipc_space_t, mach_port_name_t, mach_msg_type_name_t, ipc_port_t *);
 void ipc_port_release_send(ipc_port_t);
 
 struct psemnode;
 struct pshmnode;
 
-static int finishdup(proc_t p,
-    struct filedesc *fdp, int old, int new, int flags, int32_t *retval);
+static int finishdup(proc_t p, struct filedesc *fdp, int old, int new, int flags, int32_t *retval);
 
-int falloc_locked(proc_t p, struct fileproc **resultfp, int *resultfd, vfs_context_t ctx, int locked);
-void fg_drop(struct fileproc * fp);
+int falloc_locked(proc_t p, struct fileproc **resultfp, int *resultfd, vfs_context_t ctx,
+                  int locked);
+void fg_drop(struct fileproc *fp);
 void fg_free(struct fileglob *fg);
-void fg_ref(struct fileproc * fp);
+void fg_ref(struct fileproc *fp);
 void fileport_releasefg(struct fileglob *fg);
 
 /* flags for close_internal_locked */
@@ -141,14 +140,12 @@ static int close_internal_locked(struct proc *p, int fd, struct fileproc *fp, in
 static int closef_finish(struct fileproc *fp, struct fileglob *fg, proc_t p, vfs_context_t ctx);
 
 /* We don't want these exported */
-__private_extern__
-int open1(vfs_context_t, struct nameidata *, int, struct vnode_attr *, int32_t *);
+__private_extern__ int open1(vfs_context_t, struct nameidata *, int, struct vnode_attr *,
+                             int32_t *);
 
-__private_extern__
-int unlink1(vfs_context_t, struct nameidata *, int);
+__private_extern__ int unlink1(vfs_context_t, struct nameidata *, int);
 
-static void _fdrelse(struct proc * p, int fd);
-
+static void _fdrelse(struct proc *p, int fd);
 
 extern void file_lock_init(void) __attribute__((section("__TEXT, initcode")));
 extern int kqueue_stat(struct fileproc *fp, void *ub, int isstat4, proc_t p);
@@ -156,7 +153,7 @@ extern int kqueue_stat(struct fileproc *fp, void *ub, int isstat4, proc_t p);
 extern int soo_stat(struct socket *so, void *ub, int isstat64);
 #endif /* SOCKETS */
 
-extern kauth_scope_t	kauth_scope_fileop;
+extern kauth_scope_t kauth_scope_fileop;
 
 extern int cs_debug;
 
@@ -173,17 +170,15 @@ extern struct wait_queue select_conflict_queue;
 /*
  * Descriptor management.
  */
-struct fmsglist fmsghead;	/* head of list of open files */
-struct fmsglist fmsg_ithead;	/* head of list of open files */
-int nfiles;			/* actual number of open files */
+struct fmsglist fmsghead;    /* head of list of open files */
+struct fmsglist fmsg_ithead; /* head of list of open files */
+int nfiles;                  /* actual number of open files */
 
+lck_grp_attr_t *file_lck_grp_attr;
+lck_grp_t *file_lck_grp;
+lck_attr_t *file_lck_attr;
 
-lck_grp_attr_t * file_lck_grp_attr;
-lck_grp_t * file_lck_grp;
-lck_attr_t * file_lck_attr;
-
-lck_mtx_t * uipc_lock;
-
+lck_mtx_t *uipc_lock;
 
 /*
  * file_lock_init
@@ -196,20 +191,18 @@ lck_mtx_t * uipc_lock;
  *
  * Notes:	Called at system startup from bsd_init().
  */
-void
-file_lock_init(void)
+void file_lock_init(void)
 {
-	/* allocate file lock group attribute and group */
-	file_lck_grp_attr= lck_grp_attr_alloc_init();
+    /* allocate file lock group attribute and group */
+    file_lck_grp_attr = lck_grp_attr_alloc_init();
 
-	file_lck_grp = lck_grp_alloc_init("file",  file_lck_grp_attr);
+    file_lck_grp = lck_grp_alloc_init("file", file_lck_grp_attr);
 
-	/* Allocate file lock attribute */
-	file_lck_attr = lck_attr_alloc_init();
+    /* Allocate file lock attribute */
+    file_lck_attr = lck_attr_alloc_init();
 
-	uipc_lock = lck_mtx_alloc_init(file_lck_grp, file_lck_attr);
+    uipc_lock = lck_mtx_alloc_init(file_lck_grp, file_lck_attr);
 }
-
 
 /*
  * proc_fdlock, proc_fdlock_spin
@@ -224,24 +217,20 @@ file_lock_init(void)
  * Notes:	The lock is initialized in forkproc() and destroyed in
  *		reap_child_process().
  */
-void
-proc_fdlock(proc_t p)
+void proc_fdlock(proc_t p)
 {
-	lck_mtx_lock(&p->p_fdmlock);
+    lck_mtx_lock(&p->p_fdmlock);
 }
 
-void
-proc_fdlock_spin(proc_t p)
+void proc_fdlock_spin(proc_t p)
 {
-	lck_mtx_lock_spin(&p->p_fdmlock);
+    lck_mtx_lock_spin(&p->p_fdmlock);
 }
 
-void
-proc_fdlock_assert(proc_t p, int assertflags)
+void proc_fdlock_assert(proc_t p, int assertflags)
 {
-	lck_mtx_assert(&p->p_fdmlock, assertflags);
+    lck_mtx_assert(&p->p_fdmlock, assertflags);
 }
-
 
 /*
  * proc_fdunlock
@@ -252,17 +241,14 @@ proc_fdlock_assert(proc_t p, int assertflags)
  *
  * Returns:	void
  */
-void
-proc_fdunlock(proc_t p)
+void proc_fdunlock(proc_t p)
 {
-	lck_mtx_unlock(&p->p_fdmlock);
+    lck_mtx_unlock(&p->p_fdmlock);
 }
-
 
 /*
  * System calls on descriptors.
  */
-
 
 /*
  * getdtablesize
@@ -277,61 +263,53 @@ proc_fdunlock(proc_t p)
  * Implicit returns:
  *		*retval (modified)		Size of dtable
  */
-int
-getdtablesize(proc_t p, __unused struct getdtablesize_args *uap, int32_t *retval)
+int getdtablesize(proc_t p, __unused struct getdtablesize_args *uap, int32_t *retval)
 {
-	proc_fdlock_spin(p);
-	*retval = min((int)p->p_rlimit[RLIMIT_NOFILE].rlim_cur, maxfiles);
-	proc_fdunlock(p);
+    proc_fdlock_spin(p);
+    *retval = min((int)p->p_rlimit[RLIMIT_NOFILE].rlim_cur, maxfiles);
+    proc_fdunlock(p);
 
-	return (0);
+    return (0);
 }
 
-
-void
-procfdtbl_reservefd(struct proc * p, int fd)
+void procfdtbl_reservefd(struct proc *p, int fd)
 {
-	p->p_fd->fd_ofiles[fd] = NULL;
-        p->p_fd->fd_ofileflags[fd] |= UF_RESERVED;
+    p->p_fd->fd_ofiles[fd] = NULL;
+    p->p_fd->fd_ofileflags[fd] |= UF_RESERVED;
 }
 
-void
-procfdtbl_markclosefd(struct proc * p, int fd)
+void procfdtbl_markclosefd(struct proc *p, int fd)
 {
-        p->p_fd->fd_ofileflags[fd] |= (UF_RESERVED | UF_CLOSING);
+    p->p_fd->fd_ofileflags[fd] |= (UF_RESERVED | UF_CLOSING);
 }
 
-void
-procfdtbl_releasefd(struct proc * p, int fd, struct fileproc * fp)
+void procfdtbl_releasefd(struct proc *p, int fd, struct fileproc *fp)
 {
-	if (fp != NULL)
-        	p->p_fd->fd_ofiles[fd] = fp;
-        p->p_fd->fd_ofileflags[fd] &= ~UF_RESERVED;
-	if ((p->p_fd->fd_ofileflags[fd] & UF_RESVWAIT) == UF_RESVWAIT) {
-		p->p_fd->fd_ofileflags[fd] &= ~UF_RESVWAIT;
-		wakeup(&p->p_fd);
-	}
+    if (fp != NULL)
+        p->p_fd->fd_ofiles[fd] = fp;
+    p->p_fd->fd_ofileflags[fd] &= ~UF_RESERVED;
+    if ((p->p_fd->fd_ofileflags[fd] & UF_RESVWAIT) == UF_RESVWAIT) {
+        p->p_fd->fd_ofileflags[fd] &= ~UF_RESVWAIT;
+        wakeup(&p->p_fd);
+    }
 }
 
-void 
-procfdtbl_waitfd(struct proc * p, int fd)
+void procfdtbl_waitfd(struct proc *p, int fd)
 {
-        p->p_fd->fd_ofileflags[fd] |= UF_RESVWAIT;
-	msleep(&p->p_fd, &p->p_fdmlock, PRIBIO, "ftbl_waitfd", NULL);
+    p->p_fd->fd_ofileflags[fd] |= UF_RESVWAIT;
+    msleep(&p->p_fd, &p->p_fdmlock, PRIBIO, "ftbl_waitfd", NULL);
 }
 
-
-void
-procfdtbl_clearfd(struct proc * p, int fd)
+void procfdtbl_clearfd(struct proc *p, int fd)
 {
-	int waiting;
+    int waiting;
 
-	waiting = (p->p_fd->fd_ofileflags[fd] & UF_RESVWAIT);
-	p->p_fd->fd_ofiles[fd] = NULL;       
-	p->p_fd->fd_ofileflags[fd] = 0;
-	if ( waiting == UF_RESVWAIT) {
-		wakeup(&p->p_fd);
-	}
+    waiting = (p->p_fd->fd_ofileflags[fd] & UF_RESVWAIT);
+    p->p_fd->fd_ofiles[fd] = NULL;
+    p->p_fd->fd_ofileflags[fd] = 0;
+    if (waiting == UF_RESVWAIT) {
+        wakeup(&p->p_fd);
+    }
 }
 
 /*
@@ -348,102 +326,89 @@ procfdtbl_clearfd(struct proc * p, int fd)
  * Locks:	Assumes proc_fdlock for process pointing to fdp is held by
  *		the caller
  */
-static void
-_fdrelse(struct proc * p, int fd)
+static void _fdrelse(struct proc *p, int fd)
 {
-	struct filedesc *fdp = p->p_fd;
-	int nfd = 0;
+    struct filedesc *fdp = p->p_fd;
+    int nfd = 0;
 
-	if (fd < fdp->fd_freefile)
-		fdp->fd_freefile = fd;
+    if (fd < fdp->fd_freefile)
+        fdp->fd_freefile = fd;
 #if DIAGNOSTIC
-	if (fd > fdp->fd_lastfile)
- 		panic("fdrelse: fd_lastfile inconsistent");
+    if (fd > fdp->fd_lastfile)
+        panic("fdrelse: fd_lastfile inconsistent");
 #endif
-	procfdtbl_clearfd(p, fd);
+    procfdtbl_clearfd(p, fd);
 
-	while ((nfd = fdp->fd_lastfile) > 0 &&
-			fdp->fd_ofiles[nfd] == NULL &&
-			!(fdp->fd_ofileflags[nfd] & UF_RESERVED))
-		fdp->fd_lastfile--;
+    while ((nfd = fdp->fd_lastfile) > 0 && fdp->fd_ofiles[nfd] == NULL &&
+           !(fdp->fd_ofileflags[nfd] & UF_RESERVED))
+        fdp->fd_lastfile--;
 }
 
-
-int
-fd_rdwr(
-	int fd,
-	enum uio_rw rw,
-	uint64_t base,
-	int64_t len,
-	enum uio_seg segflg,
-	off_t	offset,
-	int	io_flg,
-	int64_t *aresid)
+int fd_rdwr(int fd, enum uio_rw rw, uint64_t base, int64_t len, enum uio_seg segflg, off_t offset,
+            int io_flg, int64_t *aresid)
 {
-        struct fileproc *fp;
-	proc_t	p;
-        int error = 0;
-	int flags = 0;
-	int spacetype;
-	uio_t auio = NULL;
-	char uio_buf[ UIO_SIZEOF(1) ];
-	struct vfs_context context = *(vfs_context_current());
+    struct fileproc *fp;
+    proc_t p;
+    int error = 0;
+    int flags = 0;
+    int spacetype;
+    uio_t auio = NULL;
+    char uio_buf[UIO_SIZEOF(1)];
+    struct vfs_context context = *(vfs_context_current());
 
-	p = current_proc();
+    p = current_proc();
 
-        error = fp_lookup(p, fd, &fp, 0);
-        if (error)
-                return(error);
+    error = fp_lookup(p, fd, &fp, 0);
+    if (error)
+        return (error);
 
-	if (fp->f_type != DTYPE_VNODE && fp->f_type != DTYPE_PIPE && fp->f_type != DTYPE_SOCKET) {
-		error = EINVAL;
-		goto out;
-	}
-	if (rw == UIO_WRITE && !(fp->f_flag & FWRITE)) {
-                error = EBADF;
-		goto out;
-	}
-	
-	if (rw == UIO_READ && !(fp->f_flag & FREAD)) {
-    		error = EBADF;
-    		goto out;
-	}
-	
-	context.vc_ucred = fp->f_fglob->fg_cred;
+    if (fp->f_type != DTYPE_VNODE && fp->f_type != DTYPE_PIPE && fp->f_type != DTYPE_SOCKET) {
+        error = EINVAL;
+        goto out;
+    }
+    if (rw == UIO_WRITE && !(fp->f_flag & FWRITE)) {
+        error = EBADF;
+        goto out;
+    }
 
-	if (UIO_SEG_IS_USER_SPACE(segflg))
-		spacetype = proc_is64bit(p) ? UIO_USERSPACE64 : UIO_USERSPACE32;
-	else
-		spacetype = UIO_SYSSPACE;
+    if (rw == UIO_READ && !(fp->f_flag & FREAD)) {
+        error = EBADF;
+        goto out;
+    }
 
-	auio = uio_createwithbuffer(1, offset, spacetype, rw, &uio_buf[0], sizeof(uio_buf));
+    context.vc_ucred = fp->f_fglob->fg_cred;
 
-	uio_addiov(auio, base, len);
+    if (UIO_SEG_IS_USER_SPACE(segflg))
+        spacetype = proc_is64bit(p) ? UIO_USERSPACE64 : UIO_USERSPACE32;
+    else
+        spacetype = UIO_SYSSPACE;
 
-	if ( !(io_flg & IO_APPEND))
-		flags = FOF_OFFSET;
+    auio = uio_createwithbuffer(1, offset, spacetype, rw, &uio_buf[0], sizeof(uio_buf));
 
-	if (rw == UIO_WRITE)
-		error = fo_write(fp, auio, flags, &context);
-	else
-		error = fo_read(fp, auio, flags, &context);
+    uio_addiov(auio, base, len);
 
-	if (aresid)
-		*aresid = uio_resid(auio);
-	else {
-		if (uio_resid(auio) && error == 0)
-			error = EIO;
-	}
+    if (!(io_flg & IO_APPEND))
+        flags = FOF_OFFSET;
+
+    if (rw == UIO_WRITE)
+        error = fo_write(fp, auio, flags, &context);
+    else
+        error = fo_read(fp, auio, flags, &context);
+
+    if (aresid)
+        *aresid = uio_resid(auio);
+    else {
+        if (uio_resid(auio) && error == 0)
+            error = EIO;
+    }
 out:
-        if (rw == UIO_WRITE && error == 0)
-                fp_drop_written(p, fd, fp);
-        else
-                fp_drop(p, fd, fp, 0);
+    if (rw == UIO_WRITE && error == 0)
+        fp_drop_written(p, fd, fp);
+    else
+        fp_drop(p, fd, fp, 0);
 
-	return error;
+    return error;
 }
-
-
 
 /*
  * dup
@@ -460,29 +425,28 @@ out:
  * Implicit returns:
  *		*retval (modified)		The new descriptor
  */
-int
-dup(proc_t p, struct dup_args *uap, int32_t *retval)
+int dup(proc_t p, struct dup_args *uap, int32_t *retval)
 {
-	struct filedesc *fdp = p->p_fd;
-	int old = uap->fd;
-	int new, error;
-	struct fileproc *fp;
+    struct filedesc *fdp = p->p_fd;
+    int old = uap->fd;
+    int new, error;
+    struct fileproc *fp;
 
-	proc_fdlock(p);
-	if ( (error = fp_lookup(p, old, &fp, 1)) ) {
-		proc_fdunlock(p);
-		return(error);
-	}
-	if ( (error = fdalloc(p, 0, &new)) ) {
-		fp_drop(p, old, fp, 1);
-		proc_fdunlock(p);
-		return (error);
-	}
-	error = finishdup(p, fdp, old, new, 0, retval);
-	fp_drop(p, old, fp, 1);
-	proc_fdunlock(p);
+    proc_fdlock(p);
+    if ((error = fp_lookup(p, old, &fp, 1))) {
+        proc_fdunlock(p);
+        return (error);
+    }
+    if ((error = fdalloc(p, 0, &new))) {
+        fp_drop(p, old, fp, 1);
+        proc_fdunlock(p);
+        return (error);
+    }
+    error = finishdup(p, fdp, old, new, 0, retval);
+    fp_drop(p, old, fp, 1);
+    proc_fdunlock(p);
 
-	return (error);
+    return (error);
 }
 
 /*
@@ -501,90 +465,84 @@ dup(proc_t p, struct dup_args *uap, int32_t *retval)
  * Implicit returns:
  *		*retval (modified)		The new descriptor
  */
-int
-dup2(proc_t p, struct dup2_args *uap, int32_t *retval)
+int dup2(proc_t p, struct dup2_args *uap, int32_t *retval)
 {
-	struct filedesc *fdp = p->p_fd;
-	int old = uap->from, new = uap->to;
-	int i, error;
-	struct fileproc *fp, *nfp;
+    struct filedesc *fdp = p->p_fd;
+    int old = uap->from, new = uap->to;
+    int i, error;
+    struct fileproc *fp, *nfp;
 
-	proc_fdlock(p);
+    proc_fdlock(p);
 
 startover:
-	if ( (error = fp_lookup(p, old, &fp, 1)) ) {
-		proc_fdunlock(p);
-		return(error);
-	}
-	if (new < 0 ||
-		(rlim_t)new >= p->p_rlimit[RLIMIT_NOFILE].rlim_cur ||
-	    new >= maxfiles) {
-		fp_drop(p, old, fp, 1);
-		proc_fdunlock(p);
-		return (EBADF);
-	}
-	if (old == new) {
-		fp_drop(p, old, fp, 1);
-		*retval = new;
-		proc_fdunlock(p);
-		return (0);
-	}
-	if (new < 0 || new >= fdp->fd_nfiles) {
-		if ( (error = fdalloc(p, new, &i)) ) {
-			fp_drop(p, old, fp, 1);
-			proc_fdunlock(p);
-			return (error);
-		}
-		if (new != i) {
-			fdrelse(p, i);
-			goto closeit;
-		}
-	} else {
-closeit:
-		while ((fdp->fd_ofileflags[new] & UF_RESERVED) == UF_RESERVED)  {
-				fp_drop(p, old, fp, 1);
-				procfdtbl_waitfd(p, new);
+    if ((error = fp_lookup(p, old, &fp, 1))) {
+        proc_fdunlock(p);
+        return (error);
+    }
+    if (new < 0 || (rlim_t)new >= p->p_rlimit[RLIMIT_NOFILE].rlim_cur || new >= maxfiles) {
+        fp_drop(p, old, fp, 1);
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    if (old == new) {
+        fp_drop(p, old, fp, 1);
+        *retval = new;
+        proc_fdunlock(p);
+        return (0);
+    }
+    if (new < 0 || new >= fdp->fd_nfiles) {
+        if ((error = fdalloc(p, new, &i))) {
+            fp_drop(p, old, fp, 1);
+            proc_fdunlock(p);
+            return (error);
+        }
+        if (new != i) {
+            fdrelse(p, i);
+            goto closeit;
+        }
+    } else {
+    closeit:
+        while ((fdp->fd_ofileflags[new] & UF_RESERVED) == UF_RESERVED) {
+            fp_drop(p, old, fp, 1);
+            procfdtbl_waitfd(p, new);
 #if DIAGNOSTIC
-				proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
+            proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
 #endif
-				goto startover;
-		}
+            goto startover;
+        }
 
-		if ((fdp->fd_ofiles[new] != NULL) &&
-		    ((error = fp_lookup(p, new, &nfp, 1)) == 0)) {
-			fp_drop(p, old, fp, 1);
-			(void)close_internal_locked(p, new, nfp, FD_DUP2RESV);
+        if ((fdp->fd_ofiles[new] != NULL) && ((error = fp_lookup(p, new, &nfp, 1)) == 0)) {
+            fp_drop(p, old, fp, 1);
+            (void)close_internal_locked(p, new, nfp, FD_DUP2RESV);
 #if DIAGNOSTIC
-			proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
+            proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
 #endif
-			procfdtbl_clearfd(p, new);
-			goto startover;
-		} else  {
+            procfdtbl_clearfd(p, new);
+            goto startover;
+        } else {
 #if DIAGNOSTIC
-			if (fdp->fd_ofiles[new] != NULL)
-				panic("dup2: no ref on fileproc %d", new);
+            if (fdp->fd_ofiles[new] != NULL)
+                panic("dup2: no ref on fileproc %d", new);
 #endif
-			procfdtbl_reservefd(p, new);
-		}
+            procfdtbl_reservefd(p, new);
+        }
 
 #if DIAGNOSTIC
-		proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
+        proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
 #endif
-
-	}
+    }
 #if DIAGNOSTIC
-	if (fdp->fd_ofiles[new] != 0)
-		panic("dup2: overwriting fd_ofiles with new %d", new);
-	if ((fdp->fd_ofileflags[new] & UF_RESERVED) == 0)
-		panic("dup2: unreserved fileflags with new %d", new);
+    if (fdp->fd_ofiles[new] != 0)
+        panic("dup2: overwriting fd_ofiles with new %d", new);
+    if ((fdp->fd_ofileflags[new] & UF_RESERVED) == 0)
+        panic("dup2: unreserved fileflags with new %d", new);
 #endif
-	error = finishdup(p, fdp, old, new, 0, retval);
-	fp_drop(p, old, fp, 1);
-	proc_fdunlock(p);
+    error = finishdup(p, fdp, old, new, 0, retval);
+    fp_drop(p, old, fp, 1);
+    proc_fdunlock(p);
 
-	return(error);
+    return (error);
 }
-
 
 /*
  * fcntl
@@ -607,13 +565,11 @@ closeit:
  *		tests for cancellation prior to performing a potentially
  *		blocking operation.
  */
-int
-fcntl(proc_t p, struct fcntl_args *uap, int32_t *retval)
+int fcntl(proc_t p, struct fcntl_args *uap, int32_t *retval)
 {
-	__pthread_testcancel(1);
-	return(fcntl_nocancel(p, (struct fcntl_nocancel_args *)uap, retval));
+    __pthread_testcancel(1);
+    return (fcntl_nocancel(p, (struct fcntl_nocancel_args *)uap, retval));
 }
-
 
 /*
  * fcntl_nocancel
@@ -668,41 +624,39 @@ fcntl(proc_t p, struct fcntl_args *uap, int32_t *retval)
  * Implicit returns:
  *		*retval (modified)		fcntl return value (if any)
  */
-int
-fcntl_nocancel(proc_t p, struct fcntl_nocancel_args *uap, int32_t *retval)
+int fcntl_nocancel(proc_t p, struct fcntl_nocancel_args *uap, int32_t *retval)
 {
-	int fd = uap->fd;
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc *fp;
-	char *pop;
-	struct vnode *vp = NULLVP;	/* for AUDIT_ARG() at end */
-	int i, tmp, error, error2, flg = F_POSIX;
-	struct flock fl;
-	struct vfs_context context;
-	off_t offset;
-	int newmin;
-	daddr64_t lbn, bn;
-	unsigned int fflag;
-	user_addr_t argp;
-	boolean_t is64bit;
+    int fd = uap->fd;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc *fp;
+    char *pop;
+    struct vnode *vp = NULLVP; /* for AUDIT_ARG() at end */
+    int i, tmp, error, error2, flg = F_POSIX;
+    struct flock fl;
+    struct vfs_context context;
+    off_t offset;
+    int newmin;
+    daddr64_t lbn, bn;
+    unsigned int fflag;
+    user_addr_t argp;
+    boolean_t is64bit;
 
-	AUDIT_ARG(fd, uap->fd);
-	AUDIT_ARG(cmd, uap->cmd);
+    AUDIT_ARG(fd, uap->fd);
+    AUDIT_ARG(cmd, uap->cmd);
 
-	proc_fdlock(p);
-	if ( (error = fp_lookup(p, fd, &fp, 1)) ) {
-		proc_fdunlock(p);
-		return(error);
-	}
-	context.vc_thread = current_thread();
-	context.vc_ucred = fp->f_cred;
+    proc_fdlock(p);
+    if ((error = fp_lookup(p, fd, &fp, 1))) {
+        proc_fdunlock(p);
+        return (error);
+    }
+    context.vc_thread = current_thread();
+    context.vc_ucred = fp->f_cred;
 
-	is64bit = proc_is64bit(p);
-	if (is64bit) {
-		argp = uap->arg;
-	}
-	else {
-		/*
+    is64bit = proc_is64bit(p);
+    if (is64bit) {
+        argp = uap->arg;
+    } else {
+        /*
 		 * Since the arg parameter is defined as a long but may be
 		 * either a long or a pointer we must take care to handle
 		 * sign extension issues.  Our sys call munger will sign
@@ -711,1340 +665,1305 @@ fcntl_nocancel(proc_t p, struct fcntl_nocancel_args *uap, int32_t *retval)
 		 * from a 32-bit process we lop off the top 32-bits to avoid
 		 * getting the wrong address
 		 */
-		argp = CAST_USER_ADDR_T((uint32_t)uap->arg);
-	}
+        argp = CAST_USER_ADDR_T((uint32_t)uap->arg);
+    }
 
-	pop = &fdp->fd_ofileflags[fd];
-
-#if CONFIG_MACF
-	error = mac_file_check_fcntl(proc_ucred(p), fp->f_fglob, uap->cmd,
-	    uap->arg);
-	if (error)
-		goto out;
-#endif
-
-	switch (uap->cmd) {
-
-	case F_DUPFD:
-	case F_DUPFD_CLOEXEC:
-		newmin = CAST_DOWN_EXPLICIT(int, uap->arg); /* arg is an int, so we won't lose bits */
-		AUDIT_ARG(value32, newmin);
-		if ((u_int)newmin >= p->p_rlimit[RLIMIT_NOFILE].rlim_cur ||
-		    newmin >= maxfiles) {
-			error = EINVAL;
-			goto out;
-		}
-		if ( (error = fdalloc(p, newmin, &i)) )
-			goto out;
-		error = finishdup(p, fdp, fd, i,
-		    uap->cmd == F_DUPFD_CLOEXEC ? UF_EXCLOSE : 0, retval);
-		goto out;
-
-	case F_GETFD:
-		*retval = (*pop & UF_EXCLOSE)? 1 : 0;
-		error = 0;
-		goto out;
-
-	case F_SETFD:
-		AUDIT_ARG(value32, uap->arg);
-		*pop = (*pop &~ UF_EXCLOSE) |
-			(uap->arg & 1)? UF_EXCLOSE : 0;
-		error = 0;
-		goto out;
-
-	case F_GETFL:
-		*retval = OFLAGS(fp->f_flag);
-		error = 0;
-		goto out;
-
-	case F_SETFL:
-		fp->f_flag &= ~FCNTLFLAGS;
-		tmp = CAST_DOWN_EXPLICIT(int, uap->arg); /* arg is an int, so we won't lose bits */
-		AUDIT_ARG(value32, tmp);
-		fp->f_flag |= FFLAGS(tmp) & FCNTLFLAGS;
-		tmp = fp->f_flag & FNONBLOCK;
-		error = fo_ioctl(fp, FIONBIO, (caddr_t)&tmp, &context);
-		if (error)
-			goto out;
-		tmp = fp->f_flag & FASYNC;
-		error = fo_ioctl(fp, FIOASYNC, (caddr_t)&tmp, &context);
-		if (!error)
-			goto out;
-		fp->f_flag &= ~FNONBLOCK;
-		tmp = 0;
-		(void)fo_ioctl(fp, FIONBIO, (caddr_t)&tmp, &context);
-		goto out;
-
-	case F_GETOWN:
-		if (fp->f_type == DTYPE_SOCKET) {
-			*retval = ((struct socket *)fp->f_data)->so_pgid;
-			error = 0;
-			goto out;
-		}
-		error = fo_ioctl(fp, (int)TIOCGPGRP, (caddr_t)retval, &context);
-		*retval = -*retval;
-		goto out;
-
-	case F_SETOWN:
-		tmp = CAST_DOWN_EXPLICIT(pid_t, uap->arg); /* arg is an int, so we won't lose bits */
-		AUDIT_ARG(value32, tmp);
-		if (fp->f_type == DTYPE_SOCKET) {
-			((struct socket *)fp->f_data)->so_pgid = tmp;
-			error =0;
-			goto out;
-		}
-		if (fp->f_type == DTYPE_PIPE) {
-			error =  fo_ioctl(fp, TIOCSPGRP, (caddr_t)&tmp, &context);
-			goto out;
-		}
-
-		if (tmp <= 0) {
-			tmp = -tmp;
-		} else {
-			proc_t p1 = proc_find(tmp);
-			if (p1 == 0) {
-				error = ESRCH;
-				goto out;
-			}
-			tmp = (int)p1->p_pgrpid;
-			proc_rele(p1);
-		}
-		error =  fo_ioctl(fp, (int)TIOCSPGRP, (caddr_t)&tmp, &context);
-		goto out;
-
-	case F_SETNOSIGPIPE:
-		tmp = CAST_DOWN_EXPLICIT(int, uap->arg);
-		if (fp->f_type == DTYPE_SOCKET) {
-			error = sock_setsockopt((struct socket *)fp->f_data,
-			    SOL_SOCKET, SO_NOSIGPIPE, &tmp, sizeof (tmp));
-		} else {
-			struct fileglob *fg = fp->f_fglob;
-
-			lck_mtx_lock_spin(&fg->fg_lock);
-			if (tmp)
-				fg->fg_lflags |= FG_NOSIGPIPE;
-			else
-				fg->fg_lflags &= FG_NOSIGPIPE;
-			lck_mtx_unlock(&fg->fg_lock);
-			error = 0;
-		}
-		goto out;
-
-	case F_GETNOSIGPIPE:
-		if (fp->f_type == DTYPE_SOCKET) {
-			int retsize = sizeof (*retval);
-			error = sock_getsockopt((struct socket *)fp->f_data,
-			    SOL_SOCKET, SO_NOSIGPIPE, retval, &retsize);
-		} else {
-			*retval = (fp->f_fglob->fg_lflags & FG_NOSIGPIPE) ?
-				1 : 0;
-			error = 0;
-		}
-		goto out;
-
-	case F_SETLKW:
-		flg |= F_WAIT;
-		/* Fall into F_SETLK */
-
-	case F_SETLK:
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-
-		fflag = fp->f_flag;
-		offset = fp->f_offset;
-		proc_fdunlock(p);
-
-		/* Copy in the lock structure */
-		error = copyin(argp, (caddr_t)&fl, sizeof(fl));
-		if (error) {
-			goto outdrop;
-		}
-
-		volatile off_t affected_lock_area_set = 0;
-		affected_lock_area_set = fl.l_start + offset;
-		if ((fl.l_whence == SEEK_CUR) && (affected_lock_area_set < fl.l_start)) {
-		    error = EOVERFLOW;
-		    goto outdrop;
-		}
-
-		if ( (error = vnode_getwithref(vp)) ) {
-			goto outdrop;
-		}
-		if (fl.l_whence == SEEK_CUR)
-			fl.l_start += offset;
+    pop = &fdp->fd_ofileflags[fd];
 
 #if CONFIG_MACF
-		error = mac_file_check_lock(proc_ucred(p), fp->f_fglob,
-		    F_SETLK, &fl);
-		if (error) {
-			(void)vnode_put(vp);
-			goto outdrop;
-		}
+    error = mac_file_check_fcntl(proc_ucred(p), fp->f_fglob, uap->cmd, uap->arg);
+    if (error)
+        goto out;
 #endif
-		switch (fl.l_type) {
 
-		case F_RDLCK:
-			if ((fflag & FREAD) == 0) {
-				(void)vnode_put(vp);
-				error = EBADF;
-				goto outdrop;
-			}
-			// XXX UInt32 unsafe for LP64 kernel
-			OSBitOrAtomic(P_LADVLOCK, &p->p_ladvflag);
-			error = VNOP_ADVLOCK(vp, (caddr_t)p, F_SETLK, &fl, flg, &context);
-			(void)vnode_put(vp);
-			goto outdrop;
+    switch (uap->cmd) {
 
-		case F_WRLCK:
-			if ((fflag & FWRITE) == 0) {
-				(void)vnode_put(vp);
-				error = EBADF;
-				goto outdrop;
-			}
-			// XXX UInt32 unsafe for LP64 kernel
-			OSBitOrAtomic(P_LADVLOCK, &p->p_ladvflag);
-			error = VNOP_ADVLOCK(vp, (caddr_t)p, F_SETLK, &fl, flg, &context);
-			(void)vnode_put(vp);
-			goto outdrop;
+    case F_DUPFD:
+    case F_DUPFD_CLOEXEC:
+        newmin = CAST_DOWN_EXPLICIT(int, uap->arg); /* arg is an int, so we won't lose bits */
+        AUDIT_ARG(value32, newmin);
+        if ((u_int)newmin >= p->p_rlimit[RLIMIT_NOFILE].rlim_cur || newmin >= maxfiles) {
+            error = EINVAL;
+            goto out;
+        }
+        if ((error = fdalloc(p, newmin, &i)))
+            goto out;
+        error = finishdup(p, fdp, fd, i, uap->cmd == F_DUPFD_CLOEXEC ? UF_EXCLOSE : 0, retval);
+        goto out;
 
-		case F_UNLCK:
-			error = VNOP_ADVLOCK(vp, (caddr_t)p, F_UNLCK, &fl,
-				F_POSIX, &context);
-			(void)vnode_put(vp);
-			goto outdrop;
+    case F_GETFD:
+        *retval = (*pop & UF_EXCLOSE) ? 1 : 0;
+        error = 0;
+        goto out;
 
-		default:
-			(void)vnode_put(vp);
-			error = EINVAL;
-			goto outdrop;
-		}
+    case F_SETFD:
+        AUDIT_ARG(value32, uap->arg);
+        *pop = (*pop & ~UF_EXCLOSE) | (uap->arg & 1) ? UF_EXCLOSE : 0;
+        error = 0;
+        goto out;
 
-	case F_GETLK:
+    case F_GETFL:
+        *retval = OFLAGS(fp->f_flag);
+        error = 0;
+        goto out;
+
+    case F_SETFL:
+        fp->f_flag &= ~FCNTLFLAGS;
+        tmp = CAST_DOWN_EXPLICIT(int, uap->arg); /* arg is an int, so we won't lose bits */
+        AUDIT_ARG(value32, tmp);
+        fp->f_flag |= FFLAGS(tmp) & FCNTLFLAGS;
+        tmp = fp->f_flag & FNONBLOCK;
+        error = fo_ioctl(fp, FIONBIO, (caddr_t)&tmp, &context);
+        if (error)
+            goto out;
+        tmp = fp->f_flag & FASYNC;
+        error = fo_ioctl(fp, FIOASYNC, (caddr_t)&tmp, &context);
+        if (!error)
+            goto out;
+        fp->f_flag &= ~FNONBLOCK;
+        tmp = 0;
+        (void)fo_ioctl(fp, FIONBIO, (caddr_t)&tmp, &context);
+        goto out;
+
+    case F_GETOWN:
+        if (fp->f_type == DTYPE_SOCKET) {
+            *retval = ((struct socket *)fp->f_data)->so_pgid;
+            error = 0;
+            goto out;
+        }
+        error = fo_ioctl(fp, (int)TIOCGPGRP, (caddr_t)retval, &context);
+        *retval = -*retval;
+        goto out;
+
+    case F_SETOWN:
+        tmp = CAST_DOWN_EXPLICIT(pid_t, uap->arg); /* arg is an int, so we won't lose bits */
+        AUDIT_ARG(value32, tmp);
+        if (fp->f_type == DTYPE_SOCKET) {
+            ((struct socket *)fp->f_data)->so_pgid = tmp;
+            error = 0;
+            goto out;
+        }
+        if (fp->f_type == DTYPE_PIPE) {
+            error = fo_ioctl(fp, TIOCSPGRP, (caddr_t)&tmp, &context);
+            goto out;
+        }
+
+        if (tmp <= 0) {
+            tmp = -tmp;
+        } else {
+            proc_t p1 = proc_find(tmp);
+            if (p1 == 0) {
+                error = ESRCH;
+                goto out;
+            }
+            tmp = (int)p1->p_pgrpid;
+            proc_rele(p1);
+        }
+        error = fo_ioctl(fp, (int)TIOCSPGRP, (caddr_t)&tmp, &context);
+        goto out;
+
+    case F_SETNOSIGPIPE:
+        tmp = CAST_DOWN_EXPLICIT(int, uap->arg);
+        if (fp->f_type == DTYPE_SOCKET) {
+            error = sock_setsockopt((struct socket *)fp->f_data, SOL_SOCKET, SO_NOSIGPIPE, &tmp,
+                                    sizeof(tmp));
+        } else {
+            struct fileglob *fg = fp->f_fglob;
+
+            lck_mtx_lock_spin(&fg->fg_lock);
+            if (tmp)
+                fg->fg_lflags |= FG_NOSIGPIPE;
+            else
+                fg->fg_lflags &= FG_NOSIGPIPE;
+            lck_mtx_unlock(&fg->fg_lock);
+            error = 0;
+        }
+        goto out;
+
+    case F_GETNOSIGPIPE:
+        if (fp->f_type == DTYPE_SOCKET) {
+            int retsize = sizeof(*retval);
+            error = sock_getsockopt((struct socket *)fp->f_data, SOL_SOCKET, SO_NOSIGPIPE, retval,
+                                    &retsize);
+        } else {
+            *retval = (fp->f_fglob->fg_lflags & FG_NOSIGPIPE) ? 1 : 0;
+            error = 0;
+        }
+        goto out;
+
+    case F_SETLKW:
+        flg |= F_WAIT;
+        /* Fall into F_SETLK */
+
+    case F_SETLK:
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+
+        fflag = fp->f_flag;
+        offset = fp->f_offset;
+        proc_fdunlock(p);
+
+        /* Copy in the lock structure */
+        error = copyin(argp, (caddr_t)&fl, sizeof(fl));
+        if (error) {
+            goto outdrop;
+        }
+
+        volatile off_t affected_lock_area_set = 0;
+        affected_lock_area_set = fl.l_start + offset;
+        if ((fl.l_whence == SEEK_CUR) && (affected_lock_area_set < fl.l_start)) {
+            error = EOVERFLOW;
+            goto outdrop;
+        }
+
+        if ((error = vnode_getwithref(vp))) {
+            goto outdrop;
+        }
+        if (fl.l_whence == SEEK_CUR)
+            fl.l_start += offset;
+
+#if CONFIG_MACF
+        error = mac_file_check_lock(proc_ucred(p), fp->f_fglob, F_SETLK, &fl);
+        if (error) {
+            (void)vnode_put(vp);
+            goto outdrop;
+        }
+#endif
+        switch (fl.l_type) {
+
+        case F_RDLCK:
+            if ((fflag & FREAD) == 0) {
+                (void)vnode_put(vp);
+                error = EBADF;
+                goto outdrop;
+            }
+            // XXX UInt32 unsafe for LP64 kernel
+            OSBitOrAtomic(P_LADVLOCK, &p->p_ladvflag);
+            error = VNOP_ADVLOCK(vp, (caddr_t)p, F_SETLK, &fl, flg, &context);
+            (void)vnode_put(vp);
+            goto outdrop;
+
+        case F_WRLCK:
+            if ((fflag & FWRITE) == 0) {
+                (void)vnode_put(vp);
+                error = EBADF;
+                goto outdrop;
+            }
+            // XXX UInt32 unsafe for LP64 kernel
+            OSBitOrAtomic(P_LADVLOCK, &p->p_ladvflag);
+            error = VNOP_ADVLOCK(vp, (caddr_t)p, F_SETLK, &fl, flg, &context);
+            (void)vnode_put(vp);
+            goto outdrop;
+
+        case F_UNLCK:
+            error = VNOP_ADVLOCK(vp, (caddr_t)p, F_UNLCK, &fl, F_POSIX, &context);
+            (void)vnode_put(vp);
+            goto outdrop;
+
+        default:
+            (void)vnode_put(vp);
+            error = EINVAL;
+            goto outdrop;
+        }
+
+    case F_GETLK:
 #if CONFIG_EMBEDDED
-	case F_GETLKPID:
+    case F_GETLKPID:
 #endif
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
 
-		offset = fp->f_offset;
-		proc_fdunlock(p);
+        offset = fp->f_offset;
+        proc_fdunlock(p);
 
-		/* Copy in the lock structure */
-		error = copyin(argp, (caddr_t)&fl, sizeof(fl));
-		if (error)
-			goto outdrop;
+        /* Copy in the lock structure */
+        error = copyin(argp, (caddr_t)&fl, sizeof(fl));
+        if (error)
+            goto outdrop;
 
-		volatile off_t affected_lock_area_end = 0;
-		affected_lock_area_end = fl.l_start + offset;
-		/* Check starting byte and ending byte for EOVERFLOW in SEEK_CUR */
-		/* and ending byte for EOVERFLOW in SEEK_SET */
-		if (((fl.l_whence == SEEK_CUR) && 
-		     ((affected_lock_area_end < fl.l_start) ||
-		      ((fl.l_len > 0) && (affected_lock_area_end + fl.l_len - 1 < affected_lock_area_end)))) ||
-		    ((fl.l_whence == SEEK_SET) && (fl.l_len > 0) && (fl.l_start + fl.l_len - 1 < fl.l_start)))
-		{
-			/* lf_advlock doesn't check start/end for F_GETLK if file has no locks */
-			error = EOVERFLOW;
-			goto outdrop;
-		}
+        volatile off_t affected_lock_area_end = 0;
+        affected_lock_area_end = fl.l_start + offset;
+        /* Check starting byte and ending byte for EOVERFLOW in SEEK_CUR */
+        /* and ending byte for EOVERFLOW in SEEK_SET */
+        if (((fl.l_whence == SEEK_CUR) &&
+             ((affected_lock_area_end < fl.l_start) ||
+              ((fl.l_len > 0) &&
+               (affected_lock_area_end + fl.l_len - 1 < affected_lock_area_end)))) ||
+            ((fl.l_whence == SEEK_SET) && (fl.l_len > 0) &&
+             (fl.l_start + fl.l_len - 1 < fl.l_start))) {
+            /* lf_advlock doesn't check start/end for F_GETLK if file has no locks */
+            error = EOVERFLOW;
+            goto outdrop;
+        }
 
-		if ((fl.l_whence == SEEK_SET) && (fl.l_start < 0)) {
-			error = EINVAL;
-			goto outdrop;
-		}
+        if ((fl.l_whence == SEEK_SET) && (fl.l_start < 0)) {
+            error = EINVAL;
+            goto outdrop;
+        }
 
-		switch (fl.l_type) {
-		case F_RDLCK:
-		case F_UNLCK:
-		case F_WRLCK:
-			break;
-		default:
-			error = EINVAL;
-			goto outdrop;
-		}
+        switch (fl.l_type) {
+        case F_RDLCK:
+        case F_UNLCK:
+        case F_WRLCK:
+            break;
+        default:
+            error = EINVAL;
+            goto outdrop;
+        }
 
-		switch (fl.l_whence) {
-		case SEEK_CUR:
-		case SEEK_SET:
-		case SEEK_END:
-			break;
-		default:
-			error = EINVAL;
-			goto outdrop;
-		}
+        switch (fl.l_whence) {
+        case SEEK_CUR:
+        case SEEK_SET:
+        case SEEK_END:
+            break;
+        default:
+            error = EINVAL;
+            goto outdrop;
+        }
 
-		if ( (error = vnode_getwithref(vp)) == 0 ) {
-			if (fl.l_whence == SEEK_CUR)
-			        fl.l_start += offset;
+        if ((error = vnode_getwithref(vp)) == 0) {
+            if (fl.l_whence == SEEK_CUR)
+                fl.l_start += offset;
 
 #if CONFIG_MACF
-			error = mac_file_check_lock(proc_ucred(p), fp->f_fglob,
-			    uap->cmd, &fl);
-			if (error == 0)
+            error = mac_file_check_lock(proc_ucred(p), fp->f_fglob, uap->cmd, &fl);
+            if (error == 0)
 #endif
-			error = VNOP_ADVLOCK(vp, (caddr_t)p, uap->cmd, &fl, F_POSIX, &context);
+                error = VNOP_ADVLOCK(vp, (caddr_t)p, uap->cmd, &fl, F_POSIX, &context);
 
-			(void)vnode_put(vp);
+            (void)vnode_put(vp);
 
-			if (error == 0)
-				error = copyout((caddr_t)&fl, argp, sizeof(fl));
-		}
-		goto outdrop;
+            if (error == 0)
+                error = copyout((caddr_t)&fl, argp, sizeof(fl));
+        }
+        goto outdrop;
 
-	case F_PREALLOCATE: {
-		fstore_t alloc_struct;    /* structure for allocate command */
-		u_int32_t alloc_flags = 0;
+    case F_PREALLOCATE: {
+        fstore_t alloc_struct; /* structure for allocate command */
+        u_int32_t alloc_flags = 0;
 
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
 
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-		/* make sure that we have write permission */
-		if ((fp->f_flag & FWRITE) == 0) {
-			error = EBADF;
-			goto outdrop;
-		}
+        /* make sure that we have write permission */
+        if ((fp->f_flag & FWRITE) == 0) {
+            error = EBADF;
+            goto outdrop;
+        }
 
-		error = copyin(argp, (caddr_t)&alloc_struct, sizeof(alloc_struct));
-		if (error)
-			goto outdrop;
+        error = copyin(argp, (caddr_t)&alloc_struct, sizeof(alloc_struct));
+        if (error)
+            goto outdrop;
 
-		/* now set the space allocated to 0 */
-		alloc_struct.fst_bytesalloc = 0;
-		
-		/*
+        /* now set the space allocated to 0 */
+        alloc_struct.fst_bytesalloc = 0;
+
+        /*
 		 * Do some simple parameter checking
 		 */
 
-		/* set up the flags */
+        /* set up the flags */
 
-		alloc_flags |= PREALLOCATE;
-		
-		if (alloc_struct.fst_flags & F_ALLOCATECONTIG)
-			alloc_flags |= ALLOCATECONTIG;
+        alloc_flags |= PREALLOCATE;
 
-		if (alloc_struct.fst_flags & F_ALLOCATEALL)
-			alloc_flags |= ALLOCATEALL;
+        if (alloc_struct.fst_flags & F_ALLOCATECONTIG)
+            alloc_flags |= ALLOCATECONTIG;
 
-		/*
+        if (alloc_struct.fst_flags & F_ALLOCATEALL)
+            alloc_flags |= ALLOCATEALL;
+
+        /*
 		 * Do any position mode specific stuff.  The only
 		 * position mode  supported now is PEOFPOSMODE
 		 */
 
-		switch (alloc_struct.fst_posmode) {
-	
-		case F_PEOFPOSMODE:
-			if (alloc_struct.fst_offset != 0) {
-				error = EINVAL;
-				goto outdrop;
-			}
+        switch (alloc_struct.fst_posmode) {
 
-			alloc_flags |= ALLOCATEFROMPEOF;
-			break;
+        case F_PEOFPOSMODE:
+            if (alloc_struct.fst_offset != 0) {
+                error = EINVAL;
+                goto outdrop;
+            }
 
-		case F_VOLPOSMODE:
-			if (alloc_struct.fst_offset <= 0) {
-				error = EINVAL;
-				goto outdrop;
-			}
+            alloc_flags |= ALLOCATEFROMPEOF;
+            break;
 
-			alloc_flags |= ALLOCATEFROMVOL;
-			break;
+        case F_VOLPOSMODE:
+            if (alloc_struct.fst_offset <= 0) {
+                error = EINVAL;
+                goto outdrop;
+            }
 
-		default: {
-			error = EINVAL;
-			goto outdrop;
-			}
-		}
-		if ( (error = vnode_getwithref(vp)) == 0 ) {
-		        /*
+            alloc_flags |= ALLOCATEFROMVOL;
+            break;
+
+        default: {
+            error = EINVAL;
+            goto outdrop;
+        }
+        }
+        if ((error = vnode_getwithref(vp)) == 0) {
+            /*
 			 * call allocate to get the space
 			 */
-		        error = VNOP_ALLOCATE(vp,alloc_struct.fst_length,alloc_flags,
-					      &alloc_struct.fst_bytesalloc, alloc_struct.fst_offset,
-					      &context);
-			(void)vnode_put(vp);
+            error = VNOP_ALLOCATE(vp, alloc_struct.fst_length, alloc_flags,
+                                  &alloc_struct.fst_bytesalloc, alloc_struct.fst_offset, &context);
+            (void)vnode_put(vp);
 
-			error2 = copyout((caddr_t)&alloc_struct, argp, sizeof(alloc_struct));
+            error2 = copyout((caddr_t)&alloc_struct, argp, sizeof(alloc_struct));
 
-			if (error == 0)
-				error = error2;
-		}
-		goto outdrop;
-		
-		}
-	case F_SETSIZE:
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+            if (error == 0)
+                error = error2;
+        }
+        goto outdrop;
+    }
+    case F_SETSIZE:
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-		error = copyin(argp, (caddr_t)&offset, sizeof (off_t));
-		if (error)
-			goto outdrop;
-		AUDIT_ARG(value64, offset);
+        error = copyin(argp, (caddr_t)&offset, sizeof(off_t));
+        if (error)
+            goto outdrop;
+        AUDIT_ARG(value64, offset);
 
-		error = vnode_getwithref(vp);
-		if (error)
-			goto outdrop;
+        error = vnode_getwithref(vp);
+        if (error)
+            goto outdrop;
 
 #if CONFIG_MACF
-		error = mac_vnode_check_truncate(&context,
-		    fp->f_fglob->fg_cred, vp);
-		if (error) {
-			(void)vnode_put(vp);
-			goto outdrop;
-		}
+        error = mac_vnode_check_truncate(&context, fp->f_fglob->fg_cred, vp);
+        if (error) {
+            (void)vnode_put(vp);
+            goto outdrop;
+        }
 #endif
-		/*
+        /*
 		 * Make sure that we are root.  Growing a file
 		 * without zero filling the data is a security hole 
 		 * root would have access anyway so we'll allow it
 		 */
-		if (!is_suser()) {
-			error = EACCES;
-		} else {
-			/*
+        if (!is_suser()) {
+            error = EACCES;
+        } else {
+            /*
 			 * set the file size
 			 */
-			error = vnode_setsize(vp, offset, IO_NOZEROFILL,
-			    &context);
-		}
+            error = vnode_setsize(vp, offset, IO_NOZEROFILL, &context);
+        }
 
-		(void)vnode_put(vp);
-		goto outdrop;
+        (void)vnode_put(vp);
+        goto outdrop;
 
-	case F_RDAHEAD:
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		if (uap->arg)
-		        fp->f_fglob->fg_flag &= ~FNORDAHEAD;
-		else
-		        fp->f_fglob->fg_flag |= FNORDAHEAD;
+    case F_RDAHEAD:
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        if (uap->arg)
+            fp->f_fglob->fg_flag &= ~FNORDAHEAD;
+        else
+            fp->f_fglob->fg_flag |= FNORDAHEAD;
 
-		goto out;
+        goto out;
 
-	case F_NOCACHE:
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		if (uap->arg)
-		        fp->f_fglob->fg_flag |= FNOCACHE;
-		else
-		        fp->f_fglob->fg_flag &= ~FNOCACHE;
+    case F_NOCACHE:
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        if (uap->arg)
+            fp->f_fglob->fg_flag |= FNOCACHE;
+        else
+            fp->f_fglob->fg_flag &= ~FNOCACHE;
 
-		goto out;
+        goto out;
 
-	case F_NODIRECT:
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		if (uap->arg)
-		        fp->f_fglob->fg_flag |= FNODIRECT;
-		else
-		        fp->f_fglob->fg_flag &= ~FNODIRECT;
+    case F_NODIRECT:
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        if (uap->arg)
+            fp->f_fglob->fg_flag |= FNODIRECT;
+        else
+            fp->f_fglob->fg_flag &= ~FNODIRECT;
 
-		goto out;
+        goto out;
 
-	case F_SINGLE_WRITER:
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		if (uap->arg)
-		        fp->f_fglob->fg_flag |= FSINGLE_WRITER;
-		else
-		        fp->f_fglob->fg_flag &= ~FSINGLE_WRITER;
+    case F_SINGLE_WRITER:
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        if (uap->arg)
+            fp->f_fglob->fg_flag |= FSINGLE_WRITER;
+        else
+            fp->f_fglob->fg_flag &= ~FSINGLE_WRITER;
 
-		goto out;
+        goto out;
 
-	case F_GLOBAL_NOCACHE:
-	        if (fp->f_type != DTYPE_VNODE) {
-		        error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+    case F_GLOBAL_NOCACHE:
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-		if ( (error = vnode_getwithref(vp)) == 0 ) {
+        if ((error = vnode_getwithref(vp)) == 0) {
 
-		        *retval = vnode_isnocache(vp);
+            *retval = vnode_isnocache(vp);
 
-			if (uap->arg)
-			        vnode_setnocache(vp);
-			else
-			        vnode_clearnocache(vp);
+            if (uap->arg)
+                vnode_setnocache(vp);
+            else
+                vnode_clearnocache(vp);
 
-			(void)vnode_put(vp);
-		}
-		goto outdrop;
+            (void)vnode_put(vp);
+        }
+        goto outdrop;
 
-	case F_CHECK_OPENEVT:
-	        if (fp->f_type != DTYPE_VNODE) {
-		        error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+    case F_CHECK_OPENEVT:
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-		if ( (error = vnode_getwithref(vp)) == 0 ) {
+        if ((error = vnode_getwithref(vp)) == 0) {
 
-		        *retval = vnode_is_openevt(vp);
+            *retval = vnode_is_openevt(vp);
 
-			if (uap->arg)
-			        vnode_set_openevt(vp);
-			else
-			        vnode_clear_openevt(vp);
+            if (uap->arg)
+                vnode_set_openevt(vp);
+            else
+                vnode_clear_openevt(vp);
 
-			(void)vnode_put(vp);
-		}
-		goto outdrop;
+            (void)vnode_put(vp);
+        }
+        goto outdrop;
 
-	case F_RDADVISE: {
-		struct radvisory ra_struct;
+    case F_RDADVISE: {
+        struct radvisory ra_struct;
 
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-		if ( (error = copyin(argp, (caddr_t)&ra_struct, sizeof(ra_struct))) )
-			goto outdrop;
-		if ( (error = vnode_getwithref(vp)) == 0 ) {
-		        error = VNOP_IOCTL(vp, F_RDADVISE, (caddr_t)&ra_struct, 0, &context);
+        if ((error = copyin(argp, (caddr_t)&ra_struct, sizeof(ra_struct))))
+            goto outdrop;
+        if ((error = vnode_getwithref(vp)) == 0) {
+            error = VNOP_IOCTL(vp, F_RDADVISE, (caddr_t)&ra_struct, 0, &context);
 
-			(void)vnode_put(vp);
-		}
-		goto outdrop;
-		}
+            (void)vnode_put(vp);
+        }
+        goto outdrop;
+    }
 
-        case F_FLUSH_DATA:
+    case F_FLUSH_DATA:
 
-                if (fp->f_type != DTYPE_VNODE) {
-                        error = EBADF;
-                        goto out;
-                }
-                vp = (struct vnode *)fp->f_data;
-                proc_fdunlock(p);
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-                if ( (error = vnode_getwithref(vp)) == 0 ) {
-                        error = cluster_push(vp, 0);
+        if ((error = vnode_getwithref(vp)) == 0) {
+            error = cluster_push(vp, 0);
 
-                        (void)vnode_put(vp);
-                }
-                goto outdrop;
+            (void)vnode_put(vp);
+        }
+        goto outdrop;
 
-	case F_LOG2PHYS:
-	case F_LOG2PHYS_EXT: {
-		struct log2phys l2p_struct;    /* structure for allocate command */
-		int devBlockSize;
+    case F_LOG2PHYS:
+    case F_LOG2PHYS_EXT: {
+        struct log2phys l2p_struct; /* structure for allocate command */
+        int devBlockSize;
 
-		off_t file_offset = 0;
-		size_t a_size = 0;
-		size_t run = 0;
+        off_t file_offset = 0;
+        size_t a_size = 0;
+        size_t run = 0;
 
-		if (uap->cmd == F_LOG2PHYS_EXT) {
-			error = copyin(argp, (caddr_t)&l2p_struct, sizeof(l2p_struct));
-			if (error)
-				goto out;
-			file_offset = l2p_struct.l2p_devoffset;
-		} else {
-			file_offset = fp->f_offset;
-		}
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
-		if ( (error = vnode_getwithref(vp)) ) {
-			goto outdrop;
-		}
-		error = VNOP_OFFTOBLK(vp, file_offset, &lbn);
-		if (error) {
-			(void)vnode_put(vp);
-			goto outdrop;
-		}
-		error = VNOP_BLKTOOFF(vp, lbn, &offset);
-		if (error) {
-			(void)vnode_put(vp);
-			goto outdrop;
-		}
-		devBlockSize = vfs_devblocksize(vnode_mount(vp));
-		if (uap->cmd == F_LOG2PHYS_EXT) {
-			a_size = l2p_struct.l2p_contigbytes;
-		} else {
-			a_size = devBlockSize;
-		}
-		
-		error = VNOP_BLOCKMAP(vp, offset, a_size, &bn, &run, NULL, 0, &context);
+        if (uap->cmd == F_LOG2PHYS_EXT) {
+            error = copyin(argp, (caddr_t)&l2p_struct, sizeof(l2p_struct));
+            if (error)
+                goto out;
+            file_offset = l2p_struct.l2p_devoffset;
+        } else {
+            file_offset = fp->f_offset;
+        }
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
+        if ((error = vnode_getwithref(vp))) {
+            goto outdrop;
+        }
+        error = VNOP_OFFTOBLK(vp, file_offset, &lbn);
+        if (error) {
+            (void)vnode_put(vp);
+            goto outdrop;
+        }
+        error = VNOP_BLKTOOFF(vp, lbn, &offset);
+        if (error) {
+            (void)vnode_put(vp);
+            goto outdrop;
+        }
+        devBlockSize = vfs_devblocksize(vnode_mount(vp));
+        if (uap->cmd == F_LOG2PHYS_EXT) {
+            a_size = l2p_struct.l2p_contigbytes;
+        } else {
+            a_size = devBlockSize;
+        }
 
-		(void)vnode_put(vp);
+        error = VNOP_BLOCKMAP(vp, offset, a_size, &bn, &run, NULL, 0, &context);
 
-		if (!error) {
-			l2p_struct.l2p_flags = 0;	/* for now */
-			if (uap->cmd == F_LOG2PHYS_EXT) {
-				l2p_struct.l2p_contigbytes = run - (file_offset - offset);
-			} else {
-				l2p_struct.l2p_contigbytes = 0;	/* for now */
-			}
-			l2p_struct.l2p_devoffset = bn * devBlockSize;
-			l2p_struct.l2p_devoffset += file_offset - offset;
-			error = copyout((caddr_t)&l2p_struct, argp, sizeof(l2p_struct));
-		}
-		goto outdrop;
-		}
-	case F_GETPATH: {
-		char *pathbufp;
-		int pathlen;
+        (void)vnode_put(vp);
 
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+        if (!error) {
+            l2p_struct.l2p_flags = 0; /* for now */
+            if (uap->cmd == F_LOG2PHYS_EXT) {
+                l2p_struct.l2p_contigbytes = run - (file_offset - offset);
+            } else {
+                l2p_struct.l2p_contigbytes = 0; /* for now */
+            }
+            l2p_struct.l2p_devoffset = bn * devBlockSize;
+            l2p_struct.l2p_devoffset += file_offset - offset;
+            error = copyout((caddr_t)&l2p_struct, argp, sizeof(l2p_struct));
+        }
+        goto outdrop;
+    }
+    case F_GETPATH: {
+        char *pathbufp;
+        int pathlen;
 
-		pathlen = MAXPATHLEN;
-		MALLOC(pathbufp, char *, pathlen, M_TEMP, M_WAITOK);
-		if (pathbufp == NULL) {
-			error = ENOMEM;
-			goto outdrop;
-		}
-		if ( (error = vnode_getwithref(vp)) == 0 ) {
-		        error = vn_getpath(vp, pathbufp, &pathlen);
-		        (void)vnode_put(vp);
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-			if (error == 0)
-			        error = copyout((caddr_t)pathbufp, argp, pathlen);
-		}
-		FREE(pathbufp, M_TEMP);
-		goto outdrop;
-	}
+        pathlen = MAXPATHLEN;
+        MALLOC(pathbufp, char *, pathlen, M_TEMP, M_WAITOK);
+        if (pathbufp == NULL) {
+            error = ENOMEM;
+            goto outdrop;
+        }
+        if ((error = vnode_getwithref(vp)) == 0) {
+            error = vn_getpath(vp, pathbufp, &pathlen);
+            (void)vnode_put(vp);
 
-	case F_PATHPKG_CHECK: {
-		char *pathbufp;
-		size_t pathlen;
+            if (error == 0)
+                error = copyout((caddr_t)pathbufp, argp, pathlen);
+        }
+        FREE(pathbufp, M_TEMP);
+        goto outdrop;
+    }
 
-		if (fp->f_type != DTYPE_VNODE) {
-		        error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+    case F_PATHPKG_CHECK: {
+        char *pathbufp;
+        size_t pathlen;
 
-		pathlen = MAXPATHLEN;
-		pathbufp = kalloc(MAXPATHLEN);
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-		if ( (error = copyinstr(argp, pathbufp, MAXPATHLEN, &pathlen)) == 0 ) {
-		        if ( (error = vnode_getwithref(vp)) == 0 ) {
-				AUDIT_ARG(text, pathbufp);
-			        error = vn_path_package_check(vp, pathbufp, pathlen, retval);
+        pathlen = MAXPATHLEN;
+        pathbufp = kalloc(MAXPATHLEN);
 
-				(void)vnode_put(vp);
-			}
-		}
-		kfree(pathbufp, MAXPATHLEN);
-		goto outdrop;
-	}
+        if ((error = copyinstr(argp, pathbufp, MAXPATHLEN, &pathlen)) == 0) {
+            if ((error = vnode_getwithref(vp)) == 0) {
+                AUDIT_ARG(text, pathbufp);
+                error = vn_path_package_check(vp, pathbufp, pathlen, retval);
 
-	case F_CHKCLEAN:   // used by regression tests to see if all dirty pages got cleaned by fsync()
-	case F_FULLFSYNC:  // fsync + flush the journal + DKIOCSYNCHRONIZECACHE
-	case F_FREEZE_FS:  // freeze all other fs operations for the fs of this fd
-	case F_THAW_FS: {  // thaw all frozen fs operations for the fs of this fd
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+                (void)vnode_put(vp);
+            }
+        }
+        kfree(pathbufp, MAXPATHLEN);
+        goto outdrop;
+    }
 
-		if ( (error = vnode_getwithref(vp)) == 0 ) {
-		        error = VNOP_IOCTL(vp, uap->cmd, (caddr_t)NULL, 0, &context);
+    case F_CHKCLEAN:  // used by regression tests to see if all dirty pages got cleaned by fsync()
+    case F_FULLFSYNC: // fsync + flush the journal + DKIOCSYNCHRONIZECACHE
+    case F_FREEZE_FS: // freeze all other fs operations for the fs of this fd
+    case F_THAW_FS: { // thaw all frozen fs operations for the fs of this fd
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-			(void)vnode_put(vp);
-		}
-		break;
-	}
+        if ((error = vnode_getwithref(vp)) == 0) {
+            error = VNOP_IOCTL(vp, uap->cmd, (caddr_t)NULL, 0, &context);
 
-	/*
+            (void)vnode_put(vp);
+        }
+        break;
+    }
+
+    /*
 	 * SPI (private) for opening a file starting from a dir fd
 	 */
-	case F_OPENFROM: {
-		struct user_fopenfrom fopen;
-		struct vnode_attr va;
-		struct nameidata nd;
-		int cmode;
+    case F_OPENFROM: {
+        struct user_fopenfrom fopen;
+        struct vnode_attr va;
+        struct nameidata nd;
+        int cmode;
 
-		/* Check if this isn't a valid file descriptor */
-		if ((fp->f_type != DTYPE_VNODE) ||
-		    (fp->f_flag & FREAD) == 0) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+        /* Check if this isn't a valid file descriptor */
+        if ((fp->f_type != DTYPE_VNODE) || (fp->f_flag & FREAD) == 0) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-		if (vnode_getwithref(vp)) {
-			error = ENOENT;
-			goto outdrop;
-		}
-		
-		/* Only valid for directories */
-		if (vp->v_type != VDIR) {
-			vnode_put(vp);
-			error = ENOTDIR;
-			goto outdrop;
-		}
+        if (vnode_getwithref(vp)) {
+            error = ENOENT;
+            goto outdrop;
+        }
 
-		/* Get flags, mode and pathname arguments. */
-		if (IS_64BIT_PROCESS(p)) {
-			error = copyin(argp, &fopen, sizeof(fopen));
-		} else {
-			struct user32_fopenfrom fopen32;
+        /* Only valid for directories */
+        if (vp->v_type != VDIR) {
+            vnode_put(vp);
+            error = ENOTDIR;
+            goto outdrop;
+        }
 
-			error = copyin(argp, &fopen32, sizeof(fopen32));
-			fopen.o_flags = fopen32.o_flags;
-			fopen.o_mode = fopen32.o_mode;
-			fopen.o_pathname = CAST_USER_ADDR_T(fopen32.o_pathname);
-		}
-		if (error) {
-			vnode_put(vp);
-			goto outdrop;
-		}
-		AUDIT_ARG(fflags, fopen.o_flags);
-		AUDIT_ARG(mode, fopen.o_mode);
-		VATTR_INIT(&va);
-		/* Mask off all but regular access permissions */
-		cmode = ((fopen.o_mode &~ fdp->fd_cmask) & ALLPERMS) & ~S_ISTXT;
-		VATTR_SET(&va, va_mode, cmode & ACCESSPERMS);
+        /* Get flags, mode and pathname arguments. */
+        if (IS_64BIT_PROCESS(p)) {
+            error = copyin(argp, &fopen, sizeof(fopen));
+        } else {
+            struct user32_fopenfrom fopen32;
 
-		/* Start the lookup relative to the file descriptor's vnode. */
-		NDINIT(&nd, LOOKUP, OP_OPEN, USEDVP | FOLLOW | AUDITVNPATH1, UIO_USERSPACE,
-		       fopen.o_pathname, &context);
-		nd.ni_dvp = vp;
+            error = copyin(argp, &fopen32, sizeof(fopen32));
+            fopen.o_flags = fopen32.o_flags;
+            fopen.o_mode = fopen32.o_mode;
+            fopen.o_pathname = CAST_USER_ADDR_T(fopen32.o_pathname);
+        }
+        if (error) {
+            vnode_put(vp);
+            goto outdrop;
+        }
+        AUDIT_ARG(fflags, fopen.o_flags);
+        AUDIT_ARG(mode, fopen.o_mode);
+        VATTR_INIT(&va);
+        /* Mask off all but regular access permissions */
+        cmode = ((fopen.o_mode & ~fdp->fd_cmask) & ALLPERMS) & ~S_ISTXT;
+        VATTR_SET(&va, va_mode, cmode & ACCESSPERMS);
 
-		error = open1(&context, &nd, fopen.o_flags, &va, retval);
+        /* Start the lookup relative to the file descriptor's vnode. */
+        NDINIT(&nd, LOOKUP, OP_OPEN, USEDVP | FOLLOW | AUDITVNPATH1, UIO_USERSPACE,
+               fopen.o_pathname, &context);
+        nd.ni_dvp = vp;
 
-		vnode_put(vp);
-		break;
-	}
-	/*
+        error = open1(&context, &nd, fopen.o_flags, &va, retval);
+
+        vnode_put(vp);
+        break;
+    }
+    /*
 	 * SPI (private) for unlinking a file starting from a dir fd
 	 */
-	case F_UNLINKFROM: {
-		struct nameidata nd;
-		user_addr_t pathname;
+    case F_UNLINKFROM: {
+        struct nameidata nd;
+        user_addr_t pathname;
 
-		/* Check if this isn't a valid file descriptor */
-		if ((fp->f_type != DTYPE_VNODE) ||
-		    (fp->f_flag & FREAD) == 0) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+        /* Check if this isn't a valid file descriptor */
+        if ((fp->f_type != DTYPE_VNODE) || (fp->f_flag & FREAD) == 0) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-		if (vnode_getwithref(vp)) {
-			error = ENOENT;
-			goto outdrop;
-		}
-		
-		/* Only valid for directories */
-		if (vp->v_type != VDIR) {
-			vnode_put(vp);
-			error = ENOTDIR;
-			goto outdrop;
-		}
+        if (vnode_getwithref(vp)) {
+            error = ENOENT;
+            goto outdrop;
+        }
 
-		/* Get flags, mode and pathname arguments. */
-		if (IS_64BIT_PROCESS(p)) {
-			pathname = (user_addr_t)argp;
-		} else {
-			pathname = CAST_USER_ADDR_T(argp);
-		}
+        /* Only valid for directories */
+        if (vp->v_type != VDIR) {
+            vnode_put(vp);
+            error = ENOTDIR;
+            goto outdrop;
+        }
 
-		/* Start the lookup relative to the file descriptor's vnode. */
-		NDINIT(&nd, DELETE, OP_UNLINK, USEDVP | AUDITVNPATH1, UIO_USERSPACE,
-		       pathname, &context);
-		nd.ni_dvp = vp;
+        /* Get flags, mode and pathname arguments. */
+        if (IS_64BIT_PROCESS(p)) {
+            pathname = (user_addr_t)argp;
+        } else {
+            pathname = CAST_USER_ADDR_T(argp);
+        }
 
-		error = unlink1(&context, &nd, 0);
-		
-		vnode_put(vp);
-		break;
+        /* Start the lookup relative to the file descriptor's vnode. */
+        NDINIT(&nd, DELETE, OP_UNLINK, USEDVP | AUDITVNPATH1, UIO_USERSPACE, pathname, &context);
+        nd.ni_dvp = vp;
 
-	}
+        error = unlink1(&context, &nd, 0);
 
-	case F_ADDSIGS:
-	case F_ADDFILESIGS:
-	{
-		struct user_fsignatures fs;
-		kern_return_t kr;
-		vm_offset_t kernel_blob_addr;
-		vm_size_t kernel_blob_size;
+        vnode_put(vp);
+        break;
+    }
 
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
-		error = vnode_getwithref(vp);
-		if (error)
-			goto outdrop;
+    case F_ADDSIGS:
+    case F_ADDFILESIGS: {
+        struct user_fsignatures fs;
+        kern_return_t kr;
+        vm_offset_t kernel_blob_addr;
+        vm_size_t kernel_blob_size;
 
-		if (IS_64BIT_PROCESS(p)) {
-			error = copyin(argp, &fs, sizeof (fs));
-		} else {
-			struct user32_fsignatures fs32;
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
+        error = vnode_getwithref(vp);
+        if (error)
+            goto outdrop;
 
-			error = copyin(argp, &fs32, sizeof (fs32));
-			fs.fs_file_start = fs32.fs_file_start;
-			fs.fs_blob_start = CAST_USER_ADDR_T(fs32.fs_blob_start);
-			fs.fs_blob_size = fs32.fs_blob_size;
-		}
+        if (IS_64BIT_PROCESS(p)) {
+            error = copyin(argp, &fs, sizeof(fs));
+        } else {
+            struct user32_fsignatures fs32;
 
-		if (error) {
-			vnode_put(vp);
-			goto outdrop;
-		}
+            error = copyin(argp, &fs32, sizeof(fs32));
+            fs.fs_file_start = fs32.fs_file_start;
+            fs.fs_blob_start = CAST_USER_ADDR_T(fs32.fs_blob_start);
+            fs.fs_blob_size = fs32.fs_blob_size;
+        }
 
-		if(ubc_cs_blob_get(vp, CPU_TYPE_ANY, fs.fs_file_start))
-		{
-			/*
+        if (error) {
+            vnode_put(vp);
+            goto outdrop;
+        }
+
+        if (ubc_cs_blob_get(vp, CPU_TYPE_ANY, fs.fs_file_start)) {
+            /*
 			if(cs_debug)
 				printf("CODE SIGNING: resident blob offered for: %s\n", vp->v_name);
 			 */
-			vnode_put(vp);
-			goto outdrop;
-		}
-				   
+            vnode_put(vp);
+            goto outdrop;
+        }
+
 #define CS_MAX_BLOB_SIZE (1280ULL * 1024) /* max shared cache file XXX ? */
-		if (fs.fs_blob_size > CS_MAX_BLOB_SIZE) {
-			error = E2BIG;
-			vnode_put(vp);
-			goto outdrop;
-		}
+        if (fs.fs_blob_size > CS_MAX_BLOB_SIZE) {
+            error = E2BIG;
+            vnode_put(vp);
+            goto outdrop;
+        }
 
-		kernel_blob_size = CAST_DOWN(vm_size_t, fs.fs_blob_size);
-		kr = ubc_cs_blob_allocate(&kernel_blob_addr, &kernel_blob_size);
-		if (kr != KERN_SUCCESS) {
-			error = ENOMEM;
-			vnode_put(vp);
-			goto outdrop;
-		}
+        kernel_blob_size = CAST_DOWN(vm_size_t, fs.fs_blob_size);
+        kr = ubc_cs_blob_allocate(&kernel_blob_addr, &kernel_blob_size);
+        if (kr != KERN_SUCCESS) {
+            error = ENOMEM;
+            vnode_put(vp);
+            goto outdrop;
+        }
 
-		if(uap->cmd == F_ADDSIGS) {
-			error = copyin(fs.fs_blob_start,
-				       (void *) kernel_blob_addr,
-				       kernel_blob_size);
-		} else /* F_ADDFILESIGS */ {
-			error = vn_rdwr(UIO_READ,
-					vp,
-					(caddr_t) kernel_blob_addr,
-					kernel_blob_size,
-					 fs.fs_file_start + fs.fs_blob_start,
-					UIO_SYSSPACE,
-					0,
-					kauth_cred_get(),
-					0,
-					p);
-		}
-		
-		if (error) {
-			ubc_cs_blob_deallocate(kernel_blob_addr,
-					       kernel_blob_size);
-			vnode_put(vp);
-			goto outdrop;
-		}
+        if (uap->cmd == F_ADDSIGS) {
+            error = copyin(fs.fs_blob_start, (void *)kernel_blob_addr, kernel_blob_size);
+        } else /* F_ADDFILESIGS */ {
+            error = vn_rdwr(UIO_READ, vp, (caddr_t)kernel_blob_addr, kernel_blob_size,
+                            fs.fs_file_start + fs.fs_blob_start, UIO_SYSSPACE, 0, kauth_cred_get(),
+                            0, p);
+        }
 
-		error = ubc_cs_blob_add(
-			vp,
-			CPU_TYPE_ANY,	/* not for a specific architecture */
-			fs.fs_file_start,
-			kernel_blob_addr,
-			kernel_blob_size);
-		if (error) {
-			ubc_cs_blob_deallocate(kernel_blob_addr,
-					       kernel_blob_size);
-		} else {
-			/* ubc_blob_add() has consumed "kernel_blob_addr" */
+        if (error) {
+            ubc_cs_blob_deallocate(kernel_blob_addr, kernel_blob_size);
+            vnode_put(vp);
+            goto outdrop;
+        }
+
+        error = ubc_cs_blob_add(vp, CPU_TYPE_ANY, /* not for a specific architecture */
+                                fs.fs_file_start, kernel_blob_addr, kernel_blob_size);
+        if (error) {
+            ubc_cs_blob_deallocate(kernel_blob_addr, kernel_blob_size);
+        } else {
+            /* ubc_blob_add() has consumed "kernel_blob_addr" */
 #if CHECK_CS_VALIDATION_BITMAP
-			ubc_cs_validation_bitmap_allocate( vp );
+            ubc_cs_validation_bitmap_allocate(vp);
 #endif
-		}
+        }
 
-		(void) vnode_put(vp);
-		break;
-	}
+        (void)vnode_put(vp);
+        break;
+    }
 
-	case F_MARKDEPENDENCY: {
-		struct vnode_attr va;
-		vfs_context_t ctx = vfs_context_current();
-		kauth_cred_t cred;
+    case F_MARKDEPENDENCY: {
+        struct vnode_attr va;
+        vfs_context_t ctx = vfs_context_current();
+        kauth_cred_t cred;
 
-		if ((current_proc()->p_flag & P_DEPENDENCY_CAPABLE) == 0) {
-		    error = EPERM;
-		    goto out;
-		}
-		
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
+        if ((current_proc()->p_flag & P_DEPENDENCY_CAPABLE) == 0) {
+            error = EPERM;
+            goto out;
+        }
 
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
 
-		if (vnode_getwithref(vp)) {
-			error = ENOENT;
-			goto outdrop;
-		}
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-		if (!vnode_isvroot(vp)) {
-		    error = EINVAL;
-		    vnode_put(vp);
-		    goto outdrop;
-		}
+        if (vnode_getwithref(vp)) {
+            error = ENOENT;
+            goto outdrop;
+        }
 
-		// get the owner of the root dir
-		VATTR_INIT(&va);
-		VATTR_WANTED(&va, va_uid);
-		if (vnode_getattr(vp, &va, ctx) != 0) {
-		    error = EINVAL;
-		    vnode_put(vp);
-		    goto outdrop;
-		}
+        if (!vnode_isvroot(vp)) {
+            error = EINVAL;
+            vnode_put(vp);
+            goto outdrop;
+        }
 
-		// and last, check that the caller is the super user or
-		// the owner of the mount point
-		cred = vfs_context_ucred(ctx);
-		if (!is_suser() && va.va_uid != kauth_cred_getuid(cred)) {
-			error = EACCES;
-			vnode_put(vp);
-			goto outdrop;
-		}
+        // get the owner of the root dir
+        VATTR_INIT(&va);
+        VATTR_WANTED(&va, va_uid);
+        if (vnode_getattr(vp, &va, ctx) != 0) {
+            error = EINVAL;
+            vnode_put(vp);
+            goto outdrop;
+        }
 
-		// if all those checks pass then we can mark the dependency
-		vfs_markdependency(vp->v_mount);
-		error = 0;
-		
-		vnode_put(vp);
-		
-		break;
-	}
-			
+        // and last, check that the caller is the super user or
+        // the owner of the mount point
+        cred = vfs_context_ucred(ctx);
+        if (!is_suser() && va.va_uid != kauth_cred_getuid(cred)) {
+            error = EACCES;
+            vnode_put(vp);
+            goto outdrop;
+        }
+
+        // if all those checks pass then we can mark the dependency
+        vfs_markdependency(vp->v_mount);
+        error = 0;
+
+        vnode_put(vp);
+
+        break;
+    }
+
 #if CONFIG_PROTECT
-	case F_GETPROTECTIONCLASS: {
-		int class = 0;
-		
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
+    case F_GETPROTECTIONCLASS: {
+        int class = 0;
 
-		proc_fdunlock(p);
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
 
-		if (vnode_getwithref(vp)) {
-			error = ENOENT;
-			goto outdrop;
-		}
-	
-		error = cp_vnode_getclass (vp, &class);
-		if (error == 0) {
-			*retval = class;
-		}
+        proc_fdunlock(p);
 
-		vnode_put(vp);
-		break;
-	}
-	
-	case F_SETPROTECTIONCLASS: {
-		/* tmp must be a valid PROTECTION_CLASS_* */
-		tmp = CAST_DOWN_EXPLICIT(uint32_t, uap->arg);
-		
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
+        if (vnode_getwithref(vp)) {
+            error = ENOENT;
+            goto outdrop;
+        }
 
-		proc_fdunlock(p);
-	
-		if (vnode_getwithref(vp)) {
-			error = ENOENT;
-			goto outdrop;
-		}	
-		
-		/* Only go forward if you have write access */
-		vfs_context_t ctx = vfs_context_current();
-		if(vnode_authorize(vp, NULLVP, (KAUTH_VNODE_ACCESS | KAUTH_VNODE_WRITE_DATA), ctx) != 0) {
-			vnode_put(vp);
-			error = EBADF;
-			goto outdrop;
-		}
-		error = cp_vnode_setclass (vp, tmp);
-		vnode_put(vp);
-		break;
-	}	
+        error = cp_vnode_getclass(vp, &class);
+        if (error == 0) {
+            *retval = class;
+        }
 
-	case F_TRANSCODEKEY: {
+        vnode_put(vp);
+        break;
+    }
 
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+    case F_SETPROTECTIONCLASS: {
+        /* tmp must be a valid PROTECTION_CLASS_* */
+        tmp = CAST_DOWN_EXPLICIT(uint32_t, uap->arg);
 
-		if (vnode_getwithref(vp)) {
-			error = ENOENT;
-			goto outdrop;
-		}	
-		
-		error = cp_vnode_transcode (vp);
-		vnode_put(vp);
-		break;
-	}	
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
 
-	case F_GETPROTECTIONLEVEL:  {
-		uint32_t cp_version = 0;
+        proc_fdunlock(p);
 
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF; 
-			goto out;
-		}
+        if (vnode_getwithref(vp)) {
+            error = ENOENT;
+            goto outdrop;
+        }
 
-		vp = (struct vnode*) fp->f_data;
-		proc_fdunlock (p);
+        /* Only go forward if you have write access */
+        vfs_context_t ctx = vfs_context_current();
+        if (vnode_authorize(vp, NULLVP, (KAUTH_VNODE_ACCESS | KAUTH_VNODE_WRITE_DATA), ctx) != 0) {
+            vnode_put(vp);
+            error = EBADF;
+            goto outdrop;
+        }
+        error = cp_vnode_setclass(vp, tmp);
+        vnode_put(vp);
+        break;
+    }
 
-		if (vnode_getwithref(vp)) {
-			error = ENOENT;
-			goto outdrop;
-		}
+    case F_TRANSCODEKEY: {
 
-		/*
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
+
+        if (vnode_getwithref(vp)) {
+            error = ENOENT;
+            goto outdrop;
+        }
+
+        error = cp_vnode_transcode(vp);
+        vnode_put(vp);
+        break;
+    }
+
+    case F_GETPROTECTIONLEVEL: {
+        uint32_t cp_version = 0;
+
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
+
+        if (vnode_getwithref(vp)) {
+            error = ENOENT;
+            goto outdrop;
+        }
+
+        /*
 		 * if cp_get_major_vers fails, error will be set to proper errno 
 		 * and cp_version will still be 0.
 		 */
 
-		error = cp_get_root_major_vers (vp, &cp_version);
-		*retval = cp_version;
+        error = cp_get_root_major_vers(vp, &cp_version);
+        *retval = cp_version;
 
-		vnode_put (vp);
-		break;
-	}
-	
+        vnode_put(vp);
+        break;
+    }
+
 #endif /* CONFIG_PROTECT */
 
-	case F_MOVEDATAEXTENTS: {
-		struct fileproc *fp2 = NULL;
-		struct vnode *src_vp = NULLVP;
-		struct vnode *dst_vp = NULLVP;
-		/* We need to grab the 2nd FD out of the argments before moving on. */
-		int fd2 = CAST_DOWN_EXPLICIT(int32_t, uap->arg);
-		
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
+    case F_MOVEDATAEXTENTS: {
+        struct fileproc *fp2 = NULL;
+        struct vnode *src_vp = NULLVP;
+        struct vnode *dst_vp = NULLVP;
+        /* We need to grab the 2nd FD out of the argments before moving on. */
+        int fd2 = CAST_DOWN_EXPLICIT(int32_t, uap->arg);
 
-		/* For now, special case HFS+ only, since this is SPI. */
-		src_vp = (struct vnode *)fp->f_data;
-		if (src_vp->v_tag != VT_HFS) {
-			error = EINVAL;
-			goto out;
-		}
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
 
-		/*
+        /* For now, special case HFS+ only, since this is SPI. */
+        src_vp = (struct vnode *)fp->f_data;
+        if (src_vp->v_tag != VT_HFS) {
+            error = EINVAL;
+            goto out;
+        }
+
+        /*
 		 * Get the references before we start acquiring iocounts on the vnodes, 
 		 * while we still hold the proc fd lock
 		 */
-		if ( (error = fp_lookup(p, fd2, &fp2, 1)) ) {
-			error = EBADF;
-			goto out;
-		}
-		if (fp2->f_type != DTYPE_VNODE) {
-			fp_drop(p, fd2, fp2, 1);
-			error = EBADF;
-			goto out;
-		}
-		dst_vp = (struct vnode *)fp2->f_data;
-		if (dst_vp->v_tag != VT_HFS) {
-			fp_drop(p, fd2, fp2, 1);
-			error = EINVAL;
-			goto out;
-		}
+        if ((error = fp_lookup(p, fd2, &fp2, 1))) {
+            error = EBADF;
+            goto out;
+        }
+        if (fp2->f_type != DTYPE_VNODE) {
+            fp_drop(p, fd2, fp2, 1);
+            error = EBADF;
+            goto out;
+        }
+        dst_vp = (struct vnode *)fp2->f_data;
+        if (dst_vp->v_tag != VT_HFS) {
+            fp_drop(p, fd2, fp2, 1);
+            error = EINVAL;
+            goto out;
+        }
 
 #if CONFIG_MACF
-		/* Re-do MAC checks against the new FD, pass in a fake argument */
-		error = mac_file_check_fcntl(proc_ucred(p), fp2->f_fglob, uap->cmd, 0);
-		if (error) {
-			fp_drop(p, fd2, fp2, 1);
-			goto out;
-		}
+        /* Re-do MAC checks against the new FD, pass in a fake argument */
+        error = mac_file_check_fcntl(proc_ucred(p), fp2->f_fglob, uap->cmd, 0);
+        if (error) {
+            fp_drop(p, fd2, fp2, 1);
+            goto out;
+        }
 #endif
-		/* Audit the 2nd FD */
-		AUDIT_ARG(fd, fd2);
+        /* Audit the 2nd FD */
+        AUDIT_ARG(fd, fd2);
 
-		proc_fdunlock(p);
+        proc_fdunlock(p);
 
-		if (vnode_getwithref(src_vp)) {
-			fp_drop(p, fd2, fp2, 0);
-			error = ENOENT;
-			goto outdrop;
-		}	
-		if (vnode_getwithref(dst_vp)) {
-			vnode_put (src_vp);
-			fp_drop(p, fd2, fp2, 0);
-			error = ENOENT;
-			goto outdrop;
-		}	
-		
-		/* 
+        if (vnode_getwithref(src_vp)) {
+            fp_drop(p, fd2, fp2, 0);
+            error = ENOENT;
+            goto outdrop;
+        }
+        if (vnode_getwithref(dst_vp)) {
+            vnode_put(src_vp);
+            fp_drop(p, fd2, fp2, 0);
+            error = ENOENT;
+            goto outdrop;
+        }
+
+        /* 
 		 * Basic asserts; validate they are not the same and that
 		 * both live on the same filesystem.
 		 */
-		if (dst_vp == src_vp) {
-			vnode_put (src_vp);
-			vnode_put (dst_vp);
-			fp_drop (p, fd2, fp2, 0);
-			error = EINVAL;
-			goto outdrop;
-		}	
+        if (dst_vp == src_vp) {
+            vnode_put(src_vp);
+            vnode_put(dst_vp);
+            fp_drop(p, fd2, fp2, 0);
+            error = EINVAL;
+            goto outdrop;
+        }
 
-		if (dst_vp->v_mount != src_vp->v_mount) {
-			vnode_put (src_vp);
-			vnode_put (dst_vp);
-			fp_drop (p, fd2, fp2, 0);
-			error = EXDEV;
-			goto outdrop;
-		}
+        if (dst_vp->v_mount != src_vp->v_mount) {
+            vnode_put(src_vp);
+            vnode_put(dst_vp);
+            fp_drop(p, fd2, fp2, 0);
+            error = EXDEV;
+            goto outdrop;
+        }
 
-		/* Now we have a legit pair of FDs.  Go to work */
+        /* Now we have a legit pair of FDs.  Go to work */
 
-		/* Now check for write access to the target files */
-		if(vnode_authorize(src_vp, NULLVP, 
-						   (KAUTH_VNODE_ACCESS | KAUTH_VNODE_WRITE_DATA), &context) != 0) {
-			vnode_put(src_vp);
-			vnode_put(dst_vp);
-			fp_drop(p, fd2, fp2, 0);
-			error = EBADF;
-			goto outdrop;
-		}
-		
-		if(vnode_authorize(dst_vp, NULLVP, 
-						   (KAUTH_VNODE_ACCESS | KAUTH_VNODE_WRITE_DATA), &context) != 0) {
-			vnode_put(src_vp);
-			vnode_put(dst_vp);
-			fp_drop(p, fd2, fp2, 0);
-			error = EBADF;
-			goto outdrop;
-		}
-			
-		/* Verify that both vps point to files and not directories */
-		if ( !vnode_isreg(src_vp) || !vnode_isreg(dst_vp)) {
-			error = EINVAL;
-			vnode_put (src_vp);
-			vnode_put (dst_vp);
-			fp_drop (p, fd2, fp2, 0);
-			goto outdrop;
-		}
+        /* Now check for write access to the target files */
+        if (vnode_authorize(src_vp, NULLVP, (KAUTH_VNODE_ACCESS | KAUTH_VNODE_WRITE_DATA),
+                            &context) != 0) {
+            vnode_put(src_vp);
+            vnode_put(dst_vp);
+            fp_drop(p, fd2, fp2, 0);
+            error = EBADF;
+            goto outdrop;
+        }
 
-		/* 
+        if (vnode_authorize(dst_vp, NULLVP, (KAUTH_VNODE_ACCESS | KAUTH_VNODE_WRITE_DATA),
+                            &context) != 0) {
+            vnode_put(src_vp);
+            vnode_put(dst_vp);
+            fp_drop(p, fd2, fp2, 0);
+            error = EBADF;
+            goto outdrop;
+        }
+
+        /* Verify that both vps point to files and not directories */
+        if (!vnode_isreg(src_vp) || !vnode_isreg(dst_vp)) {
+            error = EINVAL;
+            vnode_put(src_vp);
+            vnode_put(dst_vp);
+            fp_drop(p, fd2, fp2, 0);
+            goto outdrop;
+        }
+
+        /* 
 		 * The exchangedata syscall handler passes in 0 for the flags to VNOP_EXCHANGE.
 		 * We'll pass in our special bit indicating that the new behavior is expected
 		 */
-		
-		error = VNOP_EXCHANGE(src_vp, dst_vp, FSOPT_EXCHANGE_DATA_ONLY, &context);
-		
-		vnode_put (src_vp);
-		vnode_put (dst_vp);
-		fp_drop(p, fd2, fp2, 0);
-		break;
-	}
-			
-			
-	/*
+
+        error = VNOP_EXCHANGE(src_vp, dst_vp, FSOPT_EXCHANGE_DATA_ONLY, &context);
+
+        vnode_put(src_vp);
+        vnode_put(dst_vp);
+        fp_drop(p, fd2, fp2, 0);
+        break;
+    }
+
+    /*
 	 * SPI (private) for indicating to a filesystem that subsequent writes to
 	 * the open FD will represent static content.
 	 */
-	case F_SETSTATICCONTENT: {
-		caddr_t ioctl_arg = NULL;
+    case F_SETSTATICCONTENT: {
+        caddr_t ioctl_arg = NULL;
 
-		if (uap->arg) {
-			ioctl_arg = (caddr_t) 1;
-		}
+        if (uap->arg) {
+            ioctl_arg = (caddr_t)1;
+        }
 
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-		error = vnode_getwithref(vp);
-		if (error) {
-			error = ENOENT;
-			goto outdrop;
-		}
+        error = vnode_getwithref(vp);
+        if (error) {
+            error = ENOENT;
+            goto outdrop;
+        }
 
-		/* Only go forward if you have write access */
-		vfs_context_t ctx = vfs_context_current();
-		if(vnode_authorize(vp, NULLVP, (KAUTH_VNODE_ACCESS | KAUTH_VNODE_WRITE_DATA), ctx) != 0) {
-			vnode_put(vp);
-			error = EBADF;
-			goto outdrop;
-		}
+        /* Only go forward if you have write access */
+        vfs_context_t ctx = vfs_context_current();
+        if (vnode_authorize(vp, NULLVP, (KAUTH_VNODE_ACCESS | KAUTH_VNODE_WRITE_DATA), ctx) != 0) {
+            vnode_put(vp);
+            error = EBADF;
+            goto outdrop;
+        }
 
-		error = VNOP_IOCTL(vp, uap->cmd, ioctl_arg, 0, &context);
-		(void)vnode_put(vp);
-		
-		break;
-	}
-	
-	/* 
+        error = VNOP_IOCTL(vp, uap->cmd, ioctl_arg, 0, &context);
+        (void)vnode_put(vp);
+
+        break;
+    }
+
+    /* 
 	 * Set the vnode pointed to by 'fd'
 	 * and tag it as the (potentially future) backing store
 	 * for another filesystem
 	 */
-	case F_SETBACKINGSTORE: {
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		
-		vp = (struct vnode *)fp->f_data;
+    case F_SETBACKINGSTORE: {
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
 
-		if (vp->v_tag != VT_HFS) {
-			error = EINVAL;
-			goto out;
-		}
-		proc_fdunlock(p);
+        vp = (struct vnode *)fp->f_data;
 
-		if (vnode_getwithref(vp)) {
-			error = ENOENT;
-			goto outdrop;
-		}
-		
-		/* only proceed if you have write access */
-		vfs_context_t ctx = vfs_context_current();
-		if(vnode_authorize(vp, NULLVP, (KAUTH_VNODE_ACCESS | KAUTH_VNODE_WRITE_DATA), ctx) != 0) {
-			vnode_put(vp);
-			error = EBADF;
-			goto outdrop;
-		}
+        if (vp->v_tag != VT_HFS) {
+            error = EINVAL;
+            goto out;
+        }
+        proc_fdunlock(p);
 
-		
-		/* If arg != 0, set, otherwise unset */
-		if (uap->arg) {
-			error = VNOP_IOCTL (vp, uap->cmd, (caddr_t)1, 0, &context);
-		}
-		else {
-			error = VNOP_IOCTL (vp, uap->cmd, (caddr_t)NULL, 0, &context);
-		}
-		
-		vnode_put(vp);
-		break;
-	}
+        if (vnode_getwithref(vp)) {
+            error = ENOENT;
+            goto outdrop;
+        }
 
-	/* 
+        /* only proceed if you have write access */
+        vfs_context_t ctx = vfs_context_current();
+        if (vnode_authorize(vp, NULLVP, (KAUTH_VNODE_ACCESS | KAUTH_VNODE_WRITE_DATA), ctx) != 0) {
+            vnode_put(vp);
+            error = EBADF;
+            goto outdrop;
+        }
+
+        /* If arg != 0, set, otherwise unset */
+        if (uap->arg) {
+            error = VNOP_IOCTL(vp, uap->cmd, (caddr_t)1, 0, &context);
+        } else {
+            error = VNOP_IOCTL(vp, uap->cmd, (caddr_t)NULL, 0, &context);
+        }
+
+        vnode_put(vp);
+        break;
+    }
+
+    /* 
 	 * like F_GETPATH, but special semantics for
 	 * the mobile time machine handler.
 	 */
-	case F_GETPATH_MTMINFO: {
-		char *pathbufp;
-		int pathlen;
+    case F_GETPATH_MTMINFO: {
+        char *pathbufp;
+        int pathlen;
 
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
 
-		pathlen = MAXPATHLEN;
-		MALLOC(pathbufp, char *, pathlen, M_TEMP, M_WAITOK);
-		if (pathbufp == NULL) {
-			error = ENOMEM;
-			goto outdrop;
-		}
-		if ( (error = vnode_getwithref(vp)) == 0 ) {
-			int backingstore = 0;
-			
-			/* Check for error from vn_getpath before moving on */
-			if ((error = vn_getpath(vp, pathbufp, &pathlen)) == 0) {
-				if (vp->v_tag == VT_HFS) {
-					error = VNOP_IOCTL (vp, uap->cmd, (caddr_t) &backingstore, 0, &context);
-				}
-				(void)vnode_put(vp);
+        pathlen = MAXPATHLEN;
+        MALLOC(pathbufp, char *, pathlen, M_TEMP, M_WAITOK);
+        if (pathbufp == NULL) {
+            error = ENOMEM;
+            goto outdrop;
+        }
+        if ((error = vnode_getwithref(vp)) == 0) {
+            int backingstore = 0;
 
-				if (error == 0) {
-					error = copyout((caddr_t)pathbufp, argp, pathlen);
-				}
-				if (error == 0) {
-					/* 
+            /* Check for error from vn_getpath before moving on */
+            if ((error = vn_getpath(vp, pathbufp, &pathlen)) == 0) {
+                if (vp->v_tag == VT_HFS) {
+                    error = VNOP_IOCTL(vp, uap->cmd, (caddr_t)&backingstore, 0, &context);
+                }
+                (void)vnode_put(vp);
+
+                if (error == 0) {
+                    error = copyout((caddr_t)pathbufp, argp, pathlen);
+                }
+                if (error == 0) {
+                    /* 
 					 * If the copyout was successful, now check to ensure
 					 * that this vnode is not a BACKINGSTORE vnode.  mtmd
 					 * wants the path regardless.
 					 */
-					if (backingstore) {
-						error = EBUSY;
-					}
-				}
-			} else
-				(void)vnode_put(vp);
-		}
-		FREE(pathbufp, M_TEMP);
-		goto outdrop;
-	}
+                    if (backingstore) {
+                        error = EBUSY;
+                    }
+                }
+            } else
+                (void)vnode_put(vp);
+        }
+        FREE(pathbufp, M_TEMP);
+        goto outdrop;
+    }
 
-	default:
-		/*
+    default:
+        /*
 		 * This is an fcntl() that we d not recognize at this level;
 		 * if this is a vnode, we send it down into the VNOP_IOCTL
 		 * for this vnode; this can include special devices, and will
 		 * effectively overload fcntl() to send ioctl()'s.
 		 */
-		if((uap->cmd & IOC_VOID) && (uap->cmd & IOC_INOUT)){
-                	error = EINVAL;
-			goto out;
-		}
-		
-		if (fp->f_type != DTYPE_VNODE) {
-			error = EBADF;
-			goto out;
-		}
-		vp = (struct vnode *)fp->f_data;
-		proc_fdunlock(p);
+        if ((uap->cmd & IOC_VOID) && (uap->cmd & IOC_INOUT)) {
+            error = EINVAL;
+            goto out;
+        }
 
-		if ( (error = vnode_getwithref(vp)) == 0 ) {
+        if (fp->f_type != DTYPE_VNODE) {
+            error = EBADF;
+            goto out;
+        }
+        vp = (struct vnode *)fp->f_data;
+        proc_fdunlock(p);
+
+        if ((error = vnode_getwithref(vp)) == 0) {
 #define STK_PARAMS 128
-			char stkbuf[STK_PARAMS];
-			unsigned int size;
-			caddr_t data, memp;
-			/*
+            char stkbuf[STK_PARAMS];
+            unsigned int size;
+            caddr_t data, memp;
+            /*
 			 * For this to work properly, we have to copy in the
 			 * ioctl() cmd argument if there is one; we must also
 			 * check that a command parameter, if present, does
@@ -2054,80 +1973,79 @@ fcntl_nocancel(proc_t p, struct fcntl_nocancel_args *uap, int32_t *retval)
 			 * to copy the results back out, if it is that type of
 			 * ioctl().
 			 */
-			size = IOCPARM_LEN(uap->cmd);
-			if (size > IOCPARM_MAX) {
-				(void)vnode_put(vp);
-				error = EINVAL;
-				break;
-			}
+            size = IOCPARM_LEN(uap->cmd);
+            if (size > IOCPARM_MAX) {
+                (void)vnode_put(vp);
+                error = EINVAL;
+                break;
+            }
 
-			memp = NULL;
-			if (size > sizeof (stkbuf)) {
-				if ((memp = (caddr_t)kalloc(size)) == 0) {
-					(void)vnode_put(vp);
-					error = ENOMEM;
-					goto outdrop;
-				}
-				data = memp;
-			} else {
-				data = &stkbuf[0];
-			}
-			
-			if (uap->cmd & IOC_IN) {
-				if (size) {
-					/* structure */
-					error = copyin(argp, data, size);
-					if (error) {
-						(void)vnode_put(vp);
-						if (memp)
-							kfree(memp, size);
-						goto outdrop;
-					}
-				} else {
-					/* int */
-					if (is64bit) {
-						*(user_addr_t *)data = argp;
-					} else {
-						*(uint32_t *)data = (uint32_t)argp;
-					}
-				};
-			} else if ((uap->cmd & IOC_OUT) && size) {
-				/*
+            memp = NULL;
+            if (size > sizeof(stkbuf)) {
+                if ((memp = (caddr_t)kalloc(size)) == 0) {
+                    (void)vnode_put(vp);
+                    error = ENOMEM;
+                    goto outdrop;
+                }
+                data = memp;
+            } else {
+                data = &stkbuf[0];
+            }
+
+            if (uap->cmd & IOC_IN) {
+                if (size) {
+                    /* structure */
+                    error = copyin(argp, data, size);
+                    if (error) {
+                        (void)vnode_put(vp);
+                        if (memp)
+                            kfree(memp, size);
+                        goto outdrop;
+                    }
+                } else {
+                    /* int */
+                    if (is64bit) {
+                        *(user_addr_t *)data = argp;
+                    } else {
+                        *(uint32_t *)data = (uint32_t)argp;
+                    }
+                };
+            } else if ((uap->cmd & IOC_OUT) && size) {
+                /*
 				 * Zero the buffer so the user always
 				 * gets back something deterministic.
 				 */
-				bzero(data, size);
-			} else if (uap->cmd & IOC_VOID) {
-				if (is64bit) {
-				    *(user_addr_t *)data = argp;
-				} else {
-				    *(uint32_t *)data = (uint32_t)argp;
-				}
-			}
+                bzero(data, size);
+            } else if (uap->cmd & IOC_VOID) {
+                if (is64bit) {
+                    *(user_addr_t *)data = argp;
+                } else {
+                    *(uint32_t *)data = (uint32_t)argp;
+                }
+            }
 
-			error = VNOP_IOCTL(vp, uap->cmd, CAST_DOWN(caddr_t, data), 0, &context);
+            error = VNOP_IOCTL(vp, uap->cmd, CAST_DOWN(caddr_t, data), 0, &context);
 
-			(void)vnode_put(vp);
+            (void)vnode_put(vp);
 
-			/* Copy any output data to user */
-			if (error == 0 && (uap->cmd & IOC_OUT) && size) 
-				error = copyout(data, argp, size);
-			if (memp)
-				kfree(memp, size);
-		}
-		break;
-	}
+            /* Copy any output data to user */
+            if (error == 0 && (uap->cmd & IOC_OUT) && size)
+                error = copyout(data, argp, size);
+            if (memp)
+                kfree(memp, size);
+        }
+        break;
+    }
 
 outdrop:
-	AUDIT_ARG(vnpath_withref, vp, ARG_VNODE1);
-	fp_drop(p, fd, fp, 0);
-	return(error);
+    AUDIT_ARG(vnpath_withref, vp, ARG_VNODE1);
+    fp_drop(p, fd, fp, 0);
+    return (error);
 out:
-	fp_drop(p, fd, fp, 1);
-	proc_fdunlock(p);
-	return(error);
+    fp_drop(p, fd, fp, 1);
+    proc_fdunlock(p);
+    return (error);
 }
-
 
 /*
  * finishdup
@@ -2154,69 +2072,65 @@ out:
  *		for a caller to assume that other state protected by the lock
  *		has not been subsequently changed out from under it.
  */
-int
-finishdup(proc_t p,
-    struct filedesc *fdp, int old, int new, int fd_flags, int32_t *retval)
+int finishdup(proc_t p, struct filedesc *fdp, int old, int new, int fd_flags, int32_t *retval)
 {
-	struct fileproc *nfp;
-	struct fileproc *ofp;
+    struct fileproc *nfp;
+    struct fileproc *ofp;
 #if CONFIG_MACF
-	int error;
+    int error;
 #endif
 
 #if DIAGNOSTIC
-	proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
+    proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
 #endif
-	if ((ofp = fdp->fd_ofiles[old]) == NULL ||
-	    (fdp->fd_ofileflags[old] & UF_RESERVED)) {
-		fdrelse(p, new);
-		return (EBADF);
-	}
-	fg_ref(ofp);
+    if ((ofp = fdp->fd_ofiles[old]) == NULL || (fdp->fd_ofileflags[old] & UF_RESERVED)) {
+        fdrelse(p, new);
+        return (EBADF);
+    }
+    fg_ref(ofp);
 
 #if CONFIG_MACF
-	error = mac_file_check_dup(proc_ucred(p), ofp->f_fglob, new);
-	if (error) {
-		fg_drop(ofp);
-		fdrelse(p, new);
-		return (error);
-	}
+    error = mac_file_check_dup(proc_ucred(p), ofp->f_fglob, new);
+    if (error) {
+        fg_drop(ofp);
+        fdrelse(p, new);
+        return (error);
+    }
 #endif
 
-	proc_fdunlock(p);
+    proc_fdunlock(p);
 
-	MALLOC_ZONE(nfp, struct fileproc *, sizeof(struct fileproc), M_FILEPROC, M_WAITOK);
-	/* Failure check follows proc_fdlock() due to handling requirements */
+    MALLOC_ZONE(nfp, struct fileproc *, sizeof(struct fileproc), M_FILEPROC, M_WAITOK);
+    /* Failure check follows proc_fdlock() due to handling requirements */
 
-	proc_fdlock(p);
+    proc_fdlock(p);
 
-	if (nfp == NULL) {
-		fg_drop(ofp);
-		fdrelse(p, new);
-		return (ENOMEM);
-	}
+    if (nfp == NULL) {
+        fg_drop(ofp);
+        fdrelse(p, new);
+        return (ENOMEM);
+    }
 
-	bzero(nfp, sizeof(struct fileproc));
+    bzero(nfp, sizeof(struct fileproc));
 
-	nfp->f_flags = 0;
-	nfp->f_fglob = ofp->f_fglob;
-	nfp->f_iocount = 0;
+    nfp->f_flags = 0;
+    nfp->f_fglob = ofp->f_fglob;
+    nfp->f_iocount = 0;
 
 #if DIAGNOSTIC
-	if (fdp->fd_ofiles[new] != 0)
-		panic("finishdup: overwriting fd_ofiles with new %d", new);
-	if ((fdp->fd_ofileflags[new] & UF_RESERVED) == 0)
-		panic("finishdup: unreserved fileflags with new %d", new);
+    if (fdp->fd_ofiles[new] != 0)
+        panic("finishdup: overwriting fd_ofiles with new %d", new);
+    if ((fdp->fd_ofileflags[new] & UF_RESERVED) == 0)
+        panic("finishdup: unreserved fileflags with new %d", new);
 #endif
 
-	if (new > fdp->fd_lastfile)
-		fdp->fd_lastfile = new;
-	*fdflags(p, new) |= fd_flags;
-	procfdtbl_releasefd(p, new, nfp);
-	*retval = new;
-	return (0);
+    if (new > fdp->fd_lastfile)
+        fdp->fd_lastfile = new;
+    *fdflags(p, new) |= fd_flags;
+    procfdtbl_releasefd(p, new, nfp);
+    *retval = new;
+    return (0);
 }
-
 
 /*
  * close
@@ -2234,37 +2148,33 @@ finishdup(proc_t p,
  *	close_internal:??? 		Anything returnable by a per-fileops
  *					close function
  */
-int
-close(proc_t p, struct close_args *uap, int32_t *retval)
+int close(proc_t p, struct close_args *uap, int32_t *retval)
 {
-	__pthread_testcancel(1);
-	return(close_nocancel(p, (struct close_nocancel_args *)uap, retval));
+    __pthread_testcancel(1);
+    return (close_nocancel(p, (struct close_nocancel_args *)uap, retval));
 }
 
-
-int
-close_nocancel(proc_t p, struct close_nocancel_args *uap, __unused int32_t *retval)
+int close_nocancel(proc_t p, struct close_nocancel_args *uap, __unused int32_t *retval)
 {
-	struct fileproc *fp;
-	int fd = uap->fd;
-	int error =0;
+    struct fileproc *fp;
+    int fd = uap->fd;
+    int error = 0;
 
-	AUDIT_SYSCLOSE(p, fd);
+    AUDIT_SYSCLOSE(p, fd);
 
-	proc_fdlock(p);
+    proc_fdlock(p);
 
-	if ( (error = fp_lookup(p,fd,&fp, 1)) ) {
-		proc_fdunlock(p);
-		return(error);
-	}
+    if ((error = fp_lookup(p, fd, &fp, 1))) {
+        proc_fdunlock(p);
+        return (error);
+    }
 
-	error = close_internal_locked(p, fd, fp, 0);
+    error = close_internal_locked(p, fd, fp, 0);
 
-	proc_fdunlock(p);
+    proc_fdunlock(p);
 
-	return(error);
+    return (error);
 }
-
 
 /*
  * close_internal_locked
@@ -2289,97 +2199,92 @@ close_nocancel(proc_t p, struct close_nocancel_args *uap, __unused int32_t *retv
  *		has not been subsequently changes out from under it, if the
  *		caller made the call with the lock held.
  */
-static int
-close_internal_locked(proc_t p, int fd, struct fileproc *fp, int flags)
+static int close_internal_locked(proc_t p, int fd, struct fileproc *fp, int flags)
 {
-	struct filedesc *fdp = p->p_fd;
-	int error =0;
-	int resvfd = flags & FD_DUP2RESV;
-
-
-#if DIAGNOSTIC
-	proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
-#endif
-
-	/* Keep people from using the filedesc while we are closing it */
-	procfdtbl_markclosefd(p, fd);
-
-
-	if ((fp->f_flags & FP_CLOSING) == FP_CLOSING) {
-		panic("close_internal_locked: being called on already closing fd");
-	}
-
+    struct filedesc *fdp = p->p_fd;
+    int error = 0;
+    int resvfd = flags & FD_DUP2RESV;
 
 #if DIAGNOSTIC
-	if ((fdp->fd_ofileflags[fd] & UF_RESERVED) == 0)
-		panic("close_internal: unreserved fileflags with fd %d", fd);
+    proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
 #endif
 
-	fp->f_flags |= FP_CLOSING;
+    /* Keep people from using the filedesc while we are closing it */
+    procfdtbl_markclosefd(p, fd);
 
-	if ( (fp->f_flags & FP_AIOISSUED) || kauth_authorize_fileop_has_listeners() ) {
+    if ((fp->f_flags & FP_CLOSING) == FP_CLOSING) {
+        panic("close_internal_locked: being called on already closing fd");
+    }
 
-	        proc_fdunlock(p);
+#if DIAGNOSTIC
+    if ((fdp->fd_ofileflags[fd] & UF_RESERVED) == 0)
+        panic("close_internal: unreserved fileflags with fd %d", fd);
+#endif
 
-		if ( (fp->f_type == DTYPE_VNODE) && kauth_authorize_fileop_has_listeners() ) {
-		        /*
+    fp->f_flags |= FP_CLOSING;
+
+    if ((fp->f_flags & FP_AIOISSUED) || kauth_authorize_fileop_has_listeners()) {
+
+        proc_fdunlock(p);
+
+        if ((fp->f_type == DTYPE_VNODE) && kauth_authorize_fileop_has_listeners()) {
+            /*
 			 * call out to allow 3rd party notification of close. 
 			 * Ignore result of kauth_authorize_fileop call.
 			 */
-		        if (vnode_getwithref((vnode_t)fp->f_data) == 0) {
-		        	u_int	fileop_flags = 0;
-		        	if ((fp->f_flags & FP_WRITTEN) != 0)
-		        		fileop_flags |= KAUTH_FILEOP_CLOSE_MODIFIED;
-			        kauth_authorize_fileop(fp->f_fglob->fg_cred, KAUTH_FILEOP_CLOSE, 
-						       (uintptr_t)fp->f_data, (uintptr_t)fileop_flags);
-				vnode_put((vnode_t)fp->f_data);
-			}
-		}
-		if (fp->f_flags & FP_AIOISSUED)
-		        /*
+            if (vnode_getwithref((vnode_t)fp->f_data) == 0) {
+                u_int fileop_flags = 0;
+                if ((fp->f_flags & FP_WRITTEN) != 0)
+                    fileop_flags |= KAUTH_FILEOP_CLOSE_MODIFIED;
+                kauth_authorize_fileop(fp->f_fglob->fg_cred, KAUTH_FILEOP_CLOSE,
+                                       (uintptr_t)fp->f_data, (uintptr_t)fileop_flags);
+                vnode_put((vnode_t)fp->f_data);
+            }
+        }
+        if (fp->f_flags & FP_AIOISSUED)
+            /*
 			 * cancel all async IO requests that can be cancelled.
 			 */
-		        _aio_close( p, fd );
+            _aio_close(p, fd);
 
-		proc_fdlock(p);
-	}
+        proc_fdlock(p);
+    }
 
-	if (fd < fdp->fd_knlistsize)
-		knote_fdclose(p, fd);
+    if (fd < fdp->fd_knlistsize)
+        knote_fdclose(p, fd);
 
-	if (fp->f_flags & FP_WAITEVENT) 
-		(void)waitevent_close(p, fp);
+    if (fp->f_flags & FP_WAITEVENT)
+        (void)waitevent_close(p, fp);
 
-	if ((fp->f_flags & FP_INCHRREAD) == 0)
-		fileproc_drain(p, fp);
+    if ((fp->f_flags & FP_INCHRREAD) == 0)
+        fileproc_drain(p, fp);
 
-	if (resvfd == 0) {
-		_fdrelse(p, fd);
-	} else {
-		procfdtbl_reservefd(p, fd);
-	}
+    if (resvfd == 0) {
+        _fdrelse(p, fd);
+    } else {
+        procfdtbl_reservefd(p, fd);
+    }
 
-	error = closef_locked(fp, fp->f_fglob, p);
-	if ((fp->f_flags & FP_WAITCLOSE) == FP_WAITCLOSE)
-		wakeup(&fp->f_flags);
-	fp->f_flags &= ~(FP_WAITCLOSE | FP_CLOSING);
+    error = closef_locked(fp, fp->f_fglob, p);
+    if ((fp->f_flags & FP_WAITCLOSE) == FP_WAITCLOSE)
+        wakeup(&fp->f_flags);
+    fp->f_flags &= ~(FP_WAITCLOSE | FP_CLOSING);
 
-	proc_fdunlock(p);
+    proc_fdunlock(p);
 
-	FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);	
+    FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);
 
-	proc_fdlock(p);
+    proc_fdlock(p);
 
 #if DIAGNOSTIC
-	if (resvfd != 0) {
-		if ((fdp->fd_ofileflags[fd] & UF_RESERVED) == 0)
-			panic("close with reserved fd returns with freed fd:%d: proc: %p", fd, p);
-	}
+    if (resvfd != 0) {
+        if ((fdp->fd_ofileflags[fd] & UF_RESERVED) == 0)
+            panic("close with reserved fd returns with freed fd:%d: proc: %p", fd, p);
+    }
 #endif
 
-	return(error);
+    return (error);
 }
-
 
 /*
  * fstat1
@@ -2415,151 +2320,149 @@ close_internal_locked(proc_t p, int fd, struct fileproc *fp, int flags)
  *		XXX switch on node type is bogus; need a stat in struct
  *		XXX fileops instead.
  */
-static int
-fstat1(proc_t p, int fd, user_addr_t ub, user_addr_t xsecurity, user_addr_t xsecurity_size, int isstat64)
+static int fstat1(proc_t p, int fd, user_addr_t ub, user_addr_t xsecurity,
+                  user_addr_t xsecurity_size, int isstat64)
 {
-	struct fileproc *fp;
-	union {
-		struct stat sb;
-		struct stat64 sb64;
-	} source;
-	union {
-		struct user64_stat user64_sb;
-		struct user32_stat user32_sb;
-		struct user64_stat64 user64_sb64;
-		struct user32_stat64 user32_sb64;
-	} dest;
-	int error, my_size;
-	int funnel_state;
-	file_type_t type;
-	caddr_t data;
-	kauth_filesec_t fsec;
-	user_size_t xsecurity_bufsize;
-	vfs_context_t ctx = vfs_context_current();
-	void * sbptr;
+    struct fileproc *fp;
+    union {
+        struct stat sb;
+        struct stat64 sb64;
+    } source;
+    union {
+        struct user64_stat user64_sb;
+        struct user32_stat user32_sb;
+        struct user64_stat64 user64_sb64;
+        struct user32_stat64 user32_sb64;
+    } dest;
+    int error, my_size;
+    int funnel_state;
+    file_type_t type;
+    caddr_t data;
+    kauth_filesec_t fsec;
+    user_size_t xsecurity_bufsize;
+    vfs_context_t ctx = vfs_context_current();
+    void *sbptr;
 
+    AUDIT_ARG(fd, fd);
 
-	AUDIT_ARG(fd, fd);
+    if ((error = fp_lookup(p, fd, &fp, 0)) != 0) {
+        return (error);
+    }
+    type = fp->f_type;
+    data = fp->f_data;
+    fsec = KAUTH_FILESEC_NONE;
 
-	if ((error = fp_lookup(p, fd, &fp, 0)) != 0) {
-		return(error);
-	}
-	type = fp->f_type;
-	data = fp->f_data;
-	fsec = KAUTH_FILESEC_NONE;
+    sbptr = (void *)&source;
 
-	sbptr = (void *)&source;
+    switch (type) {
 
-	switch (type) {
-
-	case DTYPE_VNODE:
-		if ((error = vnode_getwithref((vnode_t)data)) == 0) {
-			/*
+    case DTYPE_VNODE:
+        if ((error = vnode_getwithref((vnode_t)data)) == 0) {
+            /*
 			 * If the caller has the file open, and is not
 			 * requesting extended security information, we are
 			 * going to let them get the basic stat information.
 			 */
-			if (xsecurity == USER_ADDR_NULL) {
-				error = vn_stat_noauth((vnode_t)data, sbptr, NULL, isstat64, ctx);
-			} else {
-				error = vn_stat((vnode_t)data, sbptr, &fsec, isstat64, ctx);
-			}
+            if (xsecurity == USER_ADDR_NULL) {
+                error = vn_stat_noauth((vnode_t)data, sbptr, NULL, isstat64, ctx);
+            } else {
+                error = vn_stat((vnode_t)data, sbptr, &fsec, isstat64, ctx);
+            }
 
-			AUDIT_ARG(vnpath, (struct vnode *)data, ARG_VNODE1);
-			(void)vnode_put((vnode_t)data);
-		}
-		break;
+            AUDIT_ARG(vnpath, (struct vnode *)data, ARG_VNODE1);
+            (void)vnode_put((vnode_t)data);
+        }
+        break;
 
 #if SOCKETS
-	case DTYPE_SOCKET:
-		error = soo_stat((struct socket *)data, sbptr, isstat64);
-		break;
+    case DTYPE_SOCKET:
+        error = soo_stat((struct socket *)data, sbptr, isstat64);
+        break;
 #endif /* SOCKETS */
 
-	case DTYPE_PIPE:
-		error = pipe_stat((void *)data, sbptr, isstat64);
-		break;
+    case DTYPE_PIPE:
+        error = pipe_stat((void *)data, sbptr, isstat64);
+        break;
 
-	case DTYPE_PSXSHM:
-		error = pshm_stat((void *)data, sbptr, isstat64);
-		break;
+    case DTYPE_PSXSHM:
+        error = pshm_stat((void *)data, sbptr, isstat64);
+        break;
 
-	case DTYPE_KQUEUE:
-	        funnel_state = thread_funnel_set(kernel_flock, TRUE);
-		error = kqueue_stat(fp, sbptr, isstat64, p);
-		thread_funnel_set(kernel_flock, funnel_state);
-		break;
+    case DTYPE_KQUEUE:
+        funnel_state = thread_funnel_set(kernel_flock, TRUE);
+        error = kqueue_stat(fp, sbptr, isstat64, p);
+        thread_funnel_set(kernel_flock, funnel_state);
+        break;
 
-	default:
-		error = EBADF;
-		goto out;
-	}
-	if (error == 0) {
-		caddr_t sbp;
+    default:
+        error = EBADF;
+        goto out;
+    }
+    if (error == 0) {
+        caddr_t sbp;
 
-		if (isstat64 != 0) {
-			source.sb64.st_lspare = 0;
-			source.sb64.st_qspare[0] = 0LL;
-			source.sb64.st_qspare[1] = 0LL;
+        if (isstat64 != 0) {
+            source.sb64.st_lspare = 0;
+            source.sb64.st_qspare[0] = 0LL;
+            source.sb64.st_qspare[1] = 0LL;
 
-			if (IS_64BIT_PROCESS(current_proc())) {
-				munge_user64_stat64(&source.sb64, &dest.user64_sb64); 
-				my_size = sizeof(dest.user64_sb64);
-				sbp = (caddr_t)&dest.user64_sb64;
-			} else {
-				munge_user32_stat64(&source.sb64, &dest.user32_sb64); 
-				my_size = sizeof(dest.user32_sb64);
-				sbp = (caddr_t)&dest.user32_sb64;
-			}
-		} else {
-			source.sb.st_lspare = 0;
-			source.sb.st_qspare[0] = 0LL;
-			source.sb.st_qspare[1] = 0LL;
-			if (IS_64BIT_PROCESS(current_proc())) {
-				munge_user64_stat(&source.sb, &dest.user64_sb); 
-				my_size = sizeof(dest.user64_sb);
-				sbp = (caddr_t)&dest.user64_sb;
-			} else {
-				munge_user32_stat(&source.sb, &dest.user32_sb); 
-				my_size = sizeof(dest.user32_sb);
-				sbp = (caddr_t)&dest.user32_sb;
-			}
-		}
+            if (IS_64BIT_PROCESS(current_proc())) {
+                munge_user64_stat64(&source.sb64, &dest.user64_sb64);
+                my_size = sizeof(dest.user64_sb64);
+                sbp = (caddr_t)&dest.user64_sb64;
+            } else {
+                munge_user32_stat64(&source.sb64, &dest.user32_sb64);
+                my_size = sizeof(dest.user32_sb64);
+                sbp = (caddr_t)&dest.user32_sb64;
+            }
+        } else {
+            source.sb.st_lspare = 0;
+            source.sb.st_qspare[0] = 0LL;
+            source.sb.st_qspare[1] = 0LL;
+            if (IS_64BIT_PROCESS(current_proc())) {
+                munge_user64_stat(&source.sb, &dest.user64_sb);
+                my_size = sizeof(dest.user64_sb);
+                sbp = (caddr_t)&dest.user64_sb;
+            } else {
+                munge_user32_stat(&source.sb, &dest.user32_sb);
+                my_size = sizeof(dest.user32_sb);
+                sbp = (caddr_t)&dest.user32_sb;
+            }
+        }
 
-		error = copyout(sbp, ub, my_size);
-	}
+        error = copyout(sbp, ub, my_size);
+    }
 
-	/* caller wants extended security information? */
-	if (xsecurity != USER_ADDR_NULL) {
+    /* caller wants extended security information? */
+    if (xsecurity != USER_ADDR_NULL) {
 
-		/* did we get any? */
-		 if (fsec == KAUTH_FILESEC_NONE) {
-			if (susize(xsecurity_size, 0) != 0) {
-				error = EFAULT;
-				goto out;
-			}
-		} else {
-			/* find the user buffer size */
-			xsecurity_bufsize = fusize(xsecurity_size);
+        /* did we get any? */
+        if (fsec == KAUTH_FILESEC_NONE) {
+            if (susize(xsecurity_size, 0) != 0) {
+                error = EFAULT;
+                goto out;
+            }
+        } else {
+            /* find the user buffer size */
+            xsecurity_bufsize = fusize(xsecurity_size);
 
-			/* copy out the actual data size */
-			if (susize(xsecurity_size, KAUTH_FILESEC_COPYSIZE(fsec)) != 0) {
-				error = EFAULT;
-				goto out;
-			}
+            /* copy out the actual data size */
+            if (susize(xsecurity_size, KAUTH_FILESEC_COPYSIZE(fsec)) != 0) {
+                error = EFAULT;
+                goto out;
+            }
 
-			/* if the caller supplied enough room, copy out to it */
-			if (xsecurity_bufsize >= KAUTH_FILESEC_COPYSIZE(fsec))
-				error = copyout(fsec, xsecurity, KAUTH_FILESEC_COPYSIZE(fsec));
-		}
-	}
+            /* if the caller supplied enough room, copy out to it */
+            if (xsecurity_bufsize >= KAUTH_FILESEC_COPYSIZE(fsec))
+                error = copyout(fsec, xsecurity, KAUTH_FILESEC_COPYSIZE(fsec));
+        }
+    }
 out:
-	fp_drop(p, fd, fp, 0);
-	if (fsec != NULL)
-		kauth_filesec_free(fsec);
-	return (error);
+    fp_drop(p, fd, fp, 0);
+    if (fsec != NULL)
+        kauth_filesec_free(fsec);
+    return (error);
 }
-
 
 /*
  * fstat_extended
@@ -2577,12 +2480,10 @@ out:
  * Returns:	0				Success
  *		!0				Errno (see fstat1)
  */
-int
-fstat_extended(proc_t p, struct fstat_extended_args *uap, __unused int32_t *retval)
+int fstat_extended(proc_t p, struct fstat_extended_args *uap, __unused int32_t *retval)
 {
-	return(fstat1(p, uap->fd, uap->ub, uap->xsecurity, uap->xsecurity_size, 0));
+    return (fstat1(p, uap->fd, uap->ub, uap->xsecurity, uap->xsecurity_size, 0));
 }
- 
 
 /*
  * fstat
@@ -2596,12 +2497,10 @@ fstat_extended(proc_t p, struct fstat_extended_args *uap, __unused int32_t *retv
  * Returns:	0				Success
  *		!0				Errno (see fstat1)
  */
-int
-fstat(proc_t p, register struct fstat_args *uap, __unused int32_t *retval)
+int fstat(proc_t p, register struct fstat_args *uap, __unused int32_t *retval)
 {
-	return(fstat1(p, uap->fd, uap->ub, 0, 0, 0));
+    return (fstat1(p, uap->fd, uap->ub, 0, 0, 0));
 }
-
 
 /*
  * fstat64_extended
@@ -2619,12 +2518,10 @@ fstat(proc_t p, register struct fstat_args *uap, __unused int32_t *retval)
  * Returns:	0				Success
  *		!0				Errno (see fstat1)
  */
-int
-fstat64_extended(proc_t p, struct fstat64_extended_args *uap, __unused int32_t *retval)
+int fstat64_extended(proc_t p, struct fstat64_extended_args *uap, __unused int32_t *retval)
 {
-	return(fstat1(p, uap->fd, uap->ub, uap->xsecurity, uap->xsecurity_size, 1));
+    return (fstat1(p, uap->fd, uap->ub, uap->xsecurity, uap->xsecurity_size, 1));
 }
- 
 
 /*
  * fstat64
@@ -2639,12 +2536,10 @@ fstat64_extended(proc_t p, struct fstat64_extended_args *uap, __unused int32_t *
  * Returns:	0				Success
  *		!0				Errno (see fstat1)
  */
-int
-fstat64(proc_t p, register struct fstat64_args *uap, __unused int32_t *retval)
+int fstat64(proc_t p, register struct fstat64_args *uap, __unused int32_t *retval)
 {
-	return(fstat1(p, uap->fd, uap->ub, 0, 0, 1));
+    return (fstat1(p, uap->fd, uap->ub, 0, 0, 1));
 }
-
 
 /*
  * fpathconf
@@ -2665,67 +2560,64 @@ fstat64(proc_t p, register struct fstat64_args *uap, __unused int32_t *retval)
  * Implicit returns:
  *		*retval (modified)		Returned information (numeric)
  */
-int
-fpathconf(proc_t p, struct fpathconf_args *uap, int32_t *retval)
+int fpathconf(proc_t p, struct fpathconf_args *uap, int32_t *retval)
 {
-	int fd = uap->fd;
-	struct fileproc *fp;
-	struct vnode *vp;
-	int error = 0;
-	file_type_t type;
-	caddr_t data;
+    int fd = uap->fd;
+    struct fileproc *fp;
+    struct vnode *vp;
+    int error = 0;
+    file_type_t type;
+    caddr_t data;
 
+    AUDIT_ARG(fd, uap->fd);
+    if ((error = fp_lookup(p, fd, &fp, 0)))
+        return (error);
+    type = fp->f_type;
+    data = fp->f_data;
 
-	AUDIT_ARG(fd, uap->fd);
-	if ( (error = fp_lookup(p, fd, &fp, 0)) )
-		return(error);
-	type = fp->f_type;
-	data = fp->f_data;
+    switch (type) {
 
-	switch (type) {
+    case DTYPE_SOCKET:
+        if (uap->name != _PC_PIPE_BUF) {
+            error = EINVAL;
+            goto out;
+        }
+        *retval = PIPE_BUF;
+        error = 0;
+        goto out;
 
-	case DTYPE_SOCKET:
-		if (uap->name != _PC_PIPE_BUF) {
-			error = EINVAL;
-			goto out;
-		}
-		*retval = PIPE_BUF;
-		error = 0;
-		goto out;
+    case DTYPE_PIPE:
+        if (uap->name != _PC_PIPE_BUF) {
+            error = EINVAL;
+            goto out;
+        }
+        *retval = PIPE_BUF;
+        error = 0;
+        goto out;
 
-	case DTYPE_PIPE:
-		if (uap->name != _PC_PIPE_BUF) {
-			error = EINVAL;
-			goto out;
-		}
-		*retval = PIPE_BUF;
-		error = 0;
-		goto out;
+    case DTYPE_VNODE:
+        vp = (struct vnode *)data;
 
-	case DTYPE_VNODE:
-		vp = (struct vnode *)data;
+        if ((error = vnode_getwithref(vp)) == 0) {
+            AUDIT_ARG(vnpath, vp, ARG_VNODE1);
 
-		if ( (error = vnode_getwithref(vp)) == 0) {
-		        AUDIT_ARG(vnpath, vp, ARG_VNODE1);
+            error = vn_pathconf(vp, uap->name, retval, vfs_context_current());
 
-			error = vn_pathconf(vp, uap->name, retval, vfs_context_current());
+            (void)vnode_put(vp);
+        }
+        goto out;
 
-			(void)vnode_put(vp);
-		}
-		goto out;
-
-	case DTYPE_PSXSHM:
-	case DTYPE_PSXSEM:
-	case DTYPE_KQUEUE:
-	case DTYPE_FSEVENTS:
-		error = EINVAL;
-		goto out;
-
-	}
-	/*NOTREACHED*/
+    case DTYPE_PSXSHM:
+    case DTYPE_PSXSEM:
+    case DTYPE_KQUEUE:
+    case DTYPE_FSEVENTS:
+        error = EINVAL;
+        goto out;
+    }
+    /*NOTREACHED*/
 out:
-	fp_drop(p, fd, fp, 0);
-	return(error);
+    fp_drop(p, fd, fp, 0);
+    return (error);
 }
 
 /*
@@ -2735,7 +2627,6 @@ out:
  * XXX This would likely be of more use if it were per process
  */
 int fdexpand;
-
 
 /*
  * fdalloc
@@ -2753,89 +2644,82 @@ int fdexpand;
  * Implicit returns:
  *		*result (modified)		The fd which was allocated
  */
-int
-fdalloc(proc_t p, int want, int *result)
+int fdalloc(proc_t p, int want, int *result)
 {
-	struct filedesc *fdp = p->p_fd;
-	int i;
-	int lim, last, numfiles, oldnfiles;
-	struct fileproc **newofiles, **ofiles;
-	char *newofileflags;
+    struct filedesc *fdp = p->p_fd;
+    int i;
+    int lim, last, numfiles, oldnfiles;
+    struct fileproc **newofiles, **ofiles;
+    char *newofileflags;
 
-	/*
+    /*
 	 * Search for a free descriptor starting at the higher
 	 * of want or fd_freefile.  If that fails, consider
 	 * expanding the ofile array.
 	 */
 #if DIAGNOSTIC
-	proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
+    proc_fdlock_assert(p, LCK_MTX_ASSERT_OWNED);
 #endif
 
-	lim = min((int)p->p_rlimit[RLIMIT_NOFILE].rlim_cur, maxfiles);
-	for (;;) {
-		last = min(fdp->fd_nfiles, lim);
-		if ((i = want) < fdp->fd_freefile)
-			i = fdp->fd_freefile;
-		for (; i < last; i++) {
-			if (fdp->fd_ofiles[i] == NULL && !(fdp->fd_ofileflags[i] & UF_RESERVED)) {
-				procfdtbl_reservefd(p, i);
-				if (i > fdp->fd_lastfile)
-					fdp->fd_lastfile = i;
-				if (want <= fdp->fd_freefile)
-					fdp->fd_freefile = i;
-				*result = i;
-				return (0);
-			}
-		}
+    lim = min((int)p->p_rlimit[RLIMIT_NOFILE].rlim_cur, maxfiles);
+    for (;;) {
+        last = min(fdp->fd_nfiles, lim);
+        if ((i = want) < fdp->fd_freefile)
+            i = fdp->fd_freefile;
+        for (; i < last; i++) {
+            if (fdp->fd_ofiles[i] == NULL && !(fdp->fd_ofileflags[i] & UF_RESERVED)) {
+                procfdtbl_reservefd(p, i);
+                if (i > fdp->fd_lastfile)
+                    fdp->fd_lastfile = i;
+                if (want <= fdp->fd_freefile)
+                    fdp->fd_freefile = i;
+                *result = i;
+                return (0);
+            }
+        }
 
-		/*
+        /*
 		 * No space in current array.  Expand?
 		 */
-		if (fdp->fd_nfiles >= lim)
-			return (EMFILE);
-		if (fdp->fd_nfiles < NDEXTENT)
-			numfiles = NDEXTENT;
-		else
-			numfiles = 2 * fdp->fd_nfiles;
-		/* Enforce lim */
-		if (numfiles > lim)
-			numfiles = lim;
-		proc_fdunlock(p);
-		MALLOC_ZONE(newofiles, struct fileproc **,
-				numfiles * OFILESIZE, M_OFILETABL, M_WAITOK);
-		proc_fdlock(p);
-		if (newofiles == NULL) {
-			return (ENOMEM);
-		}
-		if (fdp->fd_nfiles >= numfiles) {
-			FREE_ZONE(newofiles, numfiles * OFILESIZE, M_OFILETABL);
-			continue;
-		}
-		newofileflags = (char *) &newofiles[numfiles];
-		/*
+        if (fdp->fd_nfiles >= lim)
+            return (EMFILE);
+        if (fdp->fd_nfiles < NDEXTENT)
+            numfiles = NDEXTENT;
+        else
+            numfiles = 2 * fdp->fd_nfiles;
+        /* Enforce lim */
+        if (numfiles > lim)
+            numfiles = lim;
+        proc_fdunlock(p);
+        MALLOC_ZONE(newofiles, struct fileproc **, numfiles * OFILESIZE, M_OFILETABL, M_WAITOK);
+        proc_fdlock(p);
+        if (newofiles == NULL) {
+            return (ENOMEM);
+        }
+        if (fdp->fd_nfiles >= numfiles) {
+            FREE_ZONE(newofiles, numfiles * OFILESIZE, M_OFILETABL);
+            continue;
+        }
+        newofileflags = (char *)&newofiles[numfiles];
+        /*
 		 * Copy the existing ofile and ofileflags arrays
 		 * and zero the new portion of each array.
 		 */
-		oldnfiles = fdp->fd_nfiles;
-		(void) memcpy(newofiles, fdp->fd_ofiles,
-				oldnfiles * sizeof(*fdp->fd_ofiles));
-		(void) memset(&newofiles[oldnfiles], 0,
-				(numfiles - oldnfiles) * sizeof(*fdp->fd_ofiles));
+        oldnfiles = fdp->fd_nfiles;
+        (void)memcpy(newofiles, fdp->fd_ofiles, oldnfiles * sizeof(*fdp->fd_ofiles));
+        (void)memset(&newofiles[oldnfiles], 0, (numfiles - oldnfiles) * sizeof(*fdp->fd_ofiles));
 
-		(void) memcpy(newofileflags, fdp->fd_ofileflags,
-				oldnfiles * sizeof(*fdp->fd_ofileflags));
-		(void) memset(&newofileflags[oldnfiles], 0,
-				(numfiles - oldnfiles) *
-						sizeof(*fdp->fd_ofileflags));
-		ofiles = fdp->fd_ofiles;
-		fdp->fd_ofiles = newofiles;
-		fdp->fd_ofileflags = newofileflags;
-		fdp->fd_nfiles = numfiles;
-		FREE_ZONE(ofiles, oldnfiles * OFILESIZE, M_OFILETABL);
-		fdexpand++;
-	}
+        (void)memcpy(newofileflags, fdp->fd_ofileflags, oldnfiles * sizeof(*fdp->fd_ofileflags));
+        (void)memset(&newofileflags[oldnfiles], 0,
+                     (numfiles - oldnfiles) * sizeof(*fdp->fd_ofileflags));
+        ofiles = fdp->fd_ofiles;
+        fdp->fd_ofiles = newofiles;
+        fdp->fd_ofileflags = newofileflags;
+        fdp->fd_nfiles = numfiles;
+        FREE_ZONE(ofiles, oldnfiles * OFILESIZE, M_OFILETABL);
+        fdexpand++;
+    }
 }
-
 
 /*
  * fdavail
@@ -2854,25 +2738,23 @@ fdalloc(proc_t p, int want, int *result)
  * Notes:	The answer only remains valid so long as the proc_fdlock is
  *		held by the caller.
  */
-int
-fdavail(proc_t p, int n)
+int fdavail(proc_t p, int n)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc **fpp;
-	char *flags;
-	int i, lim;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc **fpp;
+    char *flags;
+    int i, lim;
 
-	lim = min((int)p->p_rlimit[RLIMIT_NOFILE].rlim_cur, maxfiles);
-	if ((i = lim - fdp->fd_nfiles) > 0 && (n -= i) <= 0)
-		return (1);
-	fpp = &fdp->fd_ofiles[fdp->fd_freefile];
-	flags = &fdp->fd_ofileflags[fdp->fd_freefile];
-	for (i = fdp->fd_nfiles - fdp->fd_freefile; --i >= 0; fpp++, flags++)
-		if (*fpp == NULL && !(*flags & UF_RESERVED) && --n <= 0)
-			return (1);
-	return (0);
+    lim = min((int)p->p_rlimit[RLIMIT_NOFILE].rlim_cur, maxfiles);
+    if ((i = lim - fdp->fd_nfiles) > 0 && (n -= i) <= 0)
+        return (1);
+    fpp = &fdp->fd_ofiles[fdp->fd_freefile];
+    flags = &fdp->fd_ofileflags[fdp->fd_freefile];
+    for (i = fdp->fd_nfiles - fdp->fd_freefile; --i >= 0; fpp++, flags++)
+        if (*fpp == NULL && !(*flags & UF_RESERVED) && --n <= 0)
+            return (1);
+    return (0);
 }
-
 
 /*
  * fdrelse
@@ -2886,12 +2768,10 @@ fdavail(proc_t p, int n)
  *
  * Locks:	Assumes proc_fdlock for process is held by the caller
  */
-void
-fdrelse(proc_t p, int fd)
+void fdrelse(proc_t p, int fd)
 {
-	_fdrelse(p, fd);
+    _fdrelse(p, fd);
 }
-
 
 /*
  * fdgetf_noref
@@ -2915,22 +2795,19 @@ fdrelse(proc_t p, int fd)
  *		fileproc pointer is only valid so long as the proc_fdlock
  *		remains held by the caller.
  */
-int
-fdgetf_noref(proc_t p, int fd, struct fileproc **resultfp)
+int fdgetf_noref(proc_t p, int fd, struct fileproc **resultfp)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc *fp;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc *fp;
 
-	if (fd < 0 || fd >= fdp->fd_nfiles ||
-			(fp = fdp->fd_ofiles[fd]) == NULL ||
-			(fdp->fd_ofileflags[fd] & UF_RESERVED)) {
-		return (EBADF);
-	}
-	if (resultfp)
-		*resultfp = fp;
-	return (0);
+    if (fd < 0 || fd >= fdp->fd_nfiles || (fp = fdp->fd_ofiles[fd]) == NULL ||
+        (fdp->fd_ofileflags[fd] & UF_RESERVED)) {
+        return (EBADF);
+    }
+    if (resultfp)
+        *resultfp = fp;
+    return (0);
 }
-
 
 /*
  * fp_getfvp
@@ -2959,34 +2836,31 @@ fdgetf_noref(proc_t p, int fd, struct fileproc **resultfp)
  *
  * Locks:	Internally takes and releases proc_fdlock
  */
-int
-fp_getfvp(proc_t p, int fd, struct fileproc **resultfp, struct vnode **resultvp)
+int fp_getfvp(proc_t p, int fd, struct fileproc **resultfp, struct vnode **resultvp)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc *fp;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc *fp;
 
-	proc_fdlock_spin(p);
-	if (fd < 0 || fd >= fdp->fd_nfiles ||
-			(fp = fdp->fd_ofiles[fd]) == NULL ||
-			(fdp->fd_ofileflags[fd] & UF_RESERVED)) {
-		proc_fdunlock(p);
-		return (EBADF);
-	}
-	if (fp->f_type != DTYPE_VNODE) {
-		proc_fdunlock(p);
-		return(ENOTSUP);
-	}
-	fp->f_iocount++;
+    proc_fdlock_spin(p);
+    if (fd < 0 || fd >= fdp->fd_nfiles || (fp = fdp->fd_ofiles[fd]) == NULL ||
+        (fdp->fd_ofileflags[fd] & UF_RESERVED)) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    if (fp->f_type != DTYPE_VNODE) {
+        proc_fdunlock(p);
+        return (ENOTSUP);
+    }
+    fp->f_iocount++;
 
-	if (resultfp)
-		*resultfp = fp;
-	if (resultvp)
-		*resultvp = (struct vnode *)fp->f_data;
-	proc_fdunlock(p);
+    if (resultfp)
+        *resultfp = fp;
+    if (resultvp)
+        *resultvp = (struct vnode *)fp->f_data;
+    proc_fdunlock(p);
 
-	return (0);
+    return (0);
 }
-
 
 /*
  * fp_getfvpandvid
@@ -3017,37 +2891,34 @@ fp_getfvp(proc_t p, int fd, struct fileproc **resultfp, struct vnode **resultvp)
  *
  * Locks:	Internally takes and releases proc_fdlock
  */
-int
-fp_getfvpandvid(proc_t p, int fd, struct fileproc **resultfp,
-		struct vnode **resultvp, uint32_t *vidp)
+int fp_getfvpandvid(proc_t p, int fd, struct fileproc **resultfp, struct vnode **resultvp,
+                    uint32_t *vidp)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc *fp;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc *fp;
 
-	proc_fdlock_spin(p);
-	if (fd < 0 || fd >= fdp->fd_nfiles ||
-			(fp = fdp->fd_ofiles[fd]) == NULL ||
-			(fdp->fd_ofileflags[fd] & UF_RESERVED)) {
-		proc_fdunlock(p);
-		return (EBADF);
-	}
-	if (fp->f_type != DTYPE_VNODE) {
-		proc_fdunlock(p);
-		return(ENOTSUP);
-	}
-	fp->f_iocount++;
+    proc_fdlock_spin(p);
+    if (fd < 0 || fd >= fdp->fd_nfiles || (fp = fdp->fd_ofiles[fd]) == NULL ||
+        (fdp->fd_ofileflags[fd] & UF_RESERVED)) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    if (fp->f_type != DTYPE_VNODE) {
+        proc_fdunlock(p);
+        return (ENOTSUP);
+    }
+    fp->f_iocount++;
 
-	if (resultfp)
-		*resultfp = fp;
-	if (resultvp)
-		*resultvp = (struct vnode *)fp->f_data;
-	if (vidp)
-		*vidp = (uint32_t)vnode_vid((struct vnode *)fp->f_data);
-	proc_fdunlock(p);
+    if (resultfp)
+        *resultfp = fp;
+    if (resultvp)
+        *resultvp = (struct vnode *)fp->f_data;
+    if (vidp)
+        *vidp = (uint32_t)vnode_vid((struct vnode *)fp->f_data);
+    proc_fdunlock(p);
 
-	return (0);
+    return (0);
 }
-
 
 /*
  * fp_getfsock
@@ -3074,35 +2945,31 @@ fp_getfvpandvid(proc_t p, int fd, struct fileproc **resultfp,
  * Notes:	EOPNOTSUPP should probably be ENOTSOCK; this function is only
  *		ever called from accept1().
  */
-int
-fp_getfsock(proc_t p, int fd, struct fileproc **resultfp,
-	    struct socket **results)
+int fp_getfsock(proc_t p, int fd, struct fileproc **resultfp, struct socket **results)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc *fp;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc *fp;
 
-	proc_fdlock_spin(p);
-	if (fd < 0 || fd >= fdp->fd_nfiles ||
-			(fp = fdp->fd_ofiles[fd]) == NULL ||
-			(fdp->fd_ofileflags[fd] & UF_RESERVED)) {
-		proc_fdunlock(p);
-		return (EBADF);
-	}
-	if (fp->f_type != DTYPE_SOCKET) {
-		proc_fdunlock(p);
-		return(EOPNOTSUPP);
-	}
-	fp->f_iocount++;
+    proc_fdlock_spin(p);
+    if (fd < 0 || fd >= fdp->fd_nfiles || (fp = fdp->fd_ofiles[fd]) == NULL ||
+        (fdp->fd_ofileflags[fd] & UF_RESERVED)) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    if (fp->f_type != DTYPE_SOCKET) {
+        proc_fdunlock(p);
+        return (EOPNOTSUPP);
+    }
+    fp->f_iocount++;
 
-	if (resultfp)
-		*resultfp = fp;
-	if (results)
-		*results = (struct socket *)fp->f_data;
-	proc_fdunlock(p);
+    if (resultfp)
+        *resultfp = fp;
+    if (results)
+        *results = (struct socket *)fp->f_data;
+    proc_fdunlock(p);
 
-	return (0);
+    return (0);
 }
-
 
 /*
  * fp_getfkq
@@ -3129,35 +2996,31 @@ fp_getfsock(proc_t p, int fd, struct fileproc **resultfp,
  * Notes:	The second EBADF should probably be something else to make
  *		the error condition distinct.
  */
-int
-fp_getfkq(proc_t p, int fd, struct fileproc **resultfp,
-	  struct kqueue **resultkq)
+int fp_getfkq(proc_t p, int fd, struct fileproc **resultfp, struct kqueue **resultkq)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc *fp;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc *fp;
 
-	proc_fdlock_spin(p);
-	if ( fd < 0 || fd >= fdp->fd_nfiles ||
-			(fp = fdp->fd_ofiles[fd]) == NULL ||
-			(fdp->fd_ofileflags[fd] & UF_RESERVED)) {
-		proc_fdunlock(p);
-		return (EBADF);
-	}
-	if (fp->f_type != DTYPE_KQUEUE) {
-		proc_fdunlock(p);
-		return(EBADF);
-	}
-	fp->f_iocount++;
+    proc_fdlock_spin(p);
+    if (fd < 0 || fd >= fdp->fd_nfiles || (fp = fdp->fd_ofiles[fd]) == NULL ||
+        (fdp->fd_ofileflags[fd] & UF_RESERVED)) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    if (fp->f_type != DTYPE_KQUEUE) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    fp->f_iocount++;
 
-	if (resultfp)
-		*resultfp = fp;
-	if (resultkq)
-		*resultkq = (struct kqueue *)fp->f_data;
-	proc_fdunlock(p);
+    if (resultfp)
+        *resultfp = fp;
+    if (resultkq)
+        *resultkq = (struct kqueue *)fp->f_data;
+    proc_fdunlock(p);
 
-	return (0);
+    return (0);
 }
-
 
 /*
  * fp_getfpshm
@@ -3186,36 +3049,32 @@ fp_getfkq(proc_t p, int fd, struct fileproc **resultfp,
  * Notes:	The second EBADF should probably be something else to make
  *		the error condition distinct.
  */
-int
-fp_getfpshm(proc_t p, int fd, struct fileproc **resultfp,
-	    struct pshmnode **resultpshm)
+int fp_getfpshm(proc_t p, int fd, struct fileproc **resultfp, struct pshmnode **resultpshm)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc *fp;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc *fp;
 
-	proc_fdlock_spin(p);
-	if (fd < 0 || fd >= fdp->fd_nfiles ||
-			(fp = fdp->fd_ofiles[fd]) == NULL ||
-			(fdp->fd_ofileflags[fd] & UF_RESERVED)) {
-		proc_fdunlock(p);
-		return (EBADF);
-	}
-	if (fp->f_type != DTYPE_PSXSHM) {
+    proc_fdlock_spin(p);
+    if (fd < 0 || fd >= fdp->fd_nfiles || (fp = fdp->fd_ofiles[fd]) == NULL ||
+        (fdp->fd_ofileflags[fd] & UF_RESERVED)) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    if (fp->f_type != DTYPE_PSXSHM) {
 
-		proc_fdunlock(p);
-		return(EBADF);
-	}
-	fp->f_iocount++;
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    fp->f_iocount++;
 
-	if (resultfp)
-		*resultfp = fp;
-	if (resultpshm)
-		*resultpshm = (struct pshmnode *)fp->f_data;
-	proc_fdunlock(p);
+    if (resultfp)
+        *resultfp = fp;
+    if (resultpshm)
+        *resultpshm = (struct pshmnode *)fp->f_data;
+    proc_fdunlock(p);
 
-	return (0);
+    return (0);
 }
-
 
 /*
  * fp_getfsem
@@ -3253,35 +3112,31 @@ fp_getfpshm(proc_t p, int fd, struct fileproc **resultfp,
  *		underlying type, which would introduce binary compatibility
  *		issues.
  */
-int
-fp_getfpsem(proc_t p, int fd, struct fileproc **resultfp,
-	    struct psemnode **resultpsem)
+int fp_getfpsem(proc_t p, int fd, struct fileproc **resultfp, struct psemnode **resultpsem)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc *fp;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc *fp;
 
-	proc_fdlock_spin(p);
-	if (fd < 0 || fd >= fdp->fd_nfiles ||
-			(fp = fdp->fd_ofiles[fd]) == NULL ||
-			(fdp->fd_ofileflags[fd] & UF_RESERVED)) {
-		proc_fdunlock(p);
-		return (EBADF);
-	}
-	if (fp->f_type != DTYPE_PSXSEM) {
-		proc_fdunlock(p);
-		return(EBADF);
-	}
-	fp->f_iocount++;
+    proc_fdlock_spin(p);
+    if (fd < 0 || fd >= fdp->fd_nfiles || (fp = fdp->fd_ofiles[fd]) == NULL ||
+        (fdp->fd_ofileflags[fd] & UF_RESERVED)) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    if (fp->f_type != DTYPE_PSXSEM) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    fp->f_iocount++;
 
-	if (resultfp)
-		*resultfp = fp;
-	if (resultpsem)
-		*resultpsem = (struct psemnode *)fp->f_data;
-	proc_fdunlock(p);
+    if (resultfp)
+        *resultfp = fp;
+    if (resultpsem)
+        *resultpsem = (struct psemnode *)fp->f_data;
+    proc_fdunlock(p);
 
-	return (0);
+    return (0);
 }
-
 
 /*
  * fp_getfpipe
@@ -3308,38 +3163,34 @@ fp_getfpsem(proc_t p, int fd, struct fileproc **resultfp,
  * Notes:	The second EBADF should probably be something else to make
  *		the error condition distinct.
  */
-int
-fp_getfpipe(proc_t p, int fd, struct fileproc **resultfp,
-	    struct pipe **resultpipe)
+int fp_getfpipe(proc_t p, int fd, struct fileproc **resultfp, struct pipe **resultpipe)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc *fp;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc *fp;
 
-	proc_fdlock_spin(p);
-	if (fd < 0 || fd >= fdp->fd_nfiles ||
-			(fp = fdp->fd_ofiles[fd]) == NULL ||
-			(fdp->fd_ofileflags[fd] & UF_RESERVED)) {
-		proc_fdunlock(p);
-		return (EBADF);
-	}
-	if (fp->f_type != DTYPE_PIPE) {
-		proc_fdunlock(p);
-		return(EBADF);
-	}
-	fp->f_iocount++;
+    proc_fdlock_spin(p);
+    if (fd < 0 || fd >= fdp->fd_nfiles || (fp = fdp->fd_ofiles[fd]) == NULL ||
+        (fdp->fd_ofileflags[fd] & UF_RESERVED)) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    if (fp->f_type != DTYPE_PIPE) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    fp->f_iocount++;
 
-	if (resultfp)
-		*resultfp = fp;
-	if (resultpipe)
-		*resultpipe = (struct pipe *)fp->f_data;
-	proc_fdunlock(p);
+    if (resultfp)
+        *resultfp = fp;
+    if (resultpipe)
+        *resultpipe = (struct pipe *)fp->f_data;
+    proc_fdunlock(p);
 
-	return (0);
+    return (0);
 }
 
 #if NETAT
-#define DTYPE_ATALK -1		/* XXX This does not belong here */
-
+    #define DTYPE_ATALK -1 /* XXX This does not belong here */
 
 /*
  * fp_getfatalk
@@ -3368,33 +3219,30 @@ fp_getfpipe(proc_t p, int fd, struct fileproc **resultfp,
  *		XXX This code is specific to AppleTalk protocol support, and
  *		XXX should be conditionally compiled
  */
-int
-fp_getfatalk(proc_t p, int fd, struct fileproc **resultfp,
-	     struct atalk **resultatalk)
+int fp_getfatalk(proc_t p, int fd, struct fileproc **resultfp, struct atalk **resultatalk)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc *fp;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc *fp;
 
-	proc_fdlock_spin(p);
-	if (fd < 0 || fd >= fdp->fd_nfiles ||
-			(fp = fdp->fd_ofiles[fd]) == NULL ||
-			(fdp->fd_ofileflags[fd] & UF_RESERVED)) {
-		proc_fdunlock(p);
-		return (EBADF);
-	}
-	if (fp->f_type != (DTYPE_ATALK+1)) {
-		proc_fdunlock(p);
-		return(EBADF);
-	}
-	fp->f_iocount++;
+    proc_fdlock_spin(p);
+    if (fd < 0 || fd >= fdp->fd_nfiles || (fp = fdp->fd_ofiles[fd]) == NULL ||
+        (fdp->fd_ofileflags[fd] & UF_RESERVED)) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    if (fp->f_type != (DTYPE_ATALK + 1)) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    fp->f_iocount++;
 
-	if (resultfp)
-		*resultfp = fp;
-	if (resultatalk)
-		*resultatalk = (struct atalk *)fp->f_data;
-	proc_fdunlock(p);
+    if (resultfp)
+        *resultfp = fp;
+    if (resultatalk)
+        *resultatalk = (struct atalk *)fp->f_data;
+    proc_fdunlock(p);
 
-	return (0);
+    return (0);
 }
 
 #endif /* NETAT */
@@ -3423,31 +3271,28 @@ fp_getfatalk(proc_t p, int fd, struct fileproc **resultfp,
  *		expected to have taken and held the proc_fdlock; if it is
  *		zero, than this routine internally takes and drops this lock.
  */
-int
-fp_lookup(proc_t p, int fd, struct fileproc **resultfp, int locked)
+int fp_lookup(proc_t p, int fd, struct fileproc **resultfp, int locked)
 {
-	struct filedesc *fdp = p->p_fd;
-	struct fileproc *fp;
+    struct filedesc *fdp = p->p_fd;
+    struct fileproc *fp;
 
-	if (!locked)
-		proc_fdlock_spin(p);
-	if (fd < 0 || fdp == NULL || fd >= fdp->fd_nfiles ||
-			(fp = fdp->fd_ofiles[fd]) == NULL ||
-			(fdp->fd_ofileflags[fd] & UF_RESERVED)) {
-		if (!locked)
-			proc_fdunlock(p);
-		return (EBADF);
-	}
-	fp->f_iocount++;
+    if (!locked)
+        proc_fdlock_spin(p);
+    if (fd < 0 || fdp == NULL || fd >= fdp->fd_nfiles || (fp = fdp->fd_ofiles[fd]) == NULL ||
+        (fdp->fd_ofileflags[fd] & UF_RESERVED)) {
+        if (!locked)
+            proc_fdunlock(p);
+        return (EBADF);
+    }
+    fp->f_iocount++;
 
-	if (resultfp)
-		*resultfp = fp;
-	if (!locked)
-		proc_fdunlock(p);
-		
-	return (0);
+    if (resultfp)
+        *resultfp = fp;
+    if (!locked)
+        proc_fdunlock(p);
+
+    return (0);
 }
-
 
 /*
  * fp_drop_written
@@ -3468,22 +3313,20 @@ fp_lookup(proc_t p, int fd, struct fileproc **resultfp, int locked)
  *
  * Notes:	The fileproc must correspond to the fd in the supplied proc
  */
-int
-fp_drop_written(proc_t p, int fd, struct fileproc *fp)
+int fp_drop_written(proc_t p, int fd, struct fileproc *fp)
 {
-        int error;
+    int error;
 
-	proc_fdlock_spin(p);
+    proc_fdlock_spin(p);
 
-	fp->f_flags |= FP_WRITTEN;
-	
-	error = fp_drop(p, fd, fp, 1);
+    fp->f_flags |= FP_WRITTEN;
 
-	proc_fdunlock(p);
-		
-	return (error);
+    error = fp_drop(p, fd, fp, 1);
+
+    proc_fdunlock(p);
+
+    return (error);
 }
-
 
 /*
  * fp_drop_event
@@ -3504,22 +3347,20 @@ fp_drop_written(proc_t p, int fd, struct fileproc *fp)
  *
  * Notes:	The fileproc must correspond to the fd in the supplied proc
  */
-int
-fp_drop_event(proc_t p, int fd, struct fileproc *fp)
+int fp_drop_event(proc_t p, int fd, struct fileproc *fp)
 {
-        int error;
+    int error;
 
-	proc_fdlock_spin(p);
+    proc_fdlock_spin(p);
 
-	fp->f_flags |= FP_WAITEVENT;
-	
-	error = fp_drop(p, fd, fp, 1);
+    fp->f_flags |= FP_WAITEVENT;
 
-	proc_fdunlock(p);
-		
-	return (error);
+    error = fp_drop(p, fd, fp, 1);
+
+    proc_fdunlock(p);
+
+    return (error);
 }
-
 
 /*
  * fp_drop
@@ -3544,41 +3385,38 @@ fp_drop_event(proc_t p, int fd, struct fileproc *fp)
  *
  * Notes:	The fileproc must correspond to the fd in the supplied proc
  */
-int
-fp_drop(proc_t p, int fd, struct fileproc *fp, int locked)
+int fp_drop(proc_t p, int fd, struct fileproc *fp, int locked)
 {
-	struct filedesc *fdp = p->p_fd;
-	int	needwakeup = 0;
+    struct filedesc *fdp = p->p_fd;
+    int needwakeup = 0;
 
-	if (!locked)
-		proc_fdlock_spin(p);
-	 if ((fp == FILEPROC_NULL) && (fd < 0 || fd >= fdp->fd_nfiles ||
-			(fp = fdp->fd_ofiles[fd]) == NULL ||
-			((fdp->fd_ofileflags[fd] & UF_RESERVED) &&
-			 !(fdp->fd_ofileflags[fd] & UF_CLOSING)))) {
-		if (!locked)
-			proc_fdunlock(p);
-		return (EBADF);
-	}
-	fp->f_iocount--;
+    if (!locked)
+        proc_fdlock_spin(p);
+    if ((fp == FILEPROC_NULL) &&
+        (fd < 0 || fd >= fdp->fd_nfiles || (fp = fdp->fd_ofiles[fd]) == NULL ||
+         ((fdp->fd_ofileflags[fd] & UF_RESERVED) && !(fdp->fd_ofileflags[fd] & UF_CLOSING)))) {
+        if (!locked)
+            proc_fdunlock(p);
+        return (EBADF);
+    }
+    fp->f_iocount--;
 
-	if (fp->f_iocount == 0) {
-		if (fp->f_flags & FP_SELCONFLICT)
-			fp->f_flags &= ~FP_SELCONFLICT;
+    if (fp->f_iocount == 0) {
+        if (fp->f_flags & FP_SELCONFLICT)
+            fp->f_flags &= ~FP_SELCONFLICT;
 
-		if (p->p_fpdrainwait) {
-			p->p_fpdrainwait = 0;
-			needwakeup = 1;
-		}
-	}
-	if (!locked)
-		proc_fdunlock(p);
-	if (needwakeup)
-	        wakeup(&p->p_fpdrainwait);
-		
-	return (0);
+        if (p->p_fpdrainwait) {
+            p->p_fpdrainwait = 0;
+            needwakeup = 1;
+        }
+    }
+    if (!locked)
+        proc_fdunlock(p);
+    if (needwakeup)
+        wakeup(&p->p_fpdrainwait);
+
+    return (0);
 }
-
 
 /*
  * file_vnode
@@ -3615,30 +3453,28 @@ fp_drop(proc_t p, int fd, struct fileproc *fp, int locked)
  *
  *		Use of this function is discouraged.
  */
-int
-file_vnode(int fd, struct vnode **vpp)
+int file_vnode(int fd, struct vnode **vpp)
 {
-	proc_t p = current_proc();
-	struct fileproc *fp;
-	int error;
-	
-	proc_fdlock_spin(p);
-	if ( (error = fp_lookup(p, fd, &fp, 1)) ) {
-		proc_fdunlock(p);
-		return(error);
-	}
-	if (fp->f_type != DTYPE_VNODE) {
-		fp_drop(p, fd, fp,1);
-		proc_fdunlock(p);
-		return(EINVAL);
-	}
-	if (vpp != NULL)
-		*vpp = (struct vnode *)fp->f_data;
-	proc_fdunlock(p);
+    proc_t p = current_proc();
+    struct fileproc *fp;
+    int error;
 
-	return(0);
+    proc_fdlock_spin(p);
+    if ((error = fp_lookup(p, fd, &fp, 1))) {
+        proc_fdunlock(p);
+        return (error);
+    }
+    if (fp->f_type != DTYPE_VNODE) {
+        fp_drop(p, fd, fp, 1);
+        proc_fdunlock(p);
+        return (EINVAL);
+    }
+    if (vpp != NULL)
+        *vpp = (struct vnode *)fp->f_data;
+    proc_fdunlock(p);
+
+    return (0);
 }
-
 
 /*
  * file_vnode_withvid
@@ -3676,36 +3512,34 @@ file_vnode(int fd, struct vnode **vpp)
  *
  *		Use of this function is discouraged.
  */
-int
-file_vnode_withvid(int fd, struct vnode **vpp, uint32_t * vidp)
+int file_vnode_withvid(int fd, struct vnode **vpp, uint32_t *vidp)
 {
-	proc_t p = current_proc();
-	struct fileproc *fp;
-	vnode_t vp;
-	int error;
-	
-	proc_fdlock_spin(p);
-	if ( (error = fp_lookup(p, fd, &fp, 1)) ) {
-		proc_fdunlock(p);
-		return(error);
-	}
-	if (fp->f_type != DTYPE_VNODE) {
-		fp_drop(p, fd, fp,1);
-		proc_fdunlock(p);
-		return(EINVAL);
-	}
-	vp = (struct vnode *)fp->f_data;
-	if (vpp != NULL) 
-		*vpp = vp;
+    proc_t p = current_proc();
+    struct fileproc *fp;
+    vnode_t vp;
+    int error;
 
-	if ((vidp != NULL) && (vp != NULLVP)) 
-		*vidp = (uint32_t)vp->v_id;
+    proc_fdlock_spin(p);
+    if ((error = fp_lookup(p, fd, &fp, 1))) {
+        proc_fdunlock(p);
+        return (error);
+    }
+    if (fp->f_type != DTYPE_VNODE) {
+        fp_drop(p, fd, fp, 1);
+        proc_fdunlock(p);
+        return (EINVAL);
+    }
+    vp = (struct vnode *)fp->f_data;
+    if (vpp != NULL)
+        *vpp = vp;
 
-	proc_fdunlock(p);
+    if ((vidp != NULL) && (vp != NULLVP))
+        *vidp = (uint32_t)vp->v_id;
 
-	return(0);
+    proc_fdunlock(p);
+
+    return (0);
 }
-
 
 /*
  * file_socket
@@ -3741,29 +3575,27 @@ file_vnode_withvid(int fd, struct vnode **vpp, uint32_t * vidp)
  *
  *		Use of this function is discouraged.
  */
-int
-file_socket(int fd, struct socket **sp)
+int file_socket(int fd, struct socket **sp)
 {
-	proc_t p = current_proc();
-	struct fileproc *fp;
-	int error;
-	
-	proc_fdlock_spin(p);
-	if ( (error = fp_lookup(p, fd, &fp, 1)) ) {
-		proc_fdunlock(p);
-		return(error);
-	}
-	if (fp->f_type != DTYPE_SOCKET) {
-		fp_drop(p, fd, fp,1);
-		proc_fdunlock(p);
-		return(ENOTSOCK);
-	}
-	*sp = (struct socket *)fp->f_data;
-	proc_fdunlock(p);
+    proc_t p = current_proc();
+    struct fileproc *fp;
+    int error;
 
-	return(0);
+    proc_fdlock_spin(p);
+    if ((error = fp_lookup(p, fd, &fp, 1))) {
+        proc_fdunlock(p);
+        return (error);
+    }
+    if (fp->f_type != DTYPE_SOCKET) {
+        fp_drop(p, fd, fp, 1);
+        proc_fdunlock(p);
+        return (ENOTSOCK);
+    }
+    *sp = (struct socket *)fp->f_data;
+    proc_fdunlock(p);
+
+    return (0);
 }
-
 
 /*
  * file_flags
@@ -3788,26 +3620,24 @@ file_socket(int fd, struct socket **sp)
  * Notes:	This function will internally increment and decrement the
  *		f_iocount of the fileproc as part of its operation.
  */
-int
-file_flags(int fd, int *flags)
+int file_flags(int fd, int *flags)
 {
 
-	proc_t p = current_proc();
-	struct fileproc *fp;
-	int error;
-	
-	proc_fdlock_spin(p);
-	if ( (error = fp_lookup(p, fd, &fp, 1)) ) {
-		proc_fdunlock(p);
-		return(error);
-	}
-	*flags = (int)fp->f_flag;
-	fp_drop(p, fd, fp,1);
-	proc_fdunlock(p);
+    proc_t p = current_proc();
+    struct fileproc *fp;
+    int error;
 
-	return(0);
+    proc_fdlock_spin(p);
+    if ((error = fp_lookup(p, fd, &fp, 1))) {
+        proc_fdunlock(p);
+        return (error);
+    }
+    *flags = (int)fp->f_flag;
+    fp_drop(p, fd, fp, 1);
+    proc_fdunlock(p);
+
+    return (0);
 }
-
 
 /*
  * file_drop
@@ -3845,39 +3675,36 @@ file_flags(int fd, int *flags)
  *
  *		Use of this function is discouraged.
  */
-int 
-file_drop(int fd)
+int file_drop(int fd)
 {
-	struct fileproc *fp;
-	proc_t p = current_proc();
-	int	needwakeup = 0;
+    struct fileproc *fp;
+    proc_t p = current_proc();
+    int needwakeup = 0;
 
-	proc_fdlock_spin(p);
-	if (fd < 0 || fd >= p->p_fd->fd_nfiles ||
-			(fp = p->p_fd->fd_ofiles[fd]) == NULL ||
-			((p->p_fd->fd_ofileflags[fd] & UF_RESERVED) &&
-			 !(p->p_fd->fd_ofileflags[fd] & UF_CLOSING))) {
-		proc_fdunlock(p);
-		return (EBADF);
-	}
-	fp->f_iocount --;
+    proc_fdlock_spin(p);
+    if (fd < 0 || fd >= p->p_fd->fd_nfiles || (fp = p->p_fd->fd_ofiles[fd]) == NULL ||
+        ((p->p_fd->fd_ofileflags[fd] & UF_RESERVED) &&
+         !(p->p_fd->fd_ofileflags[fd] & UF_CLOSING))) {
+        proc_fdunlock(p);
+        return (EBADF);
+    }
+    fp->f_iocount--;
 
-	if (fp->f_iocount == 0) {
-		if (fp->f_flags & FP_SELCONFLICT)
-			fp->f_flags &= ~FP_SELCONFLICT;
+    if (fp->f_iocount == 0) {
+        if (fp->f_flags & FP_SELCONFLICT)
+            fp->f_flags &= ~FP_SELCONFLICT;
 
-		if (p->p_fpdrainwait) {
-			p->p_fpdrainwait = 0;
-			needwakeup = 1;
-		}
-	}
-	proc_fdunlock(p);
+        if (p->p_fpdrainwait) {
+            p->p_fpdrainwait = 0;
+            needwakeup = 1;
+        }
+    }
+    proc_fdunlock(p);
 
-	if (needwakeup)
-	        wakeup(&p->p_fpdrainwait);
-	return(0);
+    if (needwakeup)
+        wakeup(&p->p_fpdrainwait);
+    return (0);
 }
-
 
 /*
  * falloc
@@ -3910,18 +3737,16 @@ file_drop(int fd)
  *		neither, and expect falloc_locked() to use the
  *		vfs_context_current() routine internally.
  */
-int
-falloc(proc_t p, struct fileproc **resultfp, int *resultfd, vfs_context_t ctx)
+int falloc(proc_t p, struct fileproc **resultfp, int *resultfd, vfs_context_t ctx)
 {
-	int error;
+    int error;
 
-	proc_fdlock(p);
-	error = falloc_locked(p, resultfp, resultfd, ctx, 1);
-	proc_fdunlock(p);
+    proc_fdlock(p);
+    error = falloc_locked(p, resultfp, resultfd, ctx, 1);
+    proc_fdunlock(p);
 
-	return(error);
+    return (error);
 }
-
 
 /*
  * falloc_locked
@@ -3965,93 +3790,91 @@ falloc(proc_t p, struct fileproc **resultfp, int *resultfd, vfs_context_t ctx)
  *		solely to support kern_exec.c; otherwise, it would take
  *		neither, and use the vfs_context_current() routine internally.
  */
-int
-falloc_locked(proc_t p, struct fileproc **resultfp, int *resultfd,
-	      vfs_context_t ctx, int locked)
+int falloc_locked(proc_t p, struct fileproc **resultfp, int *resultfd, vfs_context_t ctx,
+                  int locked)
 {
-	struct fileproc *fp;
-	struct fileglob *fg;
-	int error, nfd;
+    struct fileproc *fp;
+    struct fileglob *fg;
+    int error, nfd;
 
-	if (!locked)
-		proc_fdlock(p);
-	if ( (error = fdalloc(p, 0, &nfd)) ) {
-		if (!locked)
-			proc_fdunlock(p);
-		return (error);
-	}
-	if (nfiles >= maxfiles) {
-		if (!locked)
-			proc_fdunlock(p);
-		tablefull("file");
-		return (ENFILE);
-	}
+    if (!locked)
+        proc_fdlock(p);
+    if ((error = fdalloc(p, 0, &nfd))) {
+        if (!locked)
+            proc_fdunlock(p);
+        return (error);
+    }
+    if (nfiles >= maxfiles) {
+        if (!locked)
+            proc_fdunlock(p);
+        tablefull("file");
+        return (ENFILE);
+    }
 #if CONFIG_MACF
-	error = mac_file_check_create(proc_ucred(p));
-	if (error) {
-		if (!locked)
-			proc_fdunlock(p);
-		return (error);
-	}
+    error = mac_file_check_create(proc_ucred(p));
+    if (error) {
+        if (!locked)
+            proc_fdunlock(p);
+        return (error);
+    }
 #endif
 
-	/*
+    /*
 	 * Allocate a new file descriptor.
 	 * If the process has file descriptor zero open, add to the list
 	 * of open files at that point, otherwise put it at the front of
 	 * the list of open files.
 	 */
-	proc_fdunlock(p);
+    proc_fdunlock(p);
 
-	MALLOC_ZONE(fp, struct fileproc *, sizeof(struct fileproc), M_FILEPROC, M_WAITOK);
-	if (fp == NULL) {
-		if (locked)
-			proc_fdlock(p);
-		return (ENOMEM);
-	}
-	MALLOC_ZONE(fg, struct fileglob *, sizeof(struct fileglob), M_FILEGLOB, M_WAITOK);
-	if (fg == NULL) {
-		FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);
-		if (locked)
-			proc_fdlock(p);
-		return (ENOMEM);
-	}
-	bzero(fp, sizeof(struct fileproc));
-	bzero(fg, sizeof(struct fileglob));
-	lck_mtx_init(&fg->fg_lock, file_lck_grp, file_lck_attr);
+    MALLOC_ZONE(fp, struct fileproc *, sizeof(struct fileproc), M_FILEPROC, M_WAITOK);
+    if (fp == NULL) {
+        if (locked)
+            proc_fdlock(p);
+        return (ENOMEM);
+    }
+    MALLOC_ZONE(fg, struct fileglob *, sizeof(struct fileglob), M_FILEGLOB, M_WAITOK);
+    if (fg == NULL) {
+        FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);
+        if (locked)
+            proc_fdlock(p);
+        return (ENOMEM);
+    }
+    bzero(fp, sizeof(struct fileproc));
+    bzero(fg, sizeof(struct fileglob));
+    lck_mtx_init(&fg->fg_lock, file_lck_grp, file_lck_attr);
 
-	fp->f_iocount = 1;
-	fg->fg_count = 1;
-	fp->f_fglob = fg;
+    fp->f_iocount = 1;
+    fg->fg_count = 1;
+    fp->f_fglob = fg;
 #if CONFIG_MACF
-	mac_file_label_init(fg);
+    mac_file_label_init(fg);
 #endif
 
-	kauth_cred_ref(ctx->vc_ucred);
+    kauth_cred_ref(ctx->vc_ucred);
 
-	proc_fdlock(p);
+    proc_fdlock(p);
 
-	fp->f_cred = ctx->vc_ucred;
+    fp->f_cred = ctx->vc_ucred;
 
 #if CONFIG_MACF
-	mac_file_label_associate(fp->f_cred, fg);
+    mac_file_label_associate(fp->f_cred, fg);
 #endif
 
-	OSAddAtomic(1, &nfiles);
+    OSAddAtomic(1, &nfiles);
 
-	p->p_fd->fd_ofiles[nfd] = fp;
+    p->p_fd->fd_ofiles[nfd] = fp;
 
-	if (!locked)
-		proc_fdunlock(p);
+    if (!locked)
+        proc_fdunlock(p);
 
-	if (resultfp)
-		*resultfp = fp;
-	if (resultfd)
-		*resultfd = nfd;
+    if (resultfp)
+        *resultfp = fp;
+    if (resultfd)
+        *resultfd = nfd;
 
-	return (0);
+    return (0);
 }
-
 
 /*
  * fg_free
@@ -4065,22 +3888,20 @@ falloc_locked(proc_t p, struct fileproc **resultfp, int *resultfd,
  *
  * Returns:	void
  */
-void
-fg_free(struct fileglob *fg)
+void fg_free(struct fileglob *fg)
 {
-	OSAddAtomic(-1, &nfiles);
+    OSAddAtomic(-1, &nfiles);
 
-	if (IS_VALID_CRED(fg->fg_cred)) {
-		kauth_cred_unref(&fg->fg_cred);
-	}
-	lck_mtx_destroy(&fg->fg_lock, file_lck_grp);
+    if (IS_VALID_CRED(fg->fg_cred)) {
+        kauth_cred_unref(&fg->fg_cred);
+    }
+    lck_mtx_destroy(&fg->fg_lock, file_lck_grp);
 
 #if CONFIG_MACF
-	mac_file_label_destroy(fg);
+    mac_file_label_destroy(fg);
 #endif
-	FREE_ZONE(fg, sizeof *fg, M_FILEGLOB);
+    FREE_ZONE(fg, sizeof *fg, M_FILEGLOB);
 }
-
 
 /*
  * fdexec
@@ -4113,63 +3934,59 @@ fg_free(struct fileglob *fg)
  *		This needs reworking to make it safe to remove the funnel from
  *		the execve and posix_spawn system calls.
  */
-void
-fdexec(proc_t p, short flags)
+void fdexec(proc_t p, short flags)
 {
-	struct filedesc *fdp = p->p_fd;
-	int i;
-	boolean_t cloexec_default = (flags & POSIX_SPAWN_CLOEXEC_DEFAULT) != 0;
+    struct filedesc *fdp = p->p_fd;
+    int i;
+    boolean_t cloexec_default = (flags & POSIX_SPAWN_CLOEXEC_DEFAULT) != 0;
 
-	proc_fdlock(p);
-	for (i = fdp->fd_lastfile; i >= 0; i--) {
+    proc_fdlock(p);
+    for (i = fdp->fd_lastfile; i >= 0; i--) {
 
-		struct fileproc *fp = fdp->fd_ofiles[i];
-		char *flagp = &fdp->fd_ofileflags[i];
+        struct fileproc *fp = fdp->fd_ofiles[i];
+        char *flagp = &fdp->fd_ofileflags[i];
 
-		if (fp && cloexec_default) {
-			/*
+        if (fp && cloexec_default) {
+            /*
 			 * Reverse the usual semantics of file descriptor
 			 * inheritance - all of them should be closed
 			 * except files marked explicitly as "inherit" and
 			 * not marked close-on-exec.
 			 */
-			if ((*flagp & (UF_EXCLOSE|UF_INHERIT)) != UF_INHERIT)
-				*flagp |= UF_EXCLOSE;
-			*flagp &= ~UF_INHERIT;
-		}
+            if ((*flagp & (UF_EXCLOSE | UF_INHERIT)) != UF_INHERIT)
+                *flagp |= UF_EXCLOSE;
+            *flagp &= ~UF_INHERIT;
+        }
 
-		if (
-		    ((*flagp & (UF_RESERVED|UF_EXCLOSE)) == UF_EXCLOSE)
+        if (((*flagp & (UF_RESERVED | UF_EXCLOSE)) == UF_EXCLOSE)
 #if CONFIG_MACF
-		    || (fp && mac_file_check_inherit(proc_ucred(p), fp->f_fglob))
+            || (fp && mac_file_check_inherit(proc_ucred(p), fp->f_fglob))
 #endif
-		) {
-                        if (i < fdp->fd_knlistsize)
-                                knote_fdclose(p, i);
-			procfdtbl_clearfd(p, i);
-			if (i == fdp->fd_lastfile && i > 0)
-				fdp->fd_lastfile--;
-			if (i < fdp->fd_freefile)
-				fdp->fd_freefile = i;
+        ) {
+            if (i < fdp->fd_knlistsize)
+                knote_fdclose(p, i);
+            procfdtbl_clearfd(p, i);
+            if (i == fdp->fd_lastfile && i > 0)
+                fdp->fd_lastfile--;
+            if (i < fdp->fd_freefile)
+                fdp->fd_freefile = i;
 
-			/*
+            /*
 			 * Wait for any third party viewers (e.g., lsof)
 			 * to release their references to this fileproc.
 			 */
-			while (fp->f_iocount > 0) {
-				p->p_fpdrainwait = 1;
-				msleep(&p->p_fpdrainwait, &p->p_fdmlock, PRIBIO,
-				    "fpdrain", NULL);
-			}
+            while (fp->f_iocount > 0) {
+                p->p_fpdrainwait = 1;
+                msleep(&p->p_fpdrainwait, &p->p_fdmlock, PRIBIO, "fpdrain", NULL);
+            }
 
-			closef_locked(fp, fp->f_fglob, p);
+            closef_locked(fp, fp->f_fglob, p);
 
-			FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);
-		}
-	}
-	proc_fdunlock(p);
+            FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);
+        }
+    }
+    proc_fdunlock(p);
 }
-
 
 /*
  * fdcopy
@@ -4207,35 +4024,33 @@ fdexec(proc_t p, short flags)
  *		environment, which must not be allowed.  In that case, we will
  *		deny the execve() operation, rather than allowing the escape.
  */
-struct filedesc *
-fdcopy(proc_t p, vnode_t uth_cdir)
+struct filedesc *fdcopy(proc_t p, vnode_t uth_cdir)
 {
-	struct filedesc *newfdp, *fdp = p->p_fd;
-	int i;
-	struct fileproc *ofp, *fp;
-	vnode_t	v_dir;
+    struct filedesc *newfdp, *fdp = p->p_fd;
+    int i;
+    struct fileproc *ofp, *fp;
+    vnode_t v_dir;
 
-	MALLOC_ZONE(newfdp, struct filedesc *,
-			sizeof(*newfdp), M_FILEDESC, M_WAITOK);
-	if (newfdp == NULL)
-		return(NULL);
+    MALLOC_ZONE(newfdp, struct filedesc *, sizeof(*newfdp), M_FILEDESC, M_WAITOK);
+    if (newfdp == NULL)
+        return (NULL);
 
-	proc_fdlock(p);
+    proc_fdlock(p);
 
-	/*
+    /*
 	 * the FD_CHROOT flag will be inherited via this copy
 	 */
-	(void) memcpy(newfdp, fdp, sizeof(*newfdp));
+    (void)memcpy(newfdp, fdp, sizeof(*newfdp));
 
-	/*
+    /*
 	 * If we are running with per-thread current working directories,
 	 * inherit the new current working directory from the current thread
 	 * instead, before we take our references.
 	 */
-	if (uth_cdir != NULLVP)
-		newfdp->fd_cdir = uth_cdir;
+    if (uth_cdir != NULLVP)
+        newfdp->fd_cdir = uth_cdir;
 
-	/*
+    /*
 	 * For both fd_cdir and fd_rdir make sure we get
 	 * a valid reference... if we can't, than set
 	 * set the pointer(s) to NULL in the child... this
@@ -4243,16 +4058,16 @@ fdcopy(proc_t p, vnode_t uth_cdir)
 	 * and allows us to do the vnode_rele only on
 	 * a properly referenced vp
 	 */
-	if ( (v_dir = newfdp->fd_cdir) ) {
-	        if (vnode_getwithref(v_dir) == 0) {
-		        if ( (vnode_ref(v_dir)) )
-			        newfdp->fd_cdir = NULL;
-			vnode_put(v_dir);
-		} else
-		        newfdp->fd_cdir = NULL;
-	}
-	if (newfdp->fd_cdir == NULL && fdp->fd_cdir) {
-	        /*
+    if ((v_dir = newfdp->fd_cdir)) {
+        if (vnode_getwithref(v_dir) == 0) {
+            if ((vnode_ref(v_dir)))
+                newfdp->fd_cdir = NULL;
+            vnode_put(v_dir);
+        } else
+            newfdp->fd_cdir = NULL;
+    }
+    if (newfdp->fd_cdir == NULL && fdp->fd_cdir) {
+        /*
 		 * we couldn't get a new reference on
 		 * the current working directory being
 		 * inherited... we might as well drop
@@ -4261,22 +4076,22 @@ fdcopy(proc_t p, vnode_t uth_cdir)
 		 * it useless... by dropping it we'll
 		 * be that much closer to recycling it
 		 */
-	        vnode_rele(fdp->fd_cdir);
-		fdp->fd_cdir = NULL;
-	}
+        vnode_rele(fdp->fd_cdir);
+        fdp->fd_cdir = NULL;
+    }
 
-	if ( (v_dir = newfdp->fd_rdir) ) {
-		if (vnode_getwithref(v_dir) == 0) {
-			if ( (vnode_ref(v_dir)) )
-			        newfdp->fd_rdir = NULL;
-			vnode_put(v_dir);
-		} else {
-		        newfdp->fd_rdir = NULL;
-		}
-	}
-	/* Coming from a chroot environment and unable to get a reference... */
-	if (newfdp->fd_rdir == NULL && fdp->fd_rdir) {
-	        /*
+    if ((v_dir = newfdp->fd_rdir)) {
+        if (vnode_getwithref(v_dir) == 0) {
+            if ((vnode_ref(v_dir)))
+                newfdp->fd_rdir = NULL;
+            vnode_put(v_dir);
+        } else {
+            newfdp->fd_rdir = NULL;
+        }
+    }
+    /* Coming from a chroot environment and unable to get a reference... */
+    if (newfdp->fd_rdir == NULL && fdp->fd_rdir) {
+        /*
 		 * We couldn't get a new reference on
 		 * the chroot directory being
 		 * inherited... this is fatal, since
@@ -4284,112 +4099,110 @@ fdcopy(proc_t p, vnode_t uth_cdir)
 		 * escape from a chroot environment by
 		 * the new process.
 		 */
-		if (newfdp->fd_cdir)
-		        vnode_rele(newfdp->fd_cdir);
-		FREE_ZONE(newfdp, sizeof *newfdp, M_FILEDESC);
-		return(NULL);
-	}
-	newfdp->fd_refcnt = 1;
+        if (newfdp->fd_cdir)
+            vnode_rele(newfdp->fd_cdir);
+        FREE_ZONE(newfdp, sizeof *newfdp, M_FILEDESC);
+        return (NULL);
+    }
+    newfdp->fd_refcnt = 1;
 
-	/*
+    /*
 	 * If the number of open files fits in the internal arrays
 	 * of the open file structure, use them, otherwise allocate
 	 * additional memory for the number of descriptors currently
 	 * in use.
 	 */
-	if (newfdp->fd_lastfile < NDFILE)
-		i = NDFILE;
-	else {
-		/*
+    if (newfdp->fd_lastfile < NDFILE)
+        i = NDFILE;
+    else {
+        /*
 		 * Compute the smallest multiple of NDEXTENT needed
 		 * for the file descriptors currently in use,
 		 * allowing the table to shrink.
 		 */
-		i = newfdp->fd_nfiles;
-		while (i > 2 * NDEXTENT && i > newfdp->fd_lastfile * 2)
-			i /= 2;
-	}
-	proc_fdunlock(p);
+        i = newfdp->fd_nfiles;
+        while (i > 2 * NDEXTENT && i > newfdp->fd_lastfile * 2)
+            i /= 2;
+    }
+    proc_fdunlock(p);
 
-	MALLOC_ZONE(newfdp->fd_ofiles, struct fileproc **,
-				i * OFILESIZE, M_OFILETABL, M_WAITOK);
-	if (newfdp->fd_ofiles == NULL) {
-		if (newfdp->fd_cdir)
-		        vnode_rele(newfdp->fd_cdir);
-		if (newfdp->fd_rdir)
-			vnode_rele(newfdp->fd_rdir);
+    MALLOC_ZONE(newfdp->fd_ofiles, struct fileproc **, i * OFILESIZE, M_OFILETABL, M_WAITOK);
+    if (newfdp->fd_ofiles == NULL) {
+        if (newfdp->fd_cdir)
+            vnode_rele(newfdp->fd_cdir);
+        if (newfdp->fd_rdir)
+            vnode_rele(newfdp->fd_rdir);
 
-		FREE_ZONE(newfdp, sizeof(*newfdp), M_FILEDESC);
-		return(NULL);
-	}
-	(void) memset(newfdp->fd_ofiles, 0, i * OFILESIZE);
-	proc_fdlock(p);
+        FREE_ZONE(newfdp, sizeof(*newfdp), M_FILEDESC);
+        return (NULL);
+    }
+    (void)memset(newfdp->fd_ofiles, 0, i * OFILESIZE);
+    proc_fdlock(p);
 
-	newfdp->fd_ofileflags = (char *) &newfdp->fd_ofiles[i];
-	newfdp->fd_nfiles = i;
+    newfdp->fd_ofileflags = (char *)&newfdp->fd_ofiles[i];
+    newfdp->fd_nfiles = i;
 
-	if (fdp->fd_nfiles > 0) {
-		struct fileproc **fpp;
-		char *flags;
+    if (fdp->fd_nfiles > 0) {
+        struct fileproc **fpp;
+        char *flags;
 
-		(void) memcpy(newfdp->fd_ofiles, fdp->fd_ofiles,
-					(newfdp->fd_lastfile + 1) * sizeof(*fdp->fd_ofiles));
-		(void) memcpy(newfdp->fd_ofileflags, fdp->fd_ofileflags,
-					(newfdp->fd_lastfile + 1) * sizeof(*fdp->fd_ofileflags));
+        (void)memcpy(newfdp->fd_ofiles, fdp->fd_ofiles,
+                     (newfdp->fd_lastfile + 1) * sizeof(*fdp->fd_ofiles));
+        (void)memcpy(newfdp->fd_ofileflags, fdp->fd_ofileflags,
+                     (newfdp->fd_lastfile + 1) * sizeof(*fdp->fd_ofileflags));
 
-		/*
+        /*
 		 * kq descriptors cannot be copied.
 		 */
-		if (newfdp->fd_knlistsize != -1) {
-			fpp = &newfdp->fd_ofiles[newfdp->fd_lastfile];
-			for (i = newfdp->fd_lastfile; i >= 0; i--, fpp--) {
-				if (*fpp != NULL && (*fpp)->f_type == DTYPE_KQUEUE) {
-					*fpp = NULL;
-					newfdp->fd_ofileflags[i] = 0;
-					if (i < newfdp->fd_freefile)
-						newfdp->fd_freefile = i;
-				}
-				if (*fpp == NULL && i == newfdp->fd_lastfile && i > 0)
-					newfdp->fd_lastfile--;
-			}
-			newfdp->fd_knlist = NULL;
-			newfdp->fd_knlistsize = -1;
-			newfdp->fd_knhash = NULL;
-			newfdp->fd_knhashmask = 0;
-		}
-		fpp = newfdp->fd_ofiles;
-		flags = newfdp->fd_ofileflags;
+        if (newfdp->fd_knlistsize != -1) {
+            fpp = &newfdp->fd_ofiles[newfdp->fd_lastfile];
+            for (i = newfdp->fd_lastfile; i >= 0; i--, fpp--) {
+                if (*fpp != NULL && (*fpp)->f_type == DTYPE_KQUEUE) {
+                    *fpp = NULL;
+                    newfdp->fd_ofileflags[i] = 0;
+                    if (i < newfdp->fd_freefile)
+                        newfdp->fd_freefile = i;
+                }
+                if (*fpp == NULL && i == newfdp->fd_lastfile && i > 0)
+                    newfdp->fd_lastfile--;
+            }
+            newfdp->fd_knlist = NULL;
+            newfdp->fd_knlistsize = -1;
+            newfdp->fd_knhash = NULL;
+            newfdp->fd_knhashmask = 0;
+        }
+        fpp = newfdp->fd_ofiles;
+        flags = newfdp->fd_ofileflags;
 
-		for (i = newfdp->fd_lastfile + 1; --i >= 0; fpp++, flags++)
-			if ((ofp = *fpp) != NULL && !(*flags & UF_RESERVED)) {
-				MALLOC_ZONE(fp, struct fileproc *, sizeof(struct fileproc), M_FILEPROC, M_WAITOK);
-				if (fp == NULL) {
-					/*
+        for (i = newfdp->fd_lastfile + 1; --i >= 0; fpp++, flags++)
+            if ((ofp = *fpp) != NULL && !(*flags & UF_RESERVED)) {
+                MALLOC_ZONE(fp, struct fileproc *, sizeof(struct fileproc), M_FILEPROC, M_WAITOK);
+                if (fp == NULL) {
+                    /*
 					 * XXX no room to copy, unable to
 					 * XXX safely unwind state at present
 					 */
-					*fpp = NULL;
-				} else {
-					bzero(fp, sizeof(struct fileproc));
-					fp->f_flags = ofp->f_flags;
-					//fp->f_iocount = ofp->f_iocount;
-					fp->f_iocount = 0;
-					fp->f_fglob = ofp->f_fglob;
-					(void)fg_ref(fp);
-					*fpp = fp;
-				}
-			} else {
-				if (i < newfdp->fd_freefile)
-					newfdp->fd_freefile = i;
-				*fpp = NULL;
-				*flags = 0;
-			}
-	}
+                    *fpp = NULL;
+                } else {
+                    bzero(fp, sizeof(struct fileproc));
+                    fp->f_flags = ofp->f_flags;
+                    //fp->f_iocount = ofp->f_iocount;
+                    fp->f_iocount = 0;
+                    fp->f_fglob = ofp->f_fglob;
+                    (void)fg_ref(fp);
+                    *fpp = fp;
+                }
+            } else {
+                if (i < newfdp->fd_freefile)
+                    newfdp->fd_freefile = i;
+                *fpp = NULL;
+                *flags = 0;
+            }
+    }
 
-	proc_fdunlock(p);
-	return (newfdp);
+    proc_fdunlock(p);
+    return (newfdp);
 }
-
 
 /*
  * fdfree
@@ -4405,71 +4218,69 @@ fdcopy(proc_t p, vnode_t uth_cdir)
  *
  * Locks:	This function internally takes and drops proc_fdlock()
  */
-void
-fdfree(proc_t p)
+void fdfree(proc_t p)
 {
-	struct filedesc *fdp;
-	struct fileproc *fp;
-	int i;
+    struct filedesc *fdp;
+    struct fileproc *fp;
+    int i;
 
-	proc_fdlock(p);
+    proc_fdlock(p);
 
-	/* Certain daemons might not have file descriptors */
-	fdp = p->p_fd;
+    /* Certain daemons might not have file descriptors */
+    fdp = p->p_fd;
 
-	if ((fdp == NULL) || (--fdp->fd_refcnt > 0)) {
-	        proc_fdunlock(p);
-		return;
-	}
-	if (fdp->fd_refcnt == 0xffff)
-	        panic("fdfree: bad fd_refcnt");
+    if ((fdp == NULL) || (--fdp->fd_refcnt > 0)) {
+        proc_fdunlock(p);
+        return;
+    }
+    if (fdp->fd_refcnt == 0xffff)
+        panic("fdfree: bad fd_refcnt");
 
-	/* Last reference: the structure can't change out from under us */
+    /* Last reference: the structure can't change out from under us */
 
-	if (fdp->fd_nfiles > 0 && fdp->fd_ofiles) {
-	        for (i = fdp->fd_lastfile; i >= 0; i--) {
-			if ((fp = fdp->fd_ofiles[i]) != NULL) {
-			  
-			  if (fdp->fd_ofileflags[i] & UF_RESERVED)
-			    	panic("fdfree: found fp with UF_RESERVED");
+    if (fdp->fd_nfiles > 0 && fdp->fd_ofiles) {
+        for (i = fdp->fd_lastfile; i >= 0; i--) {
+            if ((fp = fdp->fd_ofiles[i]) != NULL) {
 
-				/* closef drops the iocount ... */
-				if ((fp->f_flags & FP_INCHRREAD) != 0) 
-					fp->f_iocount++;
-				procfdtbl_reservefd(p, i);
+                if (fdp->fd_ofileflags[i] & UF_RESERVED)
+                    panic("fdfree: found fp with UF_RESERVED");
 
-				if (i < fdp->fd_knlistsize)
-					knote_fdclose(p, i);
-				if (fp->f_flags & FP_WAITEVENT) 
-					(void)waitevent_close(p, fp);
-				(void) closef_locked(fp, fp->f_fglob, p);
-				FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);
-			}
-		}
-		FREE_ZONE(fdp->fd_ofiles, fdp->fd_nfiles * OFILESIZE, M_OFILETABL);
-		fdp->fd_ofiles = NULL;
-		fdp->fd_nfiles = 0;
-	}        
+                /* closef drops the iocount ... */
+                if ((fp->f_flags & FP_INCHRREAD) != 0)
+                    fp->f_iocount++;
+                procfdtbl_reservefd(p, i);
 
-	proc_fdunlock(p);
-	
-	if (fdp->fd_cdir)
-	        vnode_rele(fdp->fd_cdir);
-	if (fdp->fd_rdir)
-		vnode_rele(fdp->fd_rdir);
+                if (i < fdp->fd_knlistsize)
+                    knote_fdclose(p, i);
+                if (fp->f_flags & FP_WAITEVENT)
+                    (void)waitevent_close(p, fp);
+                (void)closef_locked(fp, fp->f_fglob, p);
+                FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);
+            }
+        }
+        FREE_ZONE(fdp->fd_ofiles, fdp->fd_nfiles * OFILESIZE, M_OFILETABL);
+        fdp->fd_ofiles = NULL;
+        fdp->fd_nfiles = 0;
+    }
 
-	proc_fdlock_spin(p);
-	p->p_fd = NULL;
-	proc_fdunlock(p);
+    proc_fdunlock(p);
 
-	if (fdp->fd_knlist)
-		FREE(fdp->fd_knlist, M_KQUEUE);
-	if (fdp->fd_knhash)
-		FREE(fdp->fd_knhash, M_KQUEUE);
+    if (fdp->fd_cdir)
+        vnode_rele(fdp->fd_cdir);
+    if (fdp->fd_rdir)
+        vnode_rele(fdp->fd_rdir);
 
-	FREE_ZONE(fdp, sizeof(*fdp), M_FILEDESC);
+    proc_fdlock_spin(p);
+    p->p_fd = NULL;
+    proc_fdunlock(p);
+
+    if (fdp->fd_knlist)
+        FREE(fdp->fd_knlist, M_KQUEUE);
+    if (fdp->fd_knhash)
+        FREE(fdp->fd_knhash, M_KQUEUE);
+
+    FREE_ZONE(fdp, sizeof(*fdp), M_FILEDESC);
 }
-
 
 /*
  * closef_finish
@@ -4494,29 +4305,27 @@ fdfree(proc_t p)
  *		This function may block draining output to a character
  *		device on last close of that device.
  */
-static int
-closef_finish(struct fileproc *fp, struct fileglob *fg, proc_t p, vfs_context_t ctx)
+static int closef_finish(struct fileproc *fp, struct fileglob *fg, proc_t p, vfs_context_t ctx)
 {
-	int error;
+    int error;
 
+    /* fg_ops completed initialization? */
+    if (fg->fg_ops)
+        error = fo_close(fg, ctx);
+    else
+        error = 0;
 
-	/* fg_ops completed initialization? */
-	if (fg->fg_ops)
-		error = fo_close(fg, ctx);
-	else
-		error = 0;
+    /* if fp is non-NULL, drain it out */
+    if (((fp != (struct fileproc *)0) && ((fp->f_flags & FP_INCHRREAD) != 0))) {
+        proc_fdlock_spin(p);
+        if (((fp->f_flags & FP_INCHRREAD) != 0)) {
+            fileproc_drain(p, fp);
+        }
+        proc_fdunlock(p);
+    }
+    fg_free(fg);
 
-	/* if fp is non-NULL, drain it out */
-	if (((fp != (struct fileproc *)0) && ((fp->f_flags & FP_INCHRREAD) != 0))) {
-	        proc_fdlock_spin(p);
-		if ( ((fp->f_flags & FP_INCHRREAD) != 0) ) {
-		        fileproc_drain(p, fp);
-		}
-		proc_fdunlock(p);
-	}
-	fg_free(fg);
-
-	return (error);
+    return (error);
 }
 
 /*
@@ -4539,26 +4348,25 @@ closef_finish(struct fileproc *fp, struct fileglob *fg, proc_t p, vfs_context_t 
  *		being passed in a message (but only if we are called when this
  *		is NOT the last reference).
  */
-int
-closef_locked(struct fileproc *fp, struct fileglob *fg, proc_t p)
+int closef_locked(struct fileproc *fp, struct fileglob *fg, proc_t p)
 {
-	struct vnode *vp;
-	struct flock lf;
-	struct vfs_context context;
-	int error;
+    struct vnode *vp;
+    struct flock lf;
+    struct vfs_context context;
+    int error;
 
-	if (fg == NULL) {
-		return (0);
-	}
+    if (fg == NULL) {
+        return (0);
+    }
 
-	/* Set up context with cred stashed in fg */
-	if (p == current_proc())
-		context.vc_thread = current_thread();
-	else
-		context.vc_thread = NULL;
-	context.vc_ucred = fg->fg_cred;
+    /* Set up context with cred stashed in fg */
+    if (p == current_proc())
+        context.vc_thread = current_thread();
+    else
+        context.vc_thread = NULL;
+    context.vc_ucred = fg->fg_cred;
 
-	/*
+    /*
 	 * POSIX record locking dictates that any close releases ALL
 	 * locks owned by this process.  This is handled by setting
 	 * a flag in the unlock to free ONLY locks obeying POSIX
@@ -4566,48 +4374,47 @@ closef_locked(struct fileproc *fp, struct fileglob *fg, proc_t p)
 	 * If the descriptor was in a message, POSIX-style locks
 	 * aren't passed with the descriptor.
 	 */
-	if (p && (p->p_ladvflag & P_LADVLOCK) && fg->fg_type == DTYPE_VNODE) {
-		proc_fdunlock(p);
+    if (p && (p->p_ladvflag & P_LADVLOCK) && fg->fg_type == DTYPE_VNODE) {
+        proc_fdunlock(p);
 
-		lf.l_whence = SEEK_SET;
-		lf.l_start = 0;
-		lf.l_len = 0;
-		lf.l_type = F_UNLCK;
-		vp = (struct vnode *)fg->fg_data;
+        lf.l_whence = SEEK_SET;
+        lf.l_start = 0;
+        lf.l_len = 0;
+        lf.l_type = F_UNLCK;
+        vp = (struct vnode *)fg->fg_data;
 
-		if ( (error = vnode_getwithref(vp)) == 0 ) {
-			(void) VNOP_ADVLOCK(vp, (caddr_t)p, F_UNLCK, &lf, F_POSIX, &context);
-			(void)vnode_put(vp);
-		}
-		proc_fdlock(p);
-	}
-	lck_mtx_lock_spin(&fg->fg_lock);
-	fg->fg_count--;
+        if ((error = vnode_getwithref(vp)) == 0) {
+            (void)VNOP_ADVLOCK(vp, (caddr_t)p, F_UNLCK, &lf, F_POSIX, &context);
+            (void)vnode_put(vp);
+        }
+        proc_fdlock(p);
+    }
+    lck_mtx_lock_spin(&fg->fg_lock);
+    fg->fg_count--;
 
-	if (fg->fg_count > 0) {
-		lck_mtx_unlock(&fg->fg_lock);
-		return (0);
-	}
+    if (fg->fg_count > 0) {
+        lck_mtx_unlock(&fg->fg_lock);
+        return (0);
+    }
 #if DIAGNOSTIC
-	if (fg->fg_count != 0)
-		panic("fg %p: being freed with bad fg_count (%d)", fg, fg->fg_count);
+    if (fg->fg_count != 0)
+        panic("fg %p: being freed with bad fg_count (%d)", fg, fg->fg_count);
 #endif
 
-	if (fp && (fp->f_flags & FP_WRITTEN))
-	        fg->fg_flag |= FWASWRITTEN;
+    if (fp && (fp->f_flags & FP_WRITTEN))
+        fg->fg_flag |= FWASWRITTEN;
 
-	fg->fg_lflags |= FG_TERM;
-	lck_mtx_unlock(&fg->fg_lock);
+    fg->fg_lflags |= FG_TERM;
+    lck_mtx_unlock(&fg->fg_lock);
 
-	if (p)
-		proc_fdunlock(p);
-	error = closef_finish(fp, fg, p, &context);
-	if (p)
-		proc_fdlock(p);
+    if (p)
+        proc_fdunlock(p);
+    error = closef_finish(fp, fg, p, &context);
+    if (p)
+        proc_fdlock(p);
 
-	return(error);
+    return (error);
 }
-
 
 /*
  * fileproc_drain
@@ -4630,44 +4437,43 @@ closef_locked(struct fileproc *fp, struct fileglob *fg, proc_t p)
  * See Also: 	file_vnode(), file_socket(), file_drop(), and the cautions
  *		regarding their use and interaction with this function.
  */
-void
-fileproc_drain(proc_t p, struct fileproc * fp)
+void fileproc_drain(proc_t p, struct fileproc *fp)
 {
-	struct vfs_context context;
+    struct vfs_context context;
 
-	context.vc_thread = proc_thread(p);	/* XXX */
-	context.vc_ucred = fp->f_fglob->fg_cred;
+    context.vc_thread = proc_thread(p); /* XXX */
+    context.vc_ucred = fp->f_fglob->fg_cred;
 
-	fp->f_iocount-- ; /* (the one the close holds) */
+    fp->f_iocount--; /* (the one the close holds) */
 
-	while (fp->f_iocount) {
+    while (fp->f_iocount) {
 
-	        lck_mtx_convert_spin(&p->p_fdmlock);
+        lck_mtx_convert_spin(&p->p_fdmlock);
 
-		if (fp->f_fglob->fg_ops->fo_drain) {
-			(*fp->f_fglob->fg_ops->fo_drain)(fp, &context);
-		}
-		if ((fp->f_flags & FP_INSELECT) == FP_INSELECT) {
-			if (wait_queue_wakeup_all((wait_queue_t)fp->f_waddr, NULL, THREAD_INTERRUPTED) == KERN_INVALID_ARGUMENT)
-				panic("bad wait queue for wait_queue_wakeup_all %p", fp->f_waddr);
-		} 
-		if ((fp->f_flags & FP_SELCONFLICT) == FP_SELCONFLICT) {
-			if (wait_queue_wakeup_all(&select_conflict_queue, NULL, THREAD_INTERRUPTED) == KERN_INVALID_ARGUMENT)
-				panic("bad select_conflict_queue");
-		}
-		p->p_fpdrainwait = 1;
+        if (fp->f_fglob->fg_ops->fo_drain) {
+            (*fp->f_fglob->fg_ops->fo_drain)(fp, &context);
+        }
+        if ((fp->f_flags & FP_INSELECT) == FP_INSELECT) {
+            if (wait_queue_wakeup_all((wait_queue_t)fp->f_waddr, NULL, THREAD_INTERRUPTED) ==
+                KERN_INVALID_ARGUMENT)
+                panic("bad wait queue for wait_queue_wakeup_all %p", fp->f_waddr);
+        }
+        if ((fp->f_flags & FP_SELCONFLICT) == FP_SELCONFLICT) {
+            if (wait_queue_wakeup_all(&select_conflict_queue, NULL, THREAD_INTERRUPTED) ==
+                KERN_INVALID_ARGUMENT)
+                panic("bad select_conflict_queue");
+        }
+        p->p_fpdrainwait = 1;
 
-		msleep(&p->p_fpdrainwait, &p->p_fdmlock, PRIBIO, "fpdrain", NULL);
-
-	}
+        msleep(&p->p_fpdrainwait, &p->p_fdmlock, PRIBIO, "fpdrain", NULL);
+    }
 #if DIAGNOSTIC
-	if ((fp->f_flags & FP_INSELECT) != 0)
-		panic("FP_INSELECT set on drained fp");
+    if ((fp->f_flags & FP_INSELECT) != 0)
+        panic("FP_INSELECT set on drained fp");
 #endif
-	if ((fp->f_flags & FP_SELCONFLICT) == FP_SELCONFLICT)
-		fp->f_flags &= ~FP_SELCONFLICT;
+    if ((fp->f_flags & FP_SELCONFLICT) == FP_SELCONFLICT)
+        fp->f_flags &= ~FP_SELCONFLICT;
 }
-
 
 /*
  * fp_free
@@ -4685,18 +4491,16 @@ fileproc_drain(proc_t p, struct fileproc * fp)
  * Notes:	XXX function should be void - no one interprets the returns
  *		XXX code
  */
-int
-fp_free(proc_t p, int fd, struct fileproc * fp)
+int fp_free(proc_t p, int fd, struct fileproc *fp)
 {
-        proc_fdlock_spin(p);
-	fdrelse(p, fd);
-        proc_fdunlock(p);
+    proc_fdlock_spin(p);
+    fdrelse(p, fd);
+    proc_fdunlock(p);
 
-	fg_free(fp->f_fglob);
-	FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);
-	return(0);
+    fg_free(fp->f_fglob);
+    FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);
+    return (0);
 }
-
 
 /*
  * flock
@@ -4721,60 +4525,58 @@ fp_free(proc_t p, int fd, struct fileproc * fp)
  * Notes:	Just attempt to get a record lock of the requested type on
  *		the entire file (l_whence = SEEK_SET, l_start = 0, l_len = 0).
  */
-int
-flock(proc_t p, struct flock_args *uap, __unused int32_t *retval)
+int flock(proc_t p, struct flock_args *uap, __unused int32_t *retval)
 {
-	int fd = uap->fd;
-	int how = uap->how;
-	struct fileproc *fp;
-	struct vnode *vp;
-	struct flock lf;
-	vfs_context_t ctx = vfs_context_current();
-	int error=0;
+    int fd = uap->fd;
+    int how = uap->how;
+    struct fileproc *fp;
+    struct vnode *vp;
+    struct flock lf;
+    vfs_context_t ctx = vfs_context_current();
+    int error = 0;
 
-	AUDIT_ARG(fd, uap->fd);
-	if ( (error = fp_getfvp(p, fd, &fp, &vp)) ) {
-		return(error);
-	}
-	if ( (error = vnode_getwithref(vp)) ) {
-		goto out1;
-	}
-	AUDIT_ARG(vnpath, vp, ARG_VNODE1);
+    AUDIT_ARG(fd, uap->fd);
+    if ((error = fp_getfvp(p, fd, &fp, &vp))) {
+        return (error);
+    }
+    if ((error = vnode_getwithref(vp))) {
+        goto out1;
+    }
+    AUDIT_ARG(vnpath, vp, ARG_VNODE1);
 
-	lf.l_whence = SEEK_SET;
-	lf.l_start = 0;
-	lf.l_len = 0;
-	if (how & LOCK_UN) {
-		lf.l_type = F_UNLCK;
-		fp->f_flag &= ~FHASLOCK;
-		error = VNOP_ADVLOCK(vp, (caddr_t)fp->f_fglob, F_UNLCK, &lf, F_FLOCK, ctx);
-		goto out;
-	}
-	if (how & LOCK_EX)
-		lf.l_type = F_WRLCK;
-	else if (how & LOCK_SH)
-		lf.l_type = F_RDLCK;
-	else {
-	        error = EBADF;
-		goto out;
-	}
+    lf.l_whence = SEEK_SET;
+    lf.l_start = 0;
+    lf.l_len = 0;
+    if (how & LOCK_UN) {
+        lf.l_type = F_UNLCK;
+        fp->f_flag &= ~FHASLOCK;
+        error = VNOP_ADVLOCK(vp, (caddr_t)fp->f_fglob, F_UNLCK, &lf, F_FLOCK, ctx);
+        goto out;
+    }
+    if (how & LOCK_EX)
+        lf.l_type = F_WRLCK;
+    else if (how & LOCK_SH)
+        lf.l_type = F_RDLCK;
+    else {
+        error = EBADF;
+        goto out;
+    }
 #if CONFIG_MACF
-	error = mac_file_check_lock(proc_ucred(p), fp->f_fglob, F_SETLK, &lf);
-	if (error)
-		goto out;
+    error = mac_file_check_lock(proc_ucred(p), fp->f_fglob, F_SETLK, &lf);
+    if (error)
+        goto out;
 #endif
-	fp->f_flag |= FHASLOCK;
-	if (how & LOCK_NB) {
-		error = VNOP_ADVLOCK(vp, (caddr_t)fp->f_fglob, F_SETLK, &lf, F_FLOCK, ctx);
-		goto out;	
-	}
-	error = VNOP_ADVLOCK(vp, (caddr_t)fp->f_fglob, F_SETLK, &lf, F_FLOCK|F_WAIT, ctx);
+    fp->f_flag |= FHASLOCK;
+    if (how & LOCK_NB) {
+        error = VNOP_ADVLOCK(vp, (caddr_t)fp->f_fglob, F_SETLK, &lf, F_FLOCK, ctx);
+        goto out;
+    }
+    error = VNOP_ADVLOCK(vp, (caddr_t)fp->f_fglob, F_SETLK, &lf, F_FLOCK | F_WAIT, ctx);
 out:
-	(void)vnode_put(vp);
+    (void)vnode_put(vp);
 out1:
-	fp_drop(p, fd, fp, 0);
-	return(error);
-
+    fp_drop(p, fd, fp, 0);
+    return (error);
 }
 
 /*
@@ -4795,82 +4597,78 @@ out1:
  * Implicit returns:
  *		On success, name of send right is stored at user-specified address.		
  */
-int
-fileport_makeport(proc_t p, struct fileport_makeport_args *uap,
-    __unused int *retval)
+int fileport_makeport(proc_t p, struct fileport_makeport_args *uap, __unused int *retval)
 {
-	int err;
-	int fd = uap->fd;
-	user_addr_t user_portaddr = uap->portnamep;
-	struct fileproc *fp = FILEPROC_NULL;
-	struct fileglob *fg = NULL;
-	ipc_port_t fileport;
-	mach_port_name_t name = MACH_PORT_NULL;
+    int err;
+    int fd = uap->fd;
+    user_addr_t user_portaddr = uap->portnamep;
+    struct fileproc *fp = FILEPROC_NULL;
+    struct fileglob *fg = NULL;
+    ipc_port_t fileport;
+    mach_port_name_t name = MACH_PORT_NULL;
 
-	err = fp_lookup(p, fd, &fp, 0);
-	if (err != 0) {
-		goto out;
-	}
+    err = fp_lookup(p, fd, &fp, 0);
+    if (err != 0) {
+        goto out;
+    }
 
-	if (!filetype_issendable(fp->f_type)) {
-		err = EINVAL;
-		goto out;
-	}
+    if (!filetype_issendable(fp->f_type)) {
+        err = EINVAL;
+        goto out;
+    }
 
-	/* Dropped when port is deallocated */
-	fg = fp->f_fglob;
-	fg_ref(fp);
+    /* Dropped when port is deallocated */
+    fg = fp->f_fglob;
+    fg_ref(fp);
 
-	/* Allocate and initialize a port */
-	fileport = fileport_alloc(fg);
-	if (fileport == IPC_PORT_NULL) {
-		err = EAGAIN;
-		fg_drop(fp);
-		goto out;
-	}
-	
-	/* Add an entry.  Deallocates port on failure. */
-	name = ipc_port_copyout_send(fileport, get_task_ipcspace(p->task));
-	if (!MACH_PORT_VALID(name)) {
-		err = EINVAL;
-		goto out;
-	} 
-	
-	err = copyout(&name, user_portaddr, sizeof(mach_port_name_t));
-	if (err != 0) {
-		goto out;
-	}
+    /* Allocate and initialize a port */
+    fileport = fileport_alloc(fg);
+    if (fileport == IPC_PORT_NULL) {
+        err = EAGAIN;
+        fg_drop(fp);
+        goto out;
+    }
 
-	/* Tag the fileglob for debugging purposes */
-	lck_mtx_lock_spin(&fg->fg_lock);
-	fg->fg_lflags |= FG_PORTMADE;
-	lck_mtx_unlock(&fg->fg_lock);
+    /* Add an entry.  Deallocates port on failure. */
+    name = ipc_port_copyout_send(fileport, get_task_ipcspace(p->task));
+    if (!MACH_PORT_VALID(name)) {
+        err = EINVAL;
+        goto out;
+    }
 
-	fp_drop(p, fd, fp, 0);
+    err = copyout(&name, user_portaddr, sizeof(mach_port_name_t));
+    if (err != 0) {
+        goto out;
+    }
 
-	return 0;
+    /* Tag the fileglob for debugging purposes */
+    lck_mtx_lock_spin(&fg->fg_lock);
+    fg->fg_lflags |= FG_PORTMADE;
+    lck_mtx_unlock(&fg->fg_lock);
+
+    fp_drop(p, fd, fp, 0);
+
+    return 0;
 
 out:
-	if (MACH_PORT_VALID(name)) {
-		/* Don't care if another thread races us to deallocate the entry */
-		(void) mach_port_deallocate(get_task_ipcspace(p->task), name);
-	}
+    if (MACH_PORT_VALID(name)) {
+        /* Don't care if another thread races us to deallocate the entry */
+        (void)mach_port_deallocate(get_task_ipcspace(p->task), name);
+    }
 
-	if (fp != FILEPROC_NULL) {
-		fp_drop(p, fd, fp, 0);
-	}
+    if (fp != FILEPROC_NULL) {
+        fp_drop(p, fd, fp, 0);
+    }
 
-	return err;
+    return err;
 }
 
-void
-fileport_releasefg(struct fileglob *fg)
+void fileport_releasefg(struct fileglob *fg)
 {
-	(void)closef_locked(NULL, fg, PROC_NULL);
+    (void)closef_locked(NULL, fg, PROC_NULL);
 
-	return;
+    return;
 }
-
 
 /*
  * fileport_makefd
@@ -4888,67 +4686,64 @@ fileport_releasefg(struct fileglob *fg)
  * Implicit returns:
  *		*retval (modified)		The new descriptor
  */
-int
-fileport_makefd(proc_t p, struct fileport_makefd_args *uap, int32_t *retval)
+int fileport_makefd(proc_t p, struct fileport_makefd_args *uap, int32_t *retval)
 {
-	struct fileglob *fg;
- 	struct fileproc *fp = FILEPROC_NULL;
-	ipc_port_t port = IPC_PORT_NULL;
-	mach_port_name_t send = uap->port;
-	kern_return_t res;
-	int fd;
-	int err;
+    struct fileglob *fg;
+    struct fileproc *fp = FILEPROC_NULL;
+    ipc_port_t port = IPC_PORT_NULL;
+    mach_port_name_t send = uap->port;
+    kern_return_t res;
+    int fd;
+    int err;
 
-	res = ipc_object_copyin(get_task_ipcspace(p->task),
-			send, MACH_MSG_TYPE_COPY_SEND, &port);
+    res = ipc_object_copyin(get_task_ipcspace(p->task), send, MACH_MSG_TYPE_COPY_SEND, &port);
 
-	if (res != KERN_SUCCESS) {
-		err = EINVAL;
-		goto out;
-	}
+    if (res != KERN_SUCCESS) {
+        err = EINVAL;
+        goto out;
+    }
 
-	fg = fileport_port_to_fileglob(port);
-	if (fg == NULL) {
-		err = EINVAL;
-		goto out;
-	}
+    fg = fileport_port_to_fileglob(port);
+    if (fg == NULL) {
+        err = EINVAL;
+        goto out;
+    }
 
-	MALLOC_ZONE(fp, struct fileproc *, sizeof(*fp), M_FILEPROC, M_WAITOK);
-	if (fp == FILEPROC_NULL) {
-		err = ENOMEM;
-		goto out;
-	}
+    MALLOC_ZONE(fp, struct fileproc *, sizeof(*fp), M_FILEPROC, M_WAITOK);
+    if (fp == FILEPROC_NULL) {
+        err = ENOMEM;
+        goto out;
+    }
 
-	bzero(fp, sizeof(*fp));
+    bzero(fp, sizeof(*fp));
 
-	fp->f_fglob = fg;
-	fg_ref(fp);
+    fp->f_fglob = fg;
+    fg_ref(fp);
 
- 	proc_fdlock(p);
-	err = fdalloc(p, 0, &fd);
-	if (err != 0) {
-		proc_fdunlock(p);
-		goto out;
-	}
-	*fdflags(p, fd) |= UF_EXCLOSE;
+    proc_fdlock(p);
+    err = fdalloc(p, 0, &fd);
+    if (err != 0) {
+        proc_fdunlock(p);
+        goto out;
+    }
+    *fdflags(p, fd) |= UF_EXCLOSE;
 
-	procfdtbl_releasefd(p, fd, fp);
-	proc_fdunlock(p);
+    procfdtbl_releasefd(p, fd, fp);
+    proc_fdunlock(p);
 
-	*retval = fd;
-	err = 0;
+    *retval = fd;
+    err = 0;
 out:
-	if ((fp != NULL) && (0 != err)) {
-		FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);
-	} 
+    if ((fp != NULL) && (0 != err)) {
+        FREE_ZONE(fp, sizeof(*fp), M_FILEPROC);
+    }
 
-	if (IPC_PORT_NULL != port) {
-		ipc_port_release_send(port);
-	}
+    if (IPC_PORT_NULL != port) {
+        ipc_port_release_send(port);
+    }
 
-	return err;
+    return err;
 }
-
 
 /*
  * dupfdopen
@@ -4970,41 +4765,39 @@ out:
  *
  * Notes:	XXX This is not thread safe; see fdopen() above
  */
-int
-dupfdopen(struct filedesc *fdp, int indx, int dfd, int flags, int error)
+int dupfdopen(struct filedesc *fdp, int indx, int dfd, int flags, int error)
 {
-	struct fileproc *wfp;
-	struct fileproc *fp;
+    struct fileproc *wfp;
+    struct fileproc *fp;
 #if CONFIG_MACF
-	int myerror;
+    int myerror;
 #endif
-	proc_t p = current_proc();
+    proc_t p = current_proc();
 
-	/*
+    /*
 	 * If the to-be-dup'd fd number is greater than the allowed number
 	 * of file descriptors, or the fd to be dup'd has already been
 	 * closed, reject.  Note, check for new == old is necessary as
 	 * falloc could allocate an already closed to-be-dup'd descriptor
 	 * as the new descriptor.
 	 */
-	proc_fdlock(p);
+    proc_fdlock(p);
 
-	fp = fdp->fd_ofiles[indx];
-	if (dfd < 0 || dfd >= fdp->fd_nfiles ||
-			(wfp = fdp->fd_ofiles[dfd]) == NULL || wfp == fp ||
-	                (fdp->fd_ofileflags[dfd] & UF_RESERVED)) {
+    fp = fdp->fd_ofiles[indx];
+    if (dfd < 0 || dfd >= fdp->fd_nfiles || (wfp = fdp->fd_ofiles[dfd]) == NULL || wfp == fp ||
+        (fdp->fd_ofileflags[dfd] & UF_RESERVED)) {
 
-	        proc_fdunlock(p);
-		return (EBADF);
-	}
+        proc_fdunlock(p);
+        return (EBADF);
+    }
 #if CONFIG_MACF
-	myerror = mac_file_check_dup(proc_ucred(p), wfp->f_fglob, dfd);
-	if (myerror) {
-		proc_fdunlock(p);
-		return (myerror);
-	}
+    myerror = mac_file_check_dup(proc_ucred(p), wfp->f_fglob, dfd);
+    if (myerror) {
+        proc_fdunlock(p);
+        return (myerror);
+    }
 #endif
-	/*
+    /*
 	 * There are two cases of interest here.
 	 *
 	 * For ENODEV simply dup (dfd) to file descriptor
@@ -5016,37 +4809,35 @@ dupfdopen(struct filedesc *fdp, int indx, int dfd, int flags, int error)
 	 *
 	 * Any other error code is just returned.
 	 */
-	switch (error) {
-	case ENODEV:
-		/*
+    switch (error) {
+    case ENODEV:
+        /*
 		 * Check that the mode the file is being opened for is a
 		 * subset of the mode of the existing descriptor.
 		 */
-	        if (((flags & (FREAD|FWRITE)) | wfp->f_flag) != wfp->f_flag) {
-		        proc_fdunlock(p);
-			return (EACCES);
-		}
-		if (indx > fdp->fd_lastfile)
-			fdp->fd_lastfile = indx;
-		(void)fg_ref(wfp);
+        if (((flags & (FREAD | FWRITE)) | wfp->f_flag) != wfp->f_flag) {
+            proc_fdunlock(p);
+            return (EACCES);
+        }
+        if (indx > fdp->fd_lastfile)
+            fdp->fd_lastfile = indx;
+        (void)fg_ref(wfp);
 
-		if (fp->f_fglob)
-		        fg_free(fp->f_fglob);
-		fp->f_fglob = wfp->f_fglob;
+        if (fp->f_fglob)
+            fg_free(fp->f_fglob);
+        fp->f_fglob = wfp->f_fglob;
 
-		fdp->fd_ofileflags[indx] = fdp->fd_ofileflags[dfd] |
-			(flags & O_CLOEXEC) ? UF_EXCLOSE : 0;
+        fdp->fd_ofileflags[indx] = fdp->fd_ofileflags[dfd] | (flags & O_CLOEXEC) ? UF_EXCLOSE : 0;
 
-	        proc_fdunlock(p);
-		return (0);
+        proc_fdunlock(p);
+        return (0);
 
-	default:
-	        proc_fdunlock(p);
-		return (error);
-	}
-	/* NOTREACHED */
+    default:
+        proc_fdunlock(p);
+        return (error);
+    }
+    /* NOTREACHED */
 }
-
 
 /*
  * fg_ref
@@ -5060,27 +4851,24 @@ dupfdopen(struct filedesc *fdp, int indx, int dfd, int flags, int error)
  *
  * Notes:	XXX Should use OSAddAtomic?
  */
-void
-fg_ref(struct fileproc * fp)
+void fg_ref(struct fileproc *fp)
 {
-	struct fileglob *fg;
+    struct fileglob *fg;
 
-	fg = fp->f_fglob;
+    fg = fp->f_fglob;
 
-	lck_mtx_lock_spin(&fg->fg_lock);
+    lck_mtx_lock_spin(&fg->fg_lock);
 
 #if DIAGNOSTIC
-	if ((fp->f_flags & ~((unsigned int)FP_VALID_FLAGS)) != 0)
-		panic("fg_ref: invalid bits on fp %p", fp);
+    if ((fp->f_flags & ~((unsigned int)FP_VALID_FLAGS)) != 0)
+        panic("fg_ref: invalid bits on fp %p", fp);
 
-	if (fg->fg_count == 0)
-		panic("fg_ref: adding fgcount to zeroed fg: fp %p fg %p",
-		    fp, fg);
+    if (fg->fg_count == 0)
+        panic("fg_ref: adding fgcount to zeroed fg: fp %p fg %p", fp, fg);
 #endif
-	fg->fg_count++;
-	lck_mtx_unlock(&fg->fg_lock);
+    fg->fg_count++;
+    lck_mtx_unlock(&fg->fg_lock);
 }
-
 
 /*
  * fg_drop
@@ -5094,17 +4882,15 @@ fg_ref(struct fileproc * fp)
  *
  * Notes:	XXX Should use OSAddAtomic?
  */
-void
-fg_drop(struct fileproc * fp)
+void fg_drop(struct fileproc *fp)
 {
-	struct fileglob *fg;
+    struct fileglob *fg;
 
-	fg = fp->f_fglob;
-	lck_mtx_lock_spin(&fg->fg_lock);
-	fg->fg_count--;
-	lck_mtx_unlock(&fg->fg_lock);
+    fg = fp->f_fglob;
+    lck_mtx_lock_spin(&fg->fg_lock);
+    fg->fg_count--;
+    lck_mtx_unlock(&fg->fg_lock);
 }
-
 
 /*
  * fg_insertuipc
@@ -5117,44 +4903,41 @@ fg_drop(struct fileproc * fp)
  *
  * Locks:	Takes and drops fg_lock, potentially many times
  */
-void
-fg_insertuipc(struct fileglob * fg)
+void fg_insertuipc(struct fileglob *fg)
 {
-	int insertque = 0;
+    int insertque = 0;
 
-	lck_mtx_lock_spin(&fg->fg_lock);
+    lck_mtx_lock_spin(&fg->fg_lock);
 
-	while (fg->fg_lflags & FG_RMMSGQ) {
-		lck_mtx_convert_spin(&fg->fg_lock);
+    while (fg->fg_lflags & FG_RMMSGQ) {
+        lck_mtx_convert_spin(&fg->fg_lock);
 
-		fg->fg_lflags |= FG_WRMMSGQ;
-		msleep(&fg->fg_lflags, &fg->fg_lock, 0, "fg_insertuipc", NULL);
-	}
+        fg->fg_lflags |= FG_WRMMSGQ;
+        msleep(&fg->fg_lflags, &fg->fg_lock, 0, "fg_insertuipc", NULL);
+    }
 
-	fg->fg_count++;
-	fg->fg_msgcount++;
-	if (fg->fg_msgcount == 1) {
-		fg->fg_lflags |= FG_INSMSGQ;
-		insertque=1;
-	}
-	lck_mtx_unlock(&fg->fg_lock);
+    fg->fg_count++;
+    fg->fg_msgcount++;
+    if (fg->fg_msgcount == 1) {
+        fg->fg_lflags |= FG_INSMSGQ;
+        insertque = 1;
+    }
+    lck_mtx_unlock(&fg->fg_lock);
 
-	if (insertque) {
-		lck_mtx_lock_spin(uipc_lock);
-		unp_gc_wait();
-		LIST_INSERT_HEAD(&fmsghead, fg, f_msglist);
-		lck_mtx_unlock(uipc_lock);
-		lck_mtx_lock(&fg->fg_lock);
-		fg->fg_lflags &= ~FG_INSMSGQ;
-		if (fg->fg_lflags & FG_WINSMSGQ) {
-			fg->fg_lflags &= ~FG_WINSMSGQ;
-			wakeup(&fg->fg_lflags);
-		}
-		lck_mtx_unlock(&fg->fg_lock);
-	}
-
+    if (insertque) {
+        lck_mtx_lock_spin(uipc_lock);
+        unp_gc_wait();
+        LIST_INSERT_HEAD(&fmsghead, fg, f_msglist);
+        lck_mtx_unlock(uipc_lock);
+        lck_mtx_lock(&fg->fg_lock);
+        fg->fg_lflags &= ~FG_INSMSGQ;
+        if (fg->fg_lflags & FG_WINSMSGQ) {
+            fg->fg_lflags &= ~FG_WINSMSGQ;
+            wakeup(&fg->fg_lflags);
+        }
+        lck_mtx_unlock(&fg->fg_lock);
+    }
 }
-
 
 /*
  * fg_removeuipc
@@ -5167,40 +4950,38 @@ fg_insertuipc(struct fileglob * fg)
  *
  * Locks:	Takes and drops fg_lock, potentially many times
  */
-void
-fg_removeuipc(struct fileglob * fg)
+void fg_removeuipc(struct fileglob *fg)
 {
-	int removeque = 0;
+    int removeque = 0;
 
-	lck_mtx_lock_spin(&fg->fg_lock);
-	while (fg->fg_lflags & FG_INSMSGQ) {
-		lck_mtx_convert_spin(&fg->fg_lock);
+    lck_mtx_lock_spin(&fg->fg_lock);
+    while (fg->fg_lflags & FG_INSMSGQ) {
+        lck_mtx_convert_spin(&fg->fg_lock);
 
-		fg->fg_lflags |= FG_WINSMSGQ;
-		msleep(&fg->fg_lflags, &fg->fg_lock, 0, "fg_removeuipc", NULL);
-	}
-	fg->fg_msgcount--;
-	if (fg->fg_msgcount == 0) {
-		fg->fg_lflags |= FG_RMMSGQ;
-		removeque=1;
-	}
-	lck_mtx_unlock(&fg->fg_lock);
+        fg->fg_lflags |= FG_WINSMSGQ;
+        msleep(&fg->fg_lflags, &fg->fg_lock, 0, "fg_removeuipc", NULL);
+    }
+    fg->fg_msgcount--;
+    if (fg->fg_msgcount == 0) {
+        fg->fg_lflags |= FG_RMMSGQ;
+        removeque = 1;
+    }
+    lck_mtx_unlock(&fg->fg_lock);
 
-	if (removeque) {
-		lck_mtx_lock_spin(uipc_lock);
-		unp_gc_wait();
-		LIST_REMOVE(fg, f_msglist);
-		lck_mtx_unlock(uipc_lock);
-		lck_mtx_lock(&fg->fg_lock);
-		fg->fg_lflags &= ~FG_RMMSGQ;
-		if (fg->fg_lflags & FG_WRMMSGQ) {
-			fg->fg_lflags &= ~FG_WRMMSGQ;
-			wakeup(&fg->fg_lflags);
-		}
-		lck_mtx_unlock(&fg->fg_lock);
-	}
+    if (removeque) {
+        lck_mtx_lock_spin(uipc_lock);
+        unp_gc_wait();
+        LIST_REMOVE(fg, f_msglist);
+        lck_mtx_unlock(uipc_lock);
+        lck_mtx_lock(&fg->fg_lock);
+        fg->fg_lflags &= ~FG_RMMSGQ;
+        if (fg->fg_lflags & FG_WRMMSGQ) {
+            fg->fg_lflags &= ~FG_WRMMSGQ;
+            wakeup(&fg->fg_lflags);
+        }
+        lck_mtx_unlock(&fg->fg_lock);
+    }
 }
-
 
 /*
  * fo_read
@@ -5216,12 +4997,10 @@ fg_removeuipc(struct fileglob * fg)
  * Returns:	0				Success
  *		!0				Errno from read
  */
-int
-fo_read(struct fileproc *fp, struct uio *uio, int flags, vfs_context_t ctx)
+int fo_read(struct fileproc *fp, struct uio *uio, int flags, vfs_context_t ctx)
 {
-	return ((*fp->f_ops->fo_read)(fp, uio, flags, ctx));
+    return ((*fp->f_ops->fo_read)(fp, uio, flags, ctx));
 }
-
 
 /*
  * fo_write
@@ -5237,12 +5016,10 @@ fo_read(struct fileproc *fp, struct uio *uio, int flags, vfs_context_t ctx)
  * Returns:	0				Success
  *		!0				Errno from write
  */
-int
-fo_write(struct fileproc *fp, struct uio *uio, int flags, vfs_context_t ctx)
+int fo_write(struct fileproc *fp, struct uio *uio, int flags, vfs_context_t ctx)
 {
-	return((*fp->f_ops->fo_write)(fp, uio, flags, ctx));
+    return ((*fp->f_ops->fo_write)(fp, uio, flags, ctx));
 }
-
 
 /*
  * fo_ioctl
@@ -5266,17 +5043,15 @@ fo_write(struct fileproc *fp, struct uio *uio, int flags, vfs_context_t ctx)
  *		function, it will need to revalidate/reacquire any cached
  *		protected data obtained prior to the call.
  */
-int 
-fo_ioctl(struct fileproc *fp, u_long com, caddr_t data, vfs_context_t ctx)
+int fo_ioctl(struct fileproc *fp, u_long com, caddr_t data, vfs_context_t ctx)
 {
-	int error;
+    int error;
 
-	proc_fdunlock(vfs_context_proc(ctx));
-	error = (*fp->f_ops->fo_ioctl)(fp, com, data, ctx);
-	proc_fdlock(vfs_context_proc(ctx));
-	return(error);
-}       
-
+    proc_fdunlock(vfs_context_proc(ctx));
+    error = (*fp->f_ops->fo_ioctl)(fp, com, data, ctx);
+    proc_fdlock(vfs_context_proc(ctx));
+    return (error);
+}
 
 /*
  * fo_select
@@ -5292,12 +5067,10 @@ fo_ioctl(struct fileproc *fp, u_long com, caddr_t data, vfs_context_t ctx)
  * Returns:	0				Success
  *		!0				Errno from select
  */
-int
-fo_select(struct fileproc *fp, int which, void *wql, vfs_context_t ctx)
-{       
-	return((*fp->f_ops->fo_select)(fp, which, wql, ctx));
+int fo_select(struct fileproc *fp, int which, void *wql, vfs_context_t ctx)
+{
+    return ((*fp->f_ops->fo_select)(fp, which, wql, ctx));
 }
-
 
 /*
  * fo_close
@@ -5312,12 +5085,10 @@ fo_select(struct fileproc *fp, int which, void *wql, vfs_context_t ctx)
  * Returns:	0				Success
  *		!0				Errno from close
  */
-int
-fo_close(struct fileglob *fg, vfs_context_t ctx)
-{       
-	return((*fg->fg_ops->fo_close)(fg, ctx));
+int fo_close(struct fileglob *fg, vfs_context_t ctx)
+{
+    return ((*fg->fg_ops->fo_close)(fg, ctx));
 }
-
 
 /*
  * fo_kqfilter
@@ -5332,27 +5103,25 @@ fo_close(struct fileglob *fg, vfs_context_t ctx)
  * Returns:	0				Success
  *		!0				Errno from kqueue filter
  */
-int
-fo_kqfilter(struct fileproc *fp, struct knote *kn, vfs_context_t ctx)
+int fo_kqfilter(struct fileproc *fp, struct knote *kn, vfs_context_t ctx)
 {
-        return ((*fp->f_ops->fo_kqfilter)(fp, kn, ctx));
+    return ((*fp->f_ops->fo_kqfilter)(fp, kn, ctx));
 }
 
 /*
  * The ability to send a file descriptor to another
  * process is opt-in by file type.
  */
-boolean_t
-filetype_issendable(file_type_t fdtype) 
+boolean_t filetype_issendable(file_type_t fdtype)
 {
-	switch (fdtype) {
-		case DTYPE_VNODE:
-		case DTYPE_SOCKET:
-		case DTYPE_PIPE:
-		case DTYPE_PSXSHM:
-			return TRUE;
-		default:
-			/* DTYPE_KQUEUE, DTYPE_FSEVENTS, DTYPE_PSXSEM */
-			return FALSE;
-	}
+    switch (fdtype) {
+    case DTYPE_VNODE:
+    case DTYPE_SOCKET:
+    case DTYPE_PIPE:
+    case DTYPE_PSXSHM:
+        return TRUE;
+    default:
+        /* DTYPE_KQUEUE, DTYPE_FSEVENTS, DTYPE_PSXSEM */
+        return FALSE;
+    }
 }

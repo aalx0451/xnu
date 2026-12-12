@@ -78,58 +78,54 @@
  * Note that these routines use little-endian numbering for bits (i.e.,
  * the bit number corresponds to the associated power-of-2).
  */
-#include <mach/machine/vm_param.h>	/* for BYTE_SIZE */
+#include <mach/machine/vm_param.h> /* for BYTE_SIZE */
 
-#define INT_SIZE	(BYTE_SIZE * sizeof (int))
+#define INT_SIZE (BYTE_SIZE * sizeof(int))
 
 /*
  * Set indicated bit in bit string.
  */
-void
-setbit(int bitno, int *s)
+void setbit(int bitno, int *s)
 {
-	for ( ; INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
-		;
-	*s |= 1 << bitno;
+    for (; INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
+        ;
+    *s |= 1 << bitno;
 }
 
 /*
  * Clear indicated bit in bit string.
  */
-void
-clrbit(int bitno, int *s)
+void clrbit(int bitno, int *s)
 {
-	for ( ; INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
-		;
-	*s &= ~(1 << bitno);
+    for (; INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
+        ;
+    *s &= ~(1 << bitno);
 }
 
 /*
  * Find first bit set in bit string.
  */
-int
-ffsbit(int *s)
+int ffsbit(int *s)
 {
-	int offset, mask;
+    int offset, mask;
 
-	for (offset = 0; !*s; offset += INT_SIZE, ++s)
-		;
-	for (mask = 1; mask; mask <<= 1, ++offset)
-		if (mask & *s)
-			return (offset);
-	/*
+    for (offset = 0; !*s; offset += INT_SIZE, ++s)
+        ;
+    for (mask = 1; mask; mask <<= 1, ++offset)
+        if (mask & *s)
+            return (offset);
+    /*
 	 * Shouldn't get here
 	 */
-	return (0);
+    return (0);
 }
 
 /*
  * Test if indicated bit is set in bit string.
  */
-int
-testbit(int bitno, int *s)
+int testbit(int bitno, int *s)
 {
-	for ( ; INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
-		;
-	return(*s & (1 << bitno));
+    for (; INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
+        ;
+    return (*s & (1 << bitno));
 }

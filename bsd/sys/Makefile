@@ -3,7 +3,6 @@ export MakeInc_def=${SRCROOT}/makedefs/MakeInc.def
 export MakeInc_rule=${SRCROOT}/makedefs/MakeInc.rule
 export MakeInc_dir=${SRCROOT}/makedefs/MakeInc.dir
 
-
 include $(MakeInc_cmd)
 include $(MakeInc_def)
 
@@ -11,7 +10,7 @@ INSTINC_SUBDIRS =
 
 EXPINC_SUBDIRS =
 
-# Installs header file for user level -  
+# Installs header file for user level -
 #	  $(DSTROOT)/System/Library/Frameworks/System.framework/Headers
 #	  $(DSTROOT)/System/Library/Frameworks/System.framework/PrivateHeaders
 #	  $(DSTROOT)/usr/include/
@@ -35,7 +34,7 @@ DATAFILES = \
 	_select.h _structs.h _types.h _endian.h domain.h protosw.h \
 	spawn.h
 
-# Installs header file for Apple internal use in user level - 
+# Installs header file for Apple internal use in user level -
 #	  $(DSTROOT)/System/Library/Frameworks/System.framework/PrivateHeaders
 PRIVATE_DATAFILES = \
 	codesign.h \
@@ -58,13 +57,13 @@ PRIVATE_DATAFILES = \
 	vnioctl.h \
 	priv.h
 
-# Installs header file for kernel extensions - 
+# Installs header file for kernel extensions -
 #	  $(DSTROOT)/System/Library/Frameworks/Kernel.framework/Headers
 #	  $(DSTROOT)/System/Library/Frameworks/Kernel.framework/PrivateHeaders
 KERNELFILES = \
 	appleapiopts.h 	 attr.h \
 	buf.h cdefs.h conf.h \
-	dir.h dirent.h disk.h disklabel.h dkstat.h  \
+	dir.h dirent.h disk.h disklabel.h dkstat.h \
 	errno.h ev.h event.h fcntl.h file.h filio.h \
 	ioccom.h ioctl.h ipc.h \
 	ioctl_compat.h  kernel.h kernel_types.h kern_event.h lctx.h lock.h lockf.h \
@@ -84,8 +83,7 @@ KERNELFILES = \
 # The last line was added to export needed headers for the MAC calls
 # whose source is outside of the xnu/bsd tree.
 
-
-# Installs header file for Apple internal use for kernel extensions - 
+# Installs header file for Apple internal use for kernel extensions -
 #	  $(DSTROOT)/System/Library/Frameworks/Kernel.framework/PrivateHeaders
 PRIVATE_KERNELFILES = \
 	codesign.h \
@@ -112,15 +110,14 @@ PRIVATE_KERNELFILES = \
 	spawn_internal.h \
 	priv.h
 
-
 # /System/Library/Frameworks/System.framework/Headers and /usr/include
-INSTALL_MI_LIST	= ${DATAFILES}
+INSTALL_MI_LIST = ${DATAFILES}
 
 INSTALL_MI_GEN_LIST = syscall.h _posix_availability.h _symbol_aliasing.h
 
 INSTALL_MI_DIR = sys
 
-EXPORT_MI_LIST	= ${KERNELFILES} ${PRIVATE_KERNELFILES} linker_set.h bsdtask_info.h pthread_internal.h filedesc.h pipe.h resourcevar.h semaphore.h \
+EXPORT_MI_LIST = ${KERNELFILES} ${PRIVATE_KERNELFILES} linker_set.h bsdtask_info.h pthread_internal.h filedesc.h pipe.h resourcevar.h semaphore.h \
 								vnode_internal.h proc_internal.h file_internal.h mount_internal.h mcache.h \
 								uio_internal.h tree.h munge.h
 
@@ -132,14 +129,14 @@ EXPORT_MI_DIR = sys
 INSTALL_MI_LCL_LIST = ${DATAFILES} ${PRIVATE_DATAFILES}
 
 # /System/Library/Frameworks/Kernel.framework/PrivateHeaders
-INSTALL_KF_MI_LCL_LIST =  ${KERNELFILES} ${PRIVATE_KERNELFILES}
+INSTALL_KF_MI_LCL_LIST = ${KERNELFILES} ${PRIVATE_KERNELFILES}
 
 INSTALL_KF_MI_LCL_GEN_LIST = sysproto.h
 
 # /System/Library/Frameworks/Kernel.framework/Headers
 INSTALL_KF_MI_LIST = ${KERNELFILES}
 
-INSTALL_KF_MI_GEN_LIST = 
+INSTALL_KF_MI_GEN_LIST =
 
 MAKESYSCALLS = $(SRCROOT)/bsd/kern/makesyscalls.sh
 
@@ -163,5 +160,3 @@ _symbol_aliasing.h: $(MAKE_SYMBOL_ALIASING)
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)
-
-

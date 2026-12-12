@@ -70,9 +70,9 @@
  * OUTPUTS:
  *	Returns 1 if packet was ignored
  */
-int RXFReset(sp, f)		/* (CCBPtr sp, ADSP_FRAMEPtr f) */
-    CCBPtr sp;
-    ADSP_FRAMEPtr f;
+int RXFReset(sp, f) /* (CCBPtr sp, ADSP_FRAMEPtr f) */
+CCBPtr sp;
+ADSP_FRAMEPtr f;
 {
     unsigned int pktFirstByteSeq;
     unsigned int hi;
@@ -80,7 +80,7 @@ int RXFReset(sp, f)		/* (CCBPtr sp, ADSP_FRAMEPtr f) */
     register struct adspcmd *pb;
 
     pktFirstByteSeq = UAL_VALUE_NTOH(f->pktFirstByteSeq);
-    
+
     hi = sp->recvSeq + CalcRecvWdw(sp);
 
     /*
@@ -88,39 +88,38 @@ int RXFReset(sp, f)		/* (CCBPtr sp, ADSP_FRAMEPtr f) */
      */
     if (BETWEEN(sp->recvSeq, pktFirstByteSeq, hi)) /* Is this acceptable? */
     {
-	sp->recvSeq = pktFirstByteSeq;
-	while ((mp = sp->rbuf_mb)) { /* clear the receive queue */
-	    sp->rbuf_mb = gbuf_next(mp);
-	    gbuf_freem(mp);
-	}
-	if (sp->crbuf_mb) {
-	    gbuf_freem(sp->crbuf_mb);
-	    sp->crbuf_mb = 0;
-	}
-	sp->rData = 0;
-	sp->rbufFull = 0;
-	sp->userFlags |= eFwdReset; /* Set forward reset received Flag */
+        sp->recvSeq = pktFirstByteSeq;
+        while ((mp = sp->rbuf_mb)) { /* clear the receive queue */
+            sp->rbuf_mb = gbuf_next(mp);
+            gbuf_freem(mp);
+        }
+        if (sp->crbuf_mb) {
+            gbuf_freem(sp->crbuf_mb);
+            sp->crbuf_mb = 0;
+        }
+        sp->rData = 0;
+        sp->rbufFull = 0;
+        sp->userFlags |= eFwdReset; /* Set forward reset received Flag */
 
-	mp = gbuf_alloc(sizeof(struct adspcmd), PRI_HI);
-	pb = (struct adspcmd *)gbuf_rptr(mp);
-	gbuf_winc(mp,sizeof(struct adspcmd));
-	pb->ioc = 0;
-	pb->mp = mp;
+        mp = gbuf_alloc(sizeof(struct adspcmd), PRI_HI);
+        pb = (struct adspcmd *)gbuf_rptr(mp);
+        gbuf_winc(mp, sizeof(struct adspcmd));
+        pb->ioc = 0;
+        pb->mp = mp;
 
-	pb->csCode = dspReset;
-	pb->ioResult = 0;
-	completepb(sp, pb);
-	sp->userFlags &= ~eFwdReset;
+        pb->csCode = dspReset;
+        pb->ioResult = 0;
+        completepb(sp, pb);
+        sp->userFlags &= ~eFwdReset;
     }
 
     if (LTE(pktFirstByteSeq, hi)) {
-	sp->sendCtl |= B_CTL_FRESETACK;	/* Ack it if it's OK, or a duplicate */
-	sp->callSend = 1;
+        sp->sendCtl |= B_CTL_FRESETACK; /* Ack it if it's OK, or a duplicate */
+        sp->callSend = 1;
     }
 
     return 0;
 }
-
 
 /*
  * RXFResetAck
@@ -135,45 +134,44 @@ int RXFReset(sp, f)		/* (CCBPtr sp, ADSP_FRAMEPtr f) */
  * OUTPUTS:
  *    Returns 1 if packet was ignored
  */
-int RXFResetAck(sp, f)		/* (CCBPtr sp, ADSP_FRAMEPtr f) */
-    CCBPtr sp;
-    ADSP_FRAMEPtr f;
+int RXFResetAck(sp, f) /* (CCBPtr sp, ADSP_FRAMEPtr f) */
+CCBPtr sp;
+ADSP_FRAMEPtr f;
 {
-    unsigned int  PktNextRecvSeq;
+    unsigned int PktNextRecvSeq;
 
-    if (sp->frpb == 0)		/* Not expecting frwd reset Ack packet */
-	return 1;
+    if (sp->frpb == 0) /* Not expecting frwd reset Ack packet */
+        return 1;
 
     PktNextRecvSeq = UAL_VALUE_NTOH(f->pktNextRecvSeq);
 
-    if (BETWEEN(sp->sendSeq, PktNextRecvSeq, sp->sendWdwSeq+1)) {
-	struct adspcmd *pb;
+    if (BETWEEN(sp->sendSeq, PktNextRecvSeq, sp->sendWdwSeq + 1)) {
+        struct adspcmd *pb;
 
-	RemoveTimerElem(&adspGlobal.fastTimers, &sp->ResetTimer); 
-				/* Remove timer */
+        RemoveTimerElem(&adspGlobal.fastTimers, &sp->ResetTimer);
+        /* Remove timer */
 
-	/*
+        /*
 	 * Interrupts are OFF here while we muck with the linked list
 	 */
-	pb = sp->frpb;		/* Unlink copy of user's parameter block */
-	sp->frpb = (struct adspcmd *)pb->qLink;
+        pb = sp->frpb; /* Unlink copy of user's parameter block */
+        sp->frpb = (struct adspcmd *)pb->qLink;
 
-	pb->ioResult = 0;
-	completepb(sp, pb);	/* complete(pb, 0); */
-		
-	if (sp->state == sClosing) /* this ack may allow us to close... */
-	    CheckOkToClose(sp);
-			
-	if (sp->frpb)		/* Another to send? */
-	{
-	    sp->callSend = 1;
-	    sp->sendCtl |= B_CTL_FRESET;
-	}
+        pb->ioResult = 0;
+        completepb(sp, pb); /* complete(pb, 0); */
+
+        if (sp->state == sClosing) /* this ack may allow us to close... */
+            CheckOkToClose(sp);
+
+        if (sp->frpb) /* Another to send? */
+        {
+            sp->callSend = 1;
+            sp->sendCtl |= B_CTL_FRESET;
+        }
     }
 
     return 0;
 }
-
 
 /*
  * dspReset
@@ -189,52 +187,50 @@ int RXFResetAck(sp, f)		/* (CCBPtr sp, ADSP_FRAMEPtr f) */
  *	errState		connection is not open
  *	errAborted		request aborted by Remove or Close call
  */
-int adspReset(sp, pb)		/* (DSPPBPtr pb) */
-    CCBPtr sp;
-    struct adspcmd *pb;
+int adspReset(sp, pb) /* (DSPPBPtr pb) */
+CCBPtr sp;
+struct adspcmd *pb;
 {
     register gbuf_t *mp;
     register struct adspcmd *rpb;
-	
+
     if (sp == 0) {
-	pb->ioResult = errRefNum;
-	return EINVAL;
+        pb->ioResult = errRefNum;
+        return EINVAL;
     }
 
     if (sp->state != sOpen) {
-	pb->ioResult = errState;
-	return EINVAL;
+        pb->ioResult = errState;
+        return EINVAL;
     }
-	
 
     while ((mp = sp->sbuf_mb)) { /* clear the send queue */
-	sp->sbuf_mb = gbuf_next(mp);
-	gbuf_freem(mp);
+        sp->sbuf_mb = gbuf_next(mp);
+        gbuf_freem(mp);
     }
     if (sp->csbuf_mb) {
-	gbuf_freem(sp->csbuf_mb);
-	sp->csbuf_mb = 0;
+        gbuf_freem(sp->csbuf_mb);
+        sp->csbuf_mb = 0;
     }
     sp->sData = 0;
     sp->writeFlush = 0;
     sp->sendCtl |= B_CTL_FRESET;
 
-    sp->firstRtmtSeq = sp->sendSeq; /* Reset sequence #'s */
-    if ((mp = gbuf_copym(pb->mp))) {	/* copy the parameter block */
-	    adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref); /* release user */
-	    rpb = (struct adspcmd *)gbuf_rptr(mp);
-	    rpb->ioc = 0;		/* unlink copy */
-	    rpb->mp = mp;
+    sp->firstRtmtSeq = sp->sendSeq;                  /* Reset sequence #'s */
+    if ((mp = gbuf_copym(pb->mp))) {                 /* copy the parameter block */
+        adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref); /* release user */
+        rpb = (struct adspcmd *)gbuf_rptr(mp);
+        rpb->ioc = 0; /* unlink copy */
+        rpb->mp = mp;
 
-	    qAddToEnd((struct qlink **)&sp->frpb, (struct qlink *)rpb); 
-				/* Hold on to pb (will be completed when */
-				/* forward reset ack is received). */
-    } else {			/* assume it will work... but keep no
+        qAddToEnd((struct qlink **)&sp->frpb, (struct qlink *)rpb);
+        /* Hold on to pb (will be completed when */
+        /* forward reset ack is received). */
+    } else { /* assume it will work... but keep no
 				 * bookkeeping for it.  yetch! */
-	    adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref);
+        adspioc_ack(0, (gbuf_t *)pb->ioc, pb->gref);
     }
 
     CheckSend(sp);
     return STR_IGNORE;
-
 }

@@ -81,26 +81,24 @@
  * Restrict access to a privilege for a credential.  Return failure if any
  * policy denies access.
  */
-int
-mac_priv_check(kauth_cred_t cred, int priv)
+int mac_priv_check(kauth_cred_t cred, int priv)
 {
-	int error;
+    int error;
 
-	MAC_CHECK(priv_check, cred, priv);
+    MAC_CHECK(priv_check, cred, priv);
 
-	return (error);
+    return (error);
 }
 
 /*
  * Grant access to a privilege for a credential.  Return success if any
  * policy grants access.
  */
-int
-mac_priv_grant(kauth_cred_t cred, int priv)
+int mac_priv_grant(kauth_cred_t cred, int priv)
 {
-	int error;
+    int error;
 
-	MAC_GRANT(priv_grant, cred, priv);
+    MAC_GRANT(priv_grant, cred, priv);
 
-	return (error);
+    return (error);
 }

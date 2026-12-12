@@ -31,26 +31,19 @@
  * Intel386 Family:	Definition of eflags register.
  *
  */
- 
-#if	KERNEL_PRIVATE
 
-#ifndef _BSD_I386_PSL_H_
-#define _BSD_I386_PSL_H_
- 
-#define EFL_ALLCC	(		\
-			    EFL_CF |	\
-			    EFL_PF |	\
-			    EFL_AF |	\
-			    EFL_ZF |	\
-			    EFL_SF |	\
-			    EFL_OF	\
-			)
-#define EFL_USERSET	( EFL_IF | EFL_SET )
-#define EFL_USERCLR	( EFL_VM | EFL_NT | EFL_IOPL | EFL_CLR )
+#if KERNEL_PRIVATE
 
-#define PSL_ALLCC	EFL_ALLCC
-#define PSL_T		EFL_TF
+    #ifndef _BSD_I386_PSL_H_
+        #define _BSD_I386_PSL_H_
 
-#endif	/* _BSD_I386_PSL_H_ */
+        #define EFL_ALLCC (EFL_CF | EFL_PF | EFL_AF | EFL_ZF | EFL_SF | EFL_OF)
+        #define EFL_USERSET (EFL_IF | EFL_SET)
+        #define EFL_USERCLR (EFL_VM | EFL_NT | EFL_IOPL | EFL_CLR)
 
-#endif	/* KERNEL_PRIVATE */
+        #define PSL_ALLCC EFL_ALLCC
+        #define PSL_T EFL_TF
+
+    #endif /* _BSD_I386_PSL_H_ */
+
+#endif /* KERNEL_PRIVATE */

@@ -25,7 +25,7 @@
  * 
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
- 
+
 #include <mach_kdp.h>
 #include <mach/mach_types.h>
 #include <mach/machine.h>
@@ -38,7 +38,7 @@
 #include <mach-o/loader.h>
 #include <mach-o/nlist.h>
 #include <IOKit/IOPlatformExpert.h> /* for PE_halt_restart */
-#include <kern/machine.h> /* for halt_all_cpus */
+#include <kern/machine.h>           /* for halt_all_cpus */
 #include <libkern/OSAtomic.h>
 
 #include <kern/thread.h>
@@ -49,101 +49,86 @@
 
 #define KDP_TEST_HARNESS 0
 #if KDP_TEST_HARNESS
-#define dprintf(x) printf x
+    #define dprintf(x) printf x
 #else
-#define dprintf(x)
+    #define dprintf(x)
 #endif
 
 extern cpu_type_t cpuid_cputype(void);
 extern cpu_subtype_t cpuid_cpusubtype(void);
 
-void		print_saved_state(void *);
-void		kdp_call(void);
-int		kdp_getc(void);
-boolean_t	kdp_call_kdb(void);
-void		kdp_getstate(i386_thread_state_t *);
-void		kdp_setstate(i386_thread_state_t *);
-void		kdp_print_phys(int);
+void print_saved_state(void *);
+void kdp_call(void);
+int kdp_getc(void);
+boolean_t kdp_call_kdb(void);
+void kdp_getstate(i386_thread_state_t *);
+void kdp_setstate(i386_thread_state_t *);
+void kdp_print_phys(int);
 
-int
-machine_trace_thread(thread_t thread, char *tracepos, char *tracebound, int nframes, boolean_t user_p);
+int machine_trace_thread(thread_t thread, char *tracepos, char *tracebound, int nframes,
+                         boolean_t user_p);
 
-int
-machine_trace_thread64(thread_t thread, char *tracepos, char *tracebound, int nframes, boolean_t user_p);
+int machine_trace_thread64(thread_t thread, char *tracepos, char *tracebound, int nframes,
+                           boolean_t user_p);
 
-unsigned
-machine_read64(addr64_t srcaddr, caddr_t dstaddr, uint32_t len);
+unsigned machine_read64(addr64_t srcaddr, caddr_t dstaddr, uint32_t len);
 
-static void	kdp_callouts(kdp_event_t event);
+static void kdp_callouts(kdp_event_t event);
 
-void
-kdp_exception(
-    unsigned char	*pkt,
-    int	*len,
-    unsigned short	*remote_port,
-    unsigned int	exception,
-    unsigned int	code,
-    unsigned int	subcode
-)
+void kdp_exception(unsigned char *pkt, int *len, unsigned short *remote_port,
+                   unsigned int exception, unsigned int code, unsigned int subcode)
 {
-    kdp_exception_t	*rq = (kdp_exception_t *)pkt;
+    kdp_exception_t *rq = (kdp_exception_t *)pkt;
 
     rq->hdr.request = KDP_EXCEPTION;
     rq->hdr.is_reply = 0;
     rq->hdr.seq = kdp.exception_seq;
     rq->hdr.key = 0;
-    rq->hdr.len = sizeof (*rq);
-    
+    rq->hdr.len = sizeof(*rq);
+
     rq->n_exc_info = 1;
     rq->exc_info[0].cpu = 0;
     rq->exc_info[0].exception = exception;
     rq->exc_info[0].code = code;
     rq->exc_info[0].subcode = subcode;
-    
-    rq->hdr.len += rq->n_exc_info * sizeof (kdp_exc_info_t);
-    
+
+    rq->hdr.len += rq->n_exc_info * sizeof(kdp_exc_info_t);
+
     bcopy((char *)rq, (char *)pkt, rq->hdr.len);
 
     kdp.exception_ack_needed = TRUE;
-    
+
     *remote_port = kdp.exception_port;
     *len = rq->hdr.len;
 }
 
-boolean_t
-kdp_exception_ack(
-    unsigned char	*pkt,
-    int			len
-)
+boolean_t kdp_exception_ack(unsigned char *pkt, int len)
 {
-    kdp_exception_ack_t	*rq = (kdp_exception_ack_t *)pkt;
+    kdp_exception_ack_t *rq = (kdp_exception_ack_t *)pkt;
 
-    if (((unsigned int) len) < sizeof (*rq))
-	return(FALSE);
-	
+    if (((unsigned int)len) < sizeof(*rq))
+        return (FALSE);
+
     if (!rq->hdr.is_reply || rq->hdr.request != KDP_EXCEPTION)
-    	return(FALSE);
-	
+        return (FALSE);
+
     dprintf(("kdp_exception_ack seq %x %x\n", rq->hdr.seq, kdp.exception_seq));
-	
+
     if (rq->hdr.seq == kdp.exception_seq) {
-	kdp.exception_ack_needed = FALSE;
-	kdp.exception_seq++;
+        kdp.exception_ack_needed = FALSE;
+        kdp.exception_seq++;
     }
-    return(TRUE);
+    return (TRUE);
 }
 
-void
-kdp_getstate(
-    x86_thread_state32_t	*state
-)
+void kdp_getstate(x86_thread_state32_t *state)
 {
-    static x86_thread_state32_t	null_state;
-    x86_saved_state32_t	*saved_state;
-    
+    static x86_thread_state32_t null_state;
+    x86_saved_state32_t *saved_state;
+
     saved_state = (x86_saved_state32_t *)kdp.saved_state;
-    
-    *state = null_state;	
+
+    *state = null_state;
     state->eax = saved_state->eax;
     state->ebx = saved_state->ebx;
     state->ecx = saved_state->ecx;
@@ -153,14 +138,15 @@ kdp_getstate(
     state->ebp = saved_state->ebp;
 
     if ((saved_state->cs & SEL_PL) == SEL_PL_K) { /* Kernel state? */
-	    if (cpu_mode_is64bit())
-		    state->esp = (uint32_t) saved_state->uesp;
-	    else
-		    state->esp = ((uint32_t)saved_state) + offsetof(x86_saved_state_t, ss_32) + sizeof(x86_saved_state32_t);
+        if (cpu_mode_is64bit())
+            state->esp = (uint32_t)saved_state->uesp;
+        else
+            state->esp = ((uint32_t)saved_state) + offsetof(x86_saved_state_t, ss_32) +
+                         sizeof(x86_saved_state32_t);
         state->ss = KERNEL_DS;
     } else {
-    	state->esp = saved_state->uesp;
-    	state->ss = saved_state->ss;
+        state->esp = saved_state->uesp;
+        state->ss = saved_state->ss;
     }
 
     state->eflags = saved_state->efl;
@@ -172,14 +158,10 @@ kdp_getstate(
     state->gs = saved_state->gs;
 }
 
-
-void
-kdp_setstate(
-    x86_thread_state32_t	*state
-)
+void kdp_setstate(x86_thread_state32_t *state)
 {
-    x86_saved_state32_t		*saved_state;
-    
+    x86_saved_state32_t *saved_state;
+
     saved_state = (x86_saved_state32_t *)kdp.saved_state;
 
     saved_state->eax = state->eax;
@@ -190,85 +172,69 @@ kdp_setstate(
     saved_state->esi = state->esi;
     saved_state->ebp = state->ebp;
     saved_state->efl = state->eflags;
-#if	0
+#if 0
     saved_state->frame.eflags &= ~( EFL_VM | EFL_NT | EFL_IOPL | EFL_CLR );
     saved_state->frame.eflags |=  ( EFL_IF | EFL_SET );
 #endif
     saved_state->eip = state->eip;
 }
 
-
-kdp_error_t
-kdp_machine_read_regs(
-    __unused unsigned int cpu,
-    __unused unsigned int flavor,
-    char *data,
-    __unused int *size
-)
+kdp_error_t kdp_machine_read_regs(__unused unsigned int cpu, __unused unsigned int flavor,
+                                  char *data, __unused int *size)
 {
-    static x86_float_state32_t  null_fpstate;
+    static x86_float_state32_t null_fpstate;
 
     switch (flavor) {
 
     case x86_THREAD_STATE32:
-	dprintf(("kdp_readregs THREAD_STATE\n"));
-	kdp_getstate((x86_thread_state32_t *)data);
-	*size = sizeof (x86_thread_state32_t);
-	return KDPERR_NO_ERROR;
-	
+        dprintf(("kdp_readregs THREAD_STATE\n"));
+        kdp_getstate((x86_thread_state32_t *)data);
+        *size = sizeof(x86_thread_state32_t);
+        return KDPERR_NO_ERROR;
+
     case x86_FLOAT_STATE32:
-	dprintf(("kdp_readregs THREAD_FPSTATE\n"));
-	*(x86_float_state32_t *)data = null_fpstate;
-	*size = sizeof (x86_float_state32_t);
-	return KDPERR_NO_ERROR;
-	
+        dprintf(("kdp_readregs THREAD_FPSTATE\n"));
+        *(x86_float_state32_t *)data = null_fpstate;
+        *size = sizeof(x86_float_state32_t);
+        return KDPERR_NO_ERROR;
+
     default:
-	dprintf(("kdp_readregs bad flavor %d\n", flavor));
-	*size = 0;
-	return KDPERR_BADFLAVOR;
+        dprintf(("kdp_readregs bad flavor %d\n", flavor));
+        *size = 0;
+        return KDPERR_BADFLAVOR;
     }
 }
 
-kdp_error_t
-kdp_machine_write_regs(
-    __unused unsigned int cpu,
-    unsigned int flavor,
-    char *data,
-    __unused int *size
-)
+kdp_error_t kdp_machine_write_regs(__unused unsigned int cpu, unsigned int flavor, char *data,
+                                   __unused int *size)
 {
     switch (flavor) {
 
     case x86_THREAD_STATE32:
-	dprintf(("kdp_writeregs THREAD_STATE\n"));
-	kdp_setstate((x86_thread_state32_t *)data);
-	return KDPERR_NO_ERROR;
-	
+        dprintf(("kdp_writeregs THREAD_STATE\n"));
+        kdp_setstate((x86_thread_state32_t *)data);
+        return KDPERR_NO_ERROR;
+
     case x86_FLOAT_STATE32:
-	dprintf(("kdp_writeregs THREAD_FPSTATE\n"));
-	return KDPERR_NO_ERROR;
-	
+        dprintf(("kdp_writeregs THREAD_FPSTATE\n"));
+        return KDPERR_NO_ERROR;
+
     default:
-	dprintf(("kdp_writeregs bad flavor %d\n"));
-	return KDPERR_BADFLAVOR;
+        dprintf(("kdp_writeregs bad flavor %d\n"));
+        return KDPERR_BADFLAVOR;
     }
 }
 
-
-
-void
-kdp_machine_hostinfo(
-    kdp_hostinfo_t *hostinfo
-)
+void kdp_machine_hostinfo(kdp_hostinfo_t *hostinfo)
 {
-    int			i;
+    int i;
 
     hostinfo->cpus_mask = 0;
 
     for (i = 0; i < machine_info.max_cpus; i++) {
-	if (cpu_data_ptr[i] == NULL)
+        if (cpu_data_ptr[i] == NULL)
             continue;
-	
+
         hostinfo->cpus_mask |= (1 << i);
     }
 
@@ -276,200 +242,180 @@ kdp_machine_hostinfo(
     hostinfo->cpu_subtype = cpuid_cpusubtype();
 }
 
-void
-kdp_panic(
-    const char		*msg
-)
+void kdp_panic(const char *msg)
 {
-    kprintf("kdp panic: %s\n", msg);    
-    __asm__ volatile("hlt");	
+    kprintf("kdp panic: %s\n", msg);
+    __asm__ volatile("hlt");
 }
 
-
-void
-kdp_machine_reboot(void)
+void kdp_machine_reboot(void)
 {
-	printf("Attempting system restart...");
-	kprintf("Attempting system restart...");
-	/* Call the platform specific restart*/
-	if (PE_halt_restart)
-		(*PE_halt_restart)(kPERestartCPU);
-	/* If we do reach this, give up */
-	halt_all_cpus(TRUE);
+    printf("Attempting system restart...");
+    kprintf("Attempting system restart...");
+    /* Call the platform specific restart*/
+    if (PE_halt_restart)
+        (*PE_halt_restart)(kPERestartCPU);
+    /* If we do reach this, give up */
+    halt_all_cpus(TRUE);
 }
 
-int
-kdp_intr_disbl(void)
+int kdp_intr_disbl(void)
 {
-   return splhigh();
+    return splhigh();
 }
 
-void
-kdp_intr_enbl(int s)
+void kdp_intr_enbl(int s)
 {
-	splx(s);
+    splx(s);
 }
 
-int
-kdp_getc(void)
+int kdp_getc(void)
 {
-	return	cnmaygetc();
+    return cnmaygetc();
 }
 
-void
-kdp_us_spin(int usec)
+void kdp_us_spin(int usec)
 {
-    delay(usec/100);
+    delay(usec / 100);
 }
 
 void print_saved_state(void *state)
 {
-    x86_saved_state32_t		*saved_state;
+    x86_saved_state32_t *saved_state;
 
     saved_state = state;
 
-	kprintf("pc = 0x%x\n", saved_state->eip);
-	kprintf("cr2= 0x%x\n", saved_state->cr2);
-	kprintf("rp = TODO FIXME\n");
-	kprintf("sp = %p\n", saved_state);
-
+    kprintf("pc = 0x%x\n", saved_state->eip);
+    kprintf("cr2= 0x%x\n", saved_state->cr2);
+    kprintf("rp = TODO FIXME\n");
+    kprintf("sp = %p\n", saved_state);
 }
 
-void
-kdp_sync_cache(void)
+void kdp_sync_cache(void)
 {
-	return;	/* No op here. */
+    return; /* No op here. */
 }
 
-void
-kdp_call(void)
+void kdp_call(void)
 {
-	__asm__ volatile ("int	$3");	/* Let the processor do the work */
+    __asm__ volatile("int	$3"); /* Let the processor do the work */
 }
-
 
 typedef struct _cframe_t {
-    struct _cframe_t	*prev;
-    unsigned		caller;
-    unsigned		args[0];
+    struct _cframe_t *prev;
+    unsigned caller;
+    unsigned args[0];
 } cframe_t;
 
 #include <i386/pmap.h>
 extern pt_entry_t *DMAP2;
 extern caddr_t DADDR2;
 
-void
-kdp_print_phys(int src)
+void kdp_print_phys(int src)
 {
-	unsigned int   *iptr;
-	int             i;
+    unsigned int *iptr;
+    int i;
 
-	*(int *) DMAP2 = 0x63 | (src & 0xfffff000);
-	invlpg((u_int) DADDR2);
-	iptr = (unsigned int *) DADDR2;
-	for (i = 0; i < 100; i++) {
-		kprintf("0x%x ", *iptr++);
-		if ((i % 8) == 0)
-			kprintf("\n");
-	}
-	kprintf("\n");
-	*(int *) DMAP2 = 0;
-
+    *(int *)DMAP2 = 0x63 | (src & 0xfffff000);
+    invlpg((u_int)DADDR2);
+    iptr = (unsigned int *)DADDR2;
+    for (i = 0; i < 100; i++) {
+        kprintf("0x%x ", *iptr++);
+        if ((i % 8) == 0)
+            kprintf("\n");
+    }
+    kprintf("\n");
+    *(int *)DMAP2 = 0;
 }
 
-boolean_t
-kdp_i386_trap(
-    unsigned int		trapno,
-    x86_saved_state32_t	*saved_state,
-    kern_return_t	result,
-    vm_offset_t		va
-)
+boolean_t kdp_i386_trap(unsigned int trapno, x86_saved_state32_t *saved_state, kern_return_t result,
+                        vm_offset_t va)
 {
     unsigned int exception, subcode = 0, code;
 
     if (trapno != T_INT3 && trapno != T_DEBUG) {
-    	kprintf("Debugger: Unexpected kernel trap number: "
-		"0x%x, EIP: 0x%x, CR2: 0x%x\n",
-		trapno, saved_state->eip, saved_state->cr2);
-	if (!kdp.is_conn)
-	    return FALSE;
-    }	
+        kprintf("Debugger: Unexpected kernel trap number: "
+                "0x%x, EIP: 0x%x, CR2: 0x%x\n",
+                trapno, saved_state->eip, saved_state->cr2);
+        if (!kdp.is_conn)
+            return FALSE;
+    }
 
     mp_kdp_enter();
     kdp_callouts(KDP_EVENT_ENTER);
 
     if (saved_state->efl & EFL_TF) {
-	    enable_preemption_no_check();
+        enable_preemption_no_check();
     }
 
     switch (trapno) {
-    
+
     case T_DIVIDE_ERROR:
-	exception = EXC_ARITHMETIC;
-	code = EXC_I386_DIVERR;
-	break;
-    
+        exception = EXC_ARITHMETIC;
+        code = EXC_I386_DIVERR;
+        break;
+
     case T_OVERFLOW:
-	exception = EXC_SOFTWARE;
-	code = EXC_I386_INTOFLT;
-	break;
-    
+        exception = EXC_SOFTWARE;
+        code = EXC_I386_INTOFLT;
+        break;
+
     case T_OUT_OF_BOUNDS:
-	exception = EXC_ARITHMETIC;
-	code = EXC_I386_BOUNDFLT;
-	break;
-    
+        exception = EXC_ARITHMETIC;
+        code = EXC_I386_BOUNDFLT;
+        break;
+
     case T_INVALID_OPCODE:
-	exception = EXC_BAD_INSTRUCTION;
-	code = EXC_I386_INVOPFLT;
-	break;
-    
+        exception = EXC_BAD_INSTRUCTION;
+        code = EXC_I386_INVOPFLT;
+        break;
+
     case T_SEGMENT_NOT_PRESENT:
-	exception = EXC_BAD_INSTRUCTION;
-	code = EXC_I386_SEGNPFLT;
-	subcode	= saved_state->err;
-	break;
-    
+        exception = EXC_BAD_INSTRUCTION;
+        code = EXC_I386_SEGNPFLT;
+        subcode = saved_state->err;
+        break;
+
     case T_STACK_FAULT:
-	exception = EXC_BAD_INSTRUCTION;
-	code = EXC_I386_STKFLT;
-	subcode	= saved_state->err;
-	break;
-    
+        exception = EXC_BAD_INSTRUCTION;
+        code = EXC_I386_STKFLT;
+        subcode = saved_state->err;
+        break;
+
     case T_GENERAL_PROTECTION:
-	exception = EXC_BAD_INSTRUCTION;
-	code = EXC_I386_GPFLT;
-	subcode	= saved_state->err;
-	break;
-	
+        exception = EXC_BAD_INSTRUCTION;
+        code = EXC_I386_GPFLT;
+        subcode = saved_state->err;
+        break;
+
     case T_PAGE_FAULT:
-    	exception = EXC_BAD_ACCESS;
-	code = result;
-	subcode = va;
-	break;
-    
+        exception = EXC_BAD_ACCESS;
+        code = result;
+        subcode = va;
+        break;
+
     case T_WATCHPOINT:
-	exception = EXC_SOFTWARE;
-	code = EXC_I386_ALIGNFLT;
-	break;
-	
+        exception = EXC_SOFTWARE;
+        code = EXC_I386_ALIGNFLT;
+        break;
+
     case T_DEBUG:
     case T_INT3:
-	exception = EXC_BREAKPOINT;
-	code = EXC_I386_BPTFLT;
-	break;
+        exception = EXC_BREAKPOINT;
+        code = EXC_I386_BPTFLT;
+        break;
 
     default:
-    	exception = EXC_BAD_INSTRUCTION;
-	code = trapno;
-	break;
+        exception = EXC_BAD_INSTRUCTION;
+        code = trapno;
+        break;
     }
 
     kdp_raise_exception(exception, code, subcode, saved_state);
     /* If the instruction single step bit is set, disable kernel preemption
      */
     if (saved_state->efl & EFL_TF) {
-	    disable_preemption();
+        disable_preemption();
     }
 
     kdp_callouts(KDP_EVENT_EXIT);
@@ -478,222 +424,211 @@ kdp_i386_trap(
     return TRUE;
 }
 
-boolean_t 
-kdp_call_kdb(
-        void) 
-{       
-        return(FALSE);
+boolean_t kdp_call_kdb(void)
+{
+    return (FALSE);
 }
 
-void
-kdp_machine_get_breakinsn(
-						  uint8_t *bytes,
-						  uint32_t *size
-)
+void kdp_machine_get_breakinsn(uint8_t *bytes, uint32_t *size)
 {
-	bytes[0] = 0xcc;
-	*size = 1;
+    bytes[0] = 0xcc;
+    *size = 1;
 }
 
 extern pmap_t kdp_pmap;
 
 #define RETURN_OFFSET 4
-int
-machine_trace_thread(thread_t thread, char *tracepos, char *tracebound, int nframes, boolean_t user_p)
+int machine_trace_thread(thread_t thread, char *tracepos, char *tracebound, int nframes,
+                         boolean_t user_p)
 {
-	uint32_t *tracebuf = (uint32_t *)tracepos;
-	uint32_t fence = 0;
-	uint32_t stackptr = 0;
-	uint32_t stacklimit = 0xfc000000;
-	int framecount = 0;
-	uint32_t init_eip = 0;
-	uint32_t prevsp = 0;
-	uint32_t framesize = 2 * sizeof(vm_offset_t);
-	
-	if (user_p) {
-	        x86_saved_state32_t	*iss32;
-		
-		iss32 = USER_REGS32(thread);
+    uint32_t *tracebuf = (uint32_t *)tracepos;
+    uint32_t fence = 0;
+    uint32_t stackptr = 0;
+    uint32_t stacklimit = 0xfc000000;
+    int framecount = 0;
+    uint32_t init_eip = 0;
+    uint32_t prevsp = 0;
+    uint32_t framesize = 2 * sizeof(vm_offset_t);
 
-			init_eip = iss32->eip;
-			stackptr = iss32->ebp;
+    if (user_p) {
+        x86_saved_state32_t *iss32;
 
-		/* This bound isn't useful, but it doesn't hinder us*/
-		stacklimit = 0xffffffff;
-		kdp_pmap = thread->task->map->pmap;
-	}
-	else {
-		/*Examine the i386_saved_state at the base of the kernel stack*/
-		stackptr = STACK_IKS(thread->kernel_stack)->k_ebp;
-		init_eip = STACK_IKS(thread->kernel_stack)->k_eip;
-	}
+        iss32 = USER_REGS32(thread);
 
-	*tracebuf++ = init_eip;
+        init_eip = iss32->eip;
+        stackptr = iss32->ebp;
 
-	for (framecount = 0; framecount < nframes; framecount++) {
+        /* This bound isn't useful, but it doesn't hinder us*/
+        stacklimit = 0xffffffff;
+        kdp_pmap = thread->task->map->pmap;
+    } else {
+        /*Examine the i386_saved_state at the base of the kernel stack*/
+        stackptr = STACK_IKS(thread->kernel_stack)->k_ebp;
+        init_eip = STACK_IKS(thread->kernel_stack)->k_eip;
+    }
 
-		if ((uint32_t)(tracebound - ((char *)tracebuf)) < (4 * framesize)) {
-			tracebuf--;
-			break;
-		}
+    *tracebuf++ = init_eip;
 
-		*tracebuf++ = stackptr;
-/* Invalid frame, or hit fence */
-		if (!stackptr || (stackptr == fence)) {
-			break;
-		}
+    for (framecount = 0; framecount < nframes; framecount++) {
 
-		/* Unaligned frame */
-		if (stackptr & 0x0000003) {
-			break;
-		}
+        if ((uint32_t)(tracebound - ((char *)tracebuf)) < (4 * framesize)) {
+            tracebuf--;
+            break;
+        }
 
-		if (stackptr > stacklimit) {
-			break;
-		}
-		
-		if (stackptr <= prevsp) {
-			break;
-		}
+        *tracebuf++ = stackptr;
+        /* Invalid frame, or hit fence */
+        if (!stackptr || (stackptr == fence)) {
+            break;
+        }
 
-		if (kdp_machine_vm_read((mach_vm_address_t)(stackptr + RETURN_OFFSET), (caddr_t) tracebuf, sizeof(caddr_t)) != sizeof(caddr_t)) {
-			break;
-		}
-		tracebuf++;
-		
-		prevsp = stackptr;
-		if (kdp_machine_vm_read((mach_vm_address_t)stackptr, (caddr_t) &stackptr, sizeof(caddr_t)) != sizeof(caddr_t)) {
-			*tracebuf++ = 0;
-			break;
-		}
-	}
+        /* Unaligned frame */
+        if (stackptr & 0x0000003) {
+            break;
+        }
 
-	kdp_pmap = 0;
+        if (stackptr > stacklimit) {
+            break;
+        }
 
-	return (uint32_t) (((char *) tracebuf) - tracepos);
+        if (stackptr <= prevsp) {
+            break;
+        }
+
+        if (kdp_machine_vm_read((mach_vm_address_t)(stackptr + RETURN_OFFSET), (caddr_t)tracebuf,
+                                sizeof(caddr_t)) != sizeof(caddr_t)) {
+            break;
+        }
+        tracebuf++;
+
+        prevsp = stackptr;
+        if (kdp_machine_vm_read((mach_vm_address_t)stackptr, (caddr_t)&stackptr, sizeof(caddr_t)) !=
+            sizeof(caddr_t)) {
+            *tracebuf++ = 0;
+            break;
+        }
+    }
+
+    kdp_pmap = 0;
+
+    return (uint32_t)(((char *)tracebuf) - tracepos);
 }
 
-#define RETURN_OFFSET64	8
+#define RETURN_OFFSET64 8
 /* Routine to encapsulate the 64-bit address read hack*/
-unsigned
-machine_read64(addr64_t srcaddr, caddr_t dstaddr, uint32_t len)
+unsigned machine_read64(addr64_t srcaddr, caddr_t dstaddr, uint32_t len)
 {
-	return (unsigned)kdp_machine_vm_read(srcaddr, dstaddr, len);
+    return (unsigned)kdp_machine_vm_read(srcaddr, dstaddr, len);
 }
 
-int
-machine_trace_thread64(thread_t thread, char *tracepos, char *tracebound, int nframes, boolean_t user_p)
+int machine_trace_thread64(thread_t thread, char *tracepos, char *tracebound, int nframes,
+                           boolean_t user_p)
 {
-	uint64_t *tracebuf = (uint64_t *)tracepos;
-	uint32_t fence = 0;
-	addr64_t stackptr = 0;
-	uint64_t stacklimit = 0xfc000000;
-	int framecount = 0;
-	addr64_t init_rip = 0;
-	addr64_t prevsp = 0;
-	unsigned framesize = 2 * sizeof(addr64_t);
-	
-	if (user_p) {
-		x86_saved_state64_t	*iss64;
-		iss64 = USER_REGS64(thread);
-		init_rip = iss64->isf.rip;
-		stackptr = iss64->rbp;
-		stacklimit = 0xffffffffffffffffULL;
-		kdp_pmap = thread->task->map->pmap;
-	}
+    uint64_t *tracebuf = (uint64_t *)tracepos;
+    uint32_t fence = 0;
+    addr64_t stackptr = 0;
+    uint64_t stacklimit = 0xfc000000;
+    int framecount = 0;
+    addr64_t init_rip = 0;
+    addr64_t prevsp = 0;
+    unsigned framesize = 2 * sizeof(addr64_t);
 
-	*tracebuf++ = init_rip;
+    if (user_p) {
+        x86_saved_state64_t *iss64;
+        iss64 = USER_REGS64(thread);
+        init_rip = iss64->isf.rip;
+        stackptr = iss64->rbp;
+        stacklimit = 0xffffffffffffffffULL;
+        kdp_pmap = thread->task->map->pmap;
+    }
 
-	for (framecount = 0; framecount < nframes; framecount++) {
+    *tracebuf++ = init_rip;
 
-		if ((uint32_t)(tracebound - ((char *)tracebuf)) < (4 * framesize)) {
-			tracebuf--;
-			break;
-		}
+    for (framecount = 0; framecount < nframes; framecount++) {
 
-		*tracebuf++ = stackptr;
+        if ((uint32_t)(tracebound - ((char *)tracebuf)) < (4 * framesize)) {
+            tracebuf--;
+            break;
+        }
 
-		if (!stackptr || (stackptr == fence)){
-			break;
-		}
+        *tracebuf++ = stackptr;
 
-		if (stackptr & 0x0000003) {
-			break;
-		}
-		if (stackptr > stacklimit) {
-			break;
-		}
+        if (!stackptr || (stackptr == fence)) {
+            break;
+        }
 
-		if (stackptr <= prevsp) {
-			break;
-		}
+        if (stackptr & 0x0000003) {
+            break;
+        }
+        if (stackptr > stacklimit) {
+            break;
+        }
 
-		if (machine_read64(stackptr + RETURN_OFFSET64, (caddr_t) tracebuf, sizeof(addr64_t)) != sizeof(addr64_t)) {
-			break;
-		}
-		tracebuf++;
+        if (stackptr <= prevsp) {
+            break;
+        }
 
-		prevsp = stackptr;
-		if (machine_read64(stackptr, (caddr_t) &stackptr, sizeof(addr64_t)) != sizeof(addr64_t)) {
-			*tracebuf++ = 0;
-			break;
-		}
-	}
+        if (machine_read64(stackptr + RETURN_OFFSET64, (caddr_t)tracebuf, sizeof(addr64_t)) !=
+            sizeof(addr64_t)) {
+            break;
+        }
+        tracebuf++;
 
-	kdp_pmap = NULL;
+        prevsp = stackptr;
+        if (machine_read64(stackptr, (caddr_t)&stackptr, sizeof(addr64_t)) != sizeof(addr64_t)) {
+            *tracebuf++ = 0;
+            break;
+        }
+    }
 
-	return (uint32_t) (((char *) tracebuf) - tracepos);
+    kdp_pmap = NULL;
+
+    return (uint32_t)(((char *)tracebuf) - tracepos);
 }
 
 static struct kdp_callout {
-	struct kdp_callout	*callout_next;
-	kdp_callout_fn_t	callout_fn;
-	void			*callout_arg;
+    struct kdp_callout *callout_next;
+    kdp_callout_fn_t callout_fn;
+    void *callout_arg;
 } *kdp_callout_list = NULL;
-
 
 /*
  * Called from kernel context to register a kdp event callout.
  */
-void
-kdp_register_callout(
-	kdp_callout_fn_t	fn,
-	void			*arg)
+void kdp_register_callout(kdp_callout_fn_t fn, void *arg)
 {
-	struct kdp_callout	*kcp;
-	struct kdp_callout	*list_head;
+    struct kdp_callout *kcp;
+    struct kdp_callout *list_head;
 
-	kcp = kalloc(sizeof(*kcp));
-	if (kcp == NULL)
-		panic("kdp_register_callout() kalloc failed");
+    kcp = kalloc(sizeof(*kcp));
+    if (kcp == NULL)
+        panic("kdp_register_callout() kalloc failed");
 
-	kcp->callout_fn  = fn;
-	kcp->callout_arg = arg;
+    kcp->callout_fn = fn;
+    kcp->callout_arg = arg;
 
-	/* Lock-less list insertion using compare and exchange. */
-	do {
-		list_head = kdp_callout_list;
-		kcp->callout_next = list_head;
-	} while (!OSCompareAndSwapPtr(list_head, kcp, (void * volatile *)&kdp_callout_list));
+    /* Lock-less list insertion using compare and exchange. */
+    do {
+        list_head = kdp_callout_list;
+        kcp->callout_next = list_head;
+    } while (!OSCompareAndSwapPtr(list_head, kcp, (void *volatile *)&kdp_callout_list));
 }
 
 /*
  * Called at exception/panic time when extering or exiting kdp.  
  * We are single-threaded at this time and so we don't use locks.
  */
-static void
-kdp_callouts(kdp_event_t event)
+static void kdp_callouts(kdp_event_t event)
 {
-	struct kdp_callout	*kcp = kdp_callout_list;
+    struct kdp_callout *kcp = kdp_callout_list;
 
-	while (kcp) {
-		kcp->callout_fn(kcp->callout_arg, event); 
-		kcp = kcp->callout_next;
-	}	
+    while (kcp) {
+        kcp->callout_fn(kcp->callout_arg, event);
+        kcp = kcp->callout_next;
+    }
 }
 
-void
-kdp_ml_enter_debugger(void)
+void kdp_ml_enter_debugger(void)
 {
-	__asm__ __volatile__("int3");
+    __asm__ __volatile__("int3");
 }

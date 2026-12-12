@@ -3,19 +3,18 @@ export MakeInc_def=${SRCROOT}/makedefs/MakeInc.def
 export MakeInc_rule=${SRCROOT}/makedefs/MakeInc.rule
 export MakeInc_dir=${SRCROOT}/makedefs/MakeInc.dir
 
-
 include $(MakeInc_cmd)
 include $(MakeInc_def)
 
-INSTINC_SUBDIRS = \
+INSTINC_SUBDIRS      = \
 
 INSTINC_SUBDIRS_I386 = \
 
-EXPINC_SUBDIRS = \
+EXPINC_SUBDIRS       = \
 
-EXPINC_SUBDIRS_I386 = \
+EXPINC_SUBDIRS_I386  = \
 
-DATAFILES = \
+DATAFILES            = \
 	bootp.h icmp6.h if_ether.h icmp_var.h \
 	igmp.h igmp_var.h in.h in_pcb.h \
 	in_systm.h in_var.h ip.h ip6.h \
@@ -36,18 +35,16 @@ PRIVATE_DATAFILES = \
 PRIVATE_KERNELFILES = ${KERNELFILES} \
 	ip_ecn.h ip_encap.h
 
-INSTALL_MI_LIST	= ${DATAFILES}
+INSTALL_MI_LIST = ${DATAFILES}
 
 INSTALL_MI_DIR = netinet
 
-EXPORT_MI_LIST	= ${DATAFILES} ${KERNELFILES}
+EXPORT_MI_LIST = ${DATAFILES} ${KERNELFILES}
 
 EXPORT_MI_DIR = ${INSTALL_MI_DIR}
 
-INSTALL_MI_LCL_LIST = ${DATAFILES} ${PRIVATE_DATAFILES}
+INSTALL_MI_LCL_LIST    = ${DATAFILES} ${PRIVATE_DATAFILES}
 INSTALL_KF_MI_LCL_LIST = ${INSTALL_MI_LCL_LIST} ${PRIVATE_KERNELFILES}
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)
-
-

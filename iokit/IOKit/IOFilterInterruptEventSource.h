@@ -53,8 +53,8 @@ class IOFilterInterruptEventSource : public IOInterruptEventSource
 {
     OSDeclareDefaultStructors(IOFilterInterruptEventSource)
 
-public:
-/*!
+  public:
+    /*!
     @typedef Filter
     @discussion C Function pointer to a routine to call when an interrupt occurs.
     @param owner Pointer to the owning/client instance.
@@ -66,34 +66,32 @@ public:
     @discussion Backward compatibilty define for the old non-class scoped type definition.  See $link IOFilterInterruptSource::Filter */
 #define IOFilterInterruptAction IOFilterInterruptEventSource::Filter
 
-private:
+  private:
     // Hide the superclass initializers
-    virtual bool init(OSObject *inOwner,
-		      IOInterruptEventSource::Action inAction = 0,
-		      IOService *inProvider = 0,
-		      int inIntIndex = 0);
+    virtual bool init(OSObject *inOwner, IOInterruptEventSource::Action inAction = 0,
+                      IOService *inProvider = 0, int inIntIndex = 0);
 
-    static IOInterruptEventSource *
-	interruptEventSource(OSObject *inOwner,
-			     IOInterruptEventSource::Action inAction = 0,
-			     IOService *inProvider = 0,
-			     int inIntIndex = 0);
+    static IOInterruptEventSource *interruptEventSource(OSObject *inOwner,
+                                                        IOInterruptEventSource::Action inAction = 0,
+                                                        IOService *inProvider = 0,
+                                                        int inIntIndex = 0);
 
-protected:
-/*! @var filterAction Filter callout */
+  protected:
+    /*! @var filterAction Filter callout */
     Filter filterAction;
 
-/*! @struct ExpansionData
+    /*! @struct ExpansionData
     @discussion This structure will be used to expand the capablilties of the IOWorkLoop in the future.
-    */    
-    struct ExpansionData { };
+    */
+    struct ExpansionData {
+    };
 
-/*! @var reserved
+    /*! @var reserved
     Reserved for future use.  (Internal use only)  */
     ExpansionData *reserved;
 
-public:
-/*! @function filterInterruptEventSource
+  public:
+    /*! @function filterInterruptEventSource
     @abstract Factor method to create and initialise an IOFilterInterruptEventSource.  See $link init.
     @param owner Owner/client of this event source.
     @param action 'C' Function to call when something happens.
@@ -102,13 +100,10 @@ public:
     @param intIndex Defaults to 0.
     @result a new event source if succesful, 0 otherwise.  */
     static IOFilterInterruptEventSource *
-	filterInterruptEventSource(OSObject *owner,
-				   IOInterruptEventSource::Action action,
-				   Filter filter,
-				   IOService *provider,
-				   int intIndex = 0);
+    filterInterruptEventSource(OSObject *owner, IOInterruptEventSource::Action action,
+                               Filter filter, IOService *provider, int intIndex = 0);
 
-/*! @function init
+    /*! @function init
     @abstract Primary initialiser for the IOFilterInterruptEventSource class.
     @param owner Owner/client of this event source.
     @param action 'C' Function to call when something happens.
@@ -117,32 +112,28 @@ public:
     @param intIndex Interrupt source within provider.  Defaults to 0.
     @result true if the inherited classes and this instance initialise
 successfully.  */
-    virtual bool init(OSObject *owner,
-		      IOInterruptEventSource::Action action,
-		      Filter filter,
-		      IOService *provider,
-		      int intIndex = 0);
+    virtual bool init(OSObject *owner, IOInterruptEventSource::Action action, Filter filter,
+                      IOService *provider, int intIndex = 0);
 
-
-/*! @function signalInterrupt
+    /*! @function signalInterrupt
     @abstract Cause the work loop to schedule the action.
     @discussion Cause the work loop to schedule the interrupt action even if the filter routine returns 'false'. Note well the interrupting condition MUST be cleared from the hardware otherwise an infinite process interrupt loop will occur.  Use this function when SoftDMA is desired.  See $link IOFilterInterruptSource::Filter */
     virtual void signalInterrupt();
 
-/*! @function getFilterAction
+    /*! @function getFilterAction
     @abstract Get'ter for filterAction variable.
     @result value of filterAction. */
     virtual Filter getFilterAction() const;
 
-/*! @function normalInterruptOccurred
+    /*! @function normalInterruptOccurred
     @abstract Override $link IOInterruptEventSource::normalInterruptOccured to make a filter callout. */
     virtual void normalInterruptOccurred(void *self, IOService *prov, int ind);
 
-/*! @function disableInterruptOccurred
+    /*! @function disableInterruptOccurred
     @abstract Override $link IOInterruptEventSource::disableInterruptOccurred to make a filter callout. */
     virtual void disableInterruptOccurred(void *self, IOService *prov, int ind);
 
-private:
+  private:
     OSMetaClassDeclareReservedUnused(IOFilterInterruptEventSource, 0);
     OSMetaClassDeclareReservedUnused(IOFilterInterruptEventSource, 1);
     OSMetaClassDeclareReservedUnused(IOFilterInterruptEventSource, 2);

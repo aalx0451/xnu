@@ -43,8 +43,7 @@
  * @abstract
  * This header declares the OSIterator collection class.
  */
- 
- 
+
 /*!
  * @class OSIterator
  * @abstract
@@ -69,8 +68,8 @@ class OSIterator : public OSObject
 {
     OSDeclareAbstractStructors(OSIterator)
 
-public:
-   /*!
+  public:
+    /*!
     * @function reset
     *
     * @abstract
@@ -82,8 +81,7 @@ public:
     */
     virtual void reset() = 0;
 
-
-   /*!
+    /*!
     * @function isValid
     *
     * @abstract
@@ -99,8 +97,7 @@ public:
     */
     virtual bool isValid() = 0;
 
-
-   /*!
+    /*!
     * @function getNextObject
     *
     * @abstract

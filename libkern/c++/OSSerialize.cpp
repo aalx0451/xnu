@@ -51,102 +51,115 @@ OSMetaClassDefineReservedUnused(OSSerialize, 7);
 
 #if OSALLOCDEBUG
 extern "C" {
-    extern int debug_container_malloc_size;
+extern int debug_container_malloc_size;
 };
-#define ACCUMSIZE(s) do { debug_container_malloc_size += (s); } while(0)
+    #define ACCUMSIZE(s)                        \
+        do {                                    \
+            debug_container_malloc_size += (s); \
+        } while (0)
 #else
-#define ACCUMSIZE(s)
+    #define ACCUMSIZE(s)
 #endif
 
-char * OSSerialize::text() const
+char *OSSerialize::text() const
 {
-	return data;
+    return data;
 }
 
 void OSSerialize::clearText()
 {
-	bzero((void *)data, capacity);
-	length = 1;
-	tag = 0;
-	tags->flushCollection();
+    bzero((void *)data, capacity);
+    length = 1;
+    tag = 0;
+    tags->flushCollection();
 }
 
 bool OSSerialize::previouslySerialized(const OSMetaClassBase *o)
 {
-	char temp[16];
-	OSString *tagString;
+    char temp[16];
+    OSString *tagString;
 
-	// look it up
-	tagString = (OSString *)tags->getObject((const OSSymbol *) o);
+    // look it up
+    tagString = (OSString *)tags->getObject((const OSSymbol *)o);
 
-// xx-review: no error checking here for addString calls!
-	// does it exist?
-	if (tagString) {
-		addString("<reference IDREF=\"");
-		addString(tagString->getCStringNoCopy());
-		addString("\"/>");
-		return true;
-	}
+    // xx-review: no error checking here for addString calls!
+    // does it exist?
+    if (tagString) {
+        addString("<reference IDREF=\"");
+        addString(tagString->getCStringNoCopy());
+        addString("\"/>");
+        return true;
+    }
 
-	// build a tag
-	snprintf(temp, sizeof(temp), "%u", tag++);
-	tagString = OSString::withCString(temp);
+    // build a tag
+    snprintf(temp, sizeof(temp), "%u", tag++);
+    tagString = OSString::withCString(temp);
 
-	// add to tag dictionary
-        tags->setObject((const OSSymbol *) o, tagString);// XXX check return
-	tagString->release();
+    // add to tag dictionary
+    tags->setObject((const OSSymbol *)o, tagString); // XXX check return
+    tagString->release();
 
-	return false;
+    return false;
 }
 
 bool OSSerialize::addXMLStartTag(const OSMetaClassBase *o, const char *tagString)
 {
 
-	if (!addChar('<')) return false;
-	if (!addString(tagString)) return false;
-	if (!addString(" ID=\"")) return false;
-	if (!addString(((OSString *)tags->getObject((const OSSymbol *)o))->getCStringNoCopy())) 
-		return false;
-	if (!addChar('\"')) return false;
-	if (!addChar('>')) return false;
-	return true;
+    if (!addChar('<'))
+        return false;
+    if (!addString(tagString))
+        return false;
+    if (!addString(" ID=\""))
+        return false;
+    if (!addString(((OSString *)tags->getObject((const OSSymbol *)o))->getCStringNoCopy()))
+        return false;
+    if (!addChar('\"'))
+        return false;
+    if (!addChar('>'))
+        return false;
+    return true;
 }
 
 bool OSSerialize::addXMLEndTag(const char *tagString)
 {
 
-	if (!addChar('<')) return false;
-	if (!addChar('/')) return false;
-	if (!addString(tagString)) return false;
-	if (!addChar('>')) return false;
-	return true;
+    if (!addChar('<'))
+        return false;
+    if (!addChar('/'))
+        return false;
+    if (!addString(tagString))
+        return false;
+    if (!addChar('>'))
+        return false;
+    return true;
 }
 
 bool OSSerialize::addChar(const char c)
 {
-	// add char, possibly extending our capacity
-	if (length >= capacity && length >=ensureCapacity(capacity+capacityIncrement))
-		return false;
+    // add char, possibly extending our capacity
+    if (length >= capacity && length >= ensureCapacity(capacity + capacityIncrement))
+        return false;
 
-	data[length - 1] = c;
-	length++;
- 
-	return true;
+    data[length - 1] = c;
+    length++;
+
+    return true;
 }
 
 bool OSSerialize::addString(const char *s)
 {
-	bool rc = false;
+    bool rc = false;
 
-	while (*s && (rc = addChar(*s++))) ;
+    while (*s && (rc = addChar(*s++)))
+        ;
 
-	return rc;
+    return rc;
 }
 
 bool OSSerialize::initWithCapacity(unsigned int inCapacity)
 {
     if (!super::init())
-            return false;
+        return false;
 
     tags = OSDictionary::withCapacity(32);
     if (!tags) {
@@ -160,7 +173,7 @@ bool OSSerialize::initWithCapacity(unsigned int inCapacity)
 
     // allocate from the kernel map so that we can safely map this data
     // into user space (the primary use of the OSSerialize object)
-    
+
     kern_return_t rc = kmem_alloc(kernel_map, (vm_offset_t *)&data, capacity);
     if (rc) {
         tags->release();
@@ -169,7 +182,6 @@ bool OSSerialize::initWithCapacity(unsigned int inCapacity)
     }
     bzero((void *)data, capacity);
 
-
     ACCUMSIZE(capacity);
 
     return true;
@@ -177,56 +189,62 @@ bool OSSerialize::initWithCapacity(unsigned int inCapacity)
 
 OSSerialize *OSSerialize::withCapacity(unsigned int inCapacity)
 {
-	OSSerialize *me = new OSSerialize;
+    OSSerialize *me = new OSSerialize;
 
-	if (me && !me->initWithCapacity(inCapacity)) {
-		me->release();
-		return 0;
-	}
+    if (me && !me->initWithCapacity(inCapacity)) {
+        me->release();
+        return 0;
+    }
 
-	return me;
+    return me;
 }
 
-unsigned int OSSerialize::getLength() const { return length; }
-unsigned int OSSerialize::getCapacity() const { return capacity; }
-unsigned int OSSerialize::getCapacityIncrement() const { return capacityIncrement; }
+unsigned int OSSerialize::getLength() const
+{
+    return length;
+}
+unsigned int OSSerialize::getCapacity() const
+{
+    return capacity;
+}
+unsigned int OSSerialize::getCapacityIncrement() const
+{
+    return capacityIncrement;
+}
 unsigned int OSSerialize::setCapacityIncrement(unsigned int increment)
 {
-    capacityIncrement = (increment)? increment : 256;
+    capacityIncrement = (increment) ? increment : 256;
     return capacityIncrement;
 }
 
 unsigned int OSSerialize::ensureCapacity(unsigned int newCapacity)
 {
-	char *newData;
+    char *newData;
 
-	if (newCapacity <= capacity)
-		return capacity;
+    if (newCapacity <= capacity)
+        return capacity;
 
-	// round up
-	newCapacity = round_page_32(newCapacity);
+    // round up
+    newCapacity = round_page_32(newCapacity);
 
-	kern_return_t rc = kmem_realloc(kernel_map,
-					(vm_offset_t)data,
-					capacity,
-					(vm_offset_t *)&newData,
-					newCapacity);
-	if (!rc) {
-	    ACCUMSIZE(newCapacity);
+    kern_return_t rc =
+        kmem_realloc(kernel_map, (vm_offset_t)data, capacity, (vm_offset_t *)&newData, newCapacity);
+    if (!rc) {
+        ACCUMSIZE(newCapacity);
 
-	    // kmem realloc does not free the old address range
-	    kmem_free(kernel_map, (vm_offset_t)data, capacity); 
-	    ACCUMSIZE(-capacity);
-	    
-	    // kmem realloc does not zero out the new memory
-	    // and this could end up going to user land
-	    bzero(&newData[capacity], newCapacity - capacity);
-		
-	    data = newData;
-	    capacity = newCapacity;
-	}
+        // kmem realloc does not free the old address range
+        kmem_free(kernel_map, (vm_offset_t)data, capacity);
+        ACCUMSIZE(-capacity);
 
-	return capacity;
+        // kmem realloc does not zero out the new memory
+        // and this could end up going to user land
+        bzero(&newData[capacity], newCapacity - capacity);
+
+        data = newData;
+        capacity = newCapacity;
+    }
+
+    return capacity;
 }
 
 void OSSerialize::free()
@@ -235,35 +253,33 @@ void OSSerialize::free()
         tags->release();
 
     if (data) {
-	kmem_free(kernel_map, (vm_offset_t)data, capacity); 
-        ACCUMSIZE( -capacity );
+        kmem_free(kernel_map, (vm_offset_t)data, capacity);
+        ACCUMSIZE(-capacity);
     }
     super::free();
 }
 
-
 OSDefineMetaClassAndStructors(OSSerializer, OSObject)
 
-OSSerializer * OSSerializer::forTarget( void * target,
-                               OSSerializerCallback callback, void * ref )
+OSSerializer *OSSerializer::forTarget(void *target, OSSerializerCallback callback, void *ref)
 {
-    OSSerializer * thing;
+    OSSerializer *thing;
 
     thing = new OSSerializer;
-    if( thing && !thing->init()) {
-	thing->release();
-	thing = 0;
+    if (thing && !thing->init()) {
+        thing->release();
+        thing = 0;
     }
 
-    if( thing) {
-	thing->target	= target;
-        thing->ref	= ref;
+    if (thing) {
+        thing->target = target;
+        thing->ref = ref;
         thing->callback = callback;
     }
-    return( thing );
+    return (thing);
 }
 
-bool OSSerializer::serialize( OSSerialize * s ) const
+bool OSSerializer::serialize(OSSerialize *s) const
 {
-    return( (*callback)(target, ref, s) );
+    return ((*callback)(target, ref, s));
 }

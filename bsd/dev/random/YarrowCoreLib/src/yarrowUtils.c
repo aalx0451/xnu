@@ -44,20 +44,17 @@
 #include "dev/random/YarrowCoreLib/include/yarrowUtils.h"
 #include <string.h>
 
-void 
-trashMemory(void* mem, int len)
+void trashMemory(void *mem, int len)
 /* This function should only be used on data in RAM */
 {
-	if(len == 0) {
-		/* some memsets really don't like this */
-		return;
-	}
-	
-	/* Cycle a bit just in case it is one of those weird memory units */
-	/* No, I don't know which units those would be */
-	memset(mem,0x00,len);
-	memset(mem,0xFF,len);
-	memset(mem,0x00,len);
+    if (len == 0) {
+        /* some memsets really don't like this */
+        return;
+    }
+
+    /* Cycle a bit just in case it is one of those weird memory units */
+    /* No, I don't know which units those would be */
+    memset(mem, 0x00, len);
+    memset(mem, 0xFF, len);
+    memset(mem, 0x00, len);
 }
-
-

@@ -56,8 +56,8 @@
 /*
  */
 
-#ifndef	_KERN_SYSCALL_SW_H_
-#define	_KERN_SYSCALL_SW_H_
+#ifndef _KERN_SYSCALL_SW_H_
+#define _KERN_SYSCALL_SW_H_
 
 #include <mach_assert.h>
 
@@ -66,32 +66,31 @@
  *	its kernel stack.  Some architectures may need
  *	to save more state in the pcb for these traps.
  */
-typedef	void	mach_munge_t(const void *, void *);
+typedef void mach_munge_t(const void *, void *);
 
 typedef struct {
-	int			mach_trap_arg_count;
-	kern_return_t		(*mach_trap_function)(void *);
-#if	MACH_ASSERT
-	const char*		mach_trap_name;
+    int mach_trap_arg_count;
+    kern_return_t (*mach_trap_function)(void *);
+#if MACH_ASSERT
+    const char *mach_trap_name;
 #endif /* MACH_ASSERT */
 } mach_trap_t;
 
-#define MACH_TRAP_TABLE_COUNT   128
+#define MACH_TRAP_TABLE_COUNT 128
 
-
-extern const mach_trap_t	mach_trap_table[];
-extern int			mach_trap_count;
+extern const mach_trap_t mach_trap_table[];
+extern int mach_trap_count;
 
 #if defined(__i386__) || defined(__x86_64__)
-#if	!MACH_ASSERT
-#define	MACH_TRAP(name, arg_count, munge32, munge64)	\
-	{ (arg_count), (kern_return_t (*)(void *)) (name)  }
-#else
-#define MACH_TRAP(name, arg_count, munge32, munge64)		\
-	{ (arg_count), (kern_return_t (*)(void *)) (name), #name }
-#endif /* !MACH_ASSERT */
-#else  /* !defined(__i386__) && !defined(__x86_64__) && !defined(__arm__) */
-#error Unsupported architecture
+    #if !MACH_ASSERT
+        #define MACH_TRAP(name, arg_count, munge32, munge64) \
+            {(arg_count), (kern_return_t (*)(void *))(name)}
+    #else
+        #define MACH_TRAP(name, arg_count, munge32, munge64) \
+            {(arg_count), (kern_return_t (*)(void *))(name), #name}
+    #endif /* !MACH_ASSERT */
+#else      /* !defined(__i386__) && !defined(__x86_64__) && !defined(__arm__) */
+    #error Unsupported architecture
 #endif /* !defined(__i386__) && !defined(__x86_64__) && !defined(__arm__) */
 
-#endif	/* _KERN_SYSCALL_SW_H_ */
+#endif /* _KERN_SYSCALL_SW_H_ */

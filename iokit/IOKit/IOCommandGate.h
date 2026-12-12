@@ -61,8 +61,8 @@ class IOCommandGate : public IOEventSource
 {
     OSDeclareDefaultStructors(IOCommandGate)
 
-public:
-/*!
+  public:
+    /*!
     @typedef Action
     @discussion Type and arguments of callout C function that is used when
 a runCommand is executed by a client.  Cast to this type when you want a C++
@@ -78,28 +78,26 @@ member function's parameter list.
     @param arg2 Argument to action from run operation.
     @param arg3 Argument to action from run operation.
 */
-    typedef IOReturn (*Action)(OSObject *owner,
-			       void *arg0, void *arg1,
-			       void *arg2, void *arg3);
+    typedef IOReturn (*Action)(OSObject *owner, void *arg0, void *arg1, void *arg2, void *arg3);
 
-protected:
-
-/*! @struct ExpansionData
+  protected:
+    /*! @struct ExpansionData
     @discussion This structure will be used to expand the capablilties of the IOWorkLoop in the future.
-    */    
-    struct ExpansionData { };
+    */
+    struct ExpansionData {
+    };
 
-/*! @var reserved
+    /*! @var reserved
     Reserved for future use.  (Internal use only)  */
     ExpansionData *reserved;
 
-public:
-/*! @function commandGate
+  public:
+    /*! @function commandGate
     @abstract Factory method to create and initialise an IOCommandGate, See $link init.
     @result Returns a pointer to the new command gate if sucessful, 0 otherwise. */
     static IOCommandGate *commandGate(OSObject *owner, Action action = 0);
 
-/*! @function init
+    /*! @function init
     @abstract Class initialiser.
     @discussion Initialiser for IOCommandGate operates only on newly 'newed'
 objects.  Shouldn't be used to re-init an existing instance.
@@ -116,7 +114,7 @@ compiler warning.  Defaults to zero, see $link IOEventSource::setAction.
     virtual void free();
     virtual void setWorkLoop(IOWorkLoop *inWorkLoop);
 
-/*! @function runCommand
+    /*! @function runCommand
     @abstract Single thread a command with the target work-loop.
     @discussion Client function that causes the current action to be called in
 a single threaded manner.  Beware the work-loop's gate is recursive and command
@@ -130,10 +128,9 @@ work-loop event sources.  If the command is disabled the attempt to run a comman
     @param arg3 Parameter for action of command gate, defaults to 0.
     @result kIOReturnSuccess if successful. kIOReturnAborted if a disabled command gate is free()ed before being reenabled, kIOReturnNoResources if no action available.
 */
-    virtual IOReturn runCommand(void *arg0 = 0, void *arg1 = 0,
-				void *arg2 = 0, void *arg3 = 0);
+    virtual IOReturn runCommand(void *arg0 = 0, void *arg1 = 0, void *arg2 = 0, void *arg3 = 0);
 
-/*! @function runAction
+    /*! @function runAction
     @abstract Single thread a call to an action with the target work-loop.
     @discussion Client function that causes the given action to be called in
 a single threaded manner.  Beware the work-loop's gate is recursive and command
@@ -148,11 +145,10 @@ work-loop event sources.  If the command is disabled the attempt to run a comman
     @param arg3 Parameter for action parameter, defaults to 0.
     @result kIOReturnSuccess if successful. kIOReturnBadArgument if action is not defined, kIOReturnAborted if a disabled command gate is free()ed before being reenabled.
 */
-    virtual IOReturn runAction(Action action,
-			       void *arg0 = 0, void *arg1 = 0,
-			       void *arg2 = 0, void *arg3 = 0);
+    virtual IOReturn runAction(Action action, void *arg0 = 0, void *arg1 = 0, void *arg2 = 0,
+                               void *arg3 = 0);
 
-/*! @function attemptCommand
+    /*! @function attemptCommand
     @abstract Single thread a command with the target work-loop.
     @discussion Client function that causes the current action to be called in
 a single threaded manner.  When the executing on a client's thread attemptCommand will fail if the work-loop's gate is closed.
@@ -162,10 +158,9 @@ a single threaded manner.  When the executing on a client's thread attemptComman
     @param arg3 Parameter for action of command gate, defaults to 0.
     @result kIOReturnSuccess if successful. kIOReturnNotPermitted if this event source is currently disabled, kIOReturnNoResources if no action available, kIOReturnCannotLock if lock attempt fails.
 */
-    virtual IOReturn attemptCommand(void *arg0 = 0, void *arg1 = 0,
-                                    void *arg2 = 0, void *arg3 = 0);
+    virtual IOReturn attemptCommand(void *arg0 = 0, void *arg1 = 0, void *arg2 = 0, void *arg3 = 0);
 
-/*! @function attemptAction
+    /*! @function attemptAction
     @abstract Single thread a call to an action with the target work-loop.
     @discussion Client function that causes the given action to be called in
 a single threaded manner.  Beware the work-loop's gate is recursive and command
@@ -179,47 +174,43 @@ client's thread attemptCommand will fail if the work-loop's gate is closed.
     @result kIOReturnSuccess if successful. kIOReturnBadArgument if action is not defined, kIOReturnNotPermitted if this event source is currently disabled, kIOReturnCannotLock if lock attempt fails.
 
 */
-    virtual IOReturn attemptAction(Action action,
-                                   void *arg0 = 0, void *arg1 = 0,
-                                   void *arg2 = 0, void *arg3 = 0);
+    virtual IOReturn attemptAction(Action action, void *arg0 = 0, void *arg1 = 0, void *arg2 = 0,
+                                   void *arg3 = 0);
 
-/*! @function commandSleep  
+    /*! @function commandSleep  
     @abstract Put a thread that is currently holding the command gate to sleep.
     @discussion Put a thread to sleep waiting for an event but release the gate first.  If the event occurs then the commandGate is closed before the function returns.
     @param event Pointer to an address.
     @param interruptible THREAD_UNINT, THREAD_INTERRUPTIBLE or THREAD_ABORTSAFE.  THREAD_UNINT specifies that the sleep cannot be interrupted by a signal.  THREAD_INTERRUPTIBLE specifies that the sleep may be interrupted by a "kill -9" signal.  THREAD_ABORTSAFE (the default value) specifies that the sleep may be interrupted by any user signal.
     @result THREAD_AWAKENED - normal wakeup, THREAD_TIMED_OUT - timeout expired, THREAD_INTERRUPTED - interrupted, THREAD_RESTART - restart operation entirely, kIOReturnNotPermitted if the calling thread does not hold the command gate. */
-    virtual IOReturn commandSleep(void *event,
-                                  UInt32 interruptible = THREAD_ABORTSAFE);
+    virtual IOReturn commandSleep(void *event, UInt32 interruptible = THREAD_ABORTSAFE);
 
-/*! @function commandWakeup
+    /*! @function commandWakeup
     @abstract Wakeup one or more threads that are asleep on an event.
     @param event Pointer to an address.
     @param onlyOneThread true to only wake up at most one thread, false otherwise. */
     virtual void commandWakeup(void *event, bool oneThread = false);
 
-/*! @function disable
+    /*! @function disable
     @abstract Disable the command gate
     @discussion When a command gate is disabled all future calls to runAction and runCommand will stall until the gate is enable()d later.  This can be used to block client threads when a system sleep is requested.  The IOWorkLoop thread itself will never stall, even when making runAction/runCommand calls.  This call must be made from a gated context, to clear potential race conditions.  */
     virtual void disable();
 
-/*! @function enable
+    /*! @function enable
     @abstract Enable command gate, this will unblock any blocked Commands and Actions.
     @discussion  Enable the command gate.  The attemptAction/attemptCommand calls will now be enabled and can succeeed.  Stalled runCommand/runAction calls will be woken up. */
     virtual void enable();
 
-/*! @function commandSleep  
+    /*! @function commandSleep  
     @abstract Put a thread that is currently holding the command gate to sleep.
     @discussion Put a thread to sleep waiting for an event but release the gate first.  If the event occurs or timeout occurs then the commandGate is closed before the function returns.
     @param event Pointer to an address.
 	@param deadline Clock deadline to timeout the sleep.
     @param interruptible THREAD_UNINT, THREAD_INTERRUPTIBLE or THREAD_ABORTSAFE.  THREAD_UNINT specifies that the sleep cannot be interrupted by a signal.  THREAD_INTERRUPTIBLE specifies that the sleep may be interrupted by a "kill -9" signal.  THREAD_ABORTSAFE specifies that the sleep may be interrupted by any user signal.
     @result THREAD_AWAKENED - normal wakeup, THREAD_TIMED_OUT - timeout expired, THREAD_INTERRUPTED - interrupted, THREAD_RESTART - restart operation entirely, kIOReturnNotPermitted if the calling thread does not hold the command gate. */
-    virtual IOReturn commandSleep(void *event,
-								  AbsoluteTime deadline,
-                                  UInt32 interruptible);
+    virtual IOReturn commandSleep(void *event, AbsoluteTime deadline, UInt32 interruptible);
 
-private:
+  private:
 #if __LP64__
     OSMetaClassDeclareReservedUnused(IOCommandGate, 0);
 #else

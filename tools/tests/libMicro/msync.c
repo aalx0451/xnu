@@ -38,153 +38,147 @@
 #include "libmicro.h"
 
 typedef struct {
-	char 			*ts_map;
-	int			ts_foo; /* defeat optimizers */
+    char *ts_map;
+    int ts_foo; /* defeat optimizers */
 } tsd_t;
 
-#define	DEFF			"/dev/zero"
-#define	DEFL			8192
+#define DEFF "/dev/zero"
+#define DEFL 8192
 
-static char			*optf = DEFF;
-static long long		optl = DEFL;
-static int			optr = 0;
-static int			opts = 0;
-static int			optw = 0;
-static int			opta = MS_SYNC;
-static int			opti = 0;
-static int			anon = 0;
-static int			pagesize;
+static char *optf = DEFF;
+static long long optl = DEFL;
+static int optr = 0;
+static int opts = 0;
+static int optw = 0;
+static int opta = MS_SYNC;
+static int opti = 0;
+static int anon = 0;
+static int pagesize;
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
 
-	(void) sprintf(lm_optstr, "af:il:rsw");
+    (void)sprintf(lm_optstr, "af:il:rsw");
 
-	(void) sprintf(lm_usage,
-	    "       [-f file-to-map (default %s)]\n"
-	    "       [-l mapping-length (default %d)]\n"
-	    "       [-r] (read a byte from each page between msyncs)\n"
-	    "       [-w] (write a byte to each page between msyncs)\n"
-	    "       [-s] (use MAP_SHARED instead of MAP_PRIVATE)\n"
-	    "       [-a (specify MS_ASYNC rather than default MS_SYNC)\n"
-	    "       [-i (specify MS_INVALIDATE)\n"
-	    "notes: measures msync()\n",
-	    DEFF, DEFL);
+    (void)sprintf(lm_usage,
+                  "       [-f file-to-map (default %s)]\n"
+                  "       [-l mapping-length (default %d)]\n"
+                  "       [-r] (read a byte from each page between msyncs)\n"
+                  "       [-w] (write a byte to each page between msyncs)\n"
+                  "       [-s] (use MAP_SHARED instead of MAP_PRIVATE)\n"
+                  "       [-a (specify MS_ASYNC rather than default MS_SYNC)\n"
+                  "       [-i (specify MS_INVALIDATE)\n"
+                  "notes: measures msync()\n",
+                  DEFF, DEFL);
 
-	(void) sprintf(lm_header, "%8s %6s", "length", "flags");
+    (void)sprintf(lm_header, "%8s %6s", "length", "flags");
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	switch (opt) {
-	case 'a':
-		opta = MS_ASYNC;
-		break;
+    switch (opt) {
+    case 'a':
+        opta = MS_ASYNC;
+        break;
 
-	case 'f':
-		optf = optarg;
-		break;
+    case 'f':
+        optf = optarg;
+        break;
 
-	case 'i':
-		opti = MS_INVALIDATE;
-		break;
+    case 'i':
+        opti = MS_INVALIDATE;
+        break;
 
-	case 'l':
-		optl = sizetoll(optarg);
-		break;
-	case 'r':
-		optr = 1;
-		break;
-	case 's':
-		opts = 1;
-		break;
-	case 'w':
-		optw = 1;
-		break;
-	default:
-		return (-1);
-	}
+    case 'l':
+        optl = sizetoll(optarg);
+        break;
+    case 'r':
+        optr = 1;
+        break;
+    case 's':
+        opts = 1;
+        break;
+    case 'w':
+        optw = 1;
+        break;
+    default:
+        return (-1);
+    }
 
-	pagesize = getpagesize();
+    pagesize = getpagesize();
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_initworker(void *tsd)
+int benchmark_initworker(void *tsd)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
+    tsd_t *ts = (tsd_t *)tsd;
 
-	int fd;
+    int fd;
 
-	if ((fd = open(optf, O_RDWR)) < 0) {
-		perror("open:");
-		return (1);
-	}
+    if ((fd = open(optf, O_RDWR)) < 0) {
+        perror("open:");
+        return (1);
+    }
 
-	(void) ftruncate(fd, optl);
+    (void)ftruncate(fd, optl);
 
-	if ((ts->ts_map = (char *)mmap(NULL, optl,
-	    PROT_READ | PROT_WRITE, opts ? MAP_SHARED : MAP_PRIVATE,
-	    fd, 0L)) == MAP_FAILED) {
-		perror("mmap:");
-		(void) close(fd);
-		return (1);
-	}
+    if ((ts->ts_map = (char *)mmap(NULL, optl, PROT_READ | PROT_WRITE,
+                                   opts ? MAP_SHARED : MAP_PRIVATE, fd, 0L)) == MAP_FAILED) {
+        perror("mmap:");
+        (void)close(fd);
+        return (1);
+    }
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
-	int			i, j;
+    tsd_t *ts = (tsd_t *)tsd;
+    int i, j;
 
-	for (i = 0; i < lm_optB; i++) {
+    for (i = 0; i < lm_optB; i++) {
 
-		if (msync(ts->ts_map, optl, opta | opti) < 0) {
-			perror("msync:");
-			res->re_errors++;
-			break;
-		}
+        if (msync(ts->ts_map, optl, opta | opti) < 0) {
+            perror("msync:");
+            res->re_errors++;
+            break;
+        }
 
-		if (optr) {
-			for (j = 0; j < optl; j += pagesize) {
-				ts->ts_foo += ts->ts_map[j];
-			}
-		}
+        if (optr) {
+            for (j = 0; j < optl; j += pagesize) {
+                ts->ts_foo += ts->ts_map[j];
+            }
+        }
 
-		if (optw) {
-			for (j = 0; j < optl; j += pagesize) {
-				ts->ts_map[j] = 1;
-			}
-		}
-	}
-	res->re_count = i;
+        if (optw) {
+            for (j = 0; j < optl; j += pagesize) {
+                ts->ts_map[j] = 1;
+            }
+        }
+    }
+    res->re_count = i;
 
-	return (0);
+    return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-	static char		result[256];
-	char			flags[6];
+    static char result[256];
+    char flags[6];
 
-	flags[0] = anon ? 'a' : '-';
-	flags[1] = optr ? 'r' : '-';
-	flags[2] = optw ? 'w' : '-';
-	flags[3] = opts ? 's' : '-';
-	flags[4] = opti ? 'i' : '-';
-	flags[5] = 0;
+    flags[0] = anon ? 'a' : '-';
+    flags[1] = optr ? 'r' : '-';
+    flags[2] = optw ? 'w' : '-';
+    flags[3] = opts ? 's' : '-';
+    flags[4] = opti ? 'i' : '-';
+    flags[5] = 0;
 
-	(void) sprintf(result, "%8lld %6s", optl, flags);
+    (void)sprintf(result, "%8lld %6s", optl, flags);
 
-	return (result);
+    return (result);
 }

@@ -33,8 +33,7 @@
 
 /*********************************************************************
 *********************************************************************/
-static int
-writeFile(int fd, const void * data, size_t length)
+static int writeFile(int fd, const void *data, size_t length)
 {
     int error = 0;
 
@@ -51,8 +50,7 @@ writeFile(int fd, const void * data, size_t length)
 
 /*********************************************************************
 *********************************************************************/
-static int
-readFile(const char *path, vm_offset_t * objAddr, vm_size_t * objSize)
+static int readFile(const char *path, vm_offset_t *objAddr, vm_size_t *objSize)
 {
     int error = -1;
     int fd;
@@ -81,13 +79,12 @@ readFile(const char *path, vm_offset_t * objAddr, vm_size_t * objSize)
 
         *objSize = stat_buf.st_size;
 
-        *objAddr = (vm_offset_t)mmap(NULL /* address */, *objSize,
-            PROT_READ|PROT_WRITE, MAP_FILE|MAP_PRIVATE /* flags */,
-            fd, 0 /* offset */);
+        *objAddr = (vm_offset_t)mmap(NULL /* address */, *objSize, PROT_READ | PROT_WRITE,
+                                     MAP_FILE | MAP_PRIVATE /* flags */, fd, 0 /* offset */);
 
         if ((void *)*objAddr == MAP_FAILED) {
-                *objAddr = 0;
-                *objSize = 0;
+            *objAddr = 0;
+            *objSize = 0;
             continue;
         }
 
@@ -107,24 +104,24 @@ readFile(const char *path, vm_offset_t * objAddr, vm_size_t * objSize)
 
 /*********************************************************************
 *********************************************************************/
-int main(int argc, char * argv[])
+int main(int argc, char *argv[])
 {
-    int                     error;
-    const char            * output_name = NULL;
-    const char            * newseg_name = NULL;
-    struct mach_header    * hdr;
-    struct mach_header_64 * hdr64;
-    struct load_command   * cmds;
-    boolean_t		        swap = false;
-    uint32_t		        ncmds, cmdtype;
-    uint32_t		        len;
-    vm_offset_t		        input;
-    vm_size_t		        input_size;
-    uint32_t		        nsects = 0;
-    uint32_t                * flags = NULL;
-    uint32_t		        attr;
-    typedef char            segname_t[16];
-    segname_t             * names = NULL;
+    int error;
+    const char *output_name = NULL;
+    const char *newseg_name = NULL;
+    struct mach_header *hdr;
+    struct mach_header_64 *hdr64;
+    struct load_command *cmds;
+    boolean_t swap = false;
+    uint32_t ncmds, cmdtype;
+    uint32_t len;
+    vm_offset_t input;
+    vm_size_t input_size;
+    uint32_t nsects = 0;
+    uint32_t *flags = NULL;
+    uint32_t attr;
+    typedef char segname_t[16];
+    segname_t *names = NULL;
 
     if ((argc != 5) || strcmp("-o", argv[3])) {
         fprintf(stderr, "Usage: %s NEWSEGNAME input -o output\n", argv[0]);
@@ -139,29 +136,29 @@ int main(int argc, char * argv[])
         exit(1);
     }
 
-    hdr = (typeof(hdr)) input;
+    hdr = (typeof(hdr))input;
     switch (hdr->magic) {
-        case MH_CIGAM:
-            swap = true;
-            // fall thru
-        case MH_MAGIC:
-            ncmds = hdr->ncmds;
-            cmds  = (typeof(cmds)) (hdr+1);
-            break;
+    case MH_CIGAM:
+        swap = true;
+        // fall thru
+    case MH_MAGIC:
+        ncmds = hdr->ncmds;
+        cmds = (typeof(cmds))(hdr + 1);
+        break;
 
-        case MH_CIGAM_64:
-            swap = true;
-            // fall thru
-        case MH_MAGIC_64:
-            hdr64 = (typeof(hdr64)) hdr;
-            ncmds = hdr64->ncmds;
-            cmds  = (typeof(cmds)) (hdr64+1);
-            break;
+    case MH_CIGAM_64:
+        swap = true;
+        // fall thru
+    case MH_MAGIC_64:
+        hdr64 = (typeof(hdr64))hdr;
+        ncmds = hdr64->ncmds;
+        cmds = (typeof(cmds))(hdr64 + 1);
+        break;
 
-        default:
-            fprintf(stderr, "not macho input file\n");
-            exit(1);
-            break;
+    default:
+        fprintf(stderr, "not macho input file\n");
+        exit(1);
+        break;
     }
 
     if (swap) {
@@ -173,27 +170,27 @@ int main(int argc, char * argv[])
             cmdtype = OSSwapInt32(cmdtype);
         }
         nsects = 0;
-        len    = 0;
+        len = 0;
         if (LC_SEGMENT == cmdtype) {
-            struct segment_command * segcmd;
-            struct section         * sects;
+            struct segment_command *segcmd;
+            struct section *sects;
 
-            segcmd = (typeof(segcmd)) cmds;
+            segcmd = (typeof(segcmd))cmds;
             nsects = segcmd->nsects;
-            sects  = (typeof(sects))(segcmd + 1);
-            names  = &sects->segname;
-            flags  = &sects->flags;
-            len    = sizeof(*sects);
+            sects = (typeof(sects))(segcmd + 1);
+            names = &sects->segname;
+            flags = &sects->flags;
+            len = sizeof(*sects);
         } else if (LC_SEGMENT_64 == cmdtype) {
-            struct segment_command_64 * segcmd;
-            struct section_64         * sects;
+            struct segment_command_64 *segcmd;
+            struct section_64 *sects;
 
-            segcmd = (typeof(segcmd)) cmds;
+            segcmd = (typeof(segcmd))cmds;
             nsects = segcmd->nsects;
-            sects  = (typeof(sects))(segcmd + 1);
-            names  = &sects->segname;
-            flags  = &sects->flags;
-            len    = sizeof(*sects);
+            sects = (typeof(sects))(segcmd + 1);
+            names = &sects->segname;
+            flags = &sects->flags;
+            len = sizeof(*sects);
         }
 
         if (swap)
@@ -207,23 +204,23 @@ int main(int argc, char * argv[])
             if (!(S_ATTR_DEBUG & attr)) {
                 strncpy((char *)names, newseg_name, sizeof(*names));
             }
-        
-            names = (typeof(names))(((uintptr_t) names) + len);
-            flags = (typeof(flags))(((uintptr_t) flags) + len);
+
+            names = (typeof(names))(((uintptr_t)names) + len);
+            flags = (typeof(flags))(((uintptr_t)flags) + len);
         }
 
         len = cmds->cmdsize;
         if (swap) {
             len = OSSwapInt32(len);
         }
-        cmds = (typeof(cmds))(((uintptr_t) cmds) + len);
+        cmds = (typeof(cmds))(((uintptr_t)cmds) + len);
     }
 
-    int fd = open(output_name, O_WRONLY|O_CREAT|O_TRUNC, 0755);
+    int fd = open(output_name, O_WRONLY | O_CREAT | O_TRUNC, 0755);
     if (-1 == fd) {
         error = -1;
     } else {
-        error = writeFile(fd, (const void *) input, input_size);
+        error = writeFile(fd, (const void *)input, input_size);
         close(fd);
     }
 

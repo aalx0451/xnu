@@ -72,18 +72,17 @@
 
 #include <net/net_osdep.h>
 
-const char *
-if_name(struct ifnet *ifp)
+const char *if_name(struct ifnet *ifp)
 {
-#define MAXNUMBUF	8
-	static char nam[MAXNUMBUF][IFNAMSIZ + 10];	/*enough?*/
-	static int ifbufround = 0;
-	char *cp;
+#define MAXNUMBUF 8
+    static char nam[MAXNUMBUF][IFNAMSIZ + 10]; /*enough?*/
+    static int ifbufround = 0;
+    char *cp;
 
-	ifbufround = (ifbufround + 1) % MAXNUMBUF;
-	cp = nam[ifbufround];
+    ifbufround = (ifbufround + 1) % MAXNUMBUF;
+    cp = nam[ifbufround];
 
-	snprintf(cp, IFNAMSIZ + 10, "%s%d", ifp->if_name, ifp->if_unit);
-	return((const char *)cp);
+    snprintf(cp, IFNAMSIZ + 10, "%s%d", ifp->if_name, ifp->if_unit);
+    return ((const char *)cp);
 #undef MAXNUMBUF
 }

@@ -110,48 +110,36 @@
 
 #include <sys/kdebug.h>
 
-
 #ifndef offsetof
-#define offsetof(type, member)  ((size_t)(&((type *)0)->member))
+    #define offsetof(type, member) ((size_t)(&((type *)0)->member))
 #endif /* offsetof */
 
 /*
  * Forward declarations - kernel internal routines
  */
 
-mach_msg_return_t mach_msg_send(
-	mach_msg_header_t	*msg,
-	mach_msg_option_t	option,
-	mach_msg_size_t		send_size,
-	mach_msg_timeout_t	send_timeout,
-	mach_port_name_t	notify);
+mach_msg_return_t mach_msg_send(mach_msg_header_t *msg, mach_msg_option_t option,
+                                mach_msg_size_t send_size, mach_msg_timeout_t send_timeout,
+                                mach_port_name_t notify);
 
-mach_msg_return_t mach_msg_receive(
-	mach_msg_header_t	*msg,
-	mach_msg_option_t	option,
-	mach_msg_size_t		rcv_size,
-	mach_port_name_t	rcv_name,
-	mach_msg_timeout_t	rcv_timeout,
-	void 			(*continuation)(mach_msg_return_t),
-	mach_msg_size_t		slist_size);
+mach_msg_return_t mach_msg_receive(mach_msg_header_t *msg, mach_msg_option_t option,
+                                   mach_msg_size_t rcv_size, mach_port_name_t rcv_name,
+                                   mach_msg_timeout_t rcv_timeout,
+                                   void (*continuation)(mach_msg_return_t),
+                                   mach_msg_size_t slist_size);
 
-
-mach_msg_return_t msg_receive_error(
-	ipc_kmsg_t		kmsg,
-	mach_vm_address_t	msg_addr,
-	mach_msg_option_t	option,
-	mach_port_seqno_t	seqno,
-	ipc_space_t		space);
+mach_msg_return_t msg_receive_error(ipc_kmsg_t kmsg, mach_vm_address_t msg_addr,
+                                    mach_msg_option_t option, mach_port_seqno_t seqno,
+                                    ipc_space_t space);
 
 security_token_t KERNEL_SECURITY_TOKEN = KERNEL_SECURITY_TOKEN_VALUE;
 audit_token_t KERNEL_AUDIT_TOKEN = KERNEL_AUDIT_TOKEN_VALUE;
 
 mach_msg_format_0_trailer_t trailer_template = {
-	/* mach_msg_trailer_type_t */ MACH_MSG_TRAILER_FORMAT_0,
-	/* mach_msg_trailer_size_t */ MACH_MSG_TRAILER_MINIMUM_SIZE,
-        /* mach_port_seqno_t */       0,
-	/* security_token_t */        KERNEL_SECURITY_TOKEN_VALUE
-};
+    /* mach_msg_trailer_type_t */ MACH_MSG_TRAILER_FORMAT_0,
+    /* mach_msg_trailer_size_t */ MACH_MSG_TRAILER_MINIMUM_SIZE,
+    /* mach_port_seqno_t */ 0,
+    /* security_token_t */ KERNEL_SECURITY_TOKEN_VALUE};
 
 /*
  *	Routine:	mach_msg_send
@@ -174,65 +162,60 @@ mach_msg_format_0_trailer_t trailer_template = {
  *		MACH_SEND_INTERRUPTED	Delivery interrupted.
  */
 
-mach_msg_return_t
-mach_msg_send(
-	mach_msg_header_t	*msg,
-	mach_msg_option_t	option,
-	mach_msg_size_t		send_size,
-	mach_msg_timeout_t	send_timeout,
-	__unused mach_port_name_t	notify)
+mach_msg_return_t mach_msg_send(mach_msg_header_t *msg, mach_msg_option_t option,
+                                mach_msg_size_t send_size, mach_msg_timeout_t send_timeout,
+                                __unused mach_port_name_t notify)
 {
-	ipc_space_t space = current_space();
-	vm_map_t map = current_map();
-	ipc_kmsg_t kmsg;
-	mach_msg_return_t mr;
-	mach_msg_size_t	msg_and_trailer_size;
-	mach_msg_max_trailer_t	*trailer;
+    ipc_space_t space = current_space();
+    vm_map_t map = current_map();
+    ipc_kmsg_t kmsg;
+    mach_msg_return_t mr;
+    mach_msg_size_t msg_and_trailer_size;
+    mach_msg_max_trailer_t *trailer;
 
-	if ((send_size < sizeof(mach_msg_header_t)) || (send_size & 3))
-		return MACH_SEND_MSG_TOO_SMALL;
+    if ((send_size < sizeof(mach_msg_header_t)) || (send_size & 3))
+        return MACH_SEND_MSG_TOO_SMALL;
 
-	if (send_size > MACH_MSG_SIZE_MAX - MAX_TRAILER_SIZE)
-		return MACH_SEND_TOO_LARGE;
-	
-	msg_and_trailer_size = send_size + MAX_TRAILER_SIZE;
+    if (send_size > MACH_MSG_SIZE_MAX - MAX_TRAILER_SIZE)
+        return MACH_SEND_TOO_LARGE;
 
-	kmsg = ipc_kmsg_alloc(msg_and_trailer_size);
+    msg_and_trailer_size = send_size + MAX_TRAILER_SIZE;
 
-	if (kmsg == IKM_NULL)
-		return MACH_SEND_NO_BUFFER;
+    kmsg = ipc_kmsg_alloc(msg_and_trailer_size);
 
-	(void) memcpy((void *) kmsg->ikm_header, (const void *) msg, send_size);
+    if (kmsg == IKM_NULL)
+        return MACH_SEND_NO_BUFFER;
 
-	kmsg->ikm_header->msgh_size = send_size;
+    (void)memcpy((void *)kmsg->ikm_header, (const void *)msg, send_size);
 
-	/* 
+    kmsg->ikm_header->msgh_size = send_size;
+
+    /* 
 	 * reserve for the trailer the largest space (MAX_TRAILER_SIZE)
 	 * However, the internal size field of the trailer (msgh_trailer_size)
 	 * is initialized to the minimum (sizeof(mach_msg_trailer_t)), to optimize
 	 * the cases where no implicit data is requested.
 	 */
-	trailer = (mach_msg_max_trailer_t *) ((vm_offset_t)kmsg->ikm_header + send_size);
-	trailer->msgh_sender = current_thread()->task->sec_token;
-	trailer->msgh_audit = current_thread()->task->audit_token;
-	trailer->msgh_trailer_type = MACH_MSG_TRAILER_FORMAT_0;
-	trailer->msgh_trailer_size = MACH_MSG_TRAILER_MINIMUM_SIZE;
-	
-	mr = ipc_kmsg_copyin(kmsg, space, map, option & MACH_SEND_NOTIFY);
-	if (mr != MACH_MSG_SUCCESS) {
-		ipc_kmsg_free(kmsg);
-		return mr;
-	}
+    trailer = (mach_msg_max_trailer_t *)((vm_offset_t)kmsg->ikm_header + send_size);
+    trailer->msgh_sender = current_thread()->task->sec_token;
+    trailer->msgh_audit = current_thread()->task->audit_token;
+    trailer->msgh_trailer_type = MACH_MSG_TRAILER_FORMAT_0;
+    trailer->msgh_trailer_size = MACH_MSG_TRAILER_MINIMUM_SIZE;
 
-	mr = ipc_kmsg_send(kmsg, option & MACH_SEND_TIMEOUT, send_timeout);
-	if (mr != MACH_MSG_SUCCESS) {
-	    mr |= ipc_kmsg_copyout_pseudo(kmsg, space, map, MACH_MSG_BODY_NULL);
-	    (void) memcpy((void *) msg, (const void *) kmsg->ikm_header, 
-			  kmsg->ikm_header->msgh_size);
-	    ipc_kmsg_free(kmsg);
-	}
+    mr = ipc_kmsg_copyin(kmsg, space, map, option & MACH_SEND_NOTIFY);
+    if (mr != MACH_MSG_SUCCESS) {
+        ipc_kmsg_free(kmsg);
+        return mr;
+    }
 
-	return mr;
+    mr = ipc_kmsg_send(kmsg, option & MACH_SEND_TIMEOUT, send_timeout);
+    if (mr != MACH_MSG_SUCCESS) {
+        mr |= ipc_kmsg_copyout_pseudo(kmsg, space, map, MACH_MSG_BODY_NULL);
+        (void)memcpy((void *)msg, (const void *)kmsg->ikm_header, kmsg->ikm_header->msgh_size);
+        ipc_kmsg_free(kmsg);
+    }
+
+    return mr;
 }
 
 /*
@@ -256,130 +239,117 @@ mach_msg_send(
  *		MACH_RCV_HEADER_ERROR
  */
 
-mach_msg_return_t
-mach_msg_receive_results(void)
+mach_msg_return_t mach_msg_receive_results(void)
 {
-	thread_t          self = current_thread();
-	ipc_space_t       space = current_space();
-	vm_map_t          map = current_map();
+    thread_t self = current_thread();
+    ipc_space_t space = current_space();
+    vm_map_t map = current_map();
 
-	ipc_object_t      object = self->ith_object;
-	mach_msg_return_t mr = self->ith_state;
-	mach_vm_address_t msg_addr = self->ith_msg_addr;
-	mach_msg_option_t option = self->ith_option;
-	ipc_kmsg_t        kmsg = self->ith_kmsg;
-	mach_port_seqno_t seqno = self->ith_seqno;
-	mach_msg_trailer_size_t trailer_size;
+    ipc_object_t object = self->ith_object;
+    mach_msg_return_t mr = self->ith_state;
+    mach_vm_address_t msg_addr = self->ith_msg_addr;
+    mach_msg_option_t option = self->ith_option;
+    ipc_kmsg_t kmsg = self->ith_kmsg;
+    mach_port_seqno_t seqno = self->ith_seqno;
+    mach_msg_trailer_size_t trailer_size;
 
-	io_release(object);
+    io_release(object);
 
-	if (mr != MACH_MSG_SUCCESS) {
+    if (mr != MACH_MSG_SUCCESS) {
 
-	  if (mr == MACH_RCV_TOO_LARGE ) {
-	    if (option & MACH_RCV_LARGE) {
-	      /*
+        if (mr == MACH_RCV_TOO_LARGE) {
+            if (option & MACH_RCV_LARGE) {
+                /*
 	       * We need to inform the user-level code that it needs more
 	       * space.  The value for how much space was returned in the
 	       * msize save area instead of the message (which was left on
 	       * the queue).
 	       */
-	      if (copyout((char *) &self->ith_msize,
-			  msg_addr + offsetof(mach_msg_header_t, msgh_size),
-			  sizeof(mach_msg_size_t)))
-		mr = MACH_RCV_INVALID_DATA;
-	      goto out;
-	    }
-		  
-	    if (msg_receive_error(kmsg, msg_addr, option, seqno, space)
-		== MACH_RCV_INVALID_DATA)
-	      mr = MACH_RCV_INVALID_DATA;
-	  }
-	  goto out;
-	}
+                if (copyout((char *)&self->ith_msize,
+                            msg_addr + offsetof(mach_msg_header_t, msgh_size),
+                            sizeof(mach_msg_size_t)))
+                    mr = MACH_RCV_INVALID_DATA;
+                goto out;
+            }
 
-	trailer_size = ipc_kmsg_add_trailer(kmsg, space, option, self, seqno, FALSE, 
-			kmsg->ikm_header->msgh_remote_port->ip_context);
-	/*
+            if (msg_receive_error(kmsg, msg_addr, option, seqno, space) == MACH_RCV_INVALID_DATA)
+                mr = MACH_RCV_INVALID_DATA;
+        }
+        goto out;
+    }
+
+    trailer_size = ipc_kmsg_add_trailer(kmsg, space, option, self, seqno, FALSE,
+                                        kmsg->ikm_header->msgh_remote_port->ip_context);
+    /*
 	 * If MACH_RCV_OVERWRITE was specified, try to get the scatter
 	 * list and verify it against the contents of the message.  If
 	 * there is any problem with it, we will continue without it as
 	 * normal.
 	 */
-	if (option & MACH_RCV_OVERWRITE) {
-		mach_msg_size_t slist_size = self->ith_scatter_list_size;
-		mach_msg_body_t *slist;
+    if (option & MACH_RCV_OVERWRITE) {
+        mach_msg_size_t slist_size = self->ith_scatter_list_size;
+        mach_msg_body_t *slist;
 
-		slist = ipc_kmsg_get_scatter(msg_addr, slist_size, kmsg);
-		mr = ipc_kmsg_copyout(kmsg, space, map, slist);
-		ipc_kmsg_free_scatter(slist, slist_size);
-	} else {
-		mr = ipc_kmsg_copyout(kmsg, space, map, MACH_MSG_BODY_NULL);
-	}
+        slist = ipc_kmsg_get_scatter(msg_addr, slist_size, kmsg);
+        mr = ipc_kmsg_copyout(kmsg, space, map, slist);
+        ipc_kmsg_free_scatter(slist, slist_size);
+    } else {
+        mr = ipc_kmsg_copyout(kmsg, space, map, MACH_MSG_BODY_NULL);
+    }
 
-	if (mr != MACH_MSG_SUCCESS) {
-		if ((mr &~ MACH_MSG_MASK) == MACH_RCV_BODY_ERROR) {
-			if (ipc_kmsg_put(msg_addr, kmsg, kmsg->ikm_header->msgh_size +
-			   trailer_size) == MACH_RCV_INVALID_DATA)
-				mr = MACH_RCV_INVALID_DATA;
-		} 
-		else {
-			if (msg_receive_error(kmsg, msg_addr, option, seqno, space) 
-						== MACH_RCV_INVALID_DATA)
-				mr = MACH_RCV_INVALID_DATA;
-		}
-		goto out;
-	}
-	mr = ipc_kmsg_put(msg_addr,
-			  kmsg,
-			  kmsg->ikm_header->msgh_size + 
-			  trailer_size);
- out:
-	return mr;
+    if (mr != MACH_MSG_SUCCESS) {
+        if ((mr & ~MACH_MSG_MASK) == MACH_RCV_BODY_ERROR) {
+            if (ipc_kmsg_put(msg_addr, kmsg, kmsg->ikm_header->msgh_size + trailer_size) ==
+                MACH_RCV_INVALID_DATA)
+                mr = MACH_RCV_INVALID_DATA;
+        } else {
+            if (msg_receive_error(kmsg, msg_addr, option, seqno, space) == MACH_RCV_INVALID_DATA)
+                mr = MACH_RCV_INVALID_DATA;
+        }
+        goto out;
+    }
+    mr = ipc_kmsg_put(msg_addr, kmsg, kmsg->ikm_header->msgh_size + trailer_size);
+out:
+    return mr;
 }
 
-mach_msg_return_t
-mach_msg_receive(
-	mach_msg_header_t	*msg,
-	mach_msg_option_t	option,
-	mach_msg_size_t		rcv_size,
-	mach_port_name_t	rcv_name,
-	mach_msg_timeout_t	rcv_timeout,
-	void			(*continuation)(mach_msg_return_t),
-	mach_msg_size_t		slist_size)
+mach_msg_return_t mach_msg_receive(mach_msg_header_t *msg, mach_msg_option_t option,
+                                   mach_msg_size_t rcv_size, mach_port_name_t rcv_name,
+                                   mach_msg_timeout_t rcv_timeout,
+                                   void (*continuation)(mach_msg_return_t),
+                                   mach_msg_size_t slist_size)
 {
-	thread_t self = current_thread();
-	ipc_space_t space = current_space();
-	ipc_object_t object;
-	ipc_mqueue_t mqueue;
-	mach_msg_return_t mr;
+    thread_t self = current_thread();
+    ipc_space_t space = current_space();
+    ipc_object_t object;
+    ipc_mqueue_t mqueue;
+    mach_msg_return_t mr;
 
-	mr = ipc_mqueue_copyin(space, rcv_name, &mqueue, &object);
- 	if (mr != MACH_MSG_SUCCESS) {
-		return mr;
-	}
-	/* hold ref for object */
+    mr = ipc_mqueue_copyin(space, rcv_name, &mqueue, &object);
+    if (mr != MACH_MSG_SUCCESS) {
+        return mr;
+    }
+    /* hold ref for object */
 
-	self->ith_msg_addr = CAST_DOWN(mach_vm_address_t, msg);
-	self->ith_object = object;
-	self->ith_msize = rcv_size;
-	self->ith_option = option;
-	self->ith_scatter_list_size = slist_size;
-	self->ith_continuation = continuation;
+    self->ith_msg_addr = CAST_DOWN(mach_vm_address_t, msg);
+    self->ith_object = object;
+    self->ith_msize = rcv_size;
+    self->ith_option = option;
+    self->ith_scatter_list_size = slist_size;
+    self->ith_continuation = continuation;
 
-	ipc_mqueue_receive(mqueue, option, rcv_size, rcv_timeout, THREAD_ABORTSAFE);
-	if ((option & MACH_RCV_TIMEOUT) && rcv_timeout == 0)
-		thread_poll_yield(self);
-	return mach_msg_receive_results();
+    ipc_mqueue_receive(mqueue, option, rcv_size, rcv_timeout, THREAD_ABORTSAFE);
+    if ((option & MACH_RCV_TIMEOUT) && rcv_timeout == 0)
+        thread_poll_yield(self);
+    return mach_msg_receive_results();
 }
 
-void
-mach_msg_receive_continue(void)
+void mach_msg_receive_continue(void)
 {
-	thread_t self = current_thread();
+    thread_t self = current_thread();
 
-	(*self->ith_continuation)(mach_msg_receive_results());
+    (*self->ith_continuation)(mach_msg_receive_results());
 }
-
 
 /*
  *	Routine:	mach_msg_overwrite_trap [mach trap]
@@ -391,87 +361,84 @@ mach_msg_receive_continue(void)
  *		All of mach_msg_send and mach_msg_receive error codes.
  */
 
-mach_msg_return_t
-mach_msg_overwrite_trap(
-	struct mach_msg_overwrite_trap_args *args)
+mach_msg_return_t mach_msg_overwrite_trap(struct mach_msg_overwrite_trap_args *args)
 {
-  	mach_vm_address_t	msg_addr = args->msg;
-	mach_msg_option_t	option = args->option;
-	mach_msg_size_t		send_size = args->send_size;
-	mach_msg_size_t		rcv_size = args->rcv_size;
-	mach_port_name_t	rcv_name = args->rcv_name;
-	mach_msg_timeout_t	msg_timeout = args->timeout;
-	__unused mach_port_name_t notify = args->notify;
-	mach_vm_address_t	rcv_msg_addr = args->rcv_msg;
-        mach_msg_size_t		scatter_list_size = 0; /* NOT INITIALIZED - but not used in pactice */
-	__unused mach_port_seqno_t temp_seqno = 0;
+    mach_vm_address_t msg_addr = args->msg;
+    mach_msg_option_t option = args->option;
+    mach_msg_size_t send_size = args->send_size;
+    mach_msg_size_t rcv_size = args->rcv_size;
+    mach_port_name_t rcv_name = args->rcv_name;
+    mach_msg_timeout_t msg_timeout = args->timeout;
+    __unused mach_port_name_t notify = args->notify;
+    mach_vm_address_t rcv_msg_addr = args->rcv_msg;
+    mach_msg_size_t scatter_list_size = 0; /* NOT INITIALIZED - but not used in pactice */
+    __unused mach_port_seqno_t temp_seqno = 0;
 
-	mach_msg_return_t  mr = MACH_MSG_SUCCESS;
-	vm_map_t map = current_map();
-	
-	if (option & MACH_SEND_MSG) {
-		ipc_space_t space = current_space();
-		ipc_kmsg_t kmsg;
+    mach_msg_return_t mr = MACH_MSG_SUCCESS;
+    vm_map_t map = current_map();
 
-		mr = ipc_kmsg_get(msg_addr, send_size, &kmsg);
+    if (option & MACH_SEND_MSG) {
+        ipc_space_t space = current_space();
+        ipc_kmsg_t kmsg;
 
-		if (mr != MACH_MSG_SUCCESS)
-			return mr;
+        mr = ipc_kmsg_get(msg_addr, send_size, &kmsg);
 
-		mr = ipc_kmsg_copyin(kmsg, space, map, option & MACH_SEND_NOTIFY);
-		if (mr != MACH_MSG_SUCCESS) {
-			ipc_kmsg_free(kmsg);
-			return mr;
-		}
+        if (mr != MACH_MSG_SUCCESS)
+            return mr;
 
-		mr = ipc_kmsg_send(kmsg, option & MACH_SEND_TIMEOUT, msg_timeout);
+        mr = ipc_kmsg_copyin(kmsg, space, map, option & MACH_SEND_NOTIFY);
+        if (mr != MACH_MSG_SUCCESS) {
+            ipc_kmsg_free(kmsg);
+            return mr;
+        }
 
-		if (mr != MACH_MSG_SUCCESS) {
-			mr |= ipc_kmsg_copyout_pseudo(kmsg, space, map, MACH_MSG_BODY_NULL);
-			(void) ipc_kmsg_put(msg_addr, kmsg, kmsg->ikm_header->msgh_size);
-			return mr;
-		}
+        mr = ipc_kmsg_send(kmsg, option & MACH_SEND_TIMEOUT, msg_timeout);
 
-	}
+        if (mr != MACH_MSG_SUCCESS) {
+            mr |= ipc_kmsg_copyout_pseudo(kmsg, space, map, MACH_MSG_BODY_NULL);
+            (void)ipc_kmsg_put(msg_addr, kmsg, kmsg->ikm_header->msgh_size);
+            return mr;
+        }
+    }
 
-	if (option & MACH_RCV_MSG) {
-		thread_t self = current_thread();
-		ipc_space_t space = current_space();
-		ipc_object_t object;
-		ipc_mqueue_t mqueue;
+    if (option & MACH_RCV_MSG) {
+        thread_t self = current_thread();
+        ipc_space_t space = current_space();
+        ipc_object_t object;
+        ipc_mqueue_t mqueue;
 
-		mr = ipc_mqueue_copyin(space, rcv_name, &mqueue, &object);
-		if (mr != MACH_MSG_SUCCESS) {
-			return mr;
-		}
-		/* hold ref for object */
+        mr = ipc_mqueue_copyin(space, rcv_name, &mqueue, &object);
+        if (mr != MACH_MSG_SUCCESS) {
+            return mr;
+        }
+        /* hold ref for object */
 
-		/*
+        /*
 		 * 1. MACH_RCV_OVERWRITE is on, and rcv_msg is our scatter list
 		 *    and receive buffer
 		 * 2. MACH_RCV_OVERWRITE is off, and rcv_msg might be the
 		 *    alternate receive buffer (separate send and receive buffers).
 		 */
-		if (option & MACH_RCV_OVERWRITE) 
-			self->ith_msg_addr = rcv_msg_addr;
-		else if (rcv_msg_addr != (mach_vm_address_t)0)
-			self->ith_msg_addr = rcv_msg_addr;
-		else
-			self->ith_msg_addr = msg_addr;
-		self->ith_object = object;
-		self->ith_msize = rcv_size;
-		self->ith_option = option;
-		self->ith_scatter_list_size = scatter_list_size;
-		self->ith_receiver_name = MACH_PORT_NULL;
-		self->ith_continuation = thread_syscall_return;
+        if (option & MACH_RCV_OVERWRITE)
+            self->ith_msg_addr = rcv_msg_addr;
+        else if (rcv_msg_addr != (mach_vm_address_t)0)
+            self->ith_msg_addr = rcv_msg_addr;
+        else
+            self->ith_msg_addr = msg_addr;
+        self->ith_object = object;
+        self->ith_msize = rcv_size;
+        self->ith_option = option;
+        self->ith_scatter_list_size = scatter_list_size;
+        self->ith_receiver_name = MACH_PORT_NULL;
+        self->ith_continuation = thread_syscall_return;
 
-		ipc_mqueue_receive(mqueue, option, rcv_size, msg_timeout, THREAD_ABORTSAFE);
-		if ((option & MACH_RCV_TIMEOUT) && msg_timeout == 0)
-			thread_poll_yield(self);
-		return mach_msg_receive_results();
-	}
+        ipc_mqueue_receive(mqueue, option, rcv_size, msg_timeout, THREAD_ABORTSAFE);
+        if ((option & MACH_RCV_TIMEOUT) && msg_timeout == 0)
+            thread_poll_yield(self);
+        return mach_msg_receive_results();
+    }
 
-	return MACH_MSG_SUCCESS;
+    return MACH_MSG_SUCCESS;
 }
 
 /*
@@ -484,17 +451,14 @@ mach_msg_overwrite_trap(
  *		All of mach_msg_send and mach_msg_receive error codes.
  */
 
-mach_msg_return_t
-mach_msg_trap(
-	struct mach_msg_overwrite_trap_args *args)
+mach_msg_return_t mach_msg_trap(struct mach_msg_overwrite_trap_args *args)
 {
-	kern_return_t kr;
-	args->rcv_msg = (mach_vm_address_t)0;
+    kern_return_t kr;
+    args->rcv_msg = (mach_vm_address_t)0;
 
- 	kr = mach_msg_overwrite_trap(args);
-	return kr;
+    kr = mach_msg_overwrite_trap(args);
+    return kr;
 }
- 
 
 /*
  *	Routine:	msg_receive_error	[internal]
@@ -508,48 +472,40 @@ mach_msg_trap(
  *		MACH_MSG_SUCCESS	minimal header/trailer copied
  *		MACH_RCV_INVALID_DATA	copyout to user buffer failed
  */
-	
-mach_msg_return_t
-msg_receive_error(
-	ipc_kmsg_t		kmsg,
-	mach_vm_address_t	msg_addr,
-	mach_msg_option_t	option,
-	mach_port_seqno_t	seqno,
-	ipc_space_t		space)
+
+mach_msg_return_t msg_receive_error(ipc_kmsg_t kmsg, mach_vm_address_t msg_addr,
+                                    mach_msg_option_t option, mach_port_seqno_t seqno,
+                                    ipc_space_t space)
 {
-	mach_vm_address_t	context;
-	mach_msg_trailer_size_t trailer_size;
-	mach_msg_max_trailer_t	*trailer;
+    mach_vm_address_t context;
+    mach_msg_trailer_size_t trailer_size;
+    mach_msg_max_trailer_t *trailer;
 
-	context = kmsg->ikm_header->msgh_remote_port->ip_context;
+    context = kmsg->ikm_header->msgh_remote_port->ip_context;
 
-	/*
+    /*
 	 * Copy out the destination port in the message.
  	 * Destroy all other rights and memory in the message.
 	 */
-	ipc_kmsg_copyout_dest(kmsg, space);
+    ipc_kmsg_copyout_dest(kmsg, space);
 
-	/*
+    /*
 	 * Build a minimal message with the requested trailer.
 	 */
-	trailer = (mach_msg_max_trailer_t *) 
-			((vm_offset_t)kmsg->ikm_header +
-			round_msg(sizeof(mach_msg_header_t)));
-	kmsg->ikm_header->msgh_size = sizeof(mach_msg_header_t);
-	bcopy(  (char *)&trailer_template, 
-		(char *)trailer, 
-		sizeof(trailer_template));
+    trailer = (mach_msg_max_trailer_t *)((vm_offset_t)kmsg->ikm_header +
+                                         round_msg(sizeof(mach_msg_header_t)));
+    kmsg->ikm_header->msgh_size = sizeof(mach_msg_header_t);
+    bcopy((char *)&trailer_template, (char *)trailer, sizeof(trailer_template));
 
-	trailer_size = ipc_kmsg_add_trailer(kmsg, space, 
-			option, current_thread(), seqno,
-			TRUE, context);
+    trailer_size =
+        ipc_kmsg_add_trailer(kmsg, space, option, current_thread(), seqno, TRUE, context);
 
-	/*
+    /*
 	 * Copy the message to user space
 	 */
-	if (ipc_kmsg_put(msg_addr, kmsg, kmsg->ikm_header->msgh_size +
-			trailer_size) == MACH_RCV_INVALID_DATA)
-		return(MACH_RCV_INVALID_DATA);
-	else 
-		return(MACH_MSG_SUCCESS);
+    if (ipc_kmsg_put(msg_addr, kmsg, kmsg->ikm_header->msgh_size + trailer_size) ==
+        MACH_RCV_INVALID_DATA)
+        return (MACH_RCV_INVALID_DATA);
+    else
+        return (MACH_MSG_SUCCESS);
 }

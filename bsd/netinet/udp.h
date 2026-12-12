@@ -63,21 +63,21 @@
 #ifndef _NETINET_UDP_H_
 #define _NETINET_UDP_H_
 #include <sys/appleapiopts.h>
-#include <sys/types.h>		/* u_short */
+#include <sys/types.h> /* u_short */
 
 /*
  * Udp protocol header.
  * Per RFC 768, September, 1981.
  */
 struct udphdr {
-	u_short	uh_sport;		/* source port */
-	u_short	uh_dport;		/* destination port */
-	u_short	uh_ulen;		/* udp length */
-	u_short	uh_sum;			/* udp checksum */
+    u_short uh_sport; /* source port */
+    u_short uh_dport; /* destination port */
+    u_short uh_ulen;  /* udp length */
+    u_short uh_sum;   /* udp checksum */
 };
 
 /*
  * User-settable options (used with setsockopt).
  */
-#define	UDP_NOCKSUM	0x01	/* don't checksum outbound payloads */
+#define UDP_NOCKSUM 0x01 /* don't checksum outbound payloads */
 #endif

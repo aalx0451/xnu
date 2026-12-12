@@ -89,30 +89,25 @@
  *		The space must be active.
  */
 
-ipc_entry_t
-ipc_entry_lookup(
-	ipc_space_t		space,
-	mach_port_name_t	name)
+ipc_entry_t ipc_entry_lookup(ipc_space_t space, mach_port_name_t name)
 {
-	mach_port_index_t index;
-	ipc_entry_t entry;
+    mach_port_index_t index;
+    ipc_entry_t entry;
 
-	assert(is_active(space));
+    assert(is_active(space));
 
-			
-	index = MACH_PORT_INDEX(name);
-	if (index <  space->is_table_size) {
-                entry = &space->is_table[index];
-		if (IE_BITS_GEN(entry->ie_bits) != MACH_PORT_GEN(name) ||
-		    IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_NONE)
-			entry = IE_NULL;		
-	}
-	else {
-		entry = IE_NULL;
-	}
+    index = MACH_PORT_INDEX(name);
+    if (index < space->is_table_size) {
+        entry = &space->is_table[index];
+        if (IE_BITS_GEN(entry->ie_bits) != MACH_PORT_GEN(name) ||
+            IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_NONE)
+            entry = IE_NULL;
+    } else {
+        entry = IE_NULL;
+    }
 
-	assert((entry == IE_NULL) || IE_BITS_TYPE(entry->ie_bits));
-	return entry;
+    assert((entry == IE_NULL) || IE_BITS_TYPE(entry->ie_bits));
+    return entry;
 }
 
 /*
@@ -127,57 +122,53 @@ ipc_entry_lookup(
  *		KERN_NO_SPACE		No entry allocated.
  */
 
-kern_return_t
-ipc_entry_get(
-	ipc_space_t		space,
-	mach_port_name_t	*namep,
-	ipc_entry_t		*entryp)
+kern_return_t ipc_entry_get(ipc_space_t space, mach_port_name_t *namep, ipc_entry_t *entryp)
 {
-	ipc_entry_t table;
-	mach_port_index_t first_free;
-	ipc_entry_t free_entry;
+    ipc_entry_t table;
+    mach_port_index_t first_free;
+    ipc_entry_t free_entry;
 
-	assert(is_active(space));
+    assert(is_active(space));
 
-	{
-		table = space->is_table;
-		first_free = table->ie_next;
+    {
+        table = space->is_table;
+        first_free = table->ie_next;
 
-		if (first_free == 0)
-			return KERN_NO_SPACE;
+        if (first_free == 0)
+            return KERN_NO_SPACE;
 
-		assert(first_free < space->is_table_size);
-		free_entry = &table[first_free];
-		table->ie_next = free_entry->ie_next;
-	}
+        assert(first_free < space->is_table_size);
+        free_entry = &table[first_free];
+        table->ie_next = free_entry->ie_next;
+    }
 
-	/*
+    /*
 	 *	Initialize the new entry.  We need only
 	 *	increment the generation number and clear ie_request.
 	 */
-	{
-		mach_port_name_t new_name;
-		mach_port_gen_t gen;
+    {
+        mach_port_name_t new_name;
+        mach_port_gen_t gen;
 
-		gen = IE_BITS_NEW_GEN(free_entry->ie_bits);
-		free_entry->ie_bits = gen;
-		free_entry->ie_request = IE_REQ_NONE;
+        gen = IE_BITS_NEW_GEN(free_entry->ie_bits);
+        free_entry->ie_bits = gen;
+        free_entry->ie_request = IE_REQ_NONE;
 
-		/*
+        /*
 		 *	The new name can't be MACH_PORT_NULL because index
 		 *	is non-zero.  It can't be MACH_PORT_DEAD because
 		 *	the table isn't allowed to grow big enough.
 		 *	(See comment in ipc/ipc_table.h.)
 		 */
-		new_name = MACH_PORT_MAKE(first_free, gen);
-		assert(MACH_PORT_VALID(new_name));
-		*namep = new_name;
-	}
+        new_name = MACH_PORT_MAKE(first_free, gen);
+        assert(MACH_PORT_VALID(new_name));
+        *namep = new_name;
+    }
 
-	assert(free_entry->ie_object == IO_NULL);
+    assert(free_entry->ie_object == IO_NULL);
 
-	*entryp = free_entry;
-	return KERN_SUCCESS;
+    *entryp = free_entry;
+    return KERN_SUCCESS;
 }
 
 /*
@@ -194,30 +185,26 @@ ipc_entry_get(
  *		KERN_RESOURCE_SHORTAGE	Couldn't allocate memory for an entry.
  */
 
-kern_return_t
-ipc_entry_alloc(
-	ipc_space_t		space,
-	mach_port_name_t	*namep,
-	ipc_entry_t		*entryp)
+kern_return_t ipc_entry_alloc(ipc_space_t space, mach_port_name_t *namep, ipc_entry_t *entryp)
 {
-	kern_return_t kr;
+    kern_return_t kr;
 
-	is_write_lock(space);
+    is_write_lock(space);
 
-	for (;;) {
-		if (!is_active(space)) {
-			is_write_unlock(space);
-			return KERN_INVALID_TASK;
-		}
+    for (;;) {
+        if (!is_active(space)) {
+            is_write_unlock(space);
+            return KERN_INVALID_TASK;
+        }
 
-		kr = ipc_entry_get(space, namep, entryp);
-		if (kr == KERN_SUCCESS)
-			return kr;
+        kr = ipc_entry_get(space, namep, entryp);
+        if (kr == KERN_SUCCESS)
+            return kr;
 
-		kr = ipc_entry_grow_table(space, ITS_SIZE_NONE);
-		if (kr != KERN_SUCCESS)
-			return kr; /* space is unlocked */
-	}
+        kr = ipc_entry_grow_table(space, ITS_SIZE_NONE);
+        if (kr != KERN_SUCCESS)
+            return kr; /* space is unlocked */
+    }
 }
 
 /*
@@ -236,29 +223,24 @@ ipc_entry_alloc(
  *		KERN_FAILURE		Couldn't allocate requested name.
  */
 
-kern_return_t
-ipc_entry_alloc_name(
-	ipc_space_t		space,
-	mach_port_name_t	name,
-	ipc_entry_t		*entryp)
+kern_return_t ipc_entry_alloc_name(ipc_space_t space, mach_port_name_t name, ipc_entry_t *entryp)
 {
-	mach_port_index_t index = MACH_PORT_INDEX(name);
-	mach_port_gen_t gen = MACH_PORT_GEN(name);
+    mach_port_index_t index = MACH_PORT_INDEX(name);
+    mach_port_gen_t gen = MACH_PORT_GEN(name);
 
-	assert(MACH_PORT_VALID(name));
+    assert(MACH_PORT_VALID(name));
 
+    is_write_lock(space);
 
-	is_write_lock(space);
+    for (;;) {
+        ipc_entry_t entry;
 
-	for (;;) {
-		ipc_entry_t entry;
+        if (!is_active(space)) {
+            is_write_unlock(space);
+            return KERN_INVALID_TASK;
+        }
 
-		if (!is_active(space)) {
-			is_write_unlock(space);
-			return KERN_INVALID_TASK;
-		}
-
-		/*
+        /*
 		 *	If we are under the table cutoff,
 		 *	there are usually four cases:
 		 *		1) The entry is reserved (index 0)
@@ -268,75 +250,71 @@ ipc_entry_alloc_name(
 		 *	For a task with a "fast" IPC space, we disallow
 		 *	cases 1) and 3), because ports cannot be renamed.
 		 */
-		if (index < space->is_table_size) {
-			ipc_entry_t table = space->is_table;
+        if (index < space->is_table_size) {
+            ipc_entry_t table = space->is_table;
 
-			entry = &table[index];
+            entry = &table[index];
 
-			if (index == 0) {
-				/* case #1 - the entry is reserved */
-				assert(!IE_BITS_TYPE(entry->ie_bits));
-				assert(!IE_BITS_GEN(entry->ie_bits));
-				is_write_unlock(space);				
-				return KERN_FAILURE;
-			} else if (IE_BITS_TYPE(entry->ie_bits)) {
-				if (IE_BITS_GEN(entry->ie_bits) == gen) {
-					/* case #2 -- the entry is inuse, for the same name */
-					*entryp = entry;
-					return KERN_SUCCESS;
-				} else {
-					/* case #3 -- the entry is inuse, for a different name. */
-					/* Collisions are not allowed */
-					is_write_unlock(space);					
-					return KERN_FAILURE;
-				}
-			} else {
-				mach_port_index_t free_index, next_index;
+            if (index == 0) {
+                /* case #1 - the entry is reserved */
+                assert(!IE_BITS_TYPE(entry->ie_bits));
+                assert(!IE_BITS_GEN(entry->ie_bits));
+                is_write_unlock(space);
+                return KERN_FAILURE;
+            } else if (IE_BITS_TYPE(entry->ie_bits)) {
+                if (IE_BITS_GEN(entry->ie_bits) == gen) {
+                    /* case #2 -- the entry is inuse, for the same name */
+                    *entryp = entry;
+                    return KERN_SUCCESS;
+                } else {
+                    /* case #3 -- the entry is inuse, for a different name. */
+                    /* Collisions are not allowed */
+                    is_write_unlock(space);
+                    return KERN_FAILURE;
+                }
+            } else {
+                mach_port_index_t free_index, next_index;
 
-				/*
+                /*
 				 *      case #4 -- the entry is free
 				 *	Rip the entry out of the free list.
 				 */
 
-				for (free_index = 0;
-				     (next_index = table[free_index].ie_next)
-							!= index;
-				     free_index = next_index)
-					continue;
+                for (free_index = 0; (next_index = table[free_index].ie_next) != index;
+                     free_index = next_index)
+                    continue;
 
-				table[free_index].ie_next =
-					table[next_index].ie_next;
-				
-				/* mark the previous entry modified - reconstructing the name */
-				ipc_entry_modified(space, 
-						   MACH_PORT_MAKE(free_index, 
-						   	IE_BITS_GEN(table[free_index].ie_bits)),
-						   &table[free_index]);
+                table[free_index].ie_next = table[next_index].ie_next;
 
-				entry->ie_bits = gen;
-				entry->ie_request = IE_REQ_NONE;
-				*entryp = entry;
+                /* mark the previous entry modified - reconstructing the name */
+                ipc_entry_modified(
+                    space, MACH_PORT_MAKE(free_index, IE_BITS_GEN(table[free_index].ie_bits)),
+                    &table[free_index]);
 
-				assert(entry->ie_object == IO_NULL);
-				return KERN_SUCCESS;
-			}
-		}
+                entry->ie_bits = gen;
+                entry->ie_request = IE_REQ_NONE;
+                *entryp = entry;
 
-		/*
+                assert(entry->ie_object == IO_NULL);
+                return KERN_SUCCESS;
+            }
+        }
+
+        /*
 		 *      We grow the table so that the name
 		 *	index fits in the array space.
 		 *      Because the space will be unlocked,
 		 *      we must restart.
 		 */
-                kern_return_t kr;
-		kr = ipc_entry_grow_table(space, index);
-		assert(kr != KERN_NO_SPACE);
-		if (kr != KERN_SUCCESS) {
-			/* space is unlocked */
-			return kr;
-		}
-		continue;
-	}
+        kern_return_t kr;
+        kr = ipc_entry_grow_table(space, index);
+        assert(kr != KERN_NO_SPACE);
+        if (kr != KERN_SUCCESS) {
+            /* space is unlocked */
+            return kr;
+        }
+        continue;
+    }
 }
 
 /*
@@ -348,44 +326,40 @@ ipc_entry_alloc_name(
  *		The space must be active.
  */
 
-void
-ipc_entry_dealloc(
-	ipc_space_t		space,
-	mach_port_name_t	name,
-	ipc_entry_t		entry)
+void ipc_entry_dealloc(ipc_space_t space, mach_port_name_t name, ipc_entry_t entry)
 {
-	ipc_entry_t table;
-	ipc_entry_num_t size;
-	mach_port_index_t index;
+    ipc_entry_t table;
+    ipc_entry_num_t size;
+    mach_port_index_t index;
 
-	assert(is_active(space));
-	assert(entry->ie_object == IO_NULL);
-	assert(entry->ie_request == IE_REQ_NONE);
+    assert(is_active(space));
+    assert(entry->ie_object == IO_NULL);
+    assert(entry->ie_request == IE_REQ_NONE);
 
 #if 1
-	if (entry->ie_request != IE_REQ_NONE)
-		panic("ipc_entry_dealloc()\n");
+    if (entry->ie_request != IE_REQ_NONE)
+        panic("ipc_entry_dealloc()\n");
 #endif
 
-	index = MACH_PORT_INDEX(name);
-	table = space->is_table;
-	size = space->is_table_size;
+    index = MACH_PORT_INDEX(name);
+    table = space->is_table;
+    size = space->is_table_size;
 
-	if ((index < size) && (entry == &table[index])) {
-		assert(IE_BITS_GEN(entry->ie_bits) == MACH_PORT_GEN(name));
-		entry->ie_bits &= IE_BITS_GEN_MASK;
-		entry->ie_next = table->ie_next;
-		table->ie_next = index;
-	} else {
-		/*
+    if ((index < size) && (entry == &table[index])) {
+        assert(IE_BITS_GEN(entry->ie_bits) == MACH_PORT_GEN(name));
+        entry->ie_bits &= IE_BITS_GEN_MASK;
+        entry->ie_next = table->ie_next;
+        table->ie_next = index;
+    } else {
+        /*
 		 * Nothing to do.  The entry does not match
 		 * so there is nothing to deallocate.
 		 */
-                assert(index < size);
-		assert(entry == &table[index]);
-		assert(IE_BITS_GEN(entry->ie_bits) == MACH_PORT_GEN(name));
-	}
-	ipc_entry_modified(space, name, entry);
+        assert(index < size);
+        assert(entry == &table[index]);
+        assert(IE_BITS_GEN(entry->ie_bits) == MACH_PORT_GEN(name));
+    }
+    ipc_entry_modified(space, name, entry);
 }
 
 /*
@@ -398,30 +372,26 @@ ipc_entry_dealloc(
  *		on an inactive space.
  */
 
-void
-ipc_entry_modified(
-	ipc_space_t		space,
-	mach_port_name_t	name,
-	__assert_only ipc_entry_t entry)
+void ipc_entry_modified(ipc_space_t space, mach_port_name_t name, __assert_only ipc_entry_t entry)
 {
-	ipc_entry_t table;
-	ipc_entry_num_t size;
-	mach_port_index_t index;
+    ipc_entry_t table;
+    ipc_entry_num_t size;
+    mach_port_index_t index;
 
-	index = MACH_PORT_INDEX(name);
-	table = space->is_table;
-	size = space->is_table_size;
+    index = MACH_PORT_INDEX(name);
+    table = space->is_table;
+    size = space->is_table_size;
 
-	assert(index < size);
-	assert(entry == &table[index]);
+    assert(index < size);
+    assert(entry == &table[index]);
 
-	assert(space->is_low_mod <= size);
-	assert(space->is_high_mod < size);
+    assert(space->is_low_mod <= size);
+    assert(space->is_high_mod < size);
 
-	if (index < space->is_low_mod)
-		space->is_low_mod = index;
-	if (index > space->is_high_mod)
-		space->is_high_mod = index;
+    if (index < space->is_low_mod)
+        space->is_low_mod = index;
+    if (index > space->is_high_mod)
+        space->is_high_mod = index;
 }
 
 #define IPC_ENTRY_GROW_STATS 1
@@ -431,8 +401,8 @@ static uint64_t ipc_entry_grow_rescan = 0;
 static uint64_t ipc_entry_grow_rescan_max = 0;
 static uint64_t ipc_entry_grow_rescan_entries = 0;
 static uint64_t ipc_entry_grow_rescan_entries_max = 0;
-static uint64_t	ipc_entry_grow_freelist_entries = 0;
-static uint64_t	ipc_entry_grow_freelist_entries_max = 0;
+static uint64_t ipc_entry_grow_freelist_entries = 0;
+static uint64_t ipc_entry_grow_freelist_entries_max = 0;
 #endif
 
 /*
@@ -452,78 +422,75 @@ static uint64_t	ipc_entry_grow_freelist_entries_max = 0;
  *		KERN_RESOURCE_SHORTAGE	Couldn't allocate a new table.
  */
 
-kern_return_t
-ipc_entry_grow_table(
-	ipc_space_t		space,
-	ipc_table_elems_t	target_size)
+kern_return_t ipc_entry_grow_table(ipc_space_t space, ipc_table_elems_t target_size)
 {
-	ipc_entry_num_t osize, size, nsize, psize;
+    ipc_entry_num_t osize, size, nsize, psize;
 
-	ipc_entry_t otable, table;
-	ipc_table_size_t oits, its, nits;
-	mach_port_index_t i, free_index;
-	mach_port_index_t low_mod, hi_mod;
-	ipc_table_index_t sanity;
+    ipc_entry_t otable, table;
+    ipc_table_size_t oits, its, nits;
+    mach_port_index_t i, free_index;
+    mach_port_index_t low_mod, hi_mod;
+    ipc_table_index_t sanity;
 #if IPC_ENTRY_GROW_STATS
-	uint64_t rescan_count = 0;
+    uint64_t rescan_count = 0;
 #endif
-	assert(is_active(space));
+    assert(is_active(space));
 
-	if (is_growing(space)) {
-		/*
+    if (is_growing(space)) {
+        /*
 		 *	Somebody else is growing the table.
 		 *	We just wait for them to finish.
 		 */
 
-		is_write_sleep(space);
-		return KERN_SUCCESS;
-	}
+        is_write_sleep(space);
+        return KERN_SUCCESS;
+    }
 
-	otable = space->is_table;
-		
-	its = space->is_table_next;
-	size = its->its_size;
-		
-	/*
+    otable = space->is_table;
+
+    its = space->is_table_next;
+    size = its->its_size;
+
+    /*
 	 * Since is_table_next points to the next natural size
 	 * we can identify the current size entry.
 	 */
-	oits = its - 1;
-	osize = oits->its_size;
-		
-	/*
+    oits = its - 1;
+    osize = oits->its_size;
+
+    /*
 	 * If there is no target size, then the new size is simply
 	 * specified by is_table_next.  If there is a target
 	 * size, then search for the next entry.
 	 */
-	if (target_size != ITS_SIZE_NONE) {
-		if (target_size <= osize) {
-			/* the space is locked */			
-			return KERN_SUCCESS;
-		}
+    if (target_size != ITS_SIZE_NONE) {
+        if (target_size <= osize) {
+            /* the space is locked */
+            return KERN_SUCCESS;
+        }
 
-		psize = osize;
-		while ((psize != size) && (target_size > size)) {
-			psize = size;
-			its++;
-			size = its->its_size;
-		}
-		if (psize == size) {
-			is_write_unlock(space);
-			return KERN_NO_SPACE;
-		}
-	}
+        psize = osize;
+        while ((psize != size) && (target_size > size)) {
+            psize = size;
+            its++;
+            size = its->its_size;
+        }
+        if (psize == size) {
+            is_write_unlock(space);
+            return KERN_NO_SPACE;
+        }
+    }
 
-	if (osize == size) {
-		is_write_unlock(space);
-		return KERN_NO_SPACE;
-	}
- 
-	nits = its + 1;
-	nsize = nits->its_size;
-	assert((osize < size) && (size <= nsize));
+    if (osize == size) {
+        is_write_unlock(space);
+        return KERN_NO_SPACE;
+    }
 
-	/*
+    nits = its + 1;
+    nsize = nits->its_size;
+    assert((osize < size) && (size <= nsize));
+
+    /*
 	 * We'll attempt to grow the table.
 	 *
 	 * Because we will be copying without the space lock, reset
@@ -532,39 +499,39 @@ ipc_entry_grow_table(
 	 * bump this downward, and we only have to reprocess entries
 	 * above that mark.  Eventually, we'll get done.
 	 */
-	is_start_growing(space);
-	space->is_low_mod = osize;
-	space->is_high_mod = 0;
+    is_start_growing(space);
+    space->is_low_mod = osize;
+    space->is_high_mod = 0;
 #if IPC_ENTRY_GROW_STATS
-	ipc_entry_grow_count++;
+    ipc_entry_grow_count++;
 #endif
-	is_write_unlock(space);
+    is_write_unlock(space);
 
-	table = it_entries_alloc(its);
-	if (table == IE_NULL) {
-		is_write_lock(space);
-		is_done_growing(space);
-		is_write_unlock(space);
-		thread_wakeup((event_t) space);
-		return KERN_RESOURCE_SHORTAGE;
-	}
+    table = it_entries_alloc(its);
+    if (table == IE_NULL) {
+        is_write_lock(space);
+        is_done_growing(space);
+        is_write_unlock(space);
+        thread_wakeup((event_t)space);
+        return KERN_RESOURCE_SHORTAGE;
+    }
 
-	/* initialize new entries (free chain in backwards order) */
-	for (i = osize; i < size; i++) {
-		table[i].ie_object = IO_NULL;
-		table[i].ie_bits = IE_BITS_GEN_MASK;
-		table[i].ie_index = 0;
-		table[i].ie_next = i + 1;
-	}
-	table[size-1].ie_next = 0;
+    /* initialize new entries (free chain in backwards order) */
+    for (i = osize; i < size; i++) {
+        table[i].ie_object = IO_NULL;
+        table[i].ie_bits = IE_BITS_GEN_MASK;
+        table[i].ie_index = 0;
+        table[i].ie_next = i + 1;
+    }
+    table[size - 1].ie_next = 0;
 
-	/* clear out old entries in new table */
-	memset((void *)table, 0, osize * sizeof(*table));
+    /* clear out old entries in new table */
+    memset((void *)table, 0, osize * sizeof(*table));
 
-	low_mod = 0;
-	hi_mod = osize - 1;
- rescan:	
-	/*
+    low_mod = 0;
+    hi_mod = osize - 1;
+rescan:
+    /*
 	 * Within the range of the table that changed, determine what we
 	 * have to take action on. For each entry, take a snapshot of the
 	 * corresponding entry in the old table (so it won't change
@@ -572,120 +539,115 @@ ipc_entry_grow_table(
 	 * (if we caught it in the middle of being changed), so be very
 	 * cautious with the values.
 	 */
-	for (i = low_mod; i <= hi_mod; i++) {
-		ipc_entry_t entry = &table[i];
-		struct ipc_entry osnap = otable[i]; 
+    for (i = low_mod; i <= hi_mod; i++) {
+        ipc_entry_t entry = &table[i];
+        struct ipc_entry osnap = otable[i];
 
-		if (entry->ie_object != osnap.ie_object ||
-		    IE_BITS_TYPE(entry->ie_bits) != IE_BITS_TYPE(osnap.ie_bits)) {
-			
-			if (entry->ie_object != IO_NULL &&
-			    IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_SEND)
-				ipc_hash_table_delete(table, size, entry->ie_object, i, entry);
+        if (entry->ie_object != osnap.ie_object ||
+            IE_BITS_TYPE(entry->ie_bits) != IE_BITS_TYPE(osnap.ie_bits)) {
 
-			entry->ie_object = osnap.ie_object;
-			entry->ie_bits = osnap.ie_bits;
-			entry->ie_request = osnap.ie_request; /* or ie_next */
+            if (entry->ie_object != IO_NULL && IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_SEND)
+                ipc_hash_table_delete(table, size, entry->ie_object, i, entry);
 
-			if (entry->ie_object != IO_NULL &&
-			    IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_SEND)
-				ipc_hash_table_insert(table, size, entry->ie_object, i, entry);
-		} else {
-			assert(entry->ie_object == osnap.ie_object);
-			entry->ie_bits = osnap.ie_bits;
-			entry->ie_request = osnap.ie_request; /* or ie_next */
-		}
+            entry->ie_object = osnap.ie_object;
+            entry->ie_bits = osnap.ie_bits;
+            entry->ie_request = osnap.ie_request; /* or ie_next */
 
-	}
-	table[0].ie_next = otable[0].ie_next;  /* always rebase the freelist */
+            if (entry->ie_object != IO_NULL && IE_BITS_TYPE(entry->ie_bits) == MACH_PORT_TYPE_SEND)
+                ipc_hash_table_insert(table, size, entry->ie_object, i, entry);
+        } else {
+            assert(entry->ie_object == osnap.ie_object);
+            entry->ie_bits = osnap.ie_bits;
+            entry->ie_request = osnap.ie_request; /* or ie_next */
+        }
+    }
+    table[0].ie_next = otable[0].ie_next; /* always rebase the freelist */
 
-	/*
+    /*
 	 * find the end of the freelist (should be short). But be careful,
 	 * the list items can change so only follow through truly free entries
 	 * (no problem stopping short in those cases, because we'll rescan).
 	 */
-	free_index = 0;
-	for (sanity = 0; sanity < osize; sanity++) {
-		if (table[free_index].ie_object != IPC_OBJECT_NULL)
-			break;
-		i = table[free_index].ie_next;
-		if (i == 0 || i >= osize)
-			break;
-		free_index = i;
-	}
+    free_index = 0;
+    for (sanity = 0; sanity < osize; sanity++) {
+        if (table[free_index].ie_object != IPC_OBJECT_NULL)
+            break;
+        i = table[free_index].ie_next;
+        if (i == 0 || i >= osize)
+            break;
+        free_index = i;
+    }
 #if IPC_ENTRY_GROW_STATS
-	ipc_entry_grow_freelist_entries += sanity;
-	if (sanity > ipc_entry_grow_freelist_entries_max)
-		ipc_entry_grow_freelist_entries_max = sanity;
+    ipc_entry_grow_freelist_entries += sanity;
+    if (sanity > ipc_entry_grow_freelist_entries_max)
+        ipc_entry_grow_freelist_entries_max = sanity;
 #endif
-		
-	is_write_lock(space);
 
-	/*
+    is_write_lock(space);
+
+    /*
 	 *	We need to do a wakeup on the space,
 	 *	to rouse waiting threads.  We defer
 	 *	this until the space is unlocked,
 	 *	because we don't want them to spin.
 	 */
 
-	if (!is_active(space)) {
-		/*
+    if (!is_active(space)) {
+        /*
 		 *	The space died while it was unlocked.
 		 */
 
-		is_done_growing(space);
-		is_write_unlock(space);
-		thread_wakeup((event_t) space);
-		it_entries_free(its, table);
-		is_write_lock(space);
-		return KERN_SUCCESS;
-	}
+        is_done_growing(space);
+        is_write_unlock(space);
+        thread_wakeup((event_t)space);
+        it_entries_free(its, table);
+        is_write_lock(space);
+        return KERN_SUCCESS;
+    }
 
-	/* If the space changed while unlocked, go back and process the changes */
-	if (space->is_low_mod < osize) {
-		assert(space->is_high_mod > 0);
-		low_mod = space->is_low_mod;
-		space->is_low_mod = osize;
-		hi_mod = space->is_high_mod;
-		space->is_high_mod = 0;
-		is_write_unlock(space);
+    /* If the space changed while unlocked, go back and process the changes */
+    if (space->is_low_mod < osize) {
+        assert(space->is_high_mod > 0);
+        low_mod = space->is_low_mod;
+        space->is_low_mod = osize;
+        hi_mod = space->is_high_mod;
+        space->is_high_mod = 0;
+        is_write_unlock(space);
 #if IPC_ENTRY_GROW_STATS
-		rescan_count++;
-		if (rescan_count > ipc_entry_grow_rescan_max)
-			ipc_entry_grow_rescan_max = rescan_count;
+        rescan_count++;
+        if (rescan_count > ipc_entry_grow_rescan_max)
+            ipc_entry_grow_rescan_max = rescan_count;
 
-		ipc_entry_grow_rescan++;
-		ipc_entry_grow_rescan_entries += hi_mod - low_mod + 1;
-		if (hi_mod - low_mod + 1 > ipc_entry_grow_rescan_entries_max)
-			ipc_entry_grow_rescan_entries_max = hi_mod - low_mod + 1;
+        ipc_entry_grow_rescan++;
+        ipc_entry_grow_rescan_entries += hi_mod - low_mod + 1;
+        if (hi_mod - low_mod + 1 > ipc_entry_grow_rescan_entries_max)
+            ipc_entry_grow_rescan_entries_max = hi_mod - low_mod + 1;
 #endif
-		goto rescan;
-	}
+        goto rescan;
+    }
 
-	/* link new free entries onto the rest of the freelist */
-	assert(table[free_index].ie_next == 0 &&
-	       table[free_index].ie_object == IO_NULL);
-	table[free_index].ie_next = osize;
+    /* link new free entries onto the rest of the freelist */
+    assert(table[free_index].ie_next == 0 && table[free_index].ie_object == IO_NULL);
+    table[free_index].ie_next = osize;
 
-	assert(space->is_table == otable);
-	assert((space->is_table_next == its) ||
-	    (target_size != ITS_SIZE_NONE));
-	assert(space->is_table_size == osize);
+    assert(space->is_table == otable);
+    assert((space->is_table_next == its) || (target_size != ITS_SIZE_NONE));
+    assert(space->is_table_size == osize);
 
-	space->is_table = table;
-	space->is_table_size = size;
-	space->is_table_next = nits;
+    space->is_table = table;
+    space->is_table_size = size;
+    space->is_table_next = nits;
 
-	is_done_growing(space);
-	is_write_unlock(space);
+    is_done_growing(space);
+    is_write_unlock(space);
 
-	thread_wakeup((event_t) space);
+    thread_wakeup((event_t)space);
 
-	/*
+    /*
 	 *	Now we need to free the old table.
 	 */
-	it_entries_free(oits, otable);
-	is_write_lock(space);
+    it_entries_free(oits, otable);
+    is_write_lock(space);
 
-	return KERN_SUCCESS;
+    return KERN_SUCCESS;
 }

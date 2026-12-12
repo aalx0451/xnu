@@ -97,21 +97,20 @@
 #include <netinet/tcpip.h>
 
 #if IPSEC
-#include <netinet6/ipsec.h>
-#include <netkey/key.h>
+    #include <netinet6/ipsec.h>
+    #include <netkey/key.h>
 #endif
 
- /* XXX This one should go in sys/mbuf.h. It is used to avoid that
+/* XXX This one should go in sys/mbuf.h. It is used to avoid that
  * a firewall-generated packet loops forever through the firewall.
  */
 #ifndef M_SKIP_FIREWALL
-#define M_SKIP_FIREWALL         0x4000
-#endif 
+    #define M_SKIP_FIREWALL 0x4000
+#endif
 
 #if CONFIG_MACF_NET
-#include <security/mac_framework.h>
+    #include <security/mac_framework.h>
 #endif /* MAC_NET */
-
 
 /*
  * ICMP routines: error generation, receive packet processing, and
@@ -119,742 +118,705 @@
  * host table maintenance routines.
  */
 
-struct	icmpstat icmpstat;
-SYSCTL_STRUCT(_net_inet_icmp, ICMPCTL_STATS, stats, CTLFLAG_RD | CTLFLAG_LOCKED,
-	&icmpstat, icmpstat, "");
+struct icmpstat icmpstat;
+SYSCTL_STRUCT(_net_inet_icmp, ICMPCTL_STATS, stats, CTLFLAG_RD | CTLFLAG_LOCKED, &icmpstat,
+              icmpstat, "");
 
-static int	icmpmaskrepl = 0;
-SYSCTL_INT(_net_inet_icmp, ICMPCTL_MASKREPL, maskrepl, CTLFLAG_RW | CTLFLAG_LOCKED,
-	&icmpmaskrepl, 0, "");
+static int icmpmaskrepl = 0;
+SYSCTL_INT(_net_inet_icmp, ICMPCTL_MASKREPL, maskrepl, CTLFLAG_RW | CTLFLAG_LOCKED, &icmpmaskrepl,
+           0, "");
 
-static int	icmptimestamp = 0;
+static int icmptimestamp = 0;
 SYSCTL_INT(_net_inet_icmp, ICMPCTL_TIMESTAMP, timestamp, CTLFLAG_RW | CTLFLAG_LOCKED,
-	&icmptimestamp, 0, "");
+           &icmptimestamp, 0, "");
 
-static int	drop_redirect = 0;
-SYSCTL_INT(_net_inet_icmp, OID_AUTO, drop_redirect, CTLFLAG_RW | CTLFLAG_LOCKED,
-	&drop_redirect, 0, "");
+static int drop_redirect = 0;
+SYSCTL_INT(_net_inet_icmp, OID_AUTO, drop_redirect, CTLFLAG_RW | CTLFLAG_LOCKED, &drop_redirect, 0,
+           "");
 
-static int	log_redirect = 0;
-SYSCTL_INT(_net_inet_icmp, OID_AUTO, log_redirect, CTLFLAG_RW | CTLFLAG_LOCKED,
-	&log_redirect, 0, "");
+static int log_redirect = 0;
+SYSCTL_INT(_net_inet_icmp, OID_AUTO, log_redirect, CTLFLAG_RW | CTLFLAG_LOCKED, &log_redirect, 0,
+           "");
 
-#if ICMP_BANDLIM 
+#if ICMP_BANDLIM
 
-/* Default values in case CONFIG_ICMP_BANDLIM is not defined in the MASTER file */
-#ifndef CONFIG_ICMP_BANDLIM
-#if !CONFIG_EMBEDDED
-#define CONFIG_ICMP_BANDLIM 250
-#else /* CONFIG_EMBEDDED */
-#define CONFIG_ICMP_BANDLIM 50
-#endif /* CONFIG_EMBEDDED */
-#endif /* CONFIG_ICMP_BANDLIM */
+    /* Default values in case CONFIG_ICMP_BANDLIM is not defined in the MASTER file */
+    #ifndef CONFIG_ICMP_BANDLIM
+        #if !CONFIG_EMBEDDED
+            #define CONFIG_ICMP_BANDLIM 250
+        #else /* CONFIG_EMBEDDED */
+            #define CONFIG_ICMP_BANDLIM 50
+        #endif /* CONFIG_EMBEDDED */
+    #endif     /* CONFIG_ICMP_BANDLIM */
 
 /*    
  * ICMP error-response bandwidth limiting sysctl.  If not enabled, sysctl
  *      variable content is -1 and read-only.
- */     
-    
-static int      icmplim = CONFIG_ICMP_BANDLIM;
-SYSCTL_INT(_net_inet_icmp, ICMPCTL_ICMPLIM, icmplim, CTLFLAG_RW | CTLFLAG_LOCKED,
-	&icmplim, 0, "");
+ */
+
+static int icmplim = CONFIG_ICMP_BANDLIM;
+SYSCTL_INT(_net_inet_icmp, ICMPCTL_ICMPLIM, icmplim, CTLFLAG_RW | CTLFLAG_LOCKED, &icmplim, 0, "");
 
 #else /* ICMP_BANDLIM */
 
-static int      icmplim = -1;
-SYSCTL_INT(_net_inet_icmp, ICMPCTL_ICMPLIM, icmplim, CTLFLAG_RD | CTLFLAG_LOCKED,
-	&icmplim, 0, "");
-	
+static int icmplim = -1;
+SYSCTL_INT(_net_inet_icmp, ICMPCTL_ICMPLIM, icmplim, CTLFLAG_RD | CTLFLAG_LOCKED, &icmplim, 0, "");
+
 #endif /* ICMP_BANDLIM */
 
 /*
  * ICMP broadcast echo sysctl
  */
 
-static int	icmpbmcastecho = 1;
-SYSCTL_INT(_net_inet_icmp, OID_AUTO, bmcastecho, CTLFLAG_RW | CTLFLAG_LOCKED,
-	&icmpbmcastecho, 0, "");
-
+static int icmpbmcastecho = 1;
+SYSCTL_INT(_net_inet_icmp, OID_AUTO, bmcastecho, CTLFLAG_RW | CTLFLAG_LOCKED, &icmpbmcastecho, 0,
+           "");
 
 #if ICMPPRINTFS
-int	icmpprintfs = 0;
+int icmpprintfs = 0;
 #endif
 
-static void	icmp_reflect(struct mbuf *);
-static void	icmp_send(struct mbuf *, struct mbuf *);
+static void icmp_reflect(struct mbuf *);
+static void icmp_send(struct mbuf *, struct mbuf *);
 
-extern	struct protosw inetsw[];
+extern struct protosw inetsw[];
 
 /*
  * Generate an error packet of type error
  * in response to bad packet ip.
  */
-void
-icmp_error(
-	struct mbuf *n,
-	int type,
-	int code,
-	n_long dest,
-	u_int32_t nextmtu)
+void icmp_error(struct mbuf *n, int type, int code, n_long dest, u_int32_t nextmtu)
 {
-	struct ip *oip = mtod(n, struct ip *), *nip;
-	unsigned oiplen;
-	struct icmp *icp;
-	struct mbuf *m;
-	unsigned icmplen;
+    struct ip *oip = mtod(n, struct ip *), *nip;
+    unsigned oiplen;
+    struct icmp *icp;
+    struct mbuf *m;
+    unsigned icmplen;
 
-	/* Expect 32-bit aligned data pointer on strict-align platforms */
-	MBUF_STRICT_DATA_ALIGNMENT_CHECK_32(n);
+    /* Expect 32-bit aligned data pointer on strict-align platforms */
+    MBUF_STRICT_DATA_ALIGNMENT_CHECK_32(n);
 
-	oiplen = IP_VHL_HL(oip->ip_vhl) << 2;
+    oiplen = IP_VHL_HL(oip->ip_vhl) << 2;
 
 #if ICMPPRINTFS
-	if (icmpprintfs)
-		printf("icmp_error(%p, %x, %d)\n", oip, type, code);
+    if (icmpprintfs)
+        printf("icmp_error(%p, %x, %d)\n", oip, type, code);
 #endif
-	if (type != ICMP_REDIRECT)
-		icmpstat.icps_error++;
-	/*
+    if (type != ICMP_REDIRECT)
+        icmpstat.icps_error++;
+    /*
 	 * Don't send error if not the first fragment of message.
 	 * Don't error if the old packet protocol was ICMP
 	 * error message, only known informational types.
 	 */
-	if (oip->ip_off &~ (IP_MF|IP_DF))
-		goto freeit;
-	if (oip->ip_p == IPPROTO_ICMP && type != ICMP_REDIRECT &&
-	  n->m_len >= oiplen + ICMP_MINLEN &&
-	  !ICMP_INFOTYPE(((struct icmp *)(void *)((caddr_t)oip + oiplen))->
-	  icmp_type)) {
-		icmpstat.icps_oldicmp++;
-		goto freeit;
-	}
-	/* Don't send error in response to a multicast or broadcast packet */
-	if (n->m_flags & (M_BCAST|M_MCAST))
-		goto freeit;
-	/*
+    if (oip->ip_off & ~(IP_MF | IP_DF))
+        goto freeit;
+    if (oip->ip_p == IPPROTO_ICMP && type != ICMP_REDIRECT && n->m_len >= oiplen + ICMP_MINLEN &&
+        !ICMP_INFOTYPE(((struct icmp *)(void *)((caddr_t)oip + oiplen))->icmp_type)) {
+        icmpstat.icps_oldicmp++;
+        goto freeit;
+    }
+    /* Don't send error in response to a multicast or broadcast packet */
+    if (n->m_flags & (M_BCAST | M_MCAST))
+        goto freeit;
+    /*
 	 * First, formulate icmp message
 	 */
-	m = m_gethdr(M_DONTWAIT, MT_HEADER);	/* MAC-OK */
-	if (m == NULL)
-		goto freeit;
+    m = m_gethdr(M_DONTWAIT, MT_HEADER); /* MAC-OK */
+    if (m == NULL)
+        goto freeit;
 
-        if (n->m_flags & M_SKIP_FIREWALL) {
-		/* set M_SKIP_FIREWALL to skip firewall check, since we're called from firewall */
-		m->m_flags |= M_SKIP_FIREWALL;
-	}
+    if (n->m_flags & M_SKIP_FIREWALL) {
+        /* set M_SKIP_FIREWALL to skip firewall check, since we're called from firewall */
+        m->m_flags |= M_SKIP_FIREWALL;
+    }
 
 #if CONFIG_MACF_NET
-	mac_mbuf_label_associate_netlayer(n, m);
+    mac_mbuf_label_associate_netlayer(n, m);
 #endif
-	icmplen = min(oiplen + 8, oip->ip_len);
-	if (icmplen < sizeof(struct ip)) {
-		printf("icmp_error: bad length\n");
-		m_free(m);
-		goto freeit;
-	}
-	m->m_len = icmplen + ICMP_MINLEN;
-	MH_ALIGN(m, m->m_len);
-	icp = mtod(m, struct icmp *);
-	if ((u_int)type > ICMP_MAXTYPE)
-		panic("icmp_error");
-	icmpstat.icps_outhist[type]++;
-	icp->icmp_type = type;
-	if (type == ICMP_REDIRECT)
-		icp->icmp_gwaddr.s_addr = dest;
-	else {
-		icp->icmp_void = 0;
-		/*
+    icmplen = min(oiplen + 8, oip->ip_len);
+    if (icmplen < sizeof(struct ip)) {
+        printf("icmp_error: bad length\n");
+        m_free(m);
+        goto freeit;
+    }
+    m->m_len = icmplen + ICMP_MINLEN;
+    MH_ALIGN(m, m->m_len);
+    icp = mtod(m, struct icmp *);
+    if ((u_int)type > ICMP_MAXTYPE)
+        panic("icmp_error");
+    icmpstat.icps_outhist[type]++;
+    icp->icmp_type = type;
+    if (type == ICMP_REDIRECT)
+        icp->icmp_gwaddr.s_addr = dest;
+    else {
+        icp->icmp_void = 0;
+        /*
 		 * The following assignments assume an overlay with the
 		 * zeroed icmp_void field.
 		 */
-		if (type == ICMP_PARAMPROB) {
-			icp->icmp_pptr = code;
-			code = 0;
-		} else if (type == ICMP_UNREACH &&
-		    code == ICMP_UNREACH_NEEDFRAG && nextmtu != 0) {
-			icp->icmp_nextmtu = htons(nextmtu);
-		}
-	}
+        if (type == ICMP_PARAMPROB) {
+            icp->icmp_pptr = code;
+            code = 0;
+        } else if (type == ICMP_UNREACH && code == ICMP_UNREACH_NEEDFRAG && nextmtu != 0) {
+            icp->icmp_nextmtu = htons(nextmtu);
+        }
+    }
 
-	icp->icmp_code = code;
-	m_copydata(n, 0, icmplen, (caddr_t)&icp->icmp_ip);
-	nip = &icp->icmp_ip;
+    icp->icmp_code = code;
+    m_copydata(n, 0, icmplen, (caddr_t)&icp->icmp_ip);
+    nip = &icp->icmp_ip;
 
-	/*
+    /*
 	 * Convert fields to network representation.
 	 */
 #if BYTE_ORDER != BIG_ENDIAN
-	HTONS(nip->ip_len);
-	HTONS(nip->ip_off);
+    HTONS(nip->ip_len);
+    HTONS(nip->ip_off);
 #endif
-	/*
+    /*
 	 * Now, copy old ip header (without options)
 	 * in front of icmp message.
 	 */
-	if (m->m_data - sizeof(struct ip) < m->m_pktdat)
-		panic("icmp len");
-	m->m_data -= sizeof(struct ip);
-	m->m_len += sizeof(struct ip);
-	m->m_pkthdr.len = m->m_len;
-	m->m_pkthdr.rcvif = n->m_pkthdr.rcvif;
-	nip = mtod(m, struct ip *);
-	bcopy((caddr_t)oip, (caddr_t)nip, sizeof(struct ip));
-	nip->ip_len = m->m_len;
-	nip->ip_vhl = IP_VHL_BORING;
-	nip->ip_p = IPPROTO_ICMP;
-	nip->ip_tos = 0;
-	icmp_reflect(m);
+    if (m->m_data - sizeof(struct ip) < m->m_pktdat)
+        panic("icmp len");
+    m->m_data -= sizeof(struct ip);
+    m->m_len += sizeof(struct ip);
+    m->m_pkthdr.len = m->m_len;
+    m->m_pkthdr.rcvif = n->m_pkthdr.rcvif;
+    nip = mtod(m, struct ip *);
+    bcopy((caddr_t)oip, (caddr_t)nip, sizeof(struct ip));
+    nip->ip_len = m->m_len;
+    nip->ip_vhl = IP_VHL_BORING;
+    nip->ip_p = IPPROTO_ICMP;
+    nip->ip_tos = 0;
+    icmp_reflect(m);
 
 freeit:
-	m_freem(n);
+    m_freem(n);
 }
 
-static struct sockaddr_in icmpsrc = { sizeof (struct sockaddr_in), AF_INET, 
-										0 , { 0 }, { 0,0,0,0,0,0,0,0 } };
-static struct sockaddr_in icmpdst = { sizeof (struct sockaddr_in), AF_INET, 
-										0 , { 0 }, { 0,0,0,0,0,0,0,0 } };
-static struct sockaddr_in icmpgw = { sizeof (struct sockaddr_in), AF_INET, 
-										0 , { 0 }, { 0,0,0,0,0,0,0,0 } };
+static struct sockaddr_in icmpsrc = {
+    sizeof(struct sockaddr_in), AF_INET, 0, {0}, {0, 0, 0, 0, 0, 0, 0, 0}};
+static struct sockaddr_in icmpdst = {
+    sizeof(struct sockaddr_in), AF_INET, 0, {0}, {0, 0, 0, 0, 0, 0, 0, 0}};
+static struct sockaddr_in icmpgw = {
+    sizeof(struct sockaddr_in), AF_INET, 0, {0}, {0, 0, 0, 0, 0, 0, 0, 0}};
 
 /*
  * Process a received ICMP message.
  */
-void
-icmp_input(struct mbuf *m, int hlen)
+void icmp_input(struct mbuf *m, int hlen)
 {
-	struct icmp *icp;
-	struct ip *ip = mtod(m, struct ip *);
-	int icmplen;
-	int i;
-	struct in_ifaddr *ia;
-	void (*ctlfunc)(int, struct sockaddr *, void *);
-	int code;
+    struct icmp *icp;
+    struct ip *ip = mtod(m, struct ip *);
+    int icmplen;
+    int i;
+    struct in_ifaddr *ia;
+    void (*ctlfunc)(int, struct sockaddr *, void *);
+    int code;
 
-	/* Expect 32-bit aligned data pointer on strict-align platforms */
-	MBUF_STRICT_DATA_ALIGNMENT_CHECK_32(m);
+    /* Expect 32-bit aligned data pointer on strict-align platforms */
+    MBUF_STRICT_DATA_ALIGNMENT_CHECK_32(m);
 
-	icmplen = ip->ip_len;
+    icmplen = ip->ip_len;
 
-	/*
+    /*
 	 * Locate icmp structure in mbuf, and check
 	 * that not corrupted and of at least minimum length.
 	 */
 #if ICMPPRINTFS
-	if (icmpprintfs) {
-		char buf[MAX_IPv4_STR_LEN];
-		char ipv4str[MAX_IPv4_STR_LEN];
+    if (icmpprintfs) {
+        char buf[MAX_IPv4_STR_LEN];
+        char ipv4str[MAX_IPv4_STR_LEN];
 
-		printf("icmp_input from %s to %s, len %d\n",
-		       inet_ntop(AF_INET, &ip->ip_src, buf, sizeof(buf)),
-		       inet_ntop(AF_INET, &ip->ip_dst, ipv4str, sizeof(ipv4str)),
-		       icmplen);
-	}
+        printf("icmp_input from %s to %s, len %d\n",
+               inet_ntop(AF_INET, &ip->ip_src, buf, sizeof(buf)),
+               inet_ntop(AF_INET, &ip->ip_dst, ipv4str, sizeof(ipv4str)), icmplen);
+    }
 #endif
-	if (icmplen < ICMP_MINLEN) {
-		icmpstat.icps_tooshort++;
-		goto freeit;
-	}
-	i = hlen + min(icmplen, ICMP_ADVLENMIN);
-	if (m->m_len < i && (m = m_pullup(m, i)) == 0)  {
-		icmpstat.icps_tooshort++;
-		return;
-	}
-	ip = mtod(m, struct ip *);
-	m->m_len -= hlen;
-	m->m_data += hlen;
-	icp = mtod(m, struct icmp *);
-	if (in_cksum(m, icmplen)) {
-		icmpstat.icps_checksum++;
-		goto freeit;
-	}
-	m->m_len += hlen;
-	m->m_data -= hlen;
+    if (icmplen < ICMP_MINLEN) {
+        icmpstat.icps_tooshort++;
+        goto freeit;
+    }
+    i = hlen + min(icmplen, ICMP_ADVLENMIN);
+    if (m->m_len < i && (m = m_pullup(m, i)) == 0) {
+        icmpstat.icps_tooshort++;
+        return;
+    }
+    ip = mtod(m, struct ip *);
+    m->m_len -= hlen;
+    m->m_data += hlen;
+    icp = mtod(m, struct icmp *);
+    if (in_cksum(m, icmplen)) {
+        icmpstat.icps_checksum++;
+        goto freeit;
+    }
+    m->m_len += hlen;
+    m->m_data -= hlen;
 
 #if ICMPPRINTFS
-	if (icmpprintfs)
-		printf("icmp_input, type %d code %d\n", icp->icmp_type,
-		    icp->icmp_code);
+    if (icmpprintfs)
+        printf("icmp_input, type %d code %d\n", icp->icmp_type, icp->icmp_code);
 #endif
 
-	/*
+    /*
 	 * Message type specific processing.
 	 */
-	if (icp->icmp_type > ICMP_MAXTYPE)
-		goto raw;
-	icmpstat.icps_inhist[icp->icmp_type]++;
-	code = icp->icmp_code;
-	switch (icp->icmp_type) {
+    if (icp->icmp_type > ICMP_MAXTYPE)
+        goto raw;
+    icmpstat.icps_inhist[icp->icmp_type]++;
+    code = icp->icmp_code;
+    switch (icp->icmp_type) {
 
-	case ICMP_UNREACH:
-		switch (code) {
-			case ICMP_UNREACH_NET:
-			case ICMP_UNREACH_HOST:
-			case ICMP_UNREACH_SRCFAIL:
-			case ICMP_UNREACH_NET_UNKNOWN:
-			case ICMP_UNREACH_HOST_UNKNOWN:
-			case ICMP_UNREACH_ISOLATED:
-			case ICMP_UNREACH_TOSNET:
-			case ICMP_UNREACH_TOSHOST:
-			case ICMP_UNREACH_HOST_PRECEDENCE:
-			case ICMP_UNREACH_PRECEDENCE_CUTOFF:
-				code = PRC_UNREACH_NET;
-				break;
+    case ICMP_UNREACH:
+        switch (code) {
+        case ICMP_UNREACH_NET:
+        case ICMP_UNREACH_HOST:
+        case ICMP_UNREACH_SRCFAIL:
+        case ICMP_UNREACH_NET_UNKNOWN:
+        case ICMP_UNREACH_HOST_UNKNOWN:
+        case ICMP_UNREACH_ISOLATED:
+        case ICMP_UNREACH_TOSNET:
+        case ICMP_UNREACH_TOSHOST:
+        case ICMP_UNREACH_HOST_PRECEDENCE:
+        case ICMP_UNREACH_PRECEDENCE_CUTOFF:
+            code = PRC_UNREACH_NET;
+            break;
 
-			case ICMP_UNREACH_NEEDFRAG:
-				code = PRC_MSGSIZE;
-				break;
+        case ICMP_UNREACH_NEEDFRAG:
+            code = PRC_MSGSIZE;
+            break;
 
-			/*
+        /*
 			 * RFC 1122, Sections 3.2.2.1 and 4.2.3.9.
 			 * Treat subcodes 2,3 as immediate RST
 			 */
-			case ICMP_UNREACH_PROTOCOL:
-			case ICMP_UNREACH_PORT:
-				code = PRC_UNREACH_PORT;
-				break;
+        case ICMP_UNREACH_PROTOCOL:
+        case ICMP_UNREACH_PORT:
+            code = PRC_UNREACH_PORT;
+            break;
 
-			case ICMP_UNREACH_NET_PROHIB:
-			case ICMP_UNREACH_HOST_PROHIB:
-			case ICMP_UNREACH_FILTER_PROHIB:
-				code = PRC_UNREACH_ADMIN_PROHIB;
-				break;
+        case ICMP_UNREACH_NET_PROHIB:
+        case ICMP_UNREACH_HOST_PROHIB:
+        case ICMP_UNREACH_FILTER_PROHIB:
+            code = PRC_UNREACH_ADMIN_PROHIB;
+            break;
 
-			default:
-				goto badcode;
-		}
-		goto deliver;
+        default:
+            goto badcode;
+        }
+        goto deliver;
 
-	case ICMP_TIMXCEED:
-		if (code > 1)
-			goto badcode;
-		code += PRC_TIMXCEED_INTRANS;
-		goto deliver;
+    case ICMP_TIMXCEED:
+        if (code > 1)
+            goto badcode;
+        code += PRC_TIMXCEED_INTRANS;
+        goto deliver;
 
-	case ICMP_PARAMPROB:
-		if (code > 1)
-			goto badcode;
-		code = PRC_PARAMPROB;
-		goto deliver;
+    case ICMP_PARAMPROB:
+        if (code > 1)
+            goto badcode;
+        code = PRC_PARAMPROB;
+        goto deliver;
 
-	case ICMP_SOURCEQUENCH:
-		if (code)
-			goto badcode;
-		code = PRC_QUENCH;
-	deliver:
-		/*
+    case ICMP_SOURCEQUENCH:
+        if (code)
+            goto badcode;
+        code = PRC_QUENCH;
+    deliver:
+        /*
 		 * Problem with datagram; advise higher level routines.
 		 */
-		if (icmplen < ICMP_ADVLENMIN || icmplen < ICMP_ADVLEN(icp) ||
-		    IP_VHL_HL(icp->icmp_ip.ip_vhl) < (sizeof(struct ip) >> 2)) {
-			icmpstat.icps_badlen++;
-			goto freeit;
-		}
+        if (icmplen < ICMP_ADVLENMIN || icmplen < ICMP_ADVLEN(icp) ||
+            IP_VHL_HL(icp->icmp_ip.ip_vhl) < (sizeof(struct ip) >> 2)) {
+            icmpstat.icps_badlen++;
+            goto freeit;
+        }
 
 #if BYTE_ORDER != BIG_ENDIAN
-		NTOHS(icp->icmp_ip.ip_len);
+        NTOHS(icp->icmp_ip.ip_len);
 #endif
 
-		/* Discard ICMP's in response to multicast packets */
-		if (IN_MULTICAST(ntohl(icp->icmp_ip.ip_dst.s_addr)))
-			goto badcode;
+        /* Discard ICMP's in response to multicast packets */
+        if (IN_MULTICAST(ntohl(icp->icmp_ip.ip_dst.s_addr)))
+            goto badcode;
 #if ICMPPRINTFS
-		if (icmpprintfs)
-			printf("deliver to protocol %d\n", icp->icmp_ip.ip_p);
+        if (icmpprintfs)
+            printf("deliver to protocol %d\n", icp->icmp_ip.ip_p);
 #endif
-		icmpsrc.sin_addr = icp->icmp_ip.ip_dst;
+        icmpsrc.sin_addr = icp->icmp_ip.ip_dst;
 
-		/*
+        /*
 		 * XXX if the packet contains [IPv4 AH TCP], we can't make a
 		 * notification to TCP layer.
 		 */
-		ctlfunc = ip_protox[icp->icmp_ip.ip_p]->pr_ctlinput;
-		if (ctlfunc)
-			(*ctlfunc)(code, (struct sockaddr *)&icmpsrc,
-				   (void *)&icp->icmp_ip);
-		break;
+        ctlfunc = ip_protox[icp->icmp_ip.ip_p]->pr_ctlinput;
+        if (ctlfunc)
+            (*ctlfunc)(code, (struct sockaddr *)&icmpsrc, (void *)&icp->icmp_ip);
+        break;
 
-	badcode:
-		icmpstat.icps_badcode++;
-		break;
+    badcode:
+        icmpstat.icps_badcode++;
+        break;
 
-	case ICMP_ECHO:
-		if (!icmpbmcastecho
-		    && (m->m_flags & (M_MCAST | M_BCAST)) != 0) {
-			icmpstat.icps_bmcastecho++;
-			break;
-		}
-		icp->icmp_type = ICMP_ECHOREPLY;
+    case ICMP_ECHO:
+        if (!icmpbmcastecho && (m->m_flags & (M_MCAST | M_BCAST)) != 0) {
+            icmpstat.icps_bmcastecho++;
+            break;
+        }
+        icp->icmp_type = ICMP_ECHOREPLY;
 #if ICMP_BANDLIM
-		if (badport_bandlim(BANDLIM_ICMP_ECHO) < 0)
-			goto freeit;
-		else
+        if (badport_bandlim(BANDLIM_ICMP_ECHO) < 0)
+            goto freeit;
+        else
 #endif
-			goto reflect;
+            goto reflect;
 
-	case ICMP_TSTAMP:
+    case ICMP_TSTAMP:
 
-		if (icmptimestamp == 0)
-			break;
+        if (icmptimestamp == 0)
+            break;
 
-		if (!icmpbmcastecho
-		    && (m->m_flags & (M_MCAST | M_BCAST)) != 0) {
-			icmpstat.icps_bmcasttstamp++;
-			break;
-		}
-		if (icmplen < ICMP_TSLEN) {
-			icmpstat.icps_badlen++;
-			break;
-		}
-		icp->icmp_type = ICMP_TSTAMPREPLY;
-		icp->icmp_rtime = iptime();
-		icp->icmp_ttime = icp->icmp_rtime;	/* bogus, do later! */
+        if (!icmpbmcastecho && (m->m_flags & (M_MCAST | M_BCAST)) != 0) {
+            icmpstat.icps_bmcasttstamp++;
+            break;
+        }
+        if (icmplen < ICMP_TSLEN) {
+            icmpstat.icps_badlen++;
+            break;
+        }
+        icp->icmp_type = ICMP_TSTAMPREPLY;
+        icp->icmp_rtime = iptime();
+        icp->icmp_ttime = icp->icmp_rtime; /* bogus, do later! */
 #if ICMP_BANDLIM
-		if (badport_bandlim(BANDLIM_ICMP_TSTAMP) < 0)
-			goto freeit;
-		else
+        if (badport_bandlim(BANDLIM_ICMP_TSTAMP) < 0)
+            goto freeit;
+        else
 #endif
-			goto reflect;
+            goto reflect;
 
-	case ICMP_MASKREQ:
-		if (icmpmaskrepl == 0)
-			break;
-		/*
+    case ICMP_MASKREQ:
+        if (icmpmaskrepl == 0)
+            break;
+        /*
 		 * We are not able to respond with all ones broadcast
 		 * unless we receive it over a point-to-point interface.
 		 */
-		if (icmplen < ICMP_MASKLEN)
-			break;
-		switch (ip->ip_dst.s_addr) {
+        if (icmplen < ICMP_MASKLEN)
+            break;
+        switch (ip->ip_dst.s_addr) {
 
-		case INADDR_BROADCAST:
-		case INADDR_ANY:
-			icmpdst.sin_addr = ip->ip_src;
-			break;
+        case INADDR_BROADCAST:
+        case INADDR_ANY:
+            icmpdst.sin_addr = ip->ip_src;
+            break;
 
-		default:
-			icmpdst.sin_addr = ip->ip_dst;
-		}
-		ia = (struct in_ifaddr *)ifaof_ifpforaddr(
-			    (struct sockaddr *)&icmpdst, m->m_pkthdr.rcvif);
-		if (ia == 0)
-			break;
-		IFA_LOCK(&ia->ia_ifa);
-		if (ia->ia_ifp == 0) {
-			IFA_UNLOCK(&ia->ia_ifa);
-			IFA_REMREF(&ia->ia_ifa);
-			ia = NULL;
-			break;
-		}
-		icp->icmp_type = ICMP_MASKREPLY;
-		icp->icmp_mask = ia->ia_sockmask.sin_addr.s_addr;
-		if (ip->ip_src.s_addr == 0) {
-			if (ia->ia_ifp->if_flags & IFF_BROADCAST)
-			    ip->ip_src = satosin(&ia->ia_broadaddr)->sin_addr;
-			else if (ia->ia_ifp->if_flags & IFF_POINTOPOINT)
-			    ip->ip_src = satosin(&ia->ia_dstaddr)->sin_addr;
-		}
-		IFA_UNLOCK(&ia->ia_ifa);
-		IFA_REMREF(&ia->ia_ifa);
-reflect:
-		ip->ip_len += hlen;	/* since ip_input deducts this */
-		icmpstat.icps_reflect++;
-		icmpstat.icps_outhist[icp->icmp_type]++;
-		icmp_reflect(m);
-		return;
+        default:
+            icmpdst.sin_addr = ip->ip_dst;
+        }
+        ia = (struct in_ifaddr *)ifaof_ifpforaddr((struct sockaddr *)&icmpdst, m->m_pkthdr.rcvif);
+        if (ia == 0)
+            break;
+        IFA_LOCK(&ia->ia_ifa);
+        if (ia->ia_ifp == 0) {
+            IFA_UNLOCK(&ia->ia_ifa);
+            IFA_REMREF(&ia->ia_ifa);
+            ia = NULL;
+            break;
+        }
+        icp->icmp_type = ICMP_MASKREPLY;
+        icp->icmp_mask = ia->ia_sockmask.sin_addr.s_addr;
+        if (ip->ip_src.s_addr == 0) {
+            if (ia->ia_ifp->if_flags & IFF_BROADCAST)
+                ip->ip_src = satosin(&ia->ia_broadaddr)->sin_addr;
+            else if (ia->ia_ifp->if_flags & IFF_POINTOPOINT)
+                ip->ip_src = satosin(&ia->ia_dstaddr)->sin_addr;
+        }
+        IFA_UNLOCK(&ia->ia_ifa);
+        IFA_REMREF(&ia->ia_ifa);
+    reflect:
+        ip->ip_len += hlen; /* since ip_input deducts this */
+        icmpstat.icps_reflect++;
+        icmpstat.icps_outhist[icp->icmp_type]++;
+        icmp_reflect(m);
+        return;
 
-	case ICMP_REDIRECT:
-		if (log_redirect) {
-			u_int32_t src, dst, gw;
+    case ICMP_REDIRECT:
+        if (log_redirect) {
+            u_int32_t src, dst, gw;
 
-			src = ntohl(ip->ip_src.s_addr);
-			dst = ntohl(icp->icmp_ip.ip_dst.s_addr);
-			gw = ntohl(icp->icmp_gwaddr.s_addr);
-			printf("icmp redirect from %d.%d.%d.%d: "
-			       "%d.%d.%d.%d => %d.%d.%d.%d\n",
-			       (int)(src >> 24), (int)((src >> 16) & 0xff),
-			       (int)((src >> 8) & 0xff), (int)(src & 0xff),
-			       (int)(dst >> 24), (int)((dst >> 16) & 0xff),
-			       (int)((dst >> 8) & 0xff), (int)(dst & 0xff),
-			       (int)(gw >> 24), (int)((gw >> 16) & 0xff),
-			       (int)((gw >> 8) & 0xff), (int)(gw & 0xff));
-		}
-		if (drop_redirect)
-			break;
-		if (code > 3)
-			goto badcode;
-		if (icmplen < ICMP_ADVLENMIN || icmplen < ICMP_ADVLEN(icp) ||
-		    IP_VHL_HL(icp->icmp_ip.ip_vhl) < (sizeof(struct ip) >> 2)) {
-			icmpstat.icps_badlen++;
-			break;
-		}
-		/*
+            src = ntohl(ip->ip_src.s_addr);
+            dst = ntohl(icp->icmp_ip.ip_dst.s_addr);
+            gw = ntohl(icp->icmp_gwaddr.s_addr);
+            printf("icmp redirect from %d.%d.%d.%d: "
+                   "%d.%d.%d.%d => %d.%d.%d.%d\n",
+                   (int)(src >> 24), (int)((src >> 16) & 0xff), (int)((src >> 8) & 0xff),
+                   (int)(src & 0xff), (int)(dst >> 24), (int)((dst >> 16) & 0xff),
+                   (int)((dst >> 8) & 0xff), (int)(dst & 0xff), (int)(gw >> 24),
+                   (int)((gw >> 16) & 0xff), (int)((gw >> 8) & 0xff), (int)(gw & 0xff));
+        }
+        if (drop_redirect)
+            break;
+        if (code > 3)
+            goto badcode;
+        if (icmplen < ICMP_ADVLENMIN || icmplen < ICMP_ADVLEN(icp) ||
+            IP_VHL_HL(icp->icmp_ip.ip_vhl) < (sizeof(struct ip) >> 2)) {
+            icmpstat.icps_badlen++;
+            break;
+        }
+        /*
 		 * Short circuit routing redirects to force
 		 * immediate change in the kernel's routing
 		 * tables.  The message is also handed to anyone
 		 * listening on a raw socket (e.g. the routing
 		 * daemon for use in updating its tables).
 		 */
-		icmpgw.sin_addr = ip->ip_src;
-		icmpdst.sin_addr = icp->icmp_gwaddr;
-#if	ICMPPRINTFS
-		if (icmpprintfs) {
-			char buf[MAX_IPv4_STR_LEN];
+        icmpgw.sin_addr = ip->ip_src;
+        icmpdst.sin_addr = icp->icmp_gwaddr;
+#if ICMPPRINTFS
+        if (icmpprintfs) {
+            char buf[MAX_IPv4_STR_LEN];
 
-			printf("redirect dst %s to %s\n",
-			       inet_ntop(AF_INET, &icp->icmp_ip.ip_dst, buf, sizeof(buf)),
-			       inet_ntop(AF_INET, &icp->icmp_gwaddr, ipv4str,
-			       			 sizeof(ipv4str)));
-		}
+            printf("redirect dst %s to %s\n",
+                   inet_ntop(AF_INET, &icp->icmp_ip.ip_dst, buf, sizeof(buf)),
+                   inet_ntop(AF_INET, &icp->icmp_gwaddr, ipv4str, sizeof(ipv4str)));
+        }
 #endif
-		icmpsrc.sin_addr = icp->icmp_ip.ip_dst;
-		rtredirect(m->m_pkthdr.rcvif, (struct sockaddr *)&icmpsrc,
-		  (struct sockaddr *)&icmpdst, NULL, RTF_GATEWAY | RTF_HOST,
-		  (struct sockaddr *)&icmpgw, NULL);
-		pfctlinput(PRC_REDIRECT_HOST, (struct sockaddr *)&icmpsrc);
+        icmpsrc.sin_addr = icp->icmp_ip.ip_dst;
+        rtredirect(m->m_pkthdr.rcvif, (struct sockaddr *)&icmpsrc, (struct sockaddr *)&icmpdst,
+                   NULL, RTF_GATEWAY | RTF_HOST, (struct sockaddr *)&icmpgw, NULL);
+        pfctlinput(PRC_REDIRECT_HOST, (struct sockaddr *)&icmpsrc);
 #if IPSEC
-		key_sa_routechange((struct sockaddr *)&icmpsrc);
+        key_sa_routechange((struct sockaddr *)&icmpsrc);
 #endif
-		break;
+        break;
 
-	/*
+    /*
 	 * No kernel processing for the following;
 	 * just fall through to send to raw listener.
 	 */
-	case ICMP_ECHOREPLY:
-	case ICMP_ROUTERADVERT:
-	case ICMP_ROUTERSOLICIT:
-	case ICMP_TSTAMPREPLY:
-	case ICMP_IREQREPLY:
-	case ICMP_MASKREPLY:
-	default:
-		break;
-	}
+    case ICMP_ECHOREPLY:
+    case ICMP_ROUTERADVERT:
+    case ICMP_ROUTERSOLICIT:
+    case ICMP_TSTAMPREPLY:
+    case ICMP_IREQREPLY:
+    case ICMP_MASKREPLY:
+    default:
+        break;
+    }
 
 raw:
-	rip_input(m, hlen);
-	return;
+    rip_input(m, hlen);
+    return;
 
 freeit:
-	m_freem(m);
+    m_freem(m);
 }
 
 /*
  * Reflect the ip packet back to the source
  */
-static void
-icmp_reflect(struct mbuf *m)
+static void icmp_reflect(struct mbuf *m)
 {
-	struct ip *ip = mtod(m, struct ip *);
-	struct in_ifaddr *ia;
-	struct in_addr t;
-	struct mbuf *opts = NULL;
-	int optlen = (IP_VHL_HL(ip->ip_vhl) << 2) - sizeof(struct ip);
+    struct ip *ip = mtod(m, struct ip *);
+    struct in_ifaddr *ia;
+    struct in_addr t;
+    struct mbuf *opts = NULL;
+    int optlen = (IP_VHL_HL(ip->ip_vhl) << 2) - sizeof(struct ip);
 
-	if (!in_canforward(ip->ip_src) &&
-	    ((ntohl(ip->ip_src.s_addr) & IN_CLASSA_NET) !=
-	     (IN_LOOPBACKNET << IN_CLASSA_NSHIFT))) {
-		m_freem(m);	/* Bad return address */
-		goto done;	/* Ip_output() will check for broadcast */
-	}
-	t = ip->ip_dst;
-	ip->ip_dst = ip->ip_src;
-	/*
+    if (!in_canforward(ip->ip_src) &&
+        ((ntohl(ip->ip_src.s_addr) & IN_CLASSA_NET) != (IN_LOOPBACKNET << IN_CLASSA_NSHIFT))) {
+        m_freem(m); /* Bad return address */
+        goto done;  /* Ip_output() will check for broadcast */
+    }
+    t = ip->ip_dst;
+    ip->ip_dst = ip->ip_src;
+    /*
 	 * If the incoming packet was addressed directly to us,
 	 * use dst as the src for the reply.  Otherwise (broadcast
 	 * or anonymous), use the address which corresponds
 	 * to the incoming interface.
 	 */
-	lck_rw_lock_shared(in_ifaddr_rwlock);
-	TAILQ_FOREACH(ia, INADDR_HASH(t.s_addr), ia_hash) {
-		IFA_LOCK(&ia->ia_ifa);
-		if (t.s_addr == IA_SIN(ia)->sin_addr.s_addr) {
-			IFA_ADDREF_LOCKED(&ia->ia_ifa);
-			IFA_UNLOCK(&ia->ia_ifa);
-			goto match;
-		}
-		IFA_UNLOCK(&ia->ia_ifa);
-	}
-	/*
+    lck_rw_lock_shared(in_ifaddr_rwlock);
+    TAILQ_FOREACH (ia, INADDR_HASH(t.s_addr), ia_hash) {
+        IFA_LOCK(&ia->ia_ifa);
+        if (t.s_addr == IA_SIN(ia)->sin_addr.s_addr) {
+            IFA_ADDREF_LOCKED(&ia->ia_ifa);
+            IFA_UNLOCK(&ia->ia_ifa);
+            goto match;
+        }
+        IFA_UNLOCK(&ia->ia_ifa);
+    }
+    /*
 	 * Slow path; check for broadcast addresses.  Find a source
 	 * IP address to use when replying to the broadcast request;
 	 * let IP handle the source interface selection work.
 	 */
-	for (ia = in_ifaddrhead.tqh_first; ia; ia = ia->ia_link.tqe_next) {
-		IFA_LOCK(&ia->ia_ifa);
-		if (ia->ia_ifp && (ia->ia_ifp->if_flags & IFF_BROADCAST) &&
-		    t.s_addr == satosin(&ia->ia_broadaddr)->sin_addr.s_addr) {
-			IFA_ADDREF_LOCKED(&ia->ia_ifa);
-			IFA_UNLOCK(&ia->ia_ifa);
-			break;
-		}
-		IFA_UNLOCK(&ia->ia_ifa);
-	}
+    for (ia = in_ifaddrhead.tqh_first; ia; ia = ia->ia_link.tqe_next) {
+        IFA_LOCK(&ia->ia_ifa);
+        if (ia->ia_ifp && (ia->ia_ifp->if_flags & IFF_BROADCAST) &&
+            t.s_addr == satosin(&ia->ia_broadaddr)->sin_addr.s_addr) {
+            IFA_ADDREF_LOCKED(&ia->ia_ifa);
+            IFA_UNLOCK(&ia->ia_ifa);
+            break;
+        }
+        IFA_UNLOCK(&ia->ia_ifa);
+    }
 match:
-	lck_rw_done(in_ifaddr_rwlock);
-	icmpdst.sin_addr = t;
-	if ((ia == (struct in_ifaddr *)0) && m->m_pkthdr.rcvif)
-		ia = (struct in_ifaddr *)ifaof_ifpforaddr(
-			(struct sockaddr *)&icmpdst, m->m_pkthdr.rcvif);
-	/*
+    lck_rw_done(in_ifaddr_rwlock);
+    icmpdst.sin_addr = t;
+    if ((ia == (struct in_ifaddr *)0) && m->m_pkthdr.rcvif)
+        ia = (struct in_ifaddr *)ifaof_ifpforaddr((struct sockaddr *)&icmpdst, m->m_pkthdr.rcvif);
+    /*
 	 * The following happens if the packet was not addressed to us,
 	 * and was received on an interface with no IP address.
 	 */
-	if (ia == (struct in_ifaddr *)0) {
-		lck_rw_lock_shared(in_ifaddr_rwlock);
-		ia = in_ifaddrhead.tqh_first;
-		if (ia == (struct in_ifaddr *)0) {/* no address yet, bail out */
-			lck_rw_done(in_ifaddr_rwlock);
-			m_freem(m);
-			goto done;
-		}
-		IFA_ADDREF(&ia->ia_ifa);
-		lck_rw_done(in_ifaddr_rwlock);
-	}
+    if (ia == (struct in_ifaddr *)0) {
+        lck_rw_lock_shared(in_ifaddr_rwlock);
+        ia = in_ifaddrhead.tqh_first;
+        if (ia == (struct in_ifaddr *)0) { /* no address yet, bail out */
+            lck_rw_done(in_ifaddr_rwlock);
+            m_freem(m);
+            goto done;
+        }
+        IFA_ADDREF(&ia->ia_ifa);
+        lck_rw_done(in_ifaddr_rwlock);
+    }
 #if CONFIG_MACF_NET
-	mac_netinet_icmp_reply(m);
+    mac_netinet_icmp_reply(m);
 #endif
-	IFA_LOCK_SPIN(&ia->ia_ifa);
-	t = IA_SIN(ia)->sin_addr;
-	IFA_UNLOCK(&ia->ia_ifa);
-	ip->ip_src = t;
-	ip->ip_ttl = ip_defttl;
-	IFA_REMREF(&ia->ia_ifa);
-	ia = NULL;
+    IFA_LOCK_SPIN(&ia->ia_ifa);
+    t = IA_SIN(ia)->sin_addr;
+    IFA_UNLOCK(&ia->ia_ifa);
+    ip->ip_src = t;
+    ip->ip_ttl = ip_defttl;
+    IFA_REMREF(&ia->ia_ifa);
+    ia = NULL;
 
-	if (optlen > 0) {
-		u_char *cp;
-		int opt, cnt;
-		u_int len;
+    if (optlen > 0) {
+        u_char *cp;
+        int opt, cnt;
+        u_int len;
 
-		/*
+        /*
 		 * Retrieve any source routing from the incoming packet;
 		 * add on any record-route or timestamp options.
 		 */
-		cp = (u_char *) (ip + 1);
-		if ((opts = ip_srcroute()) == 0 &&
-		    (opts = m_gethdr(M_DONTWAIT, MT_HEADER))) {	/* MAC-OK */
-			opts->m_len = sizeof(struct in_addr);
-			mtod(opts, struct in_addr *)->s_addr = 0;
-		}
-		if (opts) {
+        cp = (u_char *)(ip + 1);
+        if ((opts = ip_srcroute()) == 0 && (opts = m_gethdr(M_DONTWAIT, MT_HEADER))) { /* MAC-OK */
+            opts->m_len = sizeof(struct in_addr);
+            mtod(opts, struct in_addr *)->s_addr = 0;
+        }
+        if (opts) {
 #if ICMPPRINTFS
-		    if (icmpprintfs)
-			    printf("icmp_reflect optlen %d rt %d => ",
-				optlen, opts->m_len);
+            if (icmpprintfs)
+                printf("icmp_reflect optlen %d rt %d => ", optlen, opts->m_len);
 #endif
-		    for (cnt = optlen; cnt > 0; cnt -= len, cp += len) {
-			    opt = cp[IPOPT_OPTVAL];
-			    if (opt == IPOPT_EOL)
-				    break;
-			    if (opt == IPOPT_NOP)
-				    len = 1;
-			    else {
-				    if (cnt < IPOPT_OLEN + sizeof(*cp))
-					    break;
-				    len = cp[IPOPT_OLEN];
-				    if (len < IPOPT_OLEN + sizeof(*cp) ||
-				        len > cnt)
-					    break;
-			    }
-			    /*
+            for (cnt = optlen; cnt > 0; cnt -= len, cp += len) {
+                opt = cp[IPOPT_OPTVAL];
+                if (opt == IPOPT_EOL)
+                    break;
+                if (opt == IPOPT_NOP)
+                    len = 1;
+                else {
+                    if (cnt < IPOPT_OLEN + sizeof(*cp))
+                        break;
+                    len = cp[IPOPT_OLEN];
+                    if (len < IPOPT_OLEN + sizeof(*cp) || len > cnt)
+                        break;
+                }
+                /*
 			     * Should check for overflow, but it "can't happen"
 			     */
-			    if (opt == IPOPT_RR || opt == IPOPT_TS ||
-				opt == IPOPT_SECURITY) {
-				    bcopy((caddr_t)cp,
-					mtod(opts, caddr_t) + opts->m_len, len);
-				    opts->m_len += len;
-			    }
-		    }
-		    /* Terminate & pad, if necessary */
-		    cnt = opts->m_len % 4;
-		    if (cnt) {
-			    for (; cnt < 4; cnt++) {
-				    *(mtod(opts, caddr_t) + opts->m_len) =
-					IPOPT_EOL;
-				    opts->m_len++;
-			    }
-		    }
+                if (opt == IPOPT_RR || opt == IPOPT_TS || opt == IPOPT_SECURITY) {
+                    bcopy((caddr_t)cp, mtod(opts, caddr_t) + opts->m_len, len);
+                    opts->m_len += len;
+                }
+            }
+            /* Terminate & pad, if necessary */
+            cnt = opts->m_len % 4;
+            if (cnt) {
+                for (; cnt < 4; cnt++) {
+                    *(mtod(opts, caddr_t) + opts->m_len) = IPOPT_EOL;
+                    opts->m_len++;
+                }
+            }
 #if ICMPPRINTFS
-		    if (icmpprintfs)
-			    printf("%d\n", opts->m_len);
+            if (icmpprintfs)
+                printf("%d\n", opts->m_len);
 #endif
-		}
-		/*
+        }
+        /*
 		 * Now strip out original options by copying rest of first
 		 * mbuf's data back, and adjust the IP length.
 		 */
-		ip->ip_len -= optlen;
-		ip->ip_vhl = IP_VHL_BORING;
-		m->m_len -= optlen;
-		if (m->m_flags & M_PKTHDR)
-			m->m_pkthdr.len -= optlen;
-		optlen += sizeof(struct ip);
-		bcopy((caddr_t)ip + optlen, (caddr_t)(ip + 1),
-			 (unsigned)(m->m_len - sizeof(struct ip)));
-	}
-	m->m_flags &= ~(M_BCAST|M_MCAST);
-	icmp_send(m, opts);
+        ip->ip_len -= optlen;
+        ip->ip_vhl = IP_VHL_BORING;
+        m->m_len -= optlen;
+        if (m->m_flags & M_PKTHDR)
+            m->m_pkthdr.len -= optlen;
+        optlen += sizeof(struct ip);
+        bcopy((caddr_t)ip + optlen, (caddr_t)(ip + 1), (unsigned)(m->m_len - sizeof(struct ip)));
+    }
+    m->m_flags &= ~(M_BCAST | M_MCAST);
+    icmp_send(m, opts);
 done:
-	if (opts)
-		(void)m_free(opts);
+    if (opts)
+        (void)m_free(opts);
 }
 
 /*
  * Send an icmp packet back to the ip level,
  * after supplying a checksum.
  */
-static void
-icmp_send(struct mbuf *m, struct mbuf *opts)
+static void icmp_send(struct mbuf *m, struct mbuf *opts)
 {
-	struct ip *ip = mtod(m, struct ip *);
-	int hlen;
-	struct icmp *icp;
-	struct route ro;
-	struct ip_out_args ipoa = { IFSCOPE_NONE, { 0 },
-	    IPOAF_SELECT_SRCIF | IPOAF_BOUND_SRCADDR };
+    struct ip *ip = mtod(m, struct ip *);
+    int hlen;
+    struct icmp *icp;
+    struct route ro;
+    struct ip_out_args ipoa = {IFSCOPE_NONE, {0}, IPOAF_SELECT_SRCIF | IPOAF_BOUND_SRCADDR};
 
-	if ((m->m_flags & M_PKTHDR) && m->m_pkthdr.rcvif != NULL) {
-		ipoa.ipoa_boundif = m->m_pkthdr.rcvif->if_index;
-		ipoa.ipoa_flags |= IPOAF_BOUND_IF;
-	}
+    if ((m->m_flags & M_PKTHDR) && m->m_pkthdr.rcvif != NULL) {
+        ipoa.ipoa_boundif = m->m_pkthdr.rcvif->if_index;
+        ipoa.ipoa_flags |= IPOAF_BOUND_IF;
+    }
 
-	hlen = IP_VHL_HL(ip->ip_vhl) << 2;
-	m->m_data += hlen;
-	m->m_len -= hlen;
-	icp = mtod(m, struct icmp *);
-	icp->icmp_cksum = 0;
-	icp->icmp_cksum = in_cksum(m, ip->ip_len - hlen);
-	m->m_data -= hlen;
-	m->m_len += hlen;
-	m->m_pkthdr.rcvif = NULL;
-	m->m_pkthdr.csum_data = 0;
-	m->m_pkthdr.csum_flags = 0;
+    hlen = IP_VHL_HL(ip->ip_vhl) << 2;
+    m->m_data += hlen;
+    m->m_len -= hlen;
+    icp = mtod(m, struct icmp *);
+    icp->icmp_cksum = 0;
+    icp->icmp_cksum = in_cksum(m, ip->ip_len - hlen);
+    m->m_data -= hlen;
+    m->m_len += hlen;
+    m->m_pkthdr.rcvif = NULL;
+    m->m_pkthdr.csum_data = 0;
+    m->m_pkthdr.csum_flags = 0;
 #if ICMPPRINTFS
-	if (icmpprintfs) {
-		char buf[MAX_IPv4_STR_LEN];
-		char ipv4str[MAX_IPv4_STR_LEN];
+    if (icmpprintfs) {
+        char buf[MAX_IPv4_STR_LEN];
+        char ipv4str[MAX_IPv4_STR_LEN];
 
-		printf("icmp_send dst %s src %s\n",
-		       inet_ntop(AF_INET, &ip->ip_dst, buf, sizeof(buf)),
-		       inet_ntop(AF_INET, &ip->ip_src, ipv4str, sizeof(ipv4str)));
-	}
+        printf("icmp_send dst %s src %s\n", inet_ntop(AF_INET, &ip->ip_dst, buf, sizeof(buf)),
+               inet_ntop(AF_INET, &ip->ip_src, ipv4str, sizeof(ipv4str)));
+    }
 #endif
-	bzero(&ro, sizeof ro);
-	(void) ip_output(m, opts, &ro, IP_OUTARGS, NULL, &ipoa);
-	if (ro.ro_rt)
-		rtfree(ro.ro_rt);
+    bzero(&ro, sizeof ro);
+    (void)ip_output(m, opts, &ro, IP_OUTARGS, NULL, &ipoa);
+    if (ro.ro_rt)
+        rtfree(ro.ro_rt);
 }
 
-n_time
-iptime(void)
+n_time iptime(void)
 {
-	struct timeval atv;
-	u_int32_t t;
+    struct timeval atv;
+    u_int32_t t;
 
-	microtime(&atv);
-	t = (atv.tv_sec % (24*60*60)) * 1000 + atv.tv_usec / 1000;
-	return (htonl(t));
+    microtime(&atv);
+    t = (atv.tv_sec % (24 * 60 * 60)) * 1000 + atv.tv_usec / 1000;
+    return (htonl(t));
 }
 
 #if 1
@@ -863,35 +825,31 @@ iptime(void)
  * given current value MTU.  If DIR is less than zero, a larger plateau
  * is returned; otherwise, a smaller value is returned.
  */
-int
-ip_next_mtu(int mtu, int dir)
+int ip_next_mtu(int mtu, int dir)
 {
-	static int mtutab[] = {
-		65535, 32000, 17914, 8166, 4352, 2002, 1492, 1006, 508, 296,
-		68, 0
-	};
-	int i;
+    static int mtutab[] = {65535, 32000, 17914, 8166, 4352, 2002, 1492, 1006, 508, 296, 68, 0};
+    int i;
 
-	for (i = 0; i < (sizeof mtutab) / (sizeof mtutab[0]); i++) {
-		if (mtu >= mtutab[i])
-			break;
-	}
+    for (i = 0; i < (sizeof mtutab) / (sizeof mtutab[0]); i++) {
+        if (mtu >= mtutab[i])
+            break;
+    }
 
-	if (dir < 0) {
-		if (i == 0) {
-			return 0;
-		} else {
-			return mtutab[i - 1];
-		}
-	} else {
-		if (mtutab[i] == 0) {
-			return 0;
-		} else if(mtu > mtutab[i]) {
-			return mtutab[i];
-		} else {
-			return mtutab[i + 1];
-		}
-	}
+    if (dir < 0) {
+        if (i == 0) {
+            return 0;
+        } else {
+            return mtutab[i - 1];
+        }
+    } else {
+        if (mtutab[i] == 0) {
+            return 0;
+        } else if (mtu > mtutab[i]) {
+            return mtutab[i];
+        } else {
+            return mtutab[i + 1];
+        }
+    }
 }
 #endif
 
@@ -916,59 +874,52 @@ ip_next_mtu(int mtu, int dir)
  *	delay with more complex code.
  */
 
-int
-badport_bandlim(int which)
+int badport_bandlim(int which)
 {
-	static struct timeval lticks[BANDLIM_MAX + 1];
-	static int lpackets[BANDLIM_MAX + 1];
-	struct timeval time;
-	int secs;
+    static struct timeval lticks[BANDLIM_MAX + 1];
+    static int lpackets[BANDLIM_MAX + 1];
+    struct timeval time;
+    int secs;
 
-	const char *bandlimittype[] = {
-		"Limiting icmp unreach response",
-		"Limiting icmp ping response",
-		"Limiting icmp tstamp response",
-		"Limiting closed port RST response",
-		"Limiting open port RST response"
-		};
+    const char *bandlimittype[] = {"Limiting icmp unreach response", "Limiting icmp ping response",
+                                   "Limiting icmp tstamp response",
+                                   "Limiting closed port RST response",
+                                   "Limiting open port RST response"};
 
-	/*
+    /*
 	 * Return ok status if feature disabled or argument out of
 	 * ranage.
 	 */
 
-	if (icmplim <= 0 || which > BANDLIM_MAX || which < 0)
-		return(0);
+    if (icmplim <= 0 || which > BANDLIM_MAX || which < 0)
+        return (0);
 
-	getmicrouptime(&time);
+    getmicrouptime(&time);
 
- 	secs = time.tv_sec - lticks[which].tv_sec ;
-			
-	/*
+    secs = time.tv_sec - lticks[which].tv_sec;
+
+    /*
 	 * reset stats when cumulative delta exceeds one second.
 	 */
 
-	if ((secs > 1) || (secs == 1 && (lticks[which].tv_usec > time.tv_usec))) { 
-		if (lpackets[which] > icmplim) {
-			printf("%s from %d to %d packets per second\n",
-				bandlimittype[which],
-				lpackets[which],
-				icmplim
-			);
-		}
-		lticks[which].tv_sec = time.tv_sec;
-		lticks[which].tv_usec = time.tv_usec;
-		lpackets[which] = 0;
-	}
+    if ((secs > 1) || (secs == 1 && (lticks[which].tv_usec > time.tv_usec))) {
+        if (lpackets[which] > icmplim) {
+            printf("%s from %d to %d packets per second\n", bandlimittype[which], lpackets[which],
+                   icmplim);
+        }
+        lticks[which].tv_sec = time.tv_sec;
+        lticks[which].tv_usec = time.tv_usec;
+        lpackets[which] = 0;
+    }
 
-	/*
+    /*
 	 * bump packet count
 	 */
 
-	if (++lpackets[which] > icmplim) {
-		return(-1);
-	}
-	return(0);
+    if (++lpackets[which] > icmplim) {
+        return (-1);
+    }
+    return (0);
 }
 
 #endif
@@ -982,8 +933,8 @@ badport_bandlim(int which)
  * - limited socket options
  */
 
-#include <netinet/ip_icmp.h>
-#include <netinet/in_pcb.h>
+    #include <netinet/ip_icmp.h>
+    #include <netinet/in_pcb.h>
 
 extern struct domain inetdomain;
 extern u_int32_t rip_sendspace;
@@ -997,185 +948,182 @@ int rip_detach(struct socket *);
 int rip_disconnect(struct socket *);
 int rip_shutdown(struct socket *);
 
-__private_extern__ int icmp_dgram_send(struct socket *so, int flags, struct mbuf *m, struct sockaddr *nam, struct mbuf *control, struct proc *p);
+__private_extern__ int icmp_dgram_send(struct socket *so, int flags, struct mbuf *m,
+                                       struct sockaddr *nam, struct mbuf *control, struct proc *p);
 __private_extern__ int icmp_dgram_attach(struct socket *so, int proto, struct proc *p);
 __private_extern__ int icmp_dgram_ctloutput(struct socket *so, struct sockopt *sopt);
 
 __private_extern__ struct pr_usrreqs icmp_dgram_usrreqs = {
-        rip_abort, pru_accept_notsupp, icmp_dgram_attach, rip_bind, rip_connect,
-        pru_connect2_notsupp, in_control, rip_detach, rip_disconnect,
-        pru_listen_notsupp, in_setpeeraddr, pru_rcvd_notsupp,
-        pru_rcvoob_notsupp, icmp_dgram_send, pru_sense_null, rip_shutdown,
-        in_setsockaddr, sosend, soreceive, pru_sopoll_notsupp
-};
+    rip_abort,          pru_accept_notsupp, icmp_dgram_attach,
+    rip_bind,           rip_connect,        pru_connect2_notsupp,
+    in_control,         rip_detach,         rip_disconnect,
+    pru_listen_notsupp, in_setpeeraddr,     pru_rcvd_notsupp,
+    pru_rcvoob_notsupp, icmp_dgram_send,    pru_sense_null,
+    rip_shutdown,       in_setsockaddr,     sosend,
+    soreceive,          pru_sopoll_notsupp};
 
 /* Like rip_attach but without root privilege enforcement */
-__private_extern__ int
-icmp_dgram_attach(struct socket *so, __unused int proto, struct proc *p)
+__private_extern__ int icmp_dgram_attach(struct socket *so, __unused int proto, struct proc *p)
 {
-        struct inpcb *inp;
-        int error;
+    struct inpcb *inp;
+    int error;
 
-        inp = sotoinpcb(so);
-        if (inp)
-                panic("icmp_dgram_attach");
+    inp = sotoinpcb(so);
+    if (inp)
+        panic("icmp_dgram_attach");
 
-        error = soreserve(so, rip_sendspace, rip_recvspace);
-        if (error)
-                return error;
-        error = in_pcballoc(so, &ripcbinfo, p);
-        if (error)
-                return error;
-        inp = (struct inpcb *)so->so_pcb;       
-        inp->inp_vflag |= INP_IPV4;
-        inp->inp_ip_p = IPPROTO_ICMP;
-        inp->inp_ip_ttl = ip_defttl;
-        return 0;
+    error = soreserve(so, rip_sendspace, rip_recvspace);
+    if (error)
+        return error;
+    error = in_pcballoc(so, &ripcbinfo, p);
+    if (error)
+        return error;
+    inp = (struct inpcb *)so->so_pcb;
+    inp->inp_vflag |= INP_IPV4;
+    inp->inp_ip_p = IPPROTO_ICMP;
+    inp->inp_ip_ttl = ip_defttl;
+    return 0;
 }
 
 /*
  * Raw IP socket option processing.
  */
-__private_extern__ int
-icmp_dgram_ctloutput(struct socket *so, struct sockopt *sopt)
+__private_extern__ int icmp_dgram_ctloutput(struct socket *so, struct sockopt *sopt)
 {
-	int	error;
+    int error;
 
-	if (sopt->sopt_level != IPPROTO_IP)
-		return (EINVAL);
+    if (sopt->sopt_level != IPPROTO_IP)
+        return (EINVAL);
 
-	switch (sopt->sopt_name) {
-		case IP_OPTIONS:
-		case IP_HDRINCL:
-		case IP_TOS:
-		case IP_TTL:
-		case IP_RECVOPTS:
-		case IP_RECVRETOPTS:
-		case IP_RECVDSTADDR:
-		case IP_RETOPTS:
-		case IP_MULTICAST_IF:
-		case IP_MULTICAST_IFINDEX:
-		case IP_MULTICAST_TTL:
-		case IP_MULTICAST_LOOP:
-		case IP_ADD_MEMBERSHIP:
-		case IP_DROP_MEMBERSHIP:
-		case IP_MULTICAST_VIF:
-		case IP_PORTRANGE:
-		case IP_RECVIF:
-		case IP_IPSEC_POLICY:
-		case IP_STRIPHDR:
-		case IP_RECVTTL:
-		case IP_BOUND_IF:
-#if CONFIG_FORCE_OUT_IFP
-                case IP_FORCE_OUT_IFP:
-#endif
-		case IP_NO_IFT_CELLULAR:
-			error = rip_ctloutput(so, sopt);
-			break;
+    switch (sopt->sopt_name) {
+    case IP_OPTIONS:
+    case IP_HDRINCL:
+    case IP_TOS:
+    case IP_TTL:
+    case IP_RECVOPTS:
+    case IP_RECVRETOPTS:
+    case IP_RECVDSTADDR:
+    case IP_RETOPTS:
+    case IP_MULTICAST_IF:
+    case IP_MULTICAST_IFINDEX:
+    case IP_MULTICAST_TTL:
+    case IP_MULTICAST_LOOP:
+    case IP_ADD_MEMBERSHIP:
+    case IP_DROP_MEMBERSHIP:
+    case IP_MULTICAST_VIF:
+    case IP_PORTRANGE:
+    case IP_RECVIF:
+    case IP_IPSEC_POLICY:
+    case IP_STRIPHDR:
+    case IP_RECVTTL:
+    case IP_BOUND_IF:
+    #if CONFIG_FORCE_OUT_IFP
+    case IP_FORCE_OUT_IFP:
+    #endif
+    case IP_NO_IFT_CELLULAR:
+        error = rip_ctloutput(so, sopt);
+        break;
 
-		default:
-			error = EINVAL;
-			break;
-	}
+    default:
+        error = EINVAL;
+        break;
+    }
 
-	return (error);
+    return (error);
 }
 
-__private_extern__ int
-icmp_dgram_send(struct socket *so, int flags, struct mbuf *m, struct sockaddr *nam,
-         struct mbuf *control, struct proc *p)
+__private_extern__ int icmp_dgram_send(struct socket *so, int flags, struct mbuf *m,
+                                       struct sockaddr *nam, struct mbuf *control, struct proc *p)
 {
-	struct ip *ip;
-	struct inpcb *inp = sotoinpcb(so);
-	int hlen;
-	struct icmp *icp;
-        struct in_ifaddr *ia = NULL;
-	int icmplen;
+    struct ip *ip;
+    struct inpcb *inp = sotoinpcb(so);
+    int hlen;
+    struct icmp *icp;
+    struct in_ifaddr *ia = NULL;
+    int icmplen;
 
-	if ((inp->inp_flags & INP_HDRINCL) != 0) {
-		/* Expect 32-bit aligned data pointer on strict-align platforms */
-		MBUF_STRICT_DATA_ALIGNMENT_CHECK_32(m);
-		/*
+    if ((inp->inp_flags & INP_HDRINCL) != 0) {
+        /* Expect 32-bit aligned data pointer on strict-align platforms */
+        MBUF_STRICT_DATA_ALIGNMENT_CHECK_32(m);
+        /*
 		 * This is not raw IP, we liberal only for fields TOS, id and TTL 
 		 */
-		ip = mtod(m, struct ip *);
+        ip = mtod(m, struct ip *);
 
-		hlen = IP_VHL_HL(ip->ip_vhl) << 2;
-		/* Some sanity checks */
-		if (m->m_pkthdr.len < hlen + ICMP_MINLEN) {
-			goto bad;
-		}
-		/* Only IPv4 */
-		if (IP_VHL_V(ip->ip_vhl) != 4)
-			goto bad;
-		if (hlen < 20 || hlen > 40 || ip->ip_len != m->m_pkthdr.len)
-			goto bad;
-		/* Bogus fragments can tie up peer resources */ 
-		if ((ip->ip_off & ~IP_DF) !=  0)
-			goto bad;
-		/* Allow only ICMP even for user provided IP header */
-		if (ip->ip_p != IPPROTO_ICMP)
-			goto bad;
-		/* To prevent spoofing, specified source address must be one of ours */
-		if (ip->ip_src.s_addr != INADDR_ANY) {
-			socket_unlock(so, 0);
-			lck_rw_lock_shared(in_ifaddr_rwlock);
-			if (TAILQ_EMPTY(&in_ifaddrhead)) {
-				lck_rw_done(in_ifaddr_rwlock);
-				socket_lock(so, 0);
-				goto bad;
-			}
-			TAILQ_FOREACH(ia, INADDR_HASH(ip->ip_src.s_addr),
-			    ia_hash) {
-				IFA_LOCK(&ia->ia_ifa);
-				if (IA_SIN(ia)->sin_addr.s_addr ==
-				    ip->ip_src.s_addr) {
-					IFA_UNLOCK(&ia->ia_ifa);
-					lck_rw_done(in_ifaddr_rwlock);
-					socket_lock(so, 0);
-					goto ours;
-				}
-				IFA_UNLOCK(&ia->ia_ifa);
-			}
-			lck_rw_done(in_ifaddr_rwlock);
-			socket_lock(so, 0);
-			goto bad;
-		}
-ours:
-		/* Do not trust we got a valid checksum */
-		ip->ip_sum = 0;
+        hlen = IP_VHL_HL(ip->ip_vhl) << 2;
+        /* Some sanity checks */
+        if (m->m_pkthdr.len < hlen + ICMP_MINLEN) {
+            goto bad;
+        }
+        /* Only IPv4 */
+        if (IP_VHL_V(ip->ip_vhl) != 4)
+            goto bad;
+        if (hlen < 20 || hlen > 40 || ip->ip_len != m->m_pkthdr.len)
+            goto bad;
+        /* Bogus fragments can tie up peer resources */
+        if ((ip->ip_off & ~IP_DF) != 0)
+            goto bad;
+        /* Allow only ICMP even for user provided IP header */
+        if (ip->ip_p != IPPROTO_ICMP)
+            goto bad;
+        /* To prevent spoofing, specified source address must be one of ours */
+        if (ip->ip_src.s_addr != INADDR_ANY) {
+            socket_unlock(so, 0);
+            lck_rw_lock_shared(in_ifaddr_rwlock);
+            if (TAILQ_EMPTY(&in_ifaddrhead)) {
+                lck_rw_done(in_ifaddr_rwlock);
+                socket_lock(so, 0);
+                goto bad;
+            }
+            TAILQ_FOREACH (ia, INADDR_HASH(ip->ip_src.s_addr), ia_hash) {
+                IFA_LOCK(&ia->ia_ifa);
+                if (IA_SIN(ia)->sin_addr.s_addr == ip->ip_src.s_addr) {
+                    IFA_UNLOCK(&ia->ia_ifa);
+                    lck_rw_done(in_ifaddr_rwlock);
+                    socket_lock(so, 0);
+                    goto ours;
+                }
+                IFA_UNLOCK(&ia->ia_ifa);
+            }
+            lck_rw_done(in_ifaddr_rwlock);
+            socket_lock(so, 0);
+            goto bad;
+        }
+    ours:
+        /* Do not trust we got a valid checksum */
+        ip->ip_sum = 0;
 
-		icp = (struct icmp *)(void *)(((char *)m->m_data) + hlen);
-		icmplen = m->m_pkthdr.len - hlen;
-	} else {
-		if ((icmplen = m->m_pkthdr.len) < ICMP_MINLEN) {
-			goto bad;
-		}
-		icp = mtod(m, struct icmp *);
-	}
-	/*
+        icp = (struct icmp *)(void *)(((char *)m->m_data) + hlen);
+        icmplen = m->m_pkthdr.len - hlen;
+    } else {
+        if ((icmplen = m->m_pkthdr.len) < ICMP_MINLEN) {
+            goto bad;
+        }
+        icp = mtod(m, struct icmp *);
+    }
+    /*
 	 * Allow only to send request types with code 0
 	 */
-	if (icp->icmp_code != 0)
-		goto bad;
-	switch (icp->icmp_type) {
-		case ICMP_ECHO:
-			break;
-		case ICMP_TSTAMP:
-			if (icmplen != 20)
-				goto bad;
-			break;
-		case ICMP_MASKREQ:
-			if (icmplen != 12)
-				goto bad;
-			break;
-		default:
-			goto bad;
-	}
-	return rip_send(so, flags, m, nam, control, p);
+    if (icp->icmp_code != 0)
+        goto bad;
+    switch (icp->icmp_type) {
+    case ICMP_ECHO:
+        break;
+    case ICMP_TSTAMP:
+        if (icmplen != 20)
+            goto bad;
+        break;
+    case ICMP_MASKREQ:
+        if (icmplen != 12)
+            goto bad;
+        break;
+    default:
+        goto bad;
+    }
+    return rip_send(so, flags, m, nam, control, p);
 bad:
-	m_freem(m);
-	return EINVAL;
+    m_freem(m);
+    return EINVAL;
 }
 
 #endif /* __APPLE__ */

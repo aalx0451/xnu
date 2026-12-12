@@ -76,24 +76,22 @@ union kxld_vtable_entry {
 * Constructors and destructors
 *******************************************************************************/
 
-kern_return_t kxld_vtable_init(KXLDVTable *vtable, 
-    const struct kxld_sym *vtable_sym, const struct kxld_object *object,
-    const struct kxld_dict *defined_cxx_symbols)
+kern_return_t kxld_vtable_init(KXLDVTable *vtable, const struct kxld_sym *vtable_sym,
+                               const struct kxld_object *object,
+                               const struct kxld_dict *defined_cxx_symbols)
     __attribute__((nonnull, visibility("hidden")));
 
-void kxld_vtable_clear(KXLDVTable *vtable)
-    __attribute__((visibility("hidden")));
+void kxld_vtable_clear(KXLDVTable *vtable) __attribute__((visibility("hidden")));
 
-void kxld_vtable_deinit(KXLDVTable *vtable)
-    __attribute__((visibility("hidden")));
+void kxld_vtable_deinit(KXLDVTable *vtable) __attribute__((visibility("hidden")));
 
 /*******************************************************************************
 * Accessors
 *******************************************************************************/
 
-KXLDVTableEntry * kxld_vtable_get_entry_for_offset(const KXLDVTable *vtable,
-    u_long offset, boolean_t is_32_bit)
-    __attribute__((pure,nonnull,visibility("hidden")));
+KXLDVTableEntry *kxld_vtable_get_entry_for_offset(const KXLDVTable *vtable, u_long offset,
+                                                  boolean_t is_32_bit)
+    __attribute__((pure, nonnull, visibility("hidden")));
 
 /*******************************************************************************
 * Modifiers
@@ -101,8 +99,7 @@ KXLDVTableEntry * kxld_vtable_get_entry_for_offset(const KXLDVTable *vtable,
 
 /* With strict patching, the vtable patcher with only patch pad slots */
 kern_return_t kxld_vtable_patch(KXLDVTable *vtable, const KXLDVTable *super_vtable,
-    struct kxld_object *object)
+                                struct kxld_object *object)
     __attribute__((nonnull, visibility("hidden")));
 
 #endif /* _KXLD_VTABLE_H_ */
-

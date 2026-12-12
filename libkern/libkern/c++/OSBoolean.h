@@ -40,7 +40,6 @@ class OSString;
  * @abstract
  * This header declares the OSBoolean container class.
  */
- 
 
 /*!
  * @class OSBoolean
@@ -64,10 +63,10 @@ class OSBoolean : public OSObject
 {
     OSDeclareDefaultStructors(OSBoolean)
 
-protected:
+  protected:
     bool value;
 
-   /*!
+    /*!
     * @function taggedRelease
     *
     * @abstract
@@ -77,14 +76,12 @@ protected:
     * @param tag  Unused. 
     * @param when Unused. 
     */
-    virtual void taggedRelease(
-        const void * tag,
-        const int    when) const;
+    virtual void taggedRelease(const void *tag, const int when) const;
 
-public:
+  public:
     static void initialize();
 
-   /*!
+    /*!
     * @function withBoolean
     *
     * @abstract
@@ -101,9 +98,9 @@ public:
     * <code>@link kOSBooleanFalse kOSBooleanFalse@/link</code>,
     * so that you can always use pointer comparison with OSBoolean objects.
     */
-    static OSBoolean * withBoolean(bool value);
+    static OSBoolean *withBoolean(bool value);
 
-   /*!
+    /*!
     * @function free
     *
     * @abstract
@@ -114,8 +111,7 @@ public:
     */
     virtual void free();
 
-
-   /*!
+    /*!
     * @function taggedRetain
     *
     * @abstract
@@ -123,10 +119,9 @@ public:
     *
     * @param tag  Unused. 
     */
-    virtual void taggedRetain(const void * tag) const;
+    virtual void taggedRetain(const void *tag) const;
 
-
-   /*!
+    /*!
     * @function isTrue
     *
     * @abstract
@@ -143,8 +138,7 @@ public:
     */
     virtual bool isTrue() const;
 
-
-   /*!
+    /*!
     * @function isFalse
     *
     * @abstract
@@ -161,8 +155,7 @@ public:
     */
     virtual bool isFalse() const;
 
-
-   /*!
+    /*!
     * @function getValue
     *
     * @abstract
@@ -173,8 +166,7 @@ public:
     */
     virtual bool getValue() const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -190,10 +182,9 @@ public:
     * Two OSBoolean objects are considered equal
     * if they are the same exact object (pointer equality).
     */
-    virtual bool isEqualTo(const OSBoolean * aBoolean) const;
+    virtual bool isEqualTo(const OSBoolean *aBoolean) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -209,10 +200,9 @@ public:
     * if that object is derived from OSBoolean
     * and represents the same C++ <code>bool</code> value.
     */
-    virtual bool isEqualTo(const OSMetaClassBase * anObject) const;
+    virtual bool isEqualTo(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function serialize
     *
     * @abstract
@@ -224,7 +214,7 @@ public:
     * @result
     * <code>true</code> if serialization succeeds, <code>false</code> if not.
     */
-    virtual bool serialize(OSSerialize * serializer) const;
+    virtual bool serialize(OSSerialize *serializer) const;
 
     OSMetaClassDeclareReservedUnused(OSBoolean, 0);
     OSMetaClassDeclareReservedUnused(OSBoolean, 1);
@@ -250,7 +240,7 @@ public:
  * and are equivalent to 
  * <code>booleanObject->getValue() == true</code>.
  */
-extern OSBoolean * const & kOSBooleanTrue;
+extern OSBoolean *const &kOSBooleanTrue;
 
 /*!
  * @const kOSBoolean<code>false</code>
@@ -266,6 +256,6 @@ extern OSBoolean * const & kOSBooleanTrue;
  * are acceptable and are equivalent to
  * <code>booleanObject->getValue() == <code>false</code>.
  */
-extern OSBoolean * const & kOSBooleanFalse;
+extern OSBoolean *const &kOSBooleanFalse;
 
 #endif /* !_OS_OSBOOLEAN_H */

@@ -45,7 +45,7 @@ HISTORY
 #include <IOKit/IOWorkLoop.h>
 
 #if IOKITSTATS
-#include <IOKit/IOStatisticsPrivate.h>
+    #include <IOKit/IOStatisticsPrivate.h>
 #endif
 
 __BEGIN_DECLS
@@ -89,8 +89,8 @@ class IOEventSource : public OSObject
     friend class IOStatistics;
 #endif
 
-public:
-/*!
+  public:
+    /*!
     @typedef Action
     @discussion Placeholder type for C++ function overloading discrimination.
 As the all event sources require an action and it has to be stored somewhere
@@ -102,48 +102,48 @@ is implicitly the first paramter in the target member function's parameter list.
 */
     typedef void (*Action)(OSObject *owner, ...);
 
-/*! @defined IOEventSourceAction
+    /*! @defined IOEventSourceAction
     @discussion Backward compatibilty define for the old non-class scoped type definition.  See $link IOEventSource::Action */
- #define IOEventSourceAction IOEventSource::Action
+#define IOEventSourceAction IOEventSource::Action
 
-protected:
-/*! @var eventChainNext
+  protected:
+    /*! @var eventChainNext
 	The next event source in the event chain. nil at end of chain. */
     IOEventSource *eventChainNext;
 
-/*! @var owner The owner object called when an event has been delivered. */
+    /*! @var owner The owner object called when an event has been delivered. */
     OSObject *owner;
 
-/*! @var action
+    /*! @var action
 	The action method called when an event has been delivered */
     Action action;
 
-/*! @var enabled
+    /*! @var enabled
 	Is this event source enabled to deliver requests to the work-loop. */
     bool enabled;
 
-/*! @var workLoop What is the work-loop for this event source. */
+    /*! @var workLoop What is the work-loop for this event source. */
     IOWorkLoop *workLoop;
 
-/*! @var refcon What ever the client wants to do, see $link setRefcon. */
+    /*! @var refcon What ever the client wants to do, see $link setRefcon. */
     void *refcon;
 
-/*! @struct ExpansionData
+    /*! @struct ExpansionData
     @discussion This structure will be used to expand the capablilties of the IOEventSource in the future.
-    */    
+    */
     struct ExpansionData {
 #if IOKITSTATS
-	    struct IOEventSourceCounter *counter;
+        struct IOEventSourceCounter *counter;
 #else
-	    void *iokitstatsReserved;
+        void *iokitstatsReserved;
 #endif
-	};
+    };
 
-/*! @var reserved
+    /*! @var reserved
     Reserved for future use.  (Internal use only)  */
     ExpansionData *reserved;
 
-/*! @function init
+    /*! @function init
     @abstract Primary initialiser for the IOEventSource class.
     @param owner
 	Owner of this instance of an event source.  Used as the first parameter
@@ -161,9 +161,9 @@ successfully.
 */
     virtual bool init(OSObject *owner, IOEventSource::Action action = 0);
 
-    virtual void free( void );
+    virtual void free(void);
 
-/*! @function checkForWork
+    /*! @function checkForWork
     @abstract Virtual member function used by IOWorkLoop for work
 scheduling.
     @discussion This function will be called to request a subclass to check
@@ -175,7 +175,7 @@ virtual. A default implementation is provided in IOEventSource.
         */
     virtual bool checkForWork();
 
-/*! @function setWorkLoop
+    /*! @function setWorkLoop
     @abstract Set'ter for $link workLoop variable.
     @param workLoop
 	Target work-loop of this event source instance.	 A subclass of
@@ -183,71 +183,70 @@ IOWorkLoop that at least reacts to signalWorkAvailable() and onThread functions.
 */
     virtual void setWorkLoop(IOWorkLoop *workLoop);
 
-/*! @function setNext
+    /*! @function setNext
     @abstract Set'ter for $link eventChainNext variable.
     @param next
 	Pointer to another IOEventSource instance.
 */
     virtual void setNext(IOEventSource *next);
 
-/*! @function getNext
+    /*! @function getNext
     @abstract Get'ter for $link eventChainNext variable.
     @result value of eventChainNext.
 */
     virtual IOEventSource *getNext() const;
 
-
-protected:
+  protected:
     // Methods to access the IOWorkLoop exported fields
     void signalWorkAvailable();
     void openGate();
     void closeGate();
     bool tryCloseGate();
     int sleepGate(void *event, UInt32 type);
-	int sleepGate(void *event, AbsoluteTime deadline, UInt32 type);
+    int sleepGate(void *event, AbsoluteTime deadline, UInt32 type);
     void wakeupGate(void *event, bool oneThread);
 
-public:
-/*! @function setAction
+  public:
+    /*! @function setAction
     @abstract Set'ter for $link action variable.
     @param action Pointer to a C function of type IOEventSource::Action. */
     virtual void setAction(IOEventSource::Action action);
 
-/*! @function getAction
+    /*! @function getAction
     @abstract Get'ter for $link action variable.
     @result value of action. */
     virtual IOEventSource::Action getAction() const;
 
-/*! @function enable
+    /*! @function enable
     @abstract Enable event source.
     @discussion A subclass implementation is expected to respect the enabled
 state when checkForWork is called.  Calling this function will cause the
 work-loop to be signalled so that a checkForWork is performed. */
     virtual void enable();
 
-/*! @function disable
+    /*! @function disable
     @abstract Disable event source.
     @discussion A subclass implementation is expected to respect the enabled
 state when checkForWork is called. */
     virtual void disable();
 
-/*! @function isEnabled
+    /*! @function isEnabled
     @abstract Get'ter for $link enable variable.
     @result true if enabled. */
     virtual bool isEnabled() const;
 
-/*! @function getWorkLoop
+    /*! @function getWorkLoop
     @abstract Get'ter for $link workLoop variable.
     @result value of workLoop. */
     virtual IOWorkLoop *getWorkLoop() const;
 
-/*! @function onThread
+    /*! @function onThread
     @abstract Convenience function for workLoop->onThread.
     @result true if called on the work-loop thread.
 */
     virtual bool onThread() const;
 
-private:
+  private:
     OSMetaClassDeclareReservedUnused(IOEventSource, 0);
     OSMetaClassDeclareReservedUnused(IOEventSource, 1);
     OSMetaClassDeclareReservedUnused(IOEventSource, 2);

@@ -34,12 +34,12 @@
 
 __BEGIN_DECLS
 #ifdef KERNEL
-#include <libkern/OSTypes.h>
-#include <mach/kmod.h>
-#include <mach/vm_types.h>
+    #include <libkern/OSTypes.h>
+    #include <mach/kmod.h>
+    #include <mach/vm_types.h>
 #else
-#include <CoreFoundation/CoreFoundation.h>
-#include <System/mach/kmod.h>
+    #include <CoreFoundation/CoreFoundation.h>
+    #include <System/mach/kmod.h>
 #endif /* KERNEL */
 __END_DECLS
 
@@ -48,21 +48,21 @@ __END_DECLS
 __BEGIN_DECLS
 
 #if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Misc Constants
+    #pragma mark -
+    /********************************************************************/
+    #pragma mark Misc Constants
 /********************************************************************/
 #endif
 
 typedef uint8_t OSKextExcludeLevel;
-#define kOSKextExcludeNone  (0)
-#define kOSKextExcludeKext  (1)
-#define kOSKextExcludeAll   (2)
+#define kOSKextExcludeNone (0)
+#define kOSKextExcludeKext (1)
+#define kOSKextExcludeAll (2)
 
 #if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Kext/OSBundle Property List Keys
+    #pragma mark -
+    /********************************************************************/
+    #pragma mark Kext/OSBundle Property List Keys
 /********************************************************************/
 #endif
 
@@ -70,41 +70,40 @@ typedef uint8_t OSKextExcludeLevel;
  * @define   kOSBundleHelperKey
  * @abstract Used by loginwindow.
  */
-#define kOSBundleHelperKey      "OSBundleHelper"
+#define kOSBundleHelperKey "OSBundleHelper"
 
 /*!
  * @define   kOSBundleDeveloperOnlyKey
  * @abstract A boolean value indicating whether the kext should only load on
  *           Developer devices.
  */
-#define kOSBundleDeveloperOnlyKey		"OSBundleDeveloperOnly"
-
+#define kOSBundleDeveloperOnlyKey "OSBundleDeveloperOnly"
 
 /*!
  * @define   kAppleSecurityExtensionKey
  * @abstract A boolean value indicating whether the kext registers
  *           MACF hooks.
  */
-#define kAppleSecurityExtensionKey	"AppleSecurityExtension"
+#define kAppleSecurityExtensionKey "AppleSecurityExtension"
 
 /*!
  * @define   kAppleKernelExternalComponentKey
  * @abstract A boolean value indicating whether the kext is vending kernel
  *           KPI, and needs special loading behavior.
  */
-#define kAppleKernelExternalComponentKey	"AppleKernelExternalComponent"
+#define kAppleKernelExternalComponentKey "AppleKernelExternalComponent"
 
 // properties found in the registry root
-#define kOSKernelCPUTypeKey             "OSKernelCPUType"
-#define kOSKernelCPUSubtypeKey          "OSKernelCPUSubtype"
-#define kOSStartupMkextCRC              "OSStartupMkextCRC"             /* value is 32-bit OSData */
-#define kOSPrelinkKextCountKey          "OSPrelinkKextCount"            /* value is 32-bit OSNumber */
-#define kOSPrelinkPersonalityCountKey   "OSPrelinkPersonalityCount"     /* value is 32-bit OSNumber */
+#define kOSKernelCPUTypeKey "OSKernelCPUType"
+#define kOSKernelCPUSubtypeKey "OSKernelCPUSubtype"
+#define kOSStartupMkextCRC "OSStartupMkextCRC"                    /* value is 32-bit OSData */
+#define kOSPrelinkKextCountKey "OSPrelinkKextCount"               /* value is 32-bit OSNumber */
+#define kOSPrelinkPersonalityCountKey "OSPrelinkPersonalityCount" /* value is 32-bit OSNumber */
 
 #if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Load Info Keys
+    #pragma mark -
+    /********************************************************************/
+    #pragma mark Load Info Keys
 /********************************************************************/
 #endif
 /*********************************************************************
@@ -115,36 +114,36 @@ typedef uint8_t OSKextExcludeLevel;
 *   kOSBundleIsInterfaceKey
 *   kOSKernelResourceKey
 *********************************************************************/
-#define kOSBundleMachOHeadersKey                "OSBundleMachOHeaders"
-#define kOSBundleCPUTypeKey                     "OSBundleCPUType"
-#define kOSBundleCPUSubtypeKey                  "OSBundleCPUSubtype"
-#define kOSBundlePathKey                        "OSBundlePath"
-#define kOSBundleExecutablePathKey              "OSBundleExecutablePath"
-#define kOSBundleUUIDKey                        "OSBundleUUID"
-#define kOSBundleStartedKey                     "OSBundleStarted"
-#define kOSBundlePrelinkedKey                   "OSBundlePrelinked"
-#define kOSBundleLoadTagKey                     "OSBundleLoadTag"
-#define kOSBundleLoadAddressKey                 "OSBundleLoadAddress"
-#define kOSBundleLoadSizeKey                    "OSBundleLoadSize"
-#define kOSBundleWiredSizeKey                   "OSBundleWiredSize"
-#define kOSBundleDependenciesKey                "OSBundleDependencies"
-#define kOSBundleRetainCountKey                 "OSBundleRetainCount"
+#define kOSBundleMachOHeadersKey "OSBundleMachOHeaders"
+#define kOSBundleCPUTypeKey "OSBundleCPUType"
+#define kOSBundleCPUSubtypeKey "OSBundleCPUSubtype"
+#define kOSBundlePathKey "OSBundlePath"
+#define kOSBundleExecutablePathKey "OSBundleExecutablePath"
+#define kOSBundleUUIDKey "OSBundleUUID"
+#define kOSBundleStartedKey "OSBundleStarted"
+#define kOSBundlePrelinkedKey "OSBundlePrelinked"
+#define kOSBundleLoadTagKey "OSBundleLoadTag"
+#define kOSBundleLoadAddressKey "OSBundleLoadAddress"
+#define kOSBundleLoadSizeKey "OSBundleLoadSize"
+#define kOSBundleWiredSizeKey "OSBundleWiredSize"
+#define kOSBundleDependenciesKey "OSBundleDependencies"
+#define kOSBundleRetainCountKey "OSBundleRetainCount"
 
 /* Dictionary of metaclass info keyed by classname.
  */
-#define kOSBundleClassesKey                     "OSBundleClasses"
+#define kOSBundleClassesKey "OSBundleClasses"
 
 /* These are contained in kOSBundleClassesKey. kOSMetaClassSuperclassNameKey
  * may be absent (for the root class).
  */
-#define kOSMetaClassNameKey                     "OSMetaClassName"
-#define kOSMetaClassSuperclassNameKey           "OSMetaClassSuperclassName"
-#define kOSMetaClassTrackingCountKey            "OSMetaClassTrackingCount"
+#define kOSMetaClassNameKey "OSMetaClassName"
+#define kOSMetaClassSuperclassNameKey "OSMetaClassSuperclassName"
+#define kOSMetaClassTrackingCountKey "OSMetaClassTrackingCount"
 
 #if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Kext Log Specification
+    #pragma mark -
+    /********************************************************************/
+    #pragma mark Kext Log Specification
 /********************************************************************/
 #endif
 /*!
@@ -250,8 +249,8 @@ typedef uint8_t OSKextExcludeLevel;
 typedef uint32_t OSKextLogSpec;
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark Masks
+    /********************************************************************/
+    #pragma mark Masks
 /********************************************************************/
 #endif
 /*!
@@ -260,7 +259,7 @@ typedef uint32_t OSKextLogSpec;
  *           <code>@link OSKextLogSpec OSKextLogSpec@/link</code> to extract
  *           the raw level.
  */
-#define kOSKextLogLevelMask              ((OSKextLogSpec) 0x00000007)
+#define kOSKextLogLevelMask ((OSKextLogSpec)0x00000007)
 
 /*!
  * @define   kOSKextLogKextOrGlobalMask
@@ -282,15 +281,14 @@ typedef uint32_t OSKextLogSpec;
  * OSBundleEnableKextLogging@/link
  * property set to <code>true</code>.
  */
-#define kOSKextLogKextOrGlobalMask       ((OSKextLogSpec) 0x00000008)
-
+#define kOSKextLogKextOrGlobalMask ((OSKextLogSpec)0x00000008)
 
 /*!
  * @define   kOSKextLogFlagsMask
  * @abstract Masks the flag bits of an
  *           <code>@link OSKextLogSpec OSKextLogSpec@/link</code>.
  */
-#define kOSKextLogFlagsMask              ((OSKextLogSpec) 0x0ffffff0)
+#define kOSKextLogFlagsMask ((OSKextLogSpec)0x0ffffff0)
 
 /*!
  * @define   kOSKextLogFlagsMask
@@ -298,18 +296,18 @@ typedef uint32_t OSKextLogSpec;
  *           <code>@link OSKextLogSpec OSKextLogSpec@/link</code>
  *           to which command-line <code>-v</code> levels apply.
  */
-#define kOSKextLogVerboseFlagsMask       ((OSKextLogSpec) 0x00000ff0)
+#define kOSKextLogVerboseFlagsMask ((OSKextLogSpec)0x00000ff0)
 
 /*!
  * @define   kOSKextLogConfigMask
  * @abstract Masks the config bits of an
  *           <code>@link OSKextLogSpec OSKextLogSpec@/link</code>.
  */
-#define kOSKextLogConfigMask             ((OSKextLogSpec) 0xf0000000)
+#define kOSKextLogConfigMask ((OSKextLogSpec)0xf0000000)
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark 0xF - Log Level
+    /********************************************************************/
+    #pragma mark 0xF - Log Level
 /********************************************************************/
 #endif
 
@@ -321,14 +319,13 @@ typedef uint32_t OSKextLogSpec;
  *           unconditional print messages to go
  *           through the logging engine.
  */
-#define kOSKextLogExplicitLevel          ((OSKextLogSpec)        0x0)
+#define kOSKextLogExplicitLevel ((OSKextLogSpec)0x0)
 
 /*!
  * @define   kOSKextLogErrorLevel
  * @abstract Log messages concerning error conditions in any category.
  */
-#define kOSKextLogErrorLevel            ((OSKextLogSpec)        0x1)
-
+#define kOSKextLogErrorLevel ((OSKextLogSpec)0x1)
 
 /*!
  * @define   kOSKextLogWarningLevel
@@ -336,16 +333,14 @@ typedef uint32_t OSKextLogSpec;
  *           which indicate potential error conditions,
  *           and notices, which may explain unexpected but correct behavior.
  */
-#define kOSKextLogWarningLevel          ((OSKextLogSpec)        0x2)
-
+#define kOSKextLogWarningLevel ((OSKextLogSpec)0x2)
 
 /*!
  * @define   kOSKextLogBasicLevel
  * @abstract Log messages concerning top-level outcome in any category
  *           (kext load/unload, kext cache creation/extration w/# kexts).
  */
-#define kOSKextLogBasicLevel           ((OSKextLogSpec)        0x3)
-
+#define kOSKextLogBasicLevel ((OSKextLogSpec)0x3)
 
 /*!
  * @define   kOSKextLogProgressLevel
@@ -354,8 +349,7 @@ typedef uint32_t OSKextLogSpec;
  *           allocation/link/map/start (load operation),
  *           stop/unmap (unload operation), kext added/extracted (archive).
  */
-#define kOSKextLogProgressLevel          ((OSKextLogSpec)        0x4)
-
+#define kOSKextLogProgressLevel ((OSKextLogSpec)0x4)
 
 /*!
  * @define   kOSKextLogStepLevel
@@ -363,8 +357,7 @@ typedef uint32_t OSKextLogSpec;
  *           such as sending personalities to the IOCatalogue when loading,
  *           detailed IPC with the kernel, or filtering of kexts for an archive.
  */
-#define kOSKextLogStepLevel             ((OSKextLogSpec)        0x5)
-
+#define kOSKextLogStepLevel ((OSKextLogSpec)0x5)
 
 /*!
  * @define   kOSKextLogDetailLevel
@@ -372,20 +365,18 @@ typedef uint32_t OSKextLogSpec;
  *           such as classes being registered/unregistered or
  *           operations on indivdual files in a kext.
  */
-#define kOSKextLogDetailLevel           ((OSKextLogSpec)        0x6)
-
+#define kOSKextLogDetailLevel ((OSKextLogSpec)0x6)
 
 /*!
  * @define   kOSKextLogDebugLevel
  * @abstract Log messages concerning very low-level actions that are
  *           useful mainly for debugging the kext system itself.
  */
-#define kOSKextLogDebugLevel             ((OSKextLogSpec)        0x7)
-
+#define kOSKextLogDebugLevel ((OSKextLogSpec)0x7)
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark 0xF0 - General Activity, Load, Kernel IPC, Personalities
+    /********************************************************************/
+    #pragma mark 0xF0 - General Activity, Load, Kernel IPC, Personalities
 /********************************************************************/
 #endif
 
@@ -393,33 +384,32 @@ typedef uint32_t OSKextLogSpec;
  * @define   kOSKextLogGeneralFlag
  * @abstract Log messages about general activity in the kext system.
  */
-#define kOSKextLogGeneralFlag            ((OSKextLogSpec)       0x10)
+#define kOSKextLogGeneralFlag ((OSKextLogSpec)0x10)
 
 /*!
  * @define   kOSKextLogLoadFlag
  * @abstract Log messages regarding kernel extension load, start/stop, or unload activity
  *           in the kernel.
  */
-#define kOSKextLogLoadFlag               ((OSKextLogSpec)       0x20)
+#define kOSKextLogLoadFlag ((OSKextLogSpec)0x20)
 
 /*!
  * @define   kOSKextLogIPCFlag
  * @abstract Log messages about any interaction between kernel and user space
  *           regarding kernel extensions.
  */
-#define kOSKextLogIPCFlag                ((OSKextLogSpec)       0x40)
+#define kOSKextLogIPCFlag ((OSKextLogSpec)0x40)
 
 /*!
  * @define   kOSKextLogArchiveFlag
  * @abstract Log messages about creating or processing a kext startup cache file
  *           (mkext or prelinked kernel).
  */
-#define kOSKextLogArchiveFlag           ((OSKextLogSpec)       0x80)
-
+#define kOSKextLogArchiveFlag ((OSKextLogSpec)0x80)
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark 0xF00 - Reserved Verbose Area
+    /********************************************************************/
+    #pragma mark 0xF00 - Reserved Verbose Area
 /********************************************************************/
 #endif
 // reserved slot for group               ((OSKextLogSpec)      0x100)
@@ -428,8 +418,8 @@ typedef uint32_t OSKextLogSpec;
 // reserved slot for group               ((OSKextLogSpec)      0x800)
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark 0xF000 - Kext diagnostic activity
+    /********************************************************************/
+    #pragma mark 0xF000 - Kext diagnostic activity
 /********************************************************************/
 #endif
 
@@ -437,26 +427,26 @@ typedef uint32_t OSKextLogSpec;
  * @define   kOSKextLogValidationFlag
  * @abstract Log messages when validating kernel extensions.
  */
-#define kOSKextLogValidationFlag         ((OSKextLogSpec)     0x1000)
+#define kOSKextLogValidationFlag ((OSKextLogSpec)0x1000)
 
 /*!
  * @define   kOSKextLogAuthenticationFlag
  * @abstract Log messages when autnenticating kernel extension files.
  *           Irrelevant in the kernel.
  */
-#define kOSKextLogAuthenticationFlag     ((OSKextLogSpec)     0x2000)
+#define kOSKextLogAuthenticationFlag ((OSKextLogSpec)0x2000)
 
 /*!
  * @define   kOSKextLogDependenciesFlag
  * @abstract Log messages when resolving dependencies for a kernel extension.
  */
-#define kOSKextLogDependenciesFlag       ((OSKextLogSpec)     0x4000)
+#define kOSKextLogDependenciesFlag ((OSKextLogSpec)0x4000)
 
 // reserved slot for group               ((OSKextLogSpec)     0x8000)
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark 0xF0000 - Archives, caches, directory scan, file access
+    /********************************************************************/
+    #pragma mark 0xF0000 - Archives, caches, directory scan, file access
 /********************************************************************/
 #endif
 
@@ -465,26 +455,26 @@ typedef uint32_t OSKextLogSpec;
  * @abstract Log messages when scanning directories for kernel extensions.
  *           In the kernel logs every booter kext entry processed.
  */
-#define kOSKextLogDirectoryScanFlag      ((OSKextLogSpec)    0x10000)
+#define kOSKextLogDirectoryScanFlag ((OSKextLogSpec)0x10000)
 
 /*!
  * @define   kOSKextLogFileAccessFlag
  * @abstract Log messages when performing any filesystem access (very verbose).
  *           Irrelevant in the kernel.
  */
-#define kOSKextLogFileAccessFlag         ((OSKextLogSpec)    0x20000)
+#define kOSKextLogFileAccessFlag ((OSKextLogSpec)0x20000)
 
 /*!
  * @define   kOSKextLogKextBookkeepingFlag
  * @abstract Log messages about internal tracking of kexts. Can be very verbose.
  */
-#define kOSKextLogKextBookkeepingFlag    ((OSKextLogSpec)    0x40000)
+#define kOSKextLogKextBookkeepingFlag ((OSKextLogSpec)0x40000)
 
 // reserved slot for group               ((OSKextLogSpec)    0x80000)
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark 0xF00000 - Linking & Patching
+    /********************************************************************/
+    #pragma mark 0xF00000 - Linking & Patching
 /********************************************************************/
 #endif
 
@@ -492,20 +482,20 @@ typedef uint32_t OSKextLogSpec;
  * @define   kOSKextLogLinkFlag
  * @abstract Log messages about linking.
  */
-#define kOSKextLogLinkFlag               ((OSKextLogSpec)   0x100000)
+#define kOSKextLogLinkFlag ((OSKextLogSpec)0x100000)
 
 /*!
  * @define   kOSKextLogPatchFlag
  * @abstract Log messages about patching.
  */
-#define kOSKextLogPatchFlag              ((OSKextLogSpec)   0x200000)
+#define kOSKextLogPatchFlag ((OSKextLogSpec)0x200000)
 
 // reserved slot for group               ((OSKextLogSpec)   0x400000)
 // reserved slot for group               ((OSKextLogSpec)   0x800000)
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark 0xF000000 - Reserved
+    /********************************************************************/
+    #pragma mark 0xF000000 - Reserved
 /********************************************************************/
 #endif
 
@@ -514,10 +504,9 @@ typedef uint32_t OSKextLogSpec;
 // reserved slot for grouping            ((OSKextLogSpec)  0x4000000)
 // reserved slot for grouping            ((OSKextLogSpec)  0x8000000)
 
-
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark 0xF0000000 - Config Flags
+    /********************************************************************/
+    #pragma mark 0xF0000000 - Config Flags
 /********************************************************************/
 #endif
 
@@ -526,8 +515,8 @@ typedef uint32_t OSKextLogSpec;
 // reserved slot for grouping            ((OSKextLogSpec) 0x40000000)
 
 #if PRAGMA_MARK
-/********************************************************************/
-#pragma mark Predefined Specifications
+    /********************************************************************/
+    #pragma mark Predefined Specifications
 /********************************************************************/
 #endif
 
@@ -537,7 +526,7 @@ typedef uint32_t OSKextLogSpec;
  *           Ignore all log messages with a log level greater than
  *           <code>@link kOSKextLogExplicitLevel kOSKextLogExplicitLevel@/link</code>.
  */
-#define kOSKextLogSilentFilter           ((OSKextLogSpec)        0x0)
+#define kOSKextLogSilentFilter ((OSKextLogSpec)0x0)
 
 /*!
  * @define   kOSKextLogShowAllFilter
@@ -548,7 +537,7 @@ typedef uint32_t OSKextLogSpec;
  *           OSBundleEnableKextLogging@/link
  *           set to <code>true</code>.
  */
-#define kOSKextLogShowAllFilter          ((OSKextLogSpec) 0x0ffffff7)
+#define kOSKextLogShowAllFilter ((OSKextLogSpec)0x0ffffff7)
 
 /*!
  * @define   kOSKextLogShowAllKextsFilter
@@ -558,21 +547,20 @@ typedef uint32_t OSKextLogSpec;
  *           OSBundleEnableKextLogging@/link
  *           set to <code>true</code>.
  */
-#define kOSKextLogShowAllKextsFilter     ((OSKextLogSpec) \
-                                           (kOSKextLogShowAllFilter | \
-                                            kOSKextLogKextOrGlobalMask))
+#define kOSKextLogShowAllKextsFilter \
+    ((OSKextLogSpec)(kOSKextLogShowAllFilter | kOSKextLogKextOrGlobalMask))
 
 #if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Kext Version String Processing
+    #pragma mark -
+    /********************************************************************/
+    #pragma mark Kext Version String Processing
 /********************************************************************/
 #endif
 /*!
  * @group Kext Version String Processing
  * Functions for working with kext versions and compatible versions.
  */
- 
+
 /*!
  * @typedef   OSKextVersion
  * @abstract  An encoded kext version that can be compared arithmetically.
@@ -613,7 +601,7 @@ typedef int64_t OSKextVersion;
  * lack of a version
  * (for example, that there is no CFBundleVersion property at all).
  */
-#define kOSKextVersionUndefined  (0)
+#define kOSKextVersionUndefined (0)
 
 /*!
  * @function OSKextParseVersionString
@@ -634,8 +622,7 @@ typedef int64_t OSKextVersion;
  * of digits before the build stage: ####.##.##s{1-255} where 's'
  * is a build stage 'd', 'a', 'b', 'f' or 'fc'.
  */
-OSKextVersion OSKextParseVersionString(const char * versionString);
-
+OSKextVersion OSKextParseVersionString(const char *versionString);
 
 /*!
  * @function OSKextVersionGetString
@@ -665,31 +652,26 @@ OSKextVersion OSKextParseVersionString(const char * versionString);
  * or is not a valid kext version encoding,
  * the resulting string is "(invalid)".
  */
-Boolean OSKextVersionGetString(
-    OSKextVersion   aVersion,
-    char          * buffer,
-    uint32_t        bufferSize);
-
+Boolean OSKextVersionGetString(OSKextVersion aVersion, char *buffer, uint32_t bufferSize);
 
 #ifdef KERNEL
 
-
-#if PRAGMA_MARK
-/********************************************************************/
-#pragma mark -
-#pragma mark Weak linking
-/********************************************************************/
-#endif
-#ifdef XNU_KERNEL_PRIVATE
+    #if PRAGMA_MARK
+        /********************************************************************/
+        #pragma mark -
+        #pragma mark Weak linking
+    /********************************************************************/
+    #endif
+    #ifdef XNU_KERNEL_PRIVATE
 void kext_weak_symbol_referenced(void);
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
-#if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Miscellaneous Kernel-Only Kext Functions
-/********************************************************************/
-#endif
+    #if PRAGMA_MARK
+        #pragma mark -
+        /********************************************************************/
+        #pragma mark Miscellaneous Kernel-Only Kext Functions
+    /********************************************************************/
+    #endif
 
 /*!
  * @function kext_get_vm_map
@@ -699,11 +681,11 @@ void kext_weak_symbol_referenced(void);
  * @result The vm_map from which the kext was allocated.  This function
  * cannot return <code>NULL</code>.
  */
-vm_map_t kext_get_vm_map(kmod_info_t * info);
+vm_map_t kext_get_vm_map(kmod_info_t *info);
 
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 
-#if CONFIG_DTRACE
+        #if CONFIG_DTRACE
 /*!
  * @function OSKextRegisterKextsWithDTrace
  * @abstract
@@ -712,7 +694,7 @@ vm_map_t kext_get_vm_map(kmod_info_t * info);
  */
 void OSKextRegisterKextsWithDTrace(void);
 
-#endif /* CONFIG_DTRACE */
+        #endif /* CONFIG_DTRACE */
 
 /*!
  * @function kext_dump_panic_lists
@@ -723,16 +705,16 @@ void OSKextRegisterKextsWithDTrace(void);
  */
 void kext_dump_panic_lists(int (*printf_func)(const char *fmt, ...));
 
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 
-#if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Kext Loading C Functions
-/********************************************************************/
-#endif
+        #if PRAGMA_MARK
+            #pragma mark -
+            /********************************************************************/
+            #pragma mark Kext Loading C Functions
+        /********************************************************************/
+        #endif
 /*!
  * @function OSKextGetLoadTagForBundleIdentifier
  * @abstract Look up the load tag for a kext.
@@ -774,9 +756,7 @@ void kext_dump_panic_lists(int (*printf_func)(const char *fmt, ...));
  * that way the kext will only unload automaticaly
  * when there are no C++ objects and the kext reference count is zero.
  */
-uint32_t OSKextGetLoadTagForBundleIdentifier(
-    const char * kextIdentifier);
-
+uint32_t OSKextGetLoadTagForBundleIdentifier(const char *kextIdentifier);
 
 /*!
  * @function OSKextUnloadKextWithLoadTag
@@ -816,14 +796,14 @@ uint32_t OSKextGetLoadTagForBundleIdentifier(
  */
 OSReturn OSKextUnloadKextWithLoadTag(uint32_t loadTag);
 
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 #endif /* KERNEL */
 
 #if PRAGMA_MARK
-#pragma mark -
-/********************************************************************/
-#pragma mark Loaded Kext Summary
+    #pragma mark -
+    /********************************************************************/
+    #pragma mark Loaded Kext Summary
 /********************************************************************/
 #endif
 
@@ -851,14 +831,14 @@ OSReturn OSKextUnloadKextWithLoadTag(uint32_t loadTag);
  * about the kext to facilitate kext debugging and panic debug log output.
  */
 typedef struct _loaded_kext_summary {
-    char        name[KMOD_MAX_NAME];
-    uuid_t      uuid;
-    uint64_t    address;
-    uint64_t    size;
-    uint64_t    version;
-    uint32_t    loadTag;
-    uint32_t    flags;
-    uint64_t    reference_list;
+    char name[KMOD_MAX_NAME];
+    uuid_t uuid;
+    uint64_t address;
+    uint64_t size;
+    uint64_t version;
+    uint32_t loadTag;
+    uint32_t flags;
+    uint64_t reference_list;
 } OSKextLoadedKextSummary;
 
 /*!
@@ -890,7 +870,7 @@ typedef struct _loaded_kext_summary_header {
  * @var gLoadedKextSummaries
  * @abstract The global pointer to the current set of loaded kext summaries.
  */
-extern OSKextLoadedKextSummaryHeader * gLoadedKextSummaries;
+extern OSKextLoadedKextSummaryHeader *gLoadedKextSummaries;
 
 /*!
  * @function OSKextLoadedKextSummariesUpdated

@@ -41,7 +41,6 @@
 
 #define KASLR_IOREG_DEBUG 0
 
-
 vm_map_t g_kext_map = 0;
 #if KASLR_IOREG_DEBUG
 mach_vm_offset_t kext_alloc_base = 0;
@@ -49,9 +48,9 @@ mach_vm_offset_t kext_alloc_max = 0;
 #else
 static mach_vm_offset_t kext_alloc_base = 0;
 static mach_vm_offset_t kext_alloc_max = 0;
-#if CONFIG_KEXT_BASEMENT
+    #if CONFIG_KEXT_BASEMENT
 static mach_vm_offset_t kext_post_boot_base = 0;
-#endif
+    #endif
 #endif
 
 /*
@@ -59,8 +58,7 @@ static mach_vm_offset_t kext_post_boot_base = 0;
  * kernel's text segment.  To ensure this happens, we snag 2GB of kernel VM
  * as early as possible for kext allocations.
  */
-void 
-kext_alloc_init(void)
+void kext_alloc_init(void)
 {
 #if CONFIG_KEXT_BASEMENT
     kern_return_t rval = 0;
@@ -83,27 +81,23 @@ kext_alloc_init(void)
     kext_alloc_base = KEXT_ALLOC_BASE(text_end);
     kext_alloc_size = KEXT_ALLOC_SIZE(text_size);
     kext_alloc_max = kext_alloc_base + kext_alloc_size;
-    
+
     /* Post boot kext allocation will start after the prelinked kexts */
     prelinkTextSegment = getsegbyname("__PRELINK_TEXT");
     if (prelinkTextSegment) {
         /* use kext_post_boot_base to start allocations past all the prelinked 
          * kexts
          */
-        kext_post_boot_base = 
-            vm_map_round_page(kext_alloc_base + prelinkTextSegment->vmsize);
-    }
-    else {
+        kext_post_boot_base = vm_map_round_page(kext_alloc_base + prelinkTextSegment->vmsize);
+    } else {
         kext_post_boot_base = kext_alloc_base;
     }
 
     /* Allocate the sub block of the kernel map */
-    rval = kmem_suballoc(kernel_map, (vm_offset_t *) &kext_alloc_base, 
-			 kext_alloc_size, /* pageable */ TRUE,
-			 VM_FLAGS_FIXED|VM_FLAGS_OVERWRITE,
-			 &g_kext_map);
+    rval = kmem_suballoc(kernel_map, (vm_offset_t *)&kext_alloc_base, kext_alloc_size,
+                         /* pageable */ TRUE, VM_FLAGS_FIXED | VM_FLAGS_OVERWRITE, &g_kext_map);
     if (rval != KERN_SUCCESS) {
-	    panic("kext_alloc_init: kmem_suballoc failed 0x%x\n", rval);
+        panic("kext_alloc_init: kmem_suballoc failed 0x%x\n", rval);
     }
 
     if ((kext_alloc_base + kext_alloc_size) > kext_alloc_max) {
@@ -111,14 +105,12 @@ kext_alloc_init(void)
     }
 
     if (kernel_map->min_offset > kext_alloc_base) {
-	    kernel_map->min_offset = kext_alloc_base;
+        kernel_map->min_offset = kext_alloc_base;
     }
 
     printf("kext submap [0x%lx - 0x%lx], kernel text [0x%lx - 0x%lx]\n",
-	   VM_KERNEL_UNSLIDE(kext_alloc_base),
-	   VM_KERNEL_UNSLIDE(kext_alloc_max),
-	   VM_KERNEL_UNSLIDE(text->vmaddr),
-	   VM_KERNEL_UNSLIDE(text->vmaddr + text->vmsize));
+           VM_KERNEL_UNSLIDE(kext_alloc_base), VM_KERNEL_UNSLIDE(kext_alloc_max),
+           VM_KERNEL_UNSLIDE(text->vmaddr), VM_KERNEL_UNSLIDE(text->vmaddr + text->vmsize));
 
 #else
     g_kext_map = kernel_map;
@@ -127,8 +119,7 @@ kext_alloc_init(void)
 #endif /* CONFIG_KEXT_BASEMENT */
 }
 
-kern_return_t
-kext_alloc(vm_offset_t *_addr, vm_size_t size, boolean_t fixed)
+kern_return_t kext_alloc(vm_offset_t *_addr, vm_size_t size, boolean_t fixed)
 {
     kern_return_t rval = 0;
 #if CONFIG_KEXT_BASEMENT
@@ -137,7 +128,7 @@ kext_alloc(vm_offset_t *_addr, vm_size_t size, boolean_t fixed)
     mach_vm_offset_t addr = (fixed) ? *_addr : kext_alloc_base;
 #endif
     int flags = (fixed) ? VM_FLAGS_FIXED : VM_FLAGS_ANYWHERE;
- 
+
 #if CONFIG_KEXT_BASEMENT
     /* Allocate the kext virtual memory
      * 10608884 - use mach_vm_map since we want VM_FLAGS_ANYWHERE allocated past
@@ -146,17 +137,8 @@ kext_alloc(vm_offset_t *_addr, vm_size_t size, boolean_t fixed)
      * fixed (post boot) kext allocations to start looking for free space 
      * just past where prelinked kexts have loaded.  
      */
-    rval = mach_vm_map(g_kext_map, 
-                       &addr, 
-                       size, 
-                       0,
-                       flags,
-                       MACH_PORT_NULL,
-                       0,
-                       TRUE,
-                       VM_PROT_DEFAULT,
-                       VM_PROT_ALL,
-                       VM_INHERIT_DEFAULT);
+    rval = mach_vm_map(g_kext_map, &addr, size, 0, flags, MACH_PORT_NULL, 0, TRUE, VM_PROT_DEFAULT,
+                       VM_PROT_ALL, VM_INHERIT_DEFAULT);
     if (rval != KERN_SUCCESS) {
         printf("mach_vm_map failed - %d\n", rval);
         goto finish;
@@ -183,12 +165,10 @@ finish:
     return rval;
 }
 
-void 
-kext_free(vm_offset_t addr, vm_size_t size)
+void kext_free(vm_offset_t addr, vm_size_t size)
 {
     kern_return_t rval;
 
     rval = mach_vm_deallocate(g_kext_map, addr, size);
     assert(rval == KERN_SUCCESS);
 }
-

@@ -33,7 +33,7 @@
 	operations occur.
  */
 #ifndef _NET_INIT_H_
-#define	_NET_INIT_H_
+#define _NET_INIT_H_
 #include <sys/kernel_types.h>
 
 /*!
@@ -41,7 +41,7 @@
 	@discussion net_init_func_ptr will be called once the networking stack
 		initialized and before network operations occur.
  */
-typedef	void	(*net_init_func_ptr)(void);
+typedef void (*net_init_func_ptr)(void);
 
 /*!
 	@function net_init_add
@@ -55,7 +55,7 @@ typedef	void	(*net_init_func_ptr)(void);
 			ENOMEM - there was not enough memory to perform this operation
 			0 - success
  */
-errno_t	net_init_add(net_init_func_ptr	init_func);
+errno_t net_init_add(net_init_func_ptr init_func);
 
 #ifdef BSD_KERNEL_PRIVATE
 /* net_init_run is called from bsd_init */

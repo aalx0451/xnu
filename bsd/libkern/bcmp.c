@@ -62,31 +62,29 @@
 #if defined(ppc)
 /* HP, i386 has its own tuned version of bcmp, so should ppc! */
 
-#if defined(LIBC_SCCS) && !defined(lint)
-/* static char sccsid[] = "@(#)bcmp.c	8.1 (Berkeley) 6/4/93"; */
-#endif /* LIBC_SCCS and not lint */
+    #if defined(LIBC_SCCS) && !defined(lint)
+    /* static char sccsid[] = "@(#)bcmp.c	8.1 (Berkeley) 6/4/93"; */
+    #endif /* LIBC_SCCS and not lint */
 
-#include <sys/types.h>
+    #include <sys/types.h>
 
 /*
  * bcmp -- vax cmpc3 instruction
  */
-int
-bcmp(b1, b2, length)
-	const void *b1, *b2;
-	register size_t length;
+int bcmp(b1, b2, length) const void *b1, *b2;
+register size_t length;
 {
-	register char *p1, *p2;
+    register char *p1, *p2;
 
-	if (length == 0)
-		return(0);
-	p1 = (char *)b1;
-	p2 = (char *)b2;
-	do
-		if (*p1++ != *p2++)
-			break;
-	while (--length);
-	return(length);
+    if (length == 0)
+        return (0);
+    p1 = (char *)b1;
+    p2 = (char *)b2;
+    do
+        if (*p1++ != *p2++)
+            break;
+    while (--length);
+    return (length);
 }
 
 #endif /* ppc */

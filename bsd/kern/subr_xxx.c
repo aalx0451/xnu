@@ -69,60 +69,52 @@
 #include <sys/uio.h>
 #include <sys/sysproto.h>
 
-#include <sys/signalvar.h>		/* for psignal() */
-
+#include <sys/signalvar.h> /* for psignal() */
 
 #ifdef GPROF
-#include <sys/gmon.h>
+    #include <sys/gmon.h>
 #endif
-
 
 /*
  * Unsupported device function (e.g. writing to read-only device).
  */
-int
-enodev(void)
+int enodev(void)
 {
-	return (ENODEV);
+    return (ENODEV);
 }
 
 /* 
  * Unsupported strategy function.
  */
-void
-enodev_strat(void)
+void enodev_strat(void)
 {
-	return;
+    return;
 }
 
 /*
  * Unconfigured device function; driver not configured.
  */
-int
-enxio(void)
+int enxio(void)
 {
-	return (ENXIO);
+    return (ENXIO);
 }
 
 /*
  * Unsupported ioctl function.
  */
-int
-enoioctl(void)
+int enoioctl(void)
 {
-	return (ENOTTY);
+    return (ENOTTY);
 }
-
 
 /*
  * Unsupported system function.
  * This is used for an otherwise-reasonable operation
  * that is not supported by the current system binary.
  */
-int
-enosys(void)
+int enosys(void)
 {
-	return (ENOSYS);
+    return (ENOSYS);
 }
 
 /*
@@ -131,45 +123,37 @@ enosys(void)
  *
  * XXX Name of this routine is wrong.
  */
-int
-eopnotsupp(void)
+int eopnotsupp(void)
 {
-	return (ENOTSUP);
+    return (ENOTSUP);
 }
 
 /*
  * Generic null operation, always returns success.
  */
-int
-nullop(void)
+int nullop(void)
 {
-	return (0);
+    return (0);
 }
-
 
 /*
  * Null routine; placed in insignificant entries
  * in the bdevsw and cdevsw tables.
  */
-int
-nulldev(void)
+int nulldev(void)
 {
-	return (0);
+    return (0);
 }
 
 /*
  * Null system calls. Not invalid, just not configured.
  */
-int
-errsys(void)
+int errsys(void)
 {
-	return(EINVAL);
+    return (EINVAL);
 }
 
-void
-nullsys(void)
-{
-}
+void nullsys(void) {}
 
 /*
  * nonexistent system call-- signal process (may want to handle it)
@@ -177,22 +161,18 @@ nullsys(void)
  * Q: should we do that all the time ??
  */
 /* ARGSUSED */
-int
-nosys(struct proc *p, __unused struct nosys_args *args, __unused int32_t *retval)
+int nosys(struct proc *p, __unused struct nosys_args *args, __unused int32_t *retval)
 {
-	psignal(p, SIGSYS);
-	return (ENOSYS);
+    psignal(p, SIGSYS);
+    return (ENOSYS);
 }
 
-#ifdef	GPROF
+#ifdef GPROF
 /*
  * Stub routine in case it is ever possible to free space.
  */
-void
-cfreemem(caddr_t cp, int size)
+void cfreemem(caddr_t cp, int size)
 {
-	printf("freeing %p, size %d\n", cp, size);
+    printf("freeing %p, size %d\n", cp, size);
 }
 #endif
-
-

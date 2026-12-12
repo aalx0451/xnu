@@ -57,7 +57,7 @@
 /*
  */
 
-#ifndef	_I386_TIMER_H_
+#ifndef _I386_TIMER_H_
 #define _I386_TIMER_H_
 
 /*
@@ -66,5 +66,4 @@
 
 #include <platforms.h>
 
-
-#endif	/* _I386_TIMER_H_ */
+#endif /* _I386_TIMER_H_ */

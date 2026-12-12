@@ -74,11 +74,7 @@
 /*
  * Forward declarations
  */
-void ipc_table_fill(
-	ipc_table_size_t	its,
-	unsigned int		num,
-	unsigned int		min,
-	vm_size_t		elemsize);
+void ipc_table_fill(ipc_table_size_t its, unsigned int num, unsigned int min, vm_size_t elemsize);
 
 /*
  *	We borrow the kalloc map, rather than creating
@@ -93,75 +89,64 @@ unsigned int ipc_table_entries_size = 512;
 ipc_table_size_t ipc_table_requests;
 unsigned int ipc_table_requests_size = 64;
 
-void
-ipc_table_fill(
-	ipc_table_size_t	its,	     /* array to fill */
-	unsigned int		num,	     /* size of array */
-	unsigned int		min,	     /* at least this many elements */
-	vm_size_t		elemsize)    /* size of elements */
+void ipc_table_fill(ipc_table_size_t its, /* array to fill */
+                    unsigned int num,     /* size of array */
+                    unsigned int min,     /* at least this many elements */
+                    vm_size_t elemsize)   /* size of elements */
 {
-	unsigned int index;
-	vm_size_t minsize = min * elemsize;
-	vm_size_t size;
-	vm_size_t incrsize;
+    unsigned int index;
+    vm_size_t minsize = min * elemsize;
+    vm_size_t size;
+    vm_size_t incrsize;
 
-	/* first use powers of two, up to the page size */
+    /* first use powers of two, up to the page size */
 
-	for (index = 0, size = 1;
-	     (index < num) && (size < PAGE_SIZE);
-	     size <<= 1) {
-		if (size >= minsize) {
-			its[index].its_size = (ipc_table_elems_t)(size / elemsize);
-			index++;
-		}
-	}
+    for (index = 0, size = 1; (index < num) && (size < PAGE_SIZE); size <<= 1) {
+        if (size >= minsize) {
+            its[index].its_size = (ipc_table_elems_t)(size / elemsize);
+            index++;
+        }
+    }
 
-	/* then increments of a page, then two pages, etc. */
+    /* then increments of a page, then two pages, etc. */
 
-	for (incrsize = PAGE_SIZE; index < num;) {
-		unsigned int period;
+    for (incrsize = PAGE_SIZE; index < num;) {
+        unsigned int period;
 
-		for (period = 0;
-		     (period < 15) && (index < num);
-		     period++, size += incrsize) {
-			if (size >= minsize) {
-				its[index].its_size = (ipc_table_elems_t)(size / elemsize);
-				index++;
-			}
-		}
-		if (incrsize < (PAGE_SIZE << 3))
-			incrsize <<= 1;
-	}
+        for (period = 0; (period < 15) && (index < num); period++, size += incrsize) {
+            if (size >= minsize) {
+                its[index].its_size = (ipc_table_elems_t)(size / elemsize);
+                index++;
+            }
+        }
+        if (incrsize < (PAGE_SIZE << 3))
+            incrsize <<= 1;
+    }
 }
 
-void
-ipc_table_init(void)
+void ipc_table_init(void)
 {
-	ipc_table_entries = (ipc_table_size_t)
-		kalloc(sizeof(struct ipc_table_size) *
-		       ipc_table_entries_size);
-	assert(ipc_table_entries != ITS_NULL);
+    ipc_table_entries =
+        (ipc_table_size_t)kalloc(sizeof(struct ipc_table_size) * ipc_table_entries_size);
+    assert(ipc_table_entries != ITS_NULL);
 
-	ipc_table_fill(ipc_table_entries, ipc_table_entries_size - 1,
-		       16, sizeof(struct ipc_entry));
+    ipc_table_fill(ipc_table_entries, ipc_table_entries_size - 1, 16, sizeof(struct ipc_entry));
 
-	/* the last two elements should have the same size */
+    /* the last two elements should have the same size */
 
-	ipc_table_entries[ipc_table_entries_size - 1].its_size =
-		ipc_table_entries[ipc_table_entries_size - 2].its_size;
+    ipc_table_entries[ipc_table_entries_size - 1].its_size =
+        ipc_table_entries[ipc_table_entries_size - 2].its_size;
 
+    ipc_table_requests =
+        (ipc_table_size_t)kalloc(sizeof(struct ipc_table_size) * ipc_table_requests_size);
+    assert(ipc_table_requests != ITS_NULL);
 
-	ipc_table_requests = (ipc_table_size_t)
-		kalloc(sizeof(struct ipc_table_size) *
-		       ipc_table_requests_size);
-	assert(ipc_table_requests != ITS_NULL);
+    ipc_table_fill(ipc_table_requests, ipc_table_requests_size - 1, 2,
+                   sizeof(struct ipc_port_request));
 
-	ipc_table_fill(ipc_table_requests, ipc_table_requests_size - 1,
-		       2, sizeof(struct ipc_port_request));
+    /* the last element should have zero size */
 
-	/* the last element should have zero size */
-
-	ipc_table_requests[ipc_table_requests_size - 1].its_size = 0;
+    ipc_table_requests[ipc_table_requests_size - 1].its_size = 0;
 }
 
 /*
@@ -172,21 +157,18 @@ ipc_table_init(void)
  *		May block.
  */
 
-void *
-ipc_table_alloc(
-	vm_size_t	size)
+void *ipc_table_alloc(vm_size_t size)
 {
-	vm_offset_t table;
+    vm_offset_t table;
 
-	if (size < PAGE_SIZE)
-		return kalloc(size);
+    if (size < PAGE_SIZE)
+        return kalloc(size);
 
-	if (kmem_alloc(kalloc_map, &table, size) != KERN_SUCCESS)
-		table = 0;
+    if (kmem_alloc(kalloc_map, &table, size) != KERN_SUCCESS)
+        table = 0;
 
-	return (void *)table;
+    return (void *)table;
 }
-
 
 /*
  *	Routine:	ipc_table_free
@@ -197,13 +179,10 @@ ipc_table_alloc(
  *		May block.
  */
 
-void
-ipc_table_free(
-	vm_size_t	size,
-	void *		table)
+void ipc_table_free(vm_size_t size, void *table)
 {
-	if (size < PAGE_SIZE)
-		kfree(table, size);
-	else
-		kmem_free(kalloc_map, (vm_offset_t)table, size);
+    if (size < PAGE_SIZE)
+        kfree(table, size);
+    else
+        kmem_free(kalloc_map, (vm_offset_t)table, size);
 }

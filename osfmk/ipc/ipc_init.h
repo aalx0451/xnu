@@ -109,7 +109,7 @@
  *	Declarations of functions to initialize the IPC system.
  */
 
-#ifndef	_IPC_IPC_INIT_H_
+#ifndef _IPC_IPC_INIT_H_
 #define _IPC_IPC_INIT_H_
 
 extern int ipc_space_max;
@@ -126,4 +126,4 @@ extern void ipc_bootstrap(void) __attribute__((section("__TEXT, initcode")));
 /* Remaining IPC initialization */
 extern void ipc_init(void) __attribute__((section("__TEXT, initcode")));
 
-#endif	/* _IPC_IPC_INIT_H_ */
+#endif /* _IPC_IPC_INIT_H_ */

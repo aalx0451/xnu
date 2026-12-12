@@ -28,14 +28,13 @@
 # Use is subject to license terms.
 #
 
-
-CFLAGS=		-O3
+CFLAGS = -O3
 
 CPPFLAGS = -D_REENTRANT
 
 include ../Makefile.com
 
-NSLLIB=		-lnsl
-SOCKLIB=
+NSLLIB  = -lnsl
+SOCKLIB =
 
 .KEEP_STATE:

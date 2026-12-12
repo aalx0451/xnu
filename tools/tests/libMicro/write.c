@@ -29,7 +29,7 @@
  */
 
 #ifdef linux
-#define	_XOPEN_SOURCE 500
+    #define _XOPEN_SOURCE 500
 #endif
 
 #include <unistd.h>
@@ -40,115 +40,110 @@
 #include "libmicro.h"
 
 typedef struct {
-	char			*ts_buf;
-	int			ts_fd;
+    char *ts_buf;
+    int ts_fd;
 } tsd_t;
 
-#define	DEFF			"/dev/null"
-#define	DEFS			1024
+#define DEFF "/dev/null"
+#define DEFS 1024
 
-static int			optc = 0;
-static char			*optf = DEFF;
-static long long		opts = DEFS;
-static int			optd;
+static int optc = 0;
+static char *optf = DEFF;
+static long long opts = DEFS;
+static int optd;
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
 
-	(void) sprintf(lm_optstr, "cdf:s:");
+    (void)sprintf(lm_optstr, "cdf:s:");
 
-	(void) sprintf(lm_usage,
-	    "       [-f file-to-write (default %s)]\n"
-	    "       [-s buffer-size (default %d)]\n"
-	    "       [-c ] (make sure buffer is in cache)\n"
+    (void)sprintf(lm_usage,
+                  "       [-f file-to-write (default %s)]\n"
+                  "       [-s buffer-size (default %d)]\n"
+                  "       [-c ] (make sure buffer is in cache)\n"
 #ifdef __sun
-	    "       [-d ] use directio"
+                  "       [-d ] use directio"
 #endif
-	    "notes: measures write()\n",
-	    DEFF, DEFS);
+                  "notes: measures write()\n",
+                  DEFF, DEFS);
 
-	(void) sprintf(lm_header, "%8s", "size");
+    (void)sprintf(lm_header, "%8s", "size");
 
-	lm_defB = 1;
+    lm_defB = 1;
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	switch (opt) {
+    switch (opt) {
 
-	case 'd':
-		optd++;
-		break;
-	case 'c':
-		optc++;
-		break;
-	case 'f':
-		optf = optarg;
-		break;
-	case 's':
-		opts = sizetoll(optarg);
-		break;
-	default:
-		return (-1);
-	}
-	return (0);
+    case 'd':
+        optd++;
+        break;
+    case 'c':
+        optc++;
+        break;
+    case 'f':
+        optf = optarg;
+        break;
+    case 's':
+        opts = sizetoll(optarg);
+        break;
+    default:
+        return (-1);
+    }
+    return (0);
 }
 
-int
-benchmark_initbatch(void *tsd)
+int benchmark_initbatch(void *tsd)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
-	int			i;
+    tsd_t *ts = (tsd_t *)tsd;
+    int i;
 
-	if (ts->ts_buf == NULL) {
-		ts->ts_buf = malloc(opts);
-		ts->ts_fd = open(optf, O_WRONLY);
+    if (ts->ts_buf == NULL) {
+        ts->ts_buf = malloc(opts);
+        ts->ts_fd = open(optf, O_WRONLY);
 
 #ifdef __sun
-		if (optd)
-			(void) directio(ts->ts_fd, DIRECTIO_ON);
+        if (optd)
+            (void)directio(ts->ts_fd, DIRECTIO_ON);
 #endif
-		/*
+        /*
 		 * bring buf into cache if specified.
 		 */
 
-		if (optc)
-			for (i = 0; i < opts; i++)
-				ts->ts_buf[i] = 0;
-	}
+        if (optc)
+            for (i = 0; i < opts; i++)
+                ts->ts_buf[i] = 0;
+    }
 
-	(void) lseek(ts->ts_fd, 0, SEEK_SET);
+    (void)lseek(ts->ts_fd, 0, SEEK_SET);
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
-	int			i;
+    tsd_t *ts = (tsd_t *)tsd;
+    int i;
 
-	for (i = 0; i < lm_optB; i++) {
-		if (write(ts->ts_fd, ts->ts_buf, opts) != opts) {
-			res->re_errors++;
-		}
-	}
-	res->re_count = i;
+    for (i = 0; i < lm_optB; i++) {
+        if (write(ts->ts_fd, ts->ts_buf, opts) != opts) {
+            res->re_errors++;
+        }
+    }
+    res->re_count = i;
 
-	return (0);
+    return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-	static char		result[256];
+    static char result[256];
 
-	(void) sprintf(result, "%8lld", opts);
+    (void)sprintf(result, "%8lld", opts);
 
-	return (result);
+    return (result);
 }

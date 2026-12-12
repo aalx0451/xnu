@@ -20,13 +20,13 @@ DATAFILES = ${MIG_DEFS}
 
 INSTALL_MI_LIST =
 
-INSTALL_MI_LCL_LIST	= ${DATAFILES}
+INSTALL_MI_LCL_LIST = ${DATAFILES}
 
-INSTALL_MI_GEN_LIST = 
+INSTALL_MI_GEN_LIST =
 
 INSTALL_MI_DIR = kextd
 
-EXPORT_MI_LIST	= \
+EXPORT_MI_LIST = \
 	${DATAFILES}
 
 EXPORT_MI_GEN_LIST = kextd_mach.h
@@ -35,10 +35,10 @@ EXPORT_MI_DIR = kextd
 
 #
 # Build path
-#       
-INCFLAGS_MAKEFILE= -I..
+#
+INCFLAGS_MAKEFILE = -I..
 
-MIGKUFLAGS	= -DMACH_KERNEL_PRIVATE -DKERNEL_USER=1 -maxonstack 1024
+MIGKUFLAGS = -DMACH_KERNEL_PRIVATE -DKERNEL_USER=1 -maxonstack 1024
 
 MIG_KUHDRS = kextd_mach.h
 
@@ -46,16 +46,16 @@ MIG_KUSRC = kextd_mach.c kextd_mach.h
 
 COMP_FILES = ${MIG_KUSRC}
 
-${COMP_FILES} : kextd_mach.defs
+${COMP_FILES}: kextd_mach.defs
 
-${MIG_KUSRC} : kextd_mach.defs
+${MIG_KUSRC}: kextd_mach.defs
 	@echo MIG $@
 	$(_v)${MIG} ${MIGFLAGS} ${MIGKUFLAGS}	\
-		-user    $*.c			\
-		-header  $*.h			\
-		-server  /dev/null		\
-		-sheader /dev/null		\
-		$<
+	-user    $*.c \
+	-header  $*.h \
+	-server  /dev/null \
+	-sheader /dev/null \
+	$<
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)

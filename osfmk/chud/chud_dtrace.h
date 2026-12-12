@@ -31,11 +31,11 @@
 
 /* Definitions for arguments to the chud() dtrace builtin */
 
-#define CHUD_DTRACE_START_SHARK		((uint64_t)0x1ULL)
-#define CHUD_DTRACE_STOP_SHARK		((uint64_t)0x2ULL)
-#define CHUD_DTRACE_RECORD_SAMPLE	((uint64_t)0x3ULL)
-#define CHUD_DTRACE_SIGNPOST_POINT	((uint64_t)0x4ULL)
-#define CHUD_DTRACE_SIGNPOST_START	((uint64_t)0x5ULL)
-#define CHUD_DTRACE_SIGNPOST_END	((uint64_t)0x6ULL)
+#define CHUD_DTRACE_START_SHARK ((uint64_t)0x1ULL)
+#define CHUD_DTRACE_STOP_SHARK ((uint64_t)0x2ULL)
+#define CHUD_DTRACE_RECORD_SAMPLE ((uint64_t)0x3ULL)
+#define CHUD_DTRACE_SIGNPOST_POINT ((uint64_t)0x4ULL)
+#define CHUD_DTRACE_SIGNPOST_START ((uint64_t)0x5ULL)
+#define CHUD_DTRACE_SIGNPOST_END ((uint64_t)0x6ULL)
 
 #endif /* __CHUD_DTRACE_H__ */

@@ -38,8 +38,7 @@
 
 #include "libmicro.h"
 
-int
-benchmark_finirun()
+int benchmark_finirun()
 {
-	return (0);
+    return (0);
 }

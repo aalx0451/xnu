@@ -31,13 +31,12 @@
  * Intel386 Family:	User registers for U**X.
  *
  */
- 
-#ifdef	KERNEL_PRIVATE
 
-#ifndef _BSD_I386_REG_H_
-#define _BSD_I386_REG_H_
+#ifdef KERNEL_PRIVATE
 
+    #ifndef _BSD_I386_REG_H_
+        #define _BSD_I386_REG_H_
 
-#endif	/* _BSD_I386_REG_H_ */
+    #endif /* _BSD_I386_REG_H_ */
 
-#endif	/* KERNEL_PRIVATE */
+#endif /* KERNEL_PRIVATE */

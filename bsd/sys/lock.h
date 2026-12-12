@@ -65,8 +65,8 @@
  *	@(#)lock.h	8.12 (Berkeley) 5/19/95
  */
 
-#ifndef	_SYS_LOCK_H_
-#define	_SYS_LOCK_H_
+#ifndef _SYS_LOCK_H_
+#define _SYS_LOCK_H_
 
 #include <sys/appleapiopts.h>
 #include <sys/types.h>
@@ -74,8 +74,8 @@
 
 #ifdef KERNEL
 
-#include <kern/locks.h>
+    #include <kern/locks.h>
 
 #endif /* KERNEL */
 
-#endif	/* _SYS_LOCK_H_ */
+#endif /* _SYS_LOCK_H_ */

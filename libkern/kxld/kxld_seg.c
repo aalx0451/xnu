@@ -52,8 +52,8 @@
 
 #if KXLD_USER_OR_OBJECT
 static kern_return_t reorder_sections(KXLDSeg *seg, KXLDArray *section_order);
-static void reorder_section(KXLDArray *sects, u_int *sect_reorder_index, 
-    KXLDSect **reorder_buffer, u_int reorder_buffer_index);
+static void reorder_section(KXLDArray *sects, u_int *sect_reorder_index, KXLDSect **reorder_buffer,
+                            u_int reorder_buffer_index);
 #endif /* KXLD_USER_OR_OBJECT */
 
 #if 0
@@ -62,20 +62,21 @@ static KXLDSeg * get_segment_by_name(KXLDArray *segarray, const char *name);
 
 #if KXLD_USER_OR_ILP32
 static kern_return_t seg_export_macho_header_32(const KXLDSeg *seg, u_char *buf,
-    u_long *header_offset, u_long header_size, u_long data_offset);
+                                                u_long *header_offset, u_long header_size,
+                                                u_long data_offset);
 #endif
 #if KXLD_USER_OR_LP64
 static kern_return_t seg_export_macho_header_64(const KXLDSeg *seg, u_char *buf,
-    u_long *header_offset, u_long header_size, u_long data_offset);
+                                                u_long *header_offset, u_long header_size,
+                                                u_long data_offset);
 #endif
 
-static KXLDSect * get_sect_by_index(const KXLDSeg *seg, u_int idx);
+static KXLDSect *get_sect_by_index(const KXLDSeg *seg, u_int idx);
 
 #if KXLD_USER_OR_ILP32
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_seg_init_from_macho_32(KXLDSeg *seg, struct segment_command *src)
+kern_return_t kxld_seg_init_from_macho_32(KXLDSeg *seg, struct segment_command *src)
 {
     kern_return_t rval = KERN_FAILURE;
     check(seg);
@@ -103,8 +104,7 @@ finish:
 #if KXLD_USER_OR_LP64
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_seg_init_from_macho_64(KXLDSeg *seg, struct segment_command_64 *src)
+kern_return_t kxld_seg_init_from_macho_64(KXLDSeg *seg, struct segment_command_64 *src)
 {
     kern_return_t rval = KERN_FAILURE;
     check(seg);
@@ -132,8 +132,7 @@ finish:
 #if KXLD_USER_OR_OBJECT
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_seg_create_seg_from_sections(KXLDArray *segarray, KXLDArray *sectarray)
+kern_return_t kxld_seg_create_seg_from_sections(KXLDArray *segarray, KXLDArray *sectarray)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSeg *seg = NULL;
@@ -172,9 +171,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_seg_finalize_object_segment(KXLDArray *segarray, KXLDArray *section_order,
-    u_long hdrsize)
+kern_return_t kxld_seg_finalize_object_segment(KXLDArray *segarray, KXLDArray *section_order,
+                                               u_long hdrsize)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSeg *seg = NULL;
@@ -184,12 +182,12 @@ kxld_seg_finalize_object_segment(KXLDArray *segarray, KXLDArray *section_order,
 
     check(segarray);
     check(section_order);
-    require_action(segarray->nitems == 1, finish, rval=KERN_FAILURE);
+    require_action(segarray->nitems == 1, finish, rval = KERN_FAILURE);
 
     seg = kxld_array_get_item(segarray, 0);
-    
+
     /* Reorder the sections */
-    
+
     rval = reorder_sections(seg, section_order);
     require_noerr(rval, finish);
 
@@ -199,12 +197,12 @@ kxld_seg_finalize_object_segment(KXLDArray *segarray, KXLDArray *section_order,
 
     /* Fix up all of the section addresses */
 
-    sect_offset = (u_long) seg->link_addr;
+    sect_offset = (u_long)seg->link_addr;
     for (i = 0; i < seg->sects.nitems; ++i) {
         sect = *(KXLDSect **)kxld_array_get_item(&seg->sects, i);
 
         sect->link_addr = kxld_sect_align_address(sect, sect_offset);
-        sect_offset = (u_long) (sect->link_addr + sect->size);
+        sect_offset = (u_long)(sect->link_addr + sect->size);
     }
 
     /* Finish initializing the segment */
@@ -262,8 +260,7 @@ finish:
 * If this function must exit early, the segment's section index is left in an
 * unusable state.
 *******************************************************************************/
-static kern_return_t
-reorder_sections(KXLDSeg *seg, KXLDArray *section_order)
+static kern_return_t reorder_sections(KXLDSeg *seg, KXLDArray *section_order)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSect *sect = NULL;
@@ -282,9 +279,8 @@ reorder_sections(KXLDSeg *seg, KXLDArray *section_order)
      * sections.
      */
 
-    reorder_buffer = kxld_alloc(
-        seg->sects.nitems * sizeof(*reorder_buffer));
-    require_action(reorder_buffer, finish, rval=KERN_RESOURCE_SHORTAGE);
+    reorder_buffer = kxld_alloc(seg->sects.nitems * sizeof(*reorder_buffer));
+    require_action(reorder_buffer, finish, rval = KERN_RESOURCE_SHORTAGE);
 
     while (legacy_index < section_order->nitems) {
 
@@ -299,9 +295,7 @@ reorder_sections(KXLDSeg *seg, KXLDArray *section_order)
         segname = section_name->segname;
         while (legacy_index < section_order->nitems) {
             section_name = kxld_array_get_item(section_order, legacy_index);
-            if (!streq_safe(segname, section_name->segname, 
-                    sizeof(section_name->segname))) 
-            {
+            if (!streq_safe(segname, section_name->segname, sizeof(section_name->segname))) {
                 break;
             }
 
@@ -317,7 +311,7 @@ reorder_sections(KXLDSeg *seg, KXLDArray *section_order)
         sect_end = sect_index;
 
         while (sect_index < seg->sects.nitems) {
-            sect = *(KXLDSect **) kxld_array_get_item(&seg->sects, sect_index);
+            sect = *(KXLDSect **)kxld_array_get_item(&seg->sects, sect_index);
             if (!streq_safe(segname, sect->segname, sizeof(sect->segname))) {
                 break;
             }
@@ -326,14 +320,14 @@ reorder_sections(KXLDSeg *seg, KXLDArray *section_order)
             ++sect_end;
         }
         nsects = sect_end - sect_start;
-        
-        if (!nsects) continue;
+
+        if (!nsects)
+            continue;
 
         /* Populate the reorder buffer with the current group of kext sections */
 
         for (i = sect_start; i < sect_end; ++i) {
-            reorder_buffer[i - sect_start] = 
-                *(KXLDSect **) kxld_array_get_item(&seg->sects, i);
+            reorder_buffer[i - sect_start] = *(KXLDSect **)kxld_array_get_item(&seg->sects, i);
         }
 
         /* For each section_order section, scan the reorder buffer for a matching
@@ -348,20 +342,19 @@ reorder_sections(KXLDSeg *seg, KXLDArray *section_order)
 
             for (j = 0; j < nsects; ++j) {
                 sect = reorder_buffer[j];
-                if (!sect) continue;
+                if (!sect)
+                    continue;
 
-                if (streq_safe(section_name->sectname, sect->sectname, 
-                        sizeof(section_name->sectname))) 
-                {
+                if (streq_safe(section_name->sectname, sect->sectname,
+                               sizeof(section_name->sectname))) {
                     break;
                 }
 
                 sect = NULL;
             }
 
-            if (sect) { 
-                (void) reorder_section(&seg->sects, &sect_reorder_index, 
-                    reorder_buffer, j);
+            if (sect) {
+                (void)reorder_section(&seg->sects, &sect_reorder_index, reorder_buffer, j);
             }
         }
 
@@ -371,7 +364,8 @@ reorder_sections(KXLDSeg *seg, KXLDArray *section_order)
          */
 
         for (i = 0; i < nsects; ++i) {
-            if (!reorder_buffer[i]) continue;
+            if (!reorder_buffer[i])
+                continue;
             reorder_section(&seg->sects, &sect_reorder_index, reorder_buffer, i);
         }
     }
@@ -390,9 +384,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static void
-reorder_section(KXLDArray *sects, u_int *sect_reorder_index, 
-    KXLDSect **reorder_buffer, u_int reorder_buffer_index)
+static void reorder_section(KXLDArray *sects, u_int *sect_reorder_index, KXLDSect **reorder_buffer,
+                            u_int reorder_buffer_index)
 {
     KXLDSect **tmp = NULL;
 
@@ -407,13 +400,12 @@ reorder_section(KXLDArray *sects, u_int *sect_reorder_index,
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_seg_init_linkedit(KXLDArray *segs)
+kern_return_t kxld_seg_init_linkedit(KXLDArray *segs)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSeg *seg = NULL;
     KXLDSeg *le = NULL;
-    
+
     rval = kxld_array_resize(segs, 2);
     require_noerr(rval, finish);
 
@@ -434,8 +426,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_seg_clear(KXLDSeg *seg)
+void kxld_seg_clear(KXLDSeg *seg)
 {
     check(seg);
 
@@ -455,8 +446,7 @@ kxld_seg_clear(KXLDSeg *seg)
 
 /*******************************************************************************
 *******************************************************************************/
-void 
-kxld_seg_deinit(KXLDSeg *seg)
+void kxld_seg_deinit(KXLDSeg *seg)
 {
     check(seg);
 
@@ -466,8 +456,7 @@ kxld_seg_deinit(KXLDSeg *seg)
 
 /*******************************************************************************
 *******************************************************************************/
-kxld_size_t 
-kxld_seg_get_vmsize(const KXLDSeg *seg)
+kxld_size_t kxld_seg_get_vmsize(const KXLDSeg *seg)
 {
     check(seg);
 
@@ -476,11 +465,10 @@ kxld_seg_get_vmsize(const KXLDSeg *seg)
 
 /*******************************************************************************
 *******************************************************************************/
-u_long
-kxld_seg_get_macho_header_size(const KXLDSeg *seg, boolean_t is_32_bit)
+u_long kxld_seg_get_macho_header_size(const KXLDSeg *seg, boolean_t is_32_bit)
 {
     u_long size = 0;
-    
+
     check(seg);
 
     if (is_32_bit) {
@@ -518,30 +506,27 @@ kxld_seg_get_macho_data_size(const KXLDSeg *seg)
 
 /*******************************************************************************
 *******************************************************************************/
-static KXLDSect * 
-get_sect_by_index(const KXLDSeg *seg, u_int idx)
+static KXLDSect *get_sect_by_index(const KXLDSeg *seg, u_int idx)
 {
     check(seg);
 
-    return *(KXLDSect **) kxld_array_get_item(&seg->sects, idx);
+    return *(KXLDSect **)kxld_array_get_item(&seg->sects, idx);
 }
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_seg_export_macho_to_file_buffer(const KXLDSeg *seg, u_char *buf,
-    u_long *header_offset, u_long header_size, 
-    u_long *data_offset, u_long data_size,
-    boolean_t is_32_bit)
+kern_return_t kxld_seg_export_macho_to_file_buffer(const KXLDSeg *seg, u_char *buf,
+                                                   u_long *header_offset, u_long header_size,
+                                                   u_long *data_offset, u_long data_size,
+                                                   boolean_t is_32_bit)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSect *sect = NULL;
     u_long base_data_offset = *data_offset;
     u_int i = 0;
-    struct segment_command *hdr32 = 
-        (struct segment_command *) ((void *) (buf + *header_offset));
-    struct segment_command_64 *hdr64 = 
-        (struct segment_command_64 *) ((void *) (buf + *header_offset));
+    struct segment_command *hdr32 = (struct segment_command *)((void *)(buf + *header_offset));
+    struct segment_command_64 *hdr64 =
+        (struct segment_command_64 *)((void *)(buf + *header_offset));
 
     check(seg);
     check(buf);
@@ -550,9 +535,8 @@ kxld_seg_export_macho_to_file_buffer(const KXLDSeg *seg, u_char *buf,
 
     /* Write out the header */
 
-    KXLD_3264_FUNC(is_32_bit, rval,
-        seg_export_macho_header_32, seg_export_macho_header_64,
-        seg, buf, header_offset, header_size, *data_offset);
+    KXLD_3264_FUNC(is_32_bit, rval, seg_export_macho_header_32, seg_export_macho_header_64, seg,
+                   buf, header_offset, header_size, *data_offset);
     require_noerr(rval, finish);
 
     /* Write out each section */
@@ -560,17 +544,17 @@ kxld_seg_export_macho_to_file_buffer(const KXLDSeg *seg, u_char *buf,
     for (i = 0; i < seg->sects.nitems; ++i) {
         sect = get_sect_by_index(seg, i);
 
-        rval = kxld_sect_export_macho_to_file_buffer(sect, buf, header_offset, 
-            header_size, data_offset, data_size, is_32_bit);
+        rval = kxld_sect_export_macho_to_file_buffer(sect, buf, header_offset, header_size,
+                                                     data_offset, data_size, is_32_bit);
         require_noerr(rval, finish);
     }
 
     /* Update the filesize */
 
     if (is_32_bit) {
-        hdr32->filesize = (uint32_t) (*data_offset - base_data_offset);
+        hdr32->filesize = (uint32_t)(*data_offset - base_data_offset);
     } else {
-        hdr64->filesize = (uint64_t) (*data_offset - base_data_offset);
+        hdr64->filesize = (uint64_t)(*data_offset - base_data_offset);
     }
 
     *data_offset = round_page(*data_offset);
@@ -579,20 +563,17 @@ kxld_seg_export_macho_to_file_buffer(const KXLDSeg *seg, u_char *buf,
 
 finish:
     return rval;
-
 }
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_seg_export_macho_to_vm(const KXLDSeg *seg, u_char *buf,
-    u_long *header_offset, u_long header_size, 
-    u_long data_size, kxld_addr_t file_link_addr, 
-    boolean_t is_32_bit)
+kern_return_t kxld_seg_export_macho_to_vm(const KXLDSeg *seg, u_char *buf, u_long *header_offset,
+                                          u_long header_size, u_long data_size,
+                                          kxld_addr_t file_link_addr, boolean_t is_32_bit)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSect *sect = NULL;
-    u_long data_offset = (u_long) (seg->link_addr - file_link_addr);
+    u_long data_offset = (u_long)(seg->link_addr - file_link_addr);
     u_int i = 0;
 
     check(seg);
@@ -601,9 +582,8 @@ kxld_seg_export_macho_to_vm(const KXLDSeg *seg, u_char *buf,
 
     /* Write out the header */
 
-    KXLD_3264_FUNC(is_32_bit, rval,
-        seg_export_macho_header_32, seg_export_macho_header_64,
-        seg, buf, header_offset, header_size, data_offset);
+    KXLD_3264_FUNC(is_32_bit, rval, seg_export_macho_header_32, seg_export_macho_header_64, seg,
+                   buf, header_offset, header_size, data_offset);
     require_noerr(rval, finish);
 
     /* Write out each section */
@@ -611,8 +591,8 @@ kxld_seg_export_macho_to_vm(const KXLDSeg *seg, u_char *buf,
     for (i = 0; i < seg->sects.nitems; ++i) {
         sect = get_sect_by_index(seg, i);
 
-        rval = kxld_sect_export_macho_to_vm(sect, buf, header_offset, 
-            header_size, file_link_addr, data_size, is_32_bit);
+        rval = kxld_sect_export_macho_to_vm(sect, buf, header_offset, header_size, file_link_addr,
+                                            data_size, is_32_bit);
         require_noerr(rval, finish);
     }
 
@@ -625,9 +605,9 @@ finish:
 #if KXLD_USER_OR_ILP32
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-seg_export_macho_header_32(const KXLDSeg *seg, u_char *buf,
-    u_long *header_offset, u_long header_size, u_long data_offset)
+static kern_return_t seg_export_macho_header_32(const KXLDSeg *seg, u_char *buf,
+                                                u_long *header_offset, u_long header_size,
+                                                u_long data_offset)
 {
     kern_return_t rval = KERN_FAILURE;
     struct segment_command *seghdr = NULL;
@@ -636,20 +616,18 @@ seg_export_macho_header_32(const KXLDSeg *seg, u_char *buf,
     check(buf);
     check(header_offset);
 
-    require_action(sizeof(*seghdr) <= header_size - *header_offset, finish,
-        rval=KERN_FAILURE);
-    seghdr = (struct segment_command *) ((void *) (buf + *header_offset));
+    require_action(sizeof(*seghdr) <= header_size - *header_offset, finish, rval = KERN_FAILURE);
+    seghdr = (struct segment_command *)((void *)(buf + *header_offset));
     *header_offset += sizeof(*seghdr);
 
     seghdr->cmd = LC_SEGMENT;
-    seghdr->cmdsize = (uint32_t) sizeof(*seghdr);
-    seghdr->cmdsize += 
-        (uint32_t) (seg->sects.nitems * kxld_sect_get_macho_header_size(TRUE));
+    seghdr->cmdsize = (uint32_t)sizeof(*seghdr);
+    seghdr->cmdsize += (uint32_t)(seg->sects.nitems * kxld_sect_get_macho_header_size(TRUE));
     strlcpy(seghdr->segname, seg->segname, sizeof(seghdr->segname));
-    seghdr->vmaddr = (uint32_t) seg->link_addr;
-    seghdr->vmsize = (uint32_t) seg->vmsize;
-    seghdr->fileoff = (uint32_t) data_offset;
-    seghdr->filesize = (uint32_t) seg->vmsize;
+    seghdr->vmaddr = (uint32_t)seg->link_addr;
+    seghdr->vmsize = (uint32_t)seg->vmsize;
+    seghdr->fileoff = (uint32_t)data_offset;
+    seghdr->filesize = (uint32_t)seg->vmsize;
     seghdr->maxprot = seg->maxprot;
     seghdr->initprot = seg->initprot;
     seghdr->nsects = seg->sects.nitems;
@@ -662,12 +640,12 @@ finish:
 }
 #endif /* KXLD_USER_OR_ILP32 */
 
-#if KXLD_USER_OR_LP64 
+#if KXLD_USER_OR_LP64
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-seg_export_macho_header_64(const KXLDSeg *seg, u_char *buf,
-    u_long *header_offset, u_long header_size, u_long data_offset)
+static kern_return_t seg_export_macho_header_64(const KXLDSeg *seg, u_char *buf,
+                                                u_long *header_offset, u_long header_size,
+                                                u_long data_offset)
 {
     kern_return_t rval = KERN_FAILURE;
     struct segment_command_64 *seghdr = NULL;
@@ -676,20 +654,18 @@ seg_export_macho_header_64(const KXLDSeg *seg, u_char *buf,
     check(buf);
     check(header_offset);
 
-    require_action(sizeof(*seghdr) <= header_size - *header_offset, finish,
-        rval=KERN_FAILURE);
-    seghdr = (struct segment_command_64 *) ((void *) (buf + *header_offset));
+    require_action(sizeof(*seghdr) <= header_size - *header_offset, finish, rval = KERN_FAILURE);
+    seghdr = (struct segment_command_64 *)((void *)(buf + *header_offset));
     *header_offset += sizeof(*seghdr);
 
     seghdr->cmd = LC_SEGMENT_64;
-    seghdr->cmdsize = (uint32_t) sizeof(*seghdr);
-    seghdr->cmdsize += 
-        (uint32_t) (seg->sects.nitems * kxld_sect_get_macho_header_size(FALSE));
+    seghdr->cmdsize = (uint32_t)sizeof(*seghdr);
+    seghdr->cmdsize += (uint32_t)(seg->sects.nitems * kxld_sect_get_macho_header_size(FALSE));
     strlcpy(seghdr->segname, seg->segname, sizeof(seghdr->segname));
-    seghdr->vmaddr = (uint64_t) seg->link_addr;
-    seghdr->vmsize = (uint64_t) seg->vmsize;
-    seghdr->fileoff = (uint64_t) data_offset;
-    seghdr->filesize = (uint64_t) seg->vmsize;
+    seghdr->vmaddr = (uint64_t)seg->link_addr;
+    seghdr->vmsize = (uint64_t)seg->vmsize;
+    seghdr->fileoff = (uint64_t)data_offset;
+    seghdr->filesize = (uint64_t)seg->vmsize;
     seghdr->maxprot = seg->maxprot;
     seghdr->initprot = seg->initprot;
     seghdr->nsects = seg->sects.nitems;
@@ -704,8 +680,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_seg_add_section(KXLDSeg *seg, KXLDSect *sect)
+kern_return_t kxld_seg_add_section(KXLDSeg *seg, KXLDSect *sect)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDSect **sectp = NULL;
@@ -713,9 +688,9 @@ kxld_seg_add_section(KXLDSeg *seg, KXLDSect *sect)
 
     check(seg);
     check(sect);
-    require_action(streq_safe(seg->segname, sect->segname, sizeof(seg->segname)),
-        finish, rval=KERN_FAILURE);
-    
+    require_action(streq_safe(seg->segname, sect->segname, sizeof(seg->segname)), finish,
+                   rval = KERN_FAILURE);
+
     /* Add the section into the section index */
 
     for (i = 0; i < seg->sects.nitems; ++i) {
@@ -725,7 +700,7 @@ kxld_seg_add_section(KXLDSeg *seg, KXLDSect *sect)
             break;
         }
     }
-    require_action(i < seg->sects.nitems, finish, rval=KERN_FAILURE);
+    require_action(i < seg->sects.nitems, finish, rval = KERN_FAILURE);
 
     rval = KERN_SUCCESS;
 
@@ -736,19 +711,18 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_seg_finish_init(KXLDSeg *seg)
+kern_return_t kxld_seg_finish_init(KXLDSeg *seg)
 {
     kern_return_t rval = KERN_FAILURE;
     u_int i = 0;
     KXLDSect *sect = NULL;
     kxld_addr_t maxaddr = 0;
     kxld_size_t maxsize = 0;
-    
+
     if (seg->sects.nitems) {
         for (i = 0; i < seg->sects.nitems; ++i) {
             sect = get_sect_by_index(seg, i);
-            require_action(sect, finish, rval=KERN_FAILURE);
+            require_action(sect, finish, rval = KERN_FAILURE);
             if (sect->base_addr > maxaddr) {
                 maxaddr = sect->base_addr;
                 maxsize = sect->size;
@@ -762,21 +736,21 @@ kxld_seg_finish_init(KXLDSeg *seg)
     }
 
     rval = KERN_SUCCESS;
-    
+
 finish:
     return rval;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_seg_set_vm_protections(KXLDSeg *seg, boolean_t strict_protections)
+void kxld_seg_set_vm_protections(KXLDSeg *seg, boolean_t strict_protections)
 {
     /* This is unnecessary except to make the clang analyzer happy.  When
      * the analyzer no longer ignores nonnull attributes for if statements,
      * we can remove this line.
      */
-    if (!seg) return;
+    if (!seg)
+        return;
 
     if (strict_protections) {
         if (streq_safe(seg->segname, SEG_TEXT, const_strlen(SEG_TEXT))) {
@@ -794,8 +768,7 @@ kxld_seg_set_vm_protections(KXLDSeg *seg, boolean_t strict_protections)
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_seg_relocate(KXLDSeg *seg, kxld_addr_t link_addr)
+void kxld_seg_relocate(KXLDSeg *seg, kxld_addr_t link_addr)
 {
     KXLDSect *sect = NULL;
     u_int i = 0;
@@ -809,14 +782,13 @@ kxld_seg_relocate(KXLDSeg *seg, kxld_addr_t link_addr)
 
 /*******************************************************************************
 *******************************************************************************/
-void 
-kxld_seg_populate_linkedit(KXLDSeg *seg, const KXLDSymtab *symtab, boolean_t is_32_bit 
+void kxld_seg_populate_linkedit(KXLDSeg *seg, const KXLDSymtab *symtab, boolean_t is_32_bit
 #if KXLD_PIC_KEXTS
-    , const KXLDArray *locrelocs
-    , const KXLDArray *extrelocs
-    , boolean_t target_supports_slideable_kexts
-#endif  /* KXLD_PIC_KEXTS */
-    )
+                                ,
+                                const KXLDArray *locrelocs, const KXLDArray *extrelocs,
+                                boolean_t target_supports_slideable_kexts
+#endif /* KXLD_PIC_KEXTS */
+)
 {
     u_long size = 0;
 
@@ -826,8 +798,7 @@ kxld_seg_populate_linkedit(KXLDSeg *seg, const KXLDSymtab *symtab, boolean_t is_
     if (target_supports_slideable_kexts) {
         size += kxld_reloc_get_macho_data_size(locrelocs, extrelocs);
     }
-#endif	/* KXLD_PIC_KEXTS */
+#endif /* KXLD_PIC_KEXTS */
 
     seg->vmsize = round_page(size);
 }
-

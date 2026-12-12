@@ -37,169 +37,163 @@
 
 #include "libmicro.h"
 
-typedef volatile char		vchar_t;
+typedef volatile char vchar_t;
 
 typedef struct {
-	int			ts_batch;
-	int			ts_res;
+    int ts_batch;
+    int ts_res;
 } tsd_t;
 
-#define	DEFF			"/dev/zero"
-#define	DEFL			8192
+#define DEFF "/dev/zero"
+#define DEFL 8192
 
-static char			*optf = DEFF;
-static long long		optl = DEFL;
-static int			optr = 0;
-static int			optw = 0;
-static int			opts = 0;
-static int			optt = 0;
-static int			fd = -1;
-static int			anon = 0;
-static int			foo = 0;
-static vchar_t			*seg;
-static int			pagesize;
+static char *optf = DEFF;
+static long long optl = DEFL;
+static int optr = 0;
+static int optw = 0;
+static int opts = 0;
+static int optt = 0;
+static int fd = -1;
+static int anon = 0;
+static int foo = 0;
+static vchar_t *seg;
+static int pagesize;
 
-int
-benchmark_init()
+int benchmark_init()
 {
-	lm_tsdsize = sizeof (tsd_t);
+    lm_tsdsize = sizeof(tsd_t);
 
-	(void) sprintf(lm_optstr, "f:l:rstw");
+    (void)sprintf(lm_optstr, "f:l:rstw");
 
-	(void) sprintf(lm_usage,
-	    "       [-f file-to-map (default %s)]\n"
-	    "       [-l mapping-length (default %d)]\n"
-	    "       [-r] (read a byte from each page)\n"
-	    "       [-w] (write a byte on each page)\n"
-	    "       [-s] (use MAP_SHARED)\n"
-	    "       [-t] (touch each page after restoring permissions)\n"
-	    "notes: measures mprotect()\n",
-	    DEFF, DEFL);
+    (void)sprintf(lm_usage,
+                  "       [-f file-to-map (default %s)]\n"
+                  "       [-l mapping-length (default %d)]\n"
+                  "       [-r] (read a byte from each page)\n"
+                  "       [-w] (write a byte on each page)\n"
+                  "       [-s] (use MAP_SHARED)\n"
+                  "       [-t] (touch each page after restoring permissions)\n"
+                  "notes: measures mprotect()\n",
+                  DEFF, DEFL);
 
-	(void) sprintf(lm_header, "%8s %5s", "size", "flags");
+    (void)sprintf(lm_header, "%8s %5s", "size", "flags");
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark_optswitch(int opt, char *optarg)
+int benchmark_optswitch(int opt, char *optarg)
 {
-	switch (opt) {
-	case 'f':
-		optf = optarg;
-		anon = strcmp(optf, "MAP_ANON") == 0;
-		break;
-	case 'l':
-		optl = sizetoll(optarg);
-		break;
-	case 'r':
-		optr = 1;
-		break;
-	case 's':
-		opts = 1;
-		break;
-	case 't':
-		optt = 1;
-		break;
-	case 'w':
-		optw = 1;
-		break;
-	default:
-		return (-1);
-	}
-	return (0);
+    switch (opt) {
+    case 'f':
+        optf = optarg;
+        anon = strcmp(optf, "MAP_ANON") == 0;
+        break;
+    case 'l':
+        optl = sizetoll(optarg);
+        break;
+    case 'r':
+        optr = 1;
+        break;
+    case 's':
+        opts = 1;
+        break;
+    case 't':
+        optt = 1;
+        break;
+    case 'w':
+        optw = 1;
+        break;
+    default:
+        return (-1);
+    }
+    return (0);
 }
 
-int
-benchmark_initrun()
+int benchmark_initrun()
 {
-	int			flags;
-	int			i;
+    int flags;
+    int i;
 
-	if (!anon)
-		fd = open(optf, O_RDWR);
+    if (!anon)
+        fd = open(optf, O_RDWR);
 
-	flags = opts ? MAP_SHARED : MAP_PRIVATE;
-	flags |= anon ? MAP_ANON : 0;
+    flags = opts ? MAP_SHARED : MAP_PRIVATE;
+    flags |= anon ? MAP_ANON : 0;
 
-	seg = (vchar_t *)mmap(NULL, lm_optB * optl, PROT_READ | PROT_WRITE,
-	    flags, anon ? -1 : fd, 0L);
+    seg = (vchar_t *)mmap(NULL, lm_optB * optl, PROT_READ | PROT_WRITE, flags, anon ? -1 : fd, 0L);
 
-	if (seg == MAP_FAILED) {
-		return (-1);
-	}
+    if (seg == MAP_FAILED) {
+        return (-1);
+    }
 
-	if (optr) {
-		for (i = 0; i < lm_optB * optl; i += 4096) {
-			foo += seg[i];
-		}
-	}
+    if (optr) {
+        for (i = 0; i < lm_optB * optl; i += 4096) {
+            foo += seg[i];
+        }
+    }
 
-	if (optw) {
-		for (i = 0; i < lm_optB * optl; i += 4096) {
-			seg[i] = 1;
-		}
-	}
+    if (optw) {
+        for (i = 0; i < lm_optB * optl; i += 4096) {
+            seg[i] = 1;
+        }
+    }
 
-	pagesize = getpagesize();
+    pagesize = getpagesize();
 
-	return (0);
+    return (0);
 }
 
-int
-benchmark(void *tsd, result_t *res)
+int benchmark(void *tsd, result_t *res)
 {
-	tsd_t			*ts = (tsd_t *)tsd;
-	int			i;
-	int			us;
-	int			prot = PROT_NONE;
-	int			j, k;
+    tsd_t *ts = (tsd_t *)tsd;
+    int i;
+    int us;
+    int prot = PROT_NONE;
+    int j, k;
 
 #if !defined(__APPLE__)
     us = (getpindex() * lm_optT) + gettindex();
 #else
     us = gettsdindex(tsd);
 #endif /* __APPLE__ */
-	
-	for (i = 0; i < lm_optB; i++) {
-		switch ((us + ts->ts_batch + i) % 2) {
-		case 0:
-			prot = PROT_NONE;
-			if (optt) {
-				for (j = k = 0; j < optl; j += pagesize)
-					k += seg[i * optl + j];
-				ts->ts_res += k;
-			}
-			break;
-		default:
-			prot = PROT_READ | PROT_WRITE;
-			break;
-		}
 
-		if (mprotect((void *)&seg[i * optl], optl, prot) == -1) {
-			res->re_errors++;
-		}
-	}
-	res->re_count += lm_optB;
-	ts->ts_batch++;
+    for (i = 0; i < lm_optB; i++) {
+        switch ((us + ts->ts_batch + i) % 2) {
+        case 0:
+            prot = PROT_NONE;
+            if (optt) {
+                for (j = k = 0; j < optl; j += pagesize)
+                    k += seg[i * optl + j];
+                ts->ts_res += k;
+            }
+            break;
+        default:
+            prot = PROT_READ | PROT_WRITE;
+            break;
+        }
 
-	return (0);
+        if (mprotect((void *)&seg[i * optl], optl, prot) == -1) {
+            res->re_errors++;
+        }
+    }
+    res->re_count += lm_optB;
+    ts->ts_batch++;
+
+    return (0);
 }
 
-char *
-benchmark_result()
+char *benchmark_result()
 {
-	static char		result[256];
-	char			flags[6];
+    static char result[256];
+    char flags[6];
 
-	flags[0] = anon ? 'a' : '-';
-	flags[1] = optr ? 'r' : '-';
-	flags[2] = optw ? 'w' : '-';
-	flags[3] = opts ? 's' : '-';
-	flags[4] = optt ? 't' : '-';
-	flags[5] = 0;
+    flags[0] = anon ? 'a' : '-';
+    flags[1] = optr ? 'r' : '-';
+    flags[2] = optw ? 'w' : '-';
+    flags[3] = opts ? 's' : '-';
+    flags[4] = optt ? 't' : '-';
+    flags[5] = 0;
 
-	(void) sprintf(result, "%8lld %5s", optl, flags);
+    (void)sprintf(result, "%8lld %5s", optl, flags);
 
-	return (result);
+    return (result);
 }

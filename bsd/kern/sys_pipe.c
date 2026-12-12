@@ -158,65 +158,54 @@
 /*
  * interfaces to the outside world exported through file operations 
  */
-static int pipe_read(struct fileproc *fp, struct uio *uio,
-                int flags, vfs_context_t ctx);
-static int pipe_write(struct fileproc *fp, struct uio *uio,
-                int flags, vfs_context_t ctx);
+static int pipe_read(struct fileproc *fp, struct uio *uio, int flags, vfs_context_t ctx);
+static int pipe_write(struct fileproc *fp, struct uio *uio, int flags, vfs_context_t ctx);
 static int pipe_close(struct fileglob *fg, vfs_context_t ctx);
-static int pipe_select(struct fileproc *fp, int which, void * wql,
-		vfs_context_t ctx);
-static int pipe_kqfilter(struct fileproc *fp, struct knote *kn,
-		vfs_context_t ctx);
-static int pipe_ioctl(struct fileproc *fp, u_long cmd, caddr_t data,
-		vfs_context_t ctx);
-static int pipe_drain(struct fileproc *fp,vfs_context_t ctx);
+static int pipe_select(struct fileproc *fp, int which, void *wql, vfs_context_t ctx);
+static int pipe_kqfilter(struct fileproc *fp, struct knote *kn, vfs_context_t ctx);
+static int pipe_ioctl(struct fileproc *fp, u_long cmd, caddr_t data, vfs_context_t ctx);
+static int pipe_drain(struct fileproc *fp, vfs_context_t ctx);
 
-struct  fileops pipeops =
-  { pipe_read,
-    pipe_write,
-    pipe_ioctl,
-    pipe_select,
-    pipe_close,
-    pipe_kqfilter,
-    pipe_drain };
+struct fileops pipeops = {pipe_read,  pipe_write,    pipe_ioctl, pipe_select,
+                          pipe_close, pipe_kqfilter, pipe_drain};
 
-static void	filt_pipedetach(struct knote *kn);
-static int	filt_piperead(struct knote *kn, long hint);
-static int	filt_pipewrite(struct knote *kn, long hint);
+static void filt_pipedetach(struct knote *kn);
+static int filt_piperead(struct knote *kn, long hint);
+static int filt_pipewrite(struct knote *kn, long hint);
 
 static struct filterops pipe_rfiltops = {
-        .f_isfd = 1,
-        .f_detach = filt_pipedetach,
-        .f_event = filt_piperead,
+    .f_isfd = 1,
+    .f_detach = filt_pipedetach,
+    .f_event = filt_piperead,
 };
 
 static struct filterops pipe_wfiltops = {
-        .f_isfd = 1,
-        .f_detach = filt_pipedetach,
-        .f_event = filt_pipewrite,
+    .f_isfd = 1,
+    .f_detach = filt_pipedetach,
+    .f_event = filt_pipewrite,
 };
 
 static int nbigpipe;      /* for compatibility sake. no longer used */
 static int amountpipes;   /* total number of pipes in system */
 static int amountpipekva; /* total memory used by pipes */
 
-int maxpipekva = PIPE_KVAMAX;  /* allowing 16MB max. */
+int maxpipekva = PIPE_KVAMAX; /* allowing 16MB max. */
 
 #if PIPE_SYSCTLS
 SYSCTL_DECL(_kern_ipc);
 
-SYSCTL_INT(_kern_ipc, OID_AUTO, maxpipekva, CTLFLAG_RD|CTLFLAG_LOCKED,
-	   &maxpipekva, 0, "Pipe KVA limit");
-SYSCTL_INT(_kern_ipc, OID_AUTO, maxpipekvawired, CTLFLAG_RW|CTLFLAG_LOCKED,
-	   &maxpipekvawired, 0, "Pipe KVA wired limit");
-SYSCTL_INT(_kern_ipc, OID_AUTO, pipes, CTLFLAG_RD|CTLFLAG_LOCKED,
-	   &amountpipes, 0, "Current # of pipes");
-SYSCTL_INT(_kern_ipc, OID_AUTO, bigpipes, CTLFLAG_RD|CTLFLAG_LOCKED,
-	   &nbigpipe, 0, "Current # of big pipes");
-SYSCTL_INT(_kern_ipc, OID_AUTO, pipekva, CTLFLAG_RD|CTLFLAG_LOCKED,
-	   &amountpipekva, 0, "Pipe KVA usage");
-SYSCTL_INT(_kern_ipc, OID_AUTO, pipekvawired, CTLFLAG_RD|CTLFLAG_LOCKED,
-	   &amountpipekvawired, 0, "Pipe wired KVA usage");
+SYSCTL_INT(_kern_ipc, OID_AUTO, maxpipekva, CTLFLAG_RD | CTLFLAG_LOCKED, &maxpipekva, 0,
+           "Pipe KVA limit");
+SYSCTL_INT(_kern_ipc, OID_AUTO, maxpipekvawired, CTLFLAG_RW | CTLFLAG_LOCKED, &maxpipekvawired, 0,
+           "Pipe KVA wired limit");
+SYSCTL_INT(_kern_ipc, OID_AUTO, pipes, CTLFLAG_RD | CTLFLAG_LOCKED, &amountpipes, 0,
+           "Current # of pipes");
+SYSCTL_INT(_kern_ipc, OID_AUTO, bigpipes, CTLFLAG_RD | CTLFLAG_LOCKED, &nbigpipe, 0,
+           "Current # of big pipes");
+SYSCTL_INT(_kern_ipc, OID_AUTO, pipekva, CTLFLAG_RD | CTLFLAG_LOCKED, &amountpipekva, 0,
+           "Pipe KVA usage");
+SYSCTL_INT(_kern_ipc, OID_AUTO, pipekvawired, CTLFLAG_RD | CTLFLAG_LOCKED, &amountpipekvawired, 0,
+           "Pipe wired KVA usage");
 #endif
 
 static void pipeclose(struct pipe *cpipe);
@@ -232,21 +221,21 @@ static __inline void pipeio_unlock(struct pipe *cpipe);
 extern int postpipeevent(struct pipe *, int);
 extern void evpipefree(struct pipe *cpipe);
 
-static lck_grp_t	*pipe_mtx_grp;
-static lck_attr_t	*pipe_mtx_attr;
-static lck_grp_attr_t	*pipe_mtx_grp_attr;
+static lck_grp_t *pipe_mtx_grp;
+static lck_attr_t *pipe_mtx_attr;
+static lck_grp_attr_t *pipe_mtx_grp_attr;
 
 static zone_t pipe_zone;
 
-#define MAX_PIPESIZE(pipe)  		( MAX(PIPE_SIZE, (pipe)->pipe_buffer.size) )
+#define MAX_PIPESIZE(pipe) (MAX(PIPE_SIZE, (pipe)->pipe_buffer.size))
 
-#define	PIPE_GARBAGE_AGE_LIMIT		5000	/* In milliseconds */
-#define PIPE_GARBAGE_QUEUE_LIMIT	32000
+#define PIPE_GARBAGE_AGE_LIMIT 5000 /* In milliseconds */
+#define PIPE_GARBAGE_QUEUE_LIMIT 32000
 
 struct pipe_garbage {
-	struct pipe		*pg_pipe;
-	struct pipe_garbage	*pg_next;
-	uint64_t		pg_timestamp;
+    struct pipe *pg_pipe;
+    struct pipe_garbage *pg_next;
+    uint64_t pg_timestamp;
 };
 
 static zone_t pipe_garbage_zone;
@@ -260,87 +249,80 @@ static void pipe_garbage_collect(struct pipe *cpipe);
 SYSINIT(vfs, SI_SUB_VFS, SI_ORDER_ANY, pipeinit, NULL);
 
 /* initial setup done at time of sysinit */
-void
-pipeinit(void)
+void pipeinit(void)
 {
-	nbigpipe=0;
-	vm_size_t zone_size;
- 
-	zone_size = 8192 * sizeof(struct pipe);
-        pipe_zone = zinit(sizeof(struct pipe), zone_size, 4096, "pipe zone");
+    nbigpipe = 0;
+    vm_size_t zone_size;
 
+    zone_size = 8192 * sizeof(struct pipe);
+    pipe_zone = zinit(sizeof(struct pipe), zone_size, 4096, "pipe zone");
 
-	/* allocate lock group attribute and group for pipe mutexes */
-	pipe_mtx_grp_attr = lck_grp_attr_alloc_init();
-	pipe_mtx_grp = lck_grp_alloc_init("pipe", pipe_mtx_grp_attr);
+    /* allocate lock group attribute and group for pipe mutexes */
+    pipe_mtx_grp_attr = lck_grp_attr_alloc_init();
+    pipe_mtx_grp = lck_grp_alloc_init("pipe", pipe_mtx_grp_attr);
 
-	/* allocate the lock attribute for pipe mutexes */
-	pipe_mtx_attr = lck_attr_alloc_init();
+    /* allocate the lock attribute for pipe mutexes */
+    pipe_mtx_attr = lck_attr_alloc_init();
 
-	/*
+    /*
 	 * Set up garbage collection for dead pipes
 	 */
-	zone_size = (PIPE_GARBAGE_QUEUE_LIMIT + 20) *
-	    sizeof(struct pipe_garbage);
-        pipe_garbage_zone = (zone_t)zinit(sizeof(struct pipe_garbage),
-	    zone_size, 4096, "pipe garbage zone");
-	pipe_garbage_lock = lck_mtx_alloc_init(pipe_mtx_grp, pipe_mtx_attr);
-	
+    zone_size = (PIPE_GARBAGE_QUEUE_LIMIT + 20) * sizeof(struct pipe_garbage);
+    pipe_garbage_zone =
+        (zone_t)zinit(sizeof(struct pipe_garbage), zone_size, 4096, "pipe garbage zone");
+    pipe_garbage_lock = lck_mtx_alloc_init(pipe_mtx_grp, pipe_mtx_attr);
 }
 
 /* Bitmap for things to touch in pipe_touch() */
-#define	PIPE_ATIME	0x00000001	/* time of last access */
-#define	PIPE_MTIME	0x00000002	/* time of last modification */
-#define	PIPE_CTIME	0x00000004	/* time of last status change */
+#define PIPE_ATIME 0x00000001 /* time of last access */
+#define PIPE_MTIME 0x00000002 /* time of last modification */
+#define PIPE_CTIME 0x00000004 /* time of last status change */
 
-static void
-pipe_touch(struct pipe *tpipe, int touch)
+static void pipe_touch(struct pipe *tpipe, int touch)
 {
-	struct timeval now;
+    struct timeval now;
 
-	microtime(&now);
+    microtime(&now);
 
-	if (touch & PIPE_ATIME) {
-		tpipe->st_atimespec.tv_sec  = now.tv_sec;
-		tpipe->st_atimespec.tv_nsec = now.tv_usec * 1000;
-	}
+    if (touch & PIPE_ATIME) {
+        tpipe->st_atimespec.tv_sec = now.tv_sec;
+        tpipe->st_atimespec.tv_nsec = now.tv_usec * 1000;
+    }
 
-	if (touch & PIPE_MTIME) {
-		tpipe->st_mtimespec.tv_sec  = now.tv_sec;
-		tpipe->st_mtimespec.tv_nsec = now.tv_usec * 1000;
-	}
+    if (touch & PIPE_MTIME) {
+        tpipe->st_mtimespec.tv_sec = now.tv_sec;
+        tpipe->st_mtimespec.tv_nsec = now.tv_usec * 1000;
+    }
 
-	if (touch & PIPE_CTIME) {
-		tpipe->st_ctimespec.tv_sec  = now.tv_sec;
-		tpipe->st_ctimespec.tv_nsec = now.tv_usec * 1000;
-	}
+    if (touch & PIPE_CTIME) {
+        tpipe->st_ctimespec.tv_sec = now.tv_sec;
+        tpipe->st_ctimespec.tv_nsec = now.tv_usec * 1000;
+    }
 }
 
-static const unsigned int pipesize_blocks[] = {128,256,1024,2048,PAGE_SIZE, PAGE_SIZE * 2, PIPE_SIZE , PIPE_SIZE * 4 };
+static const unsigned int pipesize_blocks[] = {128,       256,           1024,      2048,
+                                               PAGE_SIZE, PAGE_SIZE * 2, PIPE_SIZE, PIPE_SIZE * 4};
 
 /* 
  * finds the right size from possible sizes in pipesize_blocks 
  * returns the size which matches max(current,expected) 
  */
-static int 
-choose_pipespace(unsigned long current, unsigned long expected)
+static int choose_pipespace(unsigned long current, unsigned long expected)
 {
-	int i = sizeof(pipesize_blocks)/sizeof(unsigned int) -1;
-	unsigned long target;
+    int i = sizeof(pipesize_blocks) / sizeof(unsigned int) - 1;
+    unsigned long target;
 
-	if (expected > current) 
-		target = expected;
-	else
-		target = current;
+    if (expected > current)
+        target = expected;
+    else
+        target = current;
 
-	while ( i >0 && pipesize_blocks[i-1] > target) {
-		i=i-1;
+    while (i > 0 && pipesize_blocks[i - 1] > target) {
+        i = i - 1;
+    }
 
-	}
-	
-	return pipesize_blocks[i];
+    return pipesize_blocks[i];
 }
-
 
 /*
  * expand the size of pipe while there is data to be read,
@@ -349,38 +331,37 @@ choose_pipespace(unsigned long current, unsigned long expected)
  * Required: PIPE_LOCK and io lock to be held by caller.
  * returns 0 on success or no expansion possible
  */
-static int 
-expand_pipespace(struct pipe *p, int target_size)
+static int expand_pipespace(struct pipe *p, int target_size)
 {
-	struct pipe tmp, oldpipe;
-	int error;
-	tmp.pipe_buffer.buffer = 0;
-	
-	if (p->pipe_buffer.size >= (unsigned) target_size) {
-		return 0; /* the existing buffer is max size possible */
-	}
-	
-	/* create enough space in the target */
-	error = pipespace(&tmp, target_size);
-	if (error != 0)
-		return (error);
+    struct pipe tmp, oldpipe;
+    int error;
+    tmp.pipe_buffer.buffer = 0;
 
-	oldpipe.pipe_buffer.buffer = p->pipe_buffer.buffer;
-	oldpipe.pipe_buffer.size = p->pipe_buffer.size;
-	
-	memcpy(tmp.pipe_buffer.buffer, p->pipe_buffer.buffer, p->pipe_buffer.size);
-	if (p->pipe_buffer.cnt > 0 && p->pipe_buffer.in <= p->pipe_buffer.out ){
-		/* we are in State 3 and need extra copying for read to be consistent */
-		memcpy(&tmp.pipe_buffer.buffer[p->pipe_buffer.size], p->pipe_buffer.buffer, p->pipe_buffer.size);
-		p->pipe_buffer.in += p->pipe_buffer.size;
-	}
+    if (p->pipe_buffer.size >= (unsigned)target_size) {
+        return 0; /* the existing buffer is max size possible */
+    }
 
-	p->pipe_buffer.buffer = tmp.pipe_buffer.buffer;
-	p->pipe_buffer.size = tmp.pipe_buffer.size;
+    /* create enough space in the target */
+    error = pipespace(&tmp, target_size);
+    if (error != 0)
+        return (error);
 
+    oldpipe.pipe_buffer.buffer = p->pipe_buffer.buffer;
+    oldpipe.pipe_buffer.size = p->pipe_buffer.size;
 
-	pipe_free_kmem(&oldpipe);
-	return 0;
+    memcpy(tmp.pipe_buffer.buffer, p->pipe_buffer.buffer, p->pipe_buffer.size);
+    if (p->pipe_buffer.cnt > 0 && p->pipe_buffer.in <= p->pipe_buffer.out) {
+        /* we are in State 3 and need extra copying for read to be consistent */
+        memcpy(&tmp.pipe_buffer.buffer[p->pipe_buffer.size], p->pipe_buffer.buffer,
+               p->pipe_buffer.size);
+        p->pipe_buffer.in += p->pipe_buffer.size;
+    }
+
+    p->pipe_buffer.buffer = tmp.pipe_buffer.buffer;
+    p->pipe_buffer.size = tmp.pipe_buffer.size;
+
+    pipe_free_kmem(&oldpipe);
+    return 0;
 }
 
 /*
@@ -393,67 +374,66 @@ expand_pipespace(struct pipe *p, int target_size)
  */
 
 /* ARGSUSED */
-int
-pipe(proc_t p, __unused struct pipe_args *uap, int32_t *retval)
+int pipe(proc_t p, __unused struct pipe_args *uap, int32_t *retval)
 {
-	struct fileproc *rf, *wf;
-	struct pipe *rpipe, *wpipe;
-	lck_mtx_t   *pmtx;
-	int fd, error;
+    struct fileproc *rf, *wf;
+    struct pipe *rpipe, *wpipe;
+    lck_mtx_t *pmtx;
+    int fd, error;
 
-	if ((pmtx = lck_mtx_alloc_init(pipe_mtx_grp, pipe_mtx_attr)) == NULL)
-	        return (ENOMEM);
-	
-	rpipe = wpipe = NULL;
-	if (pipe_create(&rpipe) || pipe_create(&wpipe)) {
-	        error = ENFILE;
-		goto freepipes;
-	}
-        /*
+    if ((pmtx = lck_mtx_alloc_init(pipe_mtx_grp, pipe_mtx_attr)) == NULL)
+        return (ENOMEM);
+
+    rpipe = wpipe = NULL;
+    if (pipe_create(&rpipe) || pipe_create(&wpipe)) {
+        error = ENFILE;
+        goto freepipes;
+    }
+    /*
 	 * allocate the space for the normal I/O direction up
 	 * front... we'll delay the allocation for the other
 	 * direction until a write actually occurs (most likely it won't)...
          */
-	error = pipespace(rpipe, choose_pipespace(rpipe->pipe_buffer.size, 0));
-        if (error)
-	        goto freepipes;
+    error = pipespace(rpipe, choose_pipespace(rpipe->pipe_buffer.size, 0));
+    if (error)
+        goto freepipes;
 
-	TAILQ_INIT(&rpipe->pipe_evlist);
-	TAILQ_INIT(&wpipe->pipe_evlist);
+    TAILQ_INIT(&rpipe->pipe_evlist);
+    TAILQ_INIT(&wpipe->pipe_evlist);
 
-	error = falloc(p, &rf, &fd, vfs_context_current());
-	if (error) {
-	        goto freepipes;
-	}
-	retval[0] = fd;
+    error = falloc(p, &rf, &fd, vfs_context_current());
+    if (error) {
+        goto freepipes;
+    }
+    retval[0] = fd;
 
-	/*
+    /*
 	 * for now we'll create half-duplex pipes(refer returns section above). 
 	 * this is what we've always supported..
 	 */
-	rf->f_flag = FREAD;
-	rf->f_type = DTYPE_PIPE;
-	rf->f_data = (caddr_t)rpipe;
-	rf->f_ops = &pipeops;
+    rf->f_flag = FREAD;
+    rf->f_type = DTYPE_PIPE;
+    rf->f_data = (caddr_t)rpipe;
+    rf->f_ops = &pipeops;
 
-	error = falloc(p, &wf, &fd, vfs_context_current());
-	if (error) {
-		fp_free(p, retval[0], rf);
-	        goto freepipes;
-	}
-	wf->f_flag = FWRITE;
-	wf->f_type = DTYPE_PIPE;
-	wf->f_data = (caddr_t)wpipe;
-	wf->f_ops = &pipeops;
+    error = falloc(p, &wf, &fd, vfs_context_current());
+    if (error) {
+        fp_free(p, retval[0], rf);
+        goto freepipes;
+    }
+    wf->f_flag = FWRITE;
+    wf->f_type = DTYPE_PIPE;
+    wf->f_data = (caddr_t)wpipe;
+    wf->f_ops = &pipeops;
 
-	rpipe->pipe_peer = wpipe;
-	wpipe->pipe_peer = rpipe;
-	/* both structures share the same mutex */
-	rpipe->pipe_mtxp = wpipe->pipe_mtxp = pmtx; 
+    rpipe->pipe_peer = wpipe;
+    wpipe->pipe_peer = rpipe;
+    /* both structures share the same mutex */
+    rpipe->pipe_mtxp = wpipe->pipe_mtxp = pmtx;
 
-	retval[1] = fd;
+    retval[1] = fd;
 #if CONFIG_MACF
-	/*
+    /*
 	 * XXXXXXXX SHOULD NOT HOLD FILE_LOCK() XXXXXXXXXXXX
 	 *
 	 * struct pipe represents a pipe endpoint.  The MAC label is shared
@@ -461,128 +441,126 @@ pipe(proc_t p, __unused struct pipe_args *uap, int32_t *retval)
 	 * mac_pipe_label_associate() should only be called on one of the endpoints
 	 * after they have been connected.
 	 */
-	mac_pipe_label_init(rpipe);
-	mac_pipe_label_associate(kauth_cred_get(), rpipe);
-	wpipe->pipe_label = rpipe->pipe_label;
+    mac_pipe_label_init(rpipe);
+    mac_pipe_label_associate(kauth_cred_get(), rpipe);
+    wpipe->pipe_label = rpipe->pipe_label;
 #endif
-	proc_fdlock_spin(p);
-	procfdtbl_releasefd(p, retval[0], NULL);
-	procfdtbl_releasefd(p, retval[1], NULL);
-	fp_drop(p, retval[0], rf, 1);
-	fp_drop(p, retval[1], wf, 1);
-	proc_fdunlock(p);
+    proc_fdlock_spin(p);
+    procfdtbl_releasefd(p, retval[0], NULL);
+    procfdtbl_releasefd(p, retval[1], NULL);
+    fp_drop(p, retval[0], rf, 1);
+    fp_drop(p, retval[1], wf, 1);
+    proc_fdunlock(p);
 
-
-	return (0);
+    return (0);
 
 freepipes:
-	pipeclose(rpipe); 
-	pipeclose(wpipe); 
-	lck_mtx_free(pmtx, pipe_mtx_grp);
+    pipeclose(rpipe);
+    pipeclose(wpipe);
+    lck_mtx_free(pmtx, pipe_mtx_grp);
 
-	return (error);
+    return (error);
 }
 
-int
-pipe_stat(struct pipe *cpipe, void *ub, int isstat64)
+int pipe_stat(struct pipe *cpipe, void *ub, int isstat64)
 {
 #if CONFIG_MACF
-        int error;
+    int error;
 #endif
-	int	pipe_size = 0;
-	int	pipe_count;
-	struct stat *sb = (struct stat *)0;	/* warning avoidance ; protected by isstat64 */
-	struct stat64 * sb64 = (struct stat64 *)0;  /* warning avoidance ; protected by isstat64 */
+    int pipe_size = 0;
+    int pipe_count;
+    struct stat *sb = (struct stat *)0;       /* warning avoidance ; protected by isstat64 */
+    struct stat64 *sb64 = (struct stat64 *)0; /* warning avoidance ; protected by isstat64 */
 
-	if (cpipe == NULL)
-	        return (EBADF);
-	PIPE_LOCK(cpipe);
+    if (cpipe == NULL)
+        return (EBADF);
+    PIPE_LOCK(cpipe);
 
 #if CONFIG_MACF
-	error = mac_pipe_check_stat(kauth_cred_get(), cpipe);
-	if (error) {
-		PIPE_UNLOCK(cpipe);
-	        return (error);
-	}
+    error = mac_pipe_check_stat(kauth_cred_get(), cpipe);
+    if (error) {
+        PIPE_UNLOCK(cpipe);
+        return (error);
+    }
 #endif
-	if (cpipe->pipe_buffer.buffer == 0) {
-	        /* must be stat'ing the write fd */
-	        if (cpipe->pipe_peer) {
-		        /* the peer still exists, use it's info */
-		        pipe_size  = MAX_PIPESIZE(cpipe->pipe_peer);
-			pipe_count = cpipe->pipe_peer->pipe_buffer.cnt;
-		} else {
-			pipe_count = 0;
-		}
-	} else {
-	        pipe_size  = MAX_PIPESIZE(cpipe);
-		pipe_count = cpipe->pipe_buffer.cnt;
-	}
-	/*
+    if (cpipe->pipe_buffer.buffer == 0) {
+        /* must be stat'ing the write fd */
+        if (cpipe->pipe_peer) {
+            /* the peer still exists, use it's info */
+            pipe_size = MAX_PIPESIZE(cpipe->pipe_peer);
+            pipe_count = cpipe->pipe_peer->pipe_buffer.cnt;
+        } else {
+            pipe_count = 0;
+        }
+    } else {
+        pipe_size = MAX_PIPESIZE(cpipe);
+        pipe_count = cpipe->pipe_buffer.cnt;
+    }
+    /*
 	 * since peer's buffer is setup ouside of lock
 	 * we might catch it in transient state
 	 */
-	if (pipe_size == 0)
-		pipe_size  = MAX(PIPE_SIZE, pipesize_blocks[0]);
+    if (pipe_size == 0)
+        pipe_size = MAX(PIPE_SIZE, pipesize_blocks[0]);
 
-	if (isstat64 != 0) {
-		sb64 = (struct stat64 *)ub;	
+    if (isstat64 != 0) {
+        sb64 = (struct stat64 *)ub;
 
-		bzero(sb64, sizeof(*sb64));
-		sb64->st_mode = S_IFIFO | S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP;
-		sb64->st_blksize = pipe_size;
-		sb64->st_size = pipe_count;
-		sb64->st_blocks = (sb64->st_size + sb64->st_blksize - 1) / sb64->st_blksize;
-	
-		sb64->st_uid = kauth_getuid();
-		sb64->st_gid = kauth_getgid();
-	
-		sb64->st_atimespec.tv_sec  = cpipe->st_atimespec.tv_sec;
-		sb64->st_atimespec.tv_nsec = cpipe->st_atimespec.tv_nsec;
-	
-		sb64->st_mtimespec.tv_sec  = cpipe->st_mtimespec.tv_sec;
-		sb64->st_mtimespec.tv_nsec = cpipe->st_mtimespec.tv_nsec;
+        bzero(sb64, sizeof(*sb64));
+        sb64->st_mode = S_IFIFO | S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP;
+        sb64->st_blksize = pipe_size;
+        sb64->st_size = pipe_count;
+        sb64->st_blocks = (sb64->st_size + sb64->st_blksize - 1) / sb64->st_blksize;
 
-		sb64->st_ctimespec.tv_sec  = cpipe->st_ctimespec.tv_sec;
-		sb64->st_ctimespec.tv_nsec = cpipe->st_ctimespec.tv_nsec;
+        sb64->st_uid = kauth_getuid();
+        sb64->st_gid = kauth_getgid();
 
-		/*
+        sb64->st_atimespec.tv_sec = cpipe->st_atimespec.tv_sec;
+        sb64->st_atimespec.tv_nsec = cpipe->st_atimespec.tv_nsec;
+
+        sb64->st_mtimespec.tv_sec = cpipe->st_mtimespec.tv_sec;
+        sb64->st_mtimespec.tv_nsec = cpipe->st_mtimespec.tv_nsec;
+
+        sb64->st_ctimespec.tv_sec = cpipe->st_ctimespec.tv_sec;
+        sb64->st_ctimespec.tv_nsec = cpipe->st_ctimespec.tv_nsec;
+
+        /*
 	 	* Return a relatively unique inode number based on the current
 	 	* address of this pipe's struct pipe.  This number may be recycled
 	 	* relatively quickly.
 	 	*/
-		sb64->st_ino = (ino64_t)VM_KERNEL_ADDRPERM((uintptr_t)cpipe);
-	} else {
-		sb = (struct stat *)ub;	
+        sb64->st_ino = (ino64_t)VM_KERNEL_ADDRPERM((uintptr_t)cpipe);
+    } else {
+        sb = (struct stat *)ub;
 
-		bzero(sb, sizeof(*sb));
-		sb->st_mode = S_IFIFO | S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP;
-		sb->st_blksize = pipe_size;
-		sb->st_size = pipe_count;
-		sb->st_blocks = (sb->st_size + sb->st_blksize - 1) / sb->st_blksize;
-	
-		sb->st_uid = kauth_getuid();
-		sb->st_gid = kauth_getgid();
-	
-		sb->st_atimespec.tv_sec  = cpipe->st_atimespec.tv_sec;
-		sb->st_atimespec.tv_nsec = cpipe->st_atimespec.tv_nsec;
-	
-		sb->st_mtimespec.tv_sec  = cpipe->st_mtimespec.tv_sec;
-		sb->st_mtimespec.tv_nsec = cpipe->st_mtimespec.tv_nsec;
+        bzero(sb, sizeof(*sb));
+        sb->st_mode = S_IFIFO | S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP;
+        sb->st_blksize = pipe_size;
+        sb->st_size = pipe_count;
+        sb->st_blocks = (sb->st_size + sb->st_blksize - 1) / sb->st_blksize;
 
-		sb->st_ctimespec.tv_sec  = cpipe->st_ctimespec.tv_sec;
-		sb->st_ctimespec.tv_nsec = cpipe->st_ctimespec.tv_nsec;
+        sb->st_uid = kauth_getuid();
+        sb->st_gid = kauth_getgid();
 
-		/*
+        sb->st_atimespec.tv_sec = cpipe->st_atimespec.tv_sec;
+        sb->st_atimespec.tv_nsec = cpipe->st_atimespec.tv_nsec;
+
+        sb->st_mtimespec.tv_sec = cpipe->st_mtimespec.tv_sec;
+        sb->st_mtimespec.tv_nsec = cpipe->st_mtimespec.tv_nsec;
+
+        sb->st_ctimespec.tv_sec = cpipe->st_ctimespec.tv_sec;
+        sb->st_ctimespec.tv_nsec = cpipe->st_ctimespec.tv_nsec;
+
+        /*
 	 	* Return a relatively unique inode number based on the current
 	 	* address of this pipe's struct pipe.  This number may be recycled
 	 	* relatively quickly.
 	 	*/
-		sb->st_ino = (ino_t)VM_KERNEL_ADDRPERM((uintptr_t)cpipe);
-	}
-	PIPE_UNLOCK(cpipe);
+        sb->st_ino = (ino_t)VM_KERNEL_ADDRPERM((uintptr_t)cpipe);
+    }
+    PIPE_UNLOCK(cpipe);
 
-	/*
+    /*
 	 * POSIX: Left as 0: st_dev, st_nlink, st_rdev, st_flags, st_gen,
 	 * st_uid, st_gid.
 	 *
@@ -590,9 +568,8 @@ pipe_stat(struct pipe *cpipe, void *ub, int isstat64)
 	 * XXX is associated with pipes, since they are implemented via a
 	 * XXX struct fileops indirection rather than as FS objects.
 	 */
-	return (0);
+    return (0);
 }
-
 
 /*
  * Allocate kva for pipe circular buffer, the space is pageable
@@ -600,107 +577,100 @@ pipe_stat(struct pipe *cpipe, void *ub, int isstat64)
  * it will retain the old buffer.
  * If it fails it will return ENOMEM.
  */
-static int
-pipespace(struct pipe *cpipe, int size)
+static int pipespace(struct pipe *cpipe, int size)
 {
-	vm_offset_t buffer;
+    vm_offset_t buffer;
 
-	if (size <= 0)
-		return(EINVAL);
+    if (size <= 0)
+        return (EINVAL);
 
-	if ((buffer = (vm_offset_t)kalloc(size)) == 0 )
-		return(ENOMEM);
+    if ((buffer = (vm_offset_t)kalloc(size)) == 0)
+        return (ENOMEM);
 
-	/* free old resources if we're resizing */
-	pipe_free_kmem(cpipe);
-	cpipe->pipe_buffer.buffer = (caddr_t)buffer;
-	cpipe->pipe_buffer.size = size;
-	cpipe->pipe_buffer.in = 0;
-	cpipe->pipe_buffer.out = 0;
-	cpipe->pipe_buffer.cnt = 0;
+    /* free old resources if we're resizing */
+    pipe_free_kmem(cpipe);
+    cpipe->pipe_buffer.buffer = (caddr_t)buffer;
+    cpipe->pipe_buffer.size = size;
+    cpipe->pipe_buffer.in = 0;
+    cpipe->pipe_buffer.out = 0;
+    cpipe->pipe_buffer.cnt = 0;
 
-	OSAddAtomic(1, &amountpipes);
-	OSAddAtomic(cpipe->pipe_buffer.size, &amountpipekva);
+    OSAddAtomic(1, &amountpipes);
+    OSAddAtomic(cpipe->pipe_buffer.size, &amountpipekva);
 
-	return (0);
+    return (0);
 }
 
 /*
  * initialize and allocate VM and memory for pipe
  */
-static int
-pipe_create(struct pipe **cpipep)
+static int pipe_create(struct pipe **cpipep)
 {
-	struct pipe *cpipe;
-	cpipe = (struct pipe *)zalloc(pipe_zone);
+    struct pipe *cpipe;
+    cpipe = (struct pipe *)zalloc(pipe_zone);
 
-	if ((*cpipep = cpipe) == NULL)
-		return (ENOMEM);
+    if ((*cpipep = cpipe) == NULL)
+        return (ENOMEM);
 
-	/*
+    /*
 	 * protect so pipespace or pipeclose don't follow a junk pointer
 	 * if pipespace() fails.
 	 */
-	bzero(cpipe, sizeof *cpipe);
+    bzero(cpipe, sizeof *cpipe);
 
-	/* Initial times are all the time of creation of the pipe */
-	pipe_touch(cpipe, PIPE_ATIME | PIPE_MTIME | PIPE_CTIME);
-	return (0);
+    /* Initial times are all the time of creation of the pipe */
+    pipe_touch(cpipe, PIPE_ATIME | PIPE_MTIME | PIPE_CTIME);
+    return (0);
 }
-
 
 /*
  * lock a pipe for I/O, blocking other access
  */
-static inline int
-pipeio_lock(struct pipe *cpipe, int catch)
+static inline int pipeio_lock(struct pipe *cpipe, int catch)
 {
-	int error;
-	while (cpipe->pipe_state & PIPE_LOCKFL) {
-		cpipe->pipe_state |= PIPE_LWANT;
-		error = msleep(cpipe, PIPE_MTX(cpipe), catch ? (PRIBIO | PCATCH) : PRIBIO,
-			       "pipelk", 0);
-		if (error != 0) 
-			return (error);
-	}
-	cpipe->pipe_state |= PIPE_LOCKFL;
-	return (0);
+    int error;
+    while (cpipe->pipe_state & PIPE_LOCKFL) {
+        cpipe->pipe_state |= PIPE_LWANT;
+        error = msleep(cpipe, PIPE_MTX(cpipe), catch ? (PRIBIO | PCATCH) : PRIBIO, "pipelk", 0);
+        if (error != 0)
+            return (error);
+    }
+    cpipe->pipe_state |= PIPE_LOCKFL;
+    return (0);
 }
 
 /*
  * unlock a pipe I/O lock
  */
-static inline void
-pipeio_unlock(struct pipe *cpipe)
+static inline void pipeio_unlock(struct pipe *cpipe)
 {
-	cpipe->pipe_state &= ~PIPE_LOCKFL;
-	if (cpipe->pipe_state & PIPE_LWANT) {
-		cpipe->pipe_state &= ~PIPE_LWANT;
-		wakeup(cpipe);
-	}
+    cpipe->pipe_state &= ~PIPE_LOCKFL;
+    if (cpipe->pipe_state & PIPE_LWANT) {
+        cpipe->pipe_state &= ~PIPE_LWANT;
+        wakeup(cpipe);
+    }
 }
 
 /*
  * wakeup anyone whos blocked in select
  */
-static void
-pipeselwakeup(struct pipe *cpipe, struct pipe *spipe)
+static void pipeselwakeup(struct pipe *cpipe, struct pipe *spipe)
 {
-	if (cpipe->pipe_state & PIPE_SEL) {
-		cpipe->pipe_state &= ~PIPE_SEL;
-		selwakeup(&cpipe->pipe_sel);
-	}
-        if (cpipe->pipe_state & PIPE_KNOTE) 
-	       KNOTE(&cpipe->pipe_sel.si_note, 1);
+    if (cpipe->pipe_state & PIPE_SEL) {
+        cpipe->pipe_state &= ~PIPE_SEL;
+        selwakeup(&cpipe->pipe_sel);
+    }
+    if (cpipe->pipe_state & PIPE_KNOTE)
+        KNOTE(&cpipe->pipe_sel.si_note, 1);
 
-	postpipeevent(cpipe, EV_RWBYTES);
+    postpipeevent(cpipe, EV_RWBYTES);
 
-	if (spipe && (spipe->pipe_state & PIPE_ASYNC) && spipe->pipe_pgid) {
-	        if (spipe->pipe_pgid < 0)
-		        gsignal(-spipe->pipe_pgid, SIGIO);
-		else 
-		        proc_signal(spipe->pipe_pgid, SIGIO);
-        }
+    if (spipe && (spipe->pipe_state & PIPE_ASYNC) && spipe->pipe_pgid) {
+        if (spipe->pipe_pgid < 0)
+            gsignal(-spipe->pipe_pgid, SIGIO);
+        else
+            proc_signal(spipe->pipe_pgid, SIGIO);
+    }
 }
 
 /*
@@ -708,916 +678,876 @@ pipeselwakeup(struct pipe *cpipe, struct pipe *spipe)
  * returns: number of bytes read from the buffer
  */
 /* ARGSUSED */
-static int
-pipe_read(struct fileproc *fp, struct uio *uio, __unused int flags,
-	__unused vfs_context_t ctx)
+static int pipe_read(struct fileproc *fp, struct uio *uio, __unused int flags,
+                     __unused vfs_context_t ctx)
 {
-	struct pipe *rpipe = (struct pipe *)fp->f_data;
-	int error;
-	int nread = 0;
-	u_int size;
+    struct pipe *rpipe = (struct pipe *)fp->f_data;
+    int error;
+    int nread = 0;
+    u_int size;
 
-	PIPE_LOCK(rpipe);
-	++rpipe->pipe_busy;
+    PIPE_LOCK(rpipe);
+    ++rpipe->pipe_busy;
 
-	error = pipeio_lock(rpipe, 1);
-	if (error)
-		goto unlocked_error;
+    error = pipeio_lock(rpipe, 1);
+    if (error)
+        goto unlocked_error;
 
 #if CONFIG_MACF
-	error = mac_pipe_check_read(kauth_cred_get(), rpipe);
-	if (error)
-		goto locked_error;
+    error = mac_pipe_check_read(kauth_cred_get(), rpipe);
+    if (error)
+        goto locked_error;
 #endif
 
-
-	while (uio_resid(uio)) {
-		/*
+    while (uio_resid(uio)) {
+        /*
 		 * normal pipe buffer receive
 		 */
-		if (rpipe->pipe_buffer.cnt > 0) {
-			/*
+        if (rpipe->pipe_buffer.cnt > 0) {
+            /*
 			 * # bytes to read is min( bytes from read pointer until end of buffer,
 			 *                         total unread bytes, 
 			 *                         user requested byte count)
 			 */
-			size = rpipe->pipe_buffer.size - rpipe->pipe_buffer.out;
-			if (size > rpipe->pipe_buffer.cnt)
-				size = rpipe->pipe_buffer.cnt;
-			// LP64todo - fix this!
-			if (size > (u_int) uio_resid(uio))
-				size = (u_int) uio_resid(uio);
+            size = rpipe->pipe_buffer.size - rpipe->pipe_buffer.out;
+            if (size > rpipe->pipe_buffer.cnt)
+                size = rpipe->pipe_buffer.cnt;
+            // LP64todo - fix this!
+            if (size > (u_int)uio_resid(uio))
+                size = (u_int)uio_resid(uio);
 
-			PIPE_UNLOCK(rpipe); /* we still hold io lock.*/
-			error = uiomove(
-			    &rpipe->pipe_buffer.buffer[rpipe->pipe_buffer.out],
-			    size, uio);
-			PIPE_LOCK(rpipe);
-			if (error)
-				break;
+            PIPE_UNLOCK(rpipe); /* we still hold io lock.*/
+            error = uiomove(&rpipe->pipe_buffer.buffer[rpipe->pipe_buffer.out], size, uio);
+            PIPE_LOCK(rpipe);
+            if (error)
+                break;
 
-			rpipe->pipe_buffer.out += size;
-			if (rpipe->pipe_buffer.out >= rpipe->pipe_buffer.size)
-				rpipe->pipe_buffer.out = 0;
+            rpipe->pipe_buffer.out += size;
+            if (rpipe->pipe_buffer.out >= rpipe->pipe_buffer.size)
+                rpipe->pipe_buffer.out = 0;
 
-			rpipe->pipe_buffer.cnt -= size;
-			
-			/*
+            rpipe->pipe_buffer.cnt -= size;
+
+            /*
 			 * If there is no more to read in the pipe, reset
 			 * its pointers to the beginning.  This improves
 			 * cache hit stats.
 			 */
-			if (rpipe->pipe_buffer.cnt == 0) {
-				rpipe->pipe_buffer.in = 0;
-				rpipe->pipe_buffer.out = 0;
-			}
-			nread += size;
-		} else {
-			/*
+            if (rpipe->pipe_buffer.cnt == 0) {
+                rpipe->pipe_buffer.in = 0;
+                rpipe->pipe_buffer.out = 0;
+            }
+            nread += size;
+        } else {
+            /*
 			 * detect EOF condition
 			 * read returns 0 on EOF, no need to set error
 			 */
-			if (rpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF)) {
-				break;
-			}
+            if (rpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF)) {
+                break;
+            }
 
-			/*
+            /*
 			 * If the "write-side" has been blocked, wake it up now.
 			 */
-			if (rpipe->pipe_state & PIPE_WANTW) {
-				rpipe->pipe_state &= ~PIPE_WANTW;
-				wakeup(rpipe);
-			}
+            if (rpipe->pipe_state & PIPE_WANTW) {
+                rpipe->pipe_state &= ~PIPE_WANTW;
+                wakeup(rpipe);
+            }
 
-			/*
+            /*
 			 * Break if some data was read in previous iteration.
 			 */
-			if (nread > 0)
-				break;
+            if (nread > 0)
+                break;
 
-			/*
+            /*
 			 * Unlock the pipe buffer for our remaining processing. 
 			 * We will either break out with an error or we will
 			 * sleep and relock to loop.
 			 */
-			pipeio_unlock(rpipe);
+            pipeio_unlock(rpipe);
 
-			/*
+            /*
 			 * Handle non-blocking mode operation or
 			 * wait for more data.
 			 */
-			if (fp->f_flag & FNONBLOCK) {
-				error = EAGAIN;
-			} else {
-				rpipe->pipe_state |= PIPE_WANTR;
-				error = msleep(rpipe, PIPE_MTX(rpipe), PRIBIO | PCATCH, "piperd", 0);
-				if (error == 0)
-				        error = pipeio_lock(rpipe, 1);
-			}
-			if (error)
-				goto unlocked_error;
-		}
-	}
+            if (fp->f_flag & FNONBLOCK) {
+                error = EAGAIN;
+            } else {
+                rpipe->pipe_state |= PIPE_WANTR;
+                error = msleep(rpipe, PIPE_MTX(rpipe), PRIBIO | PCATCH, "piperd", 0);
+                if (error == 0)
+                    error = pipeio_lock(rpipe, 1);
+            }
+            if (error)
+                goto unlocked_error;
+        }
+    }
 #if CONFIG_MACF
 locked_error:
 #endif
-	pipeio_unlock(rpipe);
+    pipeio_unlock(rpipe);
 
 unlocked_error:
-	--rpipe->pipe_busy;
+    --rpipe->pipe_busy;
 
-	/*
+    /*
 	 * PIPE_WANT processing only makes sense if pipe_busy is 0.
 	 */
-	if ((rpipe->pipe_busy == 0) && (rpipe->pipe_state & PIPE_WANT)) {
-		rpipe->pipe_state &= ~(PIPE_WANT|PIPE_WANTW);
-		wakeup(rpipe);
-	} else if (rpipe->pipe_buffer.cnt < rpipe->pipe_buffer.size) {
-		/*
+    if ((rpipe->pipe_busy == 0) && (rpipe->pipe_state & PIPE_WANT)) {
+        rpipe->pipe_state &= ~(PIPE_WANT | PIPE_WANTW);
+        wakeup(rpipe);
+    } else if (rpipe->pipe_buffer.cnt < rpipe->pipe_buffer.size) {
+        /*
 		 * Handle write blocking hysteresis.
 		 */
-		if (rpipe->pipe_state & PIPE_WANTW) {
-			rpipe->pipe_state &= ~PIPE_WANTW;
-			wakeup(rpipe);
-		}
-	}
+        if (rpipe->pipe_state & PIPE_WANTW) {
+            rpipe->pipe_state &= ~PIPE_WANTW;
+            wakeup(rpipe);
+        }
+    }
 
-	if ((rpipe->pipe_buffer.size - rpipe->pipe_buffer.cnt) > 0)
-		pipeselwakeup(rpipe, rpipe->pipe_peer);
+    if ((rpipe->pipe_buffer.size - rpipe->pipe_buffer.cnt) > 0)
+        pipeselwakeup(rpipe, rpipe->pipe_peer);
 
-	/* update last read time */
-	pipe_touch(rpipe, PIPE_ATIME);
+    /* update last read time */
+    pipe_touch(rpipe, PIPE_ATIME);
 
-	PIPE_UNLOCK(rpipe);
+    PIPE_UNLOCK(rpipe);
 
-	return (error);
+    return (error);
 }
 
 /*
  * perform a write of n bytes into the read side of buffer. Since 
  * pipes are unidirectional a write is meant to be read by the otherside only.
  */
-static int
-pipe_write(struct fileproc *fp, struct uio *uio, __unused int flags,
-	__unused vfs_context_t ctx)
+static int pipe_write(struct fileproc *fp, struct uio *uio, __unused int flags,
+                      __unused vfs_context_t ctx)
 {
-	int error = 0;
-	int orig_resid;
-	int pipe_size;
-	struct pipe *wpipe, *rpipe;
-	// LP64todo - fix this!
-	orig_resid = uio_resid(uio);
-	int space;
+    int error = 0;
+    int orig_resid;
+    int pipe_size;
+    struct pipe *wpipe, *rpipe;
+    // LP64todo - fix this!
+    orig_resid = uio_resid(uio);
+    int space;
 
-	rpipe = (struct pipe *)fp->f_data;
+    rpipe = (struct pipe *)fp->f_data;
 
-	PIPE_LOCK(rpipe);
-	wpipe = rpipe->pipe_peer;
+    PIPE_LOCK(rpipe);
+    wpipe = rpipe->pipe_peer;
 
-	/*
+    /*
 	 * detect loss of pipe read side, issue SIGPIPE if lost.
 	 */
-	if (wpipe == NULL || (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF))) {
-		PIPE_UNLOCK(rpipe);
-		return (EPIPE);
-	}
+    if (wpipe == NULL || (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF))) {
+        PIPE_UNLOCK(rpipe);
+        return (EPIPE);
+    }
 #if CONFIG_MACF
-	error = mac_pipe_check_write(kauth_cred_get(), wpipe);
-	if (error) {
-		PIPE_UNLOCK(rpipe);
-		return (error);
-	}
+    error = mac_pipe_check_write(kauth_cred_get(), wpipe);
+    if (error) {
+        PIPE_UNLOCK(rpipe);
+        return (error);
+    }
 #endif
-	++wpipe->pipe_busy;
+    ++wpipe->pipe_busy;
 
-	pipe_size = 0;
+    pipe_size = 0;
 
-	/*
+    /*
 	 * need to allocate some storage... we delay the allocation
 	 * until the first write on fd[0] to avoid allocating storage for both
 	 * 'pipe ends'... most pipes are half-duplex with the writes targeting
 	 * fd[1], so allocating space for both ends is a waste...
 	 */
 
-	if ( wpipe->pipe_buffer.buffer == 0 || ( 
-		(unsigned)orig_resid > wpipe->pipe_buffer.size - wpipe->pipe_buffer.cnt &&
-		amountpipekva < maxpipekva ) ) {
+    if (wpipe->pipe_buffer.buffer == 0 ||
+        ((unsigned)orig_resid > wpipe->pipe_buffer.size - wpipe->pipe_buffer.cnt &&
+         amountpipekva < maxpipekva)) {
 
-	        pipe_size = choose_pipespace(wpipe->pipe_buffer.size, wpipe->pipe_buffer.cnt + orig_resid);
-	}
-	if (pipe_size) {
-	        /*
+        pipe_size = choose_pipespace(wpipe->pipe_buffer.size, wpipe->pipe_buffer.cnt + orig_resid);
+    }
+    if (pipe_size) {
+        /*
 		 * need to do initial allocation or resizing of pipe
 		 * holding both structure and io locks. 
 		 */
-		if ((error = pipeio_lock(wpipe, 1)) == 0) {
-			if (wpipe->pipe_buffer.cnt == 0) 			
-				error = pipespace(wpipe, pipe_size);
-			else 
-				error = expand_pipespace(wpipe, pipe_size);
-		
-			pipeio_unlock(wpipe);
-			
-			/* allocation failed */
-			if (wpipe->pipe_buffer.buffer == 0)
-			        error = ENOMEM;
-		}
-		if (error) {
-		        /*
+        if ((error = pipeio_lock(wpipe, 1)) == 0) {
+            if (wpipe->pipe_buffer.cnt == 0)
+                error = pipespace(wpipe, pipe_size);
+            else
+                error = expand_pipespace(wpipe, pipe_size);
+
+            pipeio_unlock(wpipe);
+
+            /* allocation failed */
+            if (wpipe->pipe_buffer.buffer == 0)
+                error = ENOMEM;
+        }
+        if (error) {
+            /*
 			 * If an error occurred unbusy and return, waking up any pending
 			 * readers.
 			 */
-		        --wpipe->pipe_busy;
-			if ((wpipe->pipe_busy == 0) && 
-			    (wpipe->pipe_state & PIPE_WANT)) {
-			        wpipe->pipe_state &= ~(PIPE_WANT | PIPE_WANTR);
-				wakeup(wpipe);
-			}
-			PIPE_UNLOCK(rpipe);
-			return(error);
-		}
-	}
+            --wpipe->pipe_busy;
+            if ((wpipe->pipe_busy == 0) && (wpipe->pipe_state & PIPE_WANT)) {
+                wpipe->pipe_state &= ~(PIPE_WANT | PIPE_WANTR);
+                wakeup(wpipe);
+            }
+            PIPE_UNLOCK(rpipe);
+            return (error);
+        }
+    }
 
-	while (uio_resid(uio)) {
+    while (uio_resid(uio)) {
 
-	retrywrite:
-		space = wpipe->pipe_buffer.size - wpipe->pipe_buffer.cnt;
+    retrywrite:
+        space = wpipe->pipe_buffer.size - wpipe->pipe_buffer.cnt;
 
-		/* Writes of size <= PIPE_BUF must be atomic. */
-		if ((space < uio_resid(uio)) && (orig_resid <= PIPE_BUF))
-			space = 0;
+        /* Writes of size <= PIPE_BUF must be atomic. */
+        if ((space < uio_resid(uio)) && (orig_resid <= PIPE_BUF))
+            space = 0;
 
-		if (space > 0) {
+        if (space > 0) {
 
-			if ((error = pipeio_lock(wpipe,1)) == 0) {
-				int size;	/* Transfer size */
-				int segsize;	/* first segment to transfer */
+            if ((error = pipeio_lock(wpipe, 1)) == 0) {
+                int size;    /* Transfer size */
+                int segsize; /* first segment to transfer */
 
-				if (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF)) {
-					pipeio_unlock(wpipe);
-				        error = EPIPE;
-					break;
-				}
-				/* 
+                if (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF)) {
+                    pipeio_unlock(wpipe);
+                    error = EPIPE;
+                    break;
+                }
+                /* 
 				 * If a process blocked in pipeio_lock, our
 				 * value for space might be bad... the mutex
 				 * is dropped while we're blocked
 				 */
-				if (space > (int)(wpipe->pipe_buffer.size - 
-				    wpipe->pipe_buffer.cnt)) {
-					pipeio_unlock(wpipe);
-					goto retrywrite;
-				}
+                if (space > (int)(wpipe->pipe_buffer.size - wpipe->pipe_buffer.cnt)) {
+                    pipeio_unlock(wpipe);
+                    goto retrywrite;
+                }
 
-				/*
+                /*
 				 * Transfer size is minimum of uio transfer
 				 * and free space in pipe buffer.
 				 */
-				// LP64todo - fix this!
-				if (space > uio_resid(uio))
-					size = uio_resid(uio);
-				else
-					size = space;
-				/*
+                // LP64todo - fix this!
+                if (space > uio_resid(uio))
+                    size = uio_resid(uio);
+                else
+                    size = space;
+                /*
 				 * First segment to transfer is minimum of 
 				 * transfer size and contiguous space in
 				 * pipe buffer.  If first segment to transfer
 				 * is less than the transfer size, we've got
 				 * a wraparound in the buffer.
 				 */
-				segsize = wpipe->pipe_buffer.size - 
-					wpipe->pipe_buffer.in;
-				if (segsize > size)
-					segsize = size;
-				
-				/* Transfer first segment */
+                segsize = wpipe->pipe_buffer.size - wpipe->pipe_buffer.in;
+                if (segsize > size)
+                    segsize = size;
 
-				PIPE_UNLOCK(rpipe);
-				error = uiomove(&wpipe->pipe_buffer.buffer[wpipe->pipe_buffer.in], 
-						segsize, uio);
-				PIPE_LOCK(rpipe);
-				
-				if (error == 0 && segsize < size) {
-					/* 
+                /* Transfer first segment */
+
+                PIPE_UNLOCK(rpipe);
+                error = uiomove(&wpipe->pipe_buffer.buffer[wpipe->pipe_buffer.in], segsize, uio);
+                PIPE_LOCK(rpipe);
+
+                if (error == 0 && segsize < size) {
+                    /* 
 					 * Transfer remaining part now, to
 					 * support atomic writes.  Wraparound
 					 * happened. (State 3)
 					 */
-					if (wpipe->pipe_buffer.in + segsize != 
-					    wpipe->pipe_buffer.size)
-						panic("Expected pipe buffer "
-						    "wraparound disappeared");
-						
-					PIPE_UNLOCK(rpipe);
-					error = uiomove(
-					    &wpipe->pipe_buffer.buffer[0],
-				    	    size - segsize, uio);
-					PIPE_LOCK(rpipe);
-				}
-				/* 
+                    if (wpipe->pipe_buffer.in + segsize != wpipe->pipe_buffer.size)
+                        panic("Expected pipe buffer "
+                              "wraparound disappeared");
+
+                    PIPE_UNLOCK(rpipe);
+                    error = uiomove(&wpipe->pipe_buffer.buffer[0], size - segsize, uio);
+                    PIPE_LOCK(rpipe);
+                }
+                /* 
 				 * readers never know to read until count is updated.
 				 */
-				if (error == 0) {
-					wpipe->pipe_buffer.in += size;
-					if (wpipe->pipe_buffer.in >
-					    wpipe->pipe_buffer.size) {
-						if (wpipe->pipe_buffer.in !=
-						    size - segsize +
-						    wpipe->pipe_buffer.size)
-							panic("Expected "
-							    "wraparound bad");
-						wpipe->pipe_buffer.in = size -
-						    segsize;
-					}
-				
-					wpipe->pipe_buffer.cnt += size;
-					if (wpipe->pipe_buffer.cnt >
-					    wpipe->pipe_buffer.size)
-						panic("Pipe buffer overflow");
-				
-				}
-				pipeio_unlock(wpipe);
-			}
-			if (error)
-				break;
+                if (error == 0) {
+                    wpipe->pipe_buffer.in += size;
+                    if (wpipe->pipe_buffer.in > wpipe->pipe_buffer.size) {
+                        if (wpipe->pipe_buffer.in != size - segsize + wpipe->pipe_buffer.size)
+                            panic("Expected "
+                                  "wraparound bad");
+                        wpipe->pipe_buffer.in = size - segsize;
+                    }
 
-		} else {
-			/*
+                    wpipe->pipe_buffer.cnt += size;
+                    if (wpipe->pipe_buffer.cnt > wpipe->pipe_buffer.size)
+                        panic("Pipe buffer overflow");
+                }
+                pipeio_unlock(wpipe);
+            }
+            if (error)
+                break;
+
+        } else {
+            /*
 			 * If the "read-side" has been blocked, wake it up now.
 			 */
-			if (wpipe->pipe_state & PIPE_WANTR) {
-				wpipe->pipe_state &= ~PIPE_WANTR;
-				wakeup(wpipe);
-			}
-			/*
+            if (wpipe->pipe_state & PIPE_WANTR) {
+                wpipe->pipe_state &= ~PIPE_WANTR;
+                wakeup(wpipe);
+            }
+            /*
 			 * don't block on non-blocking I/O
 			 * we'll do the pipeselwakeup on the way out
 			 */
-			if (fp->f_flag & FNONBLOCK) {
-				error = EAGAIN;
-				break;
-			}
+            if (fp->f_flag & FNONBLOCK) {
+                error = EAGAIN;
+                break;
+            }
 
-			/*
+            /*
 			 * If read side wants to go away, we just issue a signal
 			 * to ourselves.
 			 */
-			if (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF)) {
-				error = EPIPE;
-				break;
-			}	
+            if (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF)) {
+                error = EPIPE;
+                break;
+            }
 
-			/*
+            /*
 			 * We have no more space and have something to offer,
 			 * wake up select/poll.
 			 */
-			pipeselwakeup(wpipe, wpipe);
+            pipeselwakeup(wpipe, wpipe);
 
-			wpipe->pipe_state |= PIPE_WANTW;
+            wpipe->pipe_state |= PIPE_WANTW;
 
-			error = msleep(wpipe, PIPE_MTX(wpipe), PRIBIO | PCATCH, "pipewr", 0);
+            error = msleep(wpipe, PIPE_MTX(wpipe), PRIBIO | PCATCH, "pipewr", 0);
 
-			if (error != 0)
-				break;
-		}
-	}
-	--wpipe->pipe_busy;
+            if (error != 0)
+                break;
+        }
+    }
+    --wpipe->pipe_busy;
 
-	if ((wpipe->pipe_busy == 0) && (wpipe->pipe_state & PIPE_WANT)) {
-		wpipe->pipe_state &= ~(PIPE_WANT | PIPE_WANTR);
-		wakeup(wpipe);
-	}
-	if (wpipe->pipe_buffer.cnt > 0) {
-		/*
+    if ((wpipe->pipe_busy == 0) && (wpipe->pipe_state & PIPE_WANT)) {
+        wpipe->pipe_state &= ~(PIPE_WANT | PIPE_WANTR);
+        wakeup(wpipe);
+    }
+    if (wpipe->pipe_buffer.cnt > 0) {
+        /*
 		 * If there are any characters in the buffer, we wake up
 		 * the reader if it was blocked waiting for data.
 		 */
-		if (wpipe->pipe_state & PIPE_WANTR) {
-			wpipe->pipe_state &= ~PIPE_WANTR;
-			wakeup(wpipe);
-		}
-		/*
+        if (wpipe->pipe_state & PIPE_WANTR) {
+            wpipe->pipe_state &= ~PIPE_WANTR;
+            wakeup(wpipe);
+        }
+        /*
 		 * wake up thread blocked in select/poll or post the notification
 		 */
-		pipeselwakeup(wpipe, wpipe);
-	}
+        pipeselwakeup(wpipe, wpipe);
+    }
 
-	/* Update modification, status change (# of bytes in pipe) times */
-	pipe_touch(rpipe, PIPE_MTIME | PIPE_CTIME);
-	pipe_touch(wpipe, PIPE_MTIME | PIPE_CTIME);
-	PIPE_UNLOCK(rpipe);
+    /* Update modification, status change (# of bytes in pipe) times */
+    pipe_touch(rpipe, PIPE_MTIME | PIPE_CTIME);
+    pipe_touch(wpipe, PIPE_MTIME | PIPE_CTIME);
+    PIPE_UNLOCK(rpipe);
 
-	return (error);
+    return (error);
 }
 
 /*
  * we implement a very minimal set of ioctls for compatibility with sockets.
  */
 /* ARGSUSED 3 */
-static int
-pipe_ioctl(struct fileproc *fp, u_long cmd, caddr_t data,
-	__unused vfs_context_t ctx)
+static int pipe_ioctl(struct fileproc *fp, u_long cmd, caddr_t data, __unused vfs_context_t ctx)
 {
-	struct pipe *mpipe = (struct pipe *)fp->f_data;
+    struct pipe *mpipe = (struct pipe *)fp->f_data;
 #if CONFIG_MACF
-	int error;
+    int error;
 #endif
 
-	PIPE_LOCK(mpipe);
+    PIPE_LOCK(mpipe);
 
 #if CONFIG_MACF
-	error = mac_pipe_check_ioctl(kauth_cred_get(), mpipe, cmd);
-	if (error) {
-		PIPE_UNLOCK(mpipe);
+    error = mac_pipe_check_ioctl(kauth_cred_get(), mpipe, cmd);
+    if (error) {
+        PIPE_UNLOCK(mpipe);
 
-		return (error);
-	}
+        return (error);
+    }
 #endif
 
-	switch (cmd) {
+    switch (cmd) {
 
-	case FIONBIO:
-		PIPE_UNLOCK(mpipe);
-		return (0);
+    case FIONBIO:
+        PIPE_UNLOCK(mpipe);
+        return (0);
 
-	case FIOASYNC:
-		if (*(int *)data) {
-			mpipe->pipe_state |= PIPE_ASYNC;
-		} else {
-			mpipe->pipe_state &= ~PIPE_ASYNC;
-		}
-		PIPE_UNLOCK(mpipe);
-		return (0);
+    case FIOASYNC:
+        if (*(int *)data) {
+            mpipe->pipe_state |= PIPE_ASYNC;
+        } else {
+            mpipe->pipe_state &= ~PIPE_ASYNC;
+        }
+        PIPE_UNLOCK(mpipe);
+        return (0);
 
-	case FIONREAD:
-		*(int *)data = mpipe->pipe_buffer.cnt;
-		PIPE_UNLOCK(mpipe);
-		return (0);
+    case FIONREAD:
+        *(int *)data = mpipe->pipe_buffer.cnt;
+        PIPE_UNLOCK(mpipe);
+        return (0);
 
-	case TIOCSPGRP:
-		mpipe->pipe_pgid = *(int *)data;
+    case TIOCSPGRP:
+        mpipe->pipe_pgid = *(int *)data;
 
-		PIPE_UNLOCK(mpipe);
-		return (0);
+        PIPE_UNLOCK(mpipe);
+        return (0);
 
-	case TIOCGPGRP:
-		*(int *)data = mpipe->pipe_pgid;
+    case TIOCGPGRP:
+        *(int *)data = mpipe->pipe_pgid;
 
-		PIPE_UNLOCK(mpipe);
-		return (0);
-
-	}
-	PIPE_UNLOCK(mpipe);
-	return (ENOTTY);
+        PIPE_UNLOCK(mpipe);
+        return (0);
+    }
+    PIPE_UNLOCK(mpipe);
+    return (ENOTTY);
 }
 
-
-static int
-pipe_select(struct fileproc *fp, int which, void *wql, vfs_context_t ctx)
+static int pipe_select(struct fileproc *fp, int which, void *wql, vfs_context_t ctx)
 {
-	struct pipe *rpipe = (struct pipe *)fp->f_data;
-	struct pipe *wpipe;
-	int    retnum = 0;
+    struct pipe *rpipe = (struct pipe *)fp->f_data;
+    struct pipe *wpipe;
+    int retnum = 0;
 
-	if (rpipe == NULL || rpipe == (struct pipe *)-1)
-	        return (retnum);
+    if (rpipe == NULL || rpipe == (struct pipe *)-1)
+        return (retnum);
 
-	PIPE_LOCK(rpipe);
+    PIPE_LOCK(rpipe);
 
-	wpipe = rpipe->pipe_peer;
-	
+    wpipe = rpipe->pipe_peer;
 
 #if CONFIG_MACF
-	/*
+    /*
 	 * XXX We should use a per thread credential here; minimally, the
 	 * XXX process credential should have a persistent reference on it
 	 * XXX before being passed in here.
 	 */
-	if (mac_pipe_check_select(vfs_context_ucred(ctx), rpipe, which)) {
-		PIPE_UNLOCK(rpipe);
-		return (0);
-	}
+    if (mac_pipe_check_select(vfs_context_ucred(ctx), rpipe, which)) {
+        PIPE_UNLOCK(rpipe);
+        return (0);
+    }
 #endif
-        switch (which) {
+    switch (which) {
 
-        case FREAD:
-		if ((rpipe->pipe_state & PIPE_DIRECTW) ||
-		    (rpipe->pipe_buffer.cnt > 0) ||
-		    (rpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF))) {
+    case FREAD:
+        if ((rpipe->pipe_state & PIPE_DIRECTW) || (rpipe->pipe_buffer.cnt > 0) ||
+            (rpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF))) {
 
-		        retnum = 1;
-		} else {
-		        rpipe->pipe_state |= PIPE_SEL;
-		        selrecord(vfs_context_proc(ctx), &rpipe->pipe_sel, wql);
-		}
-		break;
-
-        case FWRITE:
-		if (wpipe)
-			wpipe->pipe_state |= PIPE_WSELECT;
-		if (wpipe == NULL || (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF)) ||
-		    (((wpipe->pipe_state & PIPE_DIRECTW) == 0) &&
-		     (MAX_PIPESIZE(wpipe) - wpipe->pipe_buffer.cnt) > 0)) {
-
-		        retnum = 1;
-		} else {
-		        wpipe->pipe_state |= PIPE_SEL;
-			selrecord(vfs_context_proc(ctx), &wpipe->pipe_sel, wql);
-		}
-		break;
-        case 0:
-	        rpipe->pipe_state |= PIPE_SEL;
-		selrecord(vfs_context_proc(ctx), &rpipe->pipe_sel, wql);
-		break;
+            retnum = 1;
+        } else {
+            rpipe->pipe_state |= PIPE_SEL;
+            selrecord(vfs_context_proc(ctx), &rpipe->pipe_sel, wql);
         }
-	PIPE_UNLOCK(rpipe);
+        break;
 
-        return (retnum);
+    case FWRITE:
+        if (wpipe)
+            wpipe->pipe_state |= PIPE_WSELECT;
+        if (wpipe == NULL || (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF)) ||
+            (((wpipe->pipe_state & PIPE_DIRECTW) == 0) &&
+             (MAX_PIPESIZE(wpipe) - wpipe->pipe_buffer.cnt) > 0)) {
+
+            retnum = 1;
+        } else {
+            wpipe->pipe_state |= PIPE_SEL;
+            selrecord(vfs_context_proc(ctx), &wpipe->pipe_sel, wql);
+        }
+        break;
+    case 0:
+        rpipe->pipe_state |= PIPE_SEL;
+        selrecord(vfs_context_proc(ctx), &rpipe->pipe_sel, wql);
+        break;
+    }
+    PIPE_UNLOCK(rpipe);
+
+    return (retnum);
 }
-
 
 /* ARGSUSED 1 */
-static int
-pipe_close(struct fileglob *fg, __unused vfs_context_t ctx)
+static int pipe_close(struct fileglob *fg, __unused vfs_context_t ctx)
 {
-        struct pipe *cpipe;
+    struct pipe *cpipe;
 
-	proc_fdlock_spin(vfs_context_proc(ctx));
-	cpipe = (struct pipe *)fg->fg_data;
-	fg->fg_data = NULL;
-	proc_fdunlock(vfs_context_proc(ctx));
-	if (cpipe)
-	        pipeclose(cpipe);
+    proc_fdlock_spin(vfs_context_proc(ctx));
+    cpipe = (struct pipe *)fg->fg_data;
+    fg->fg_data = NULL;
+    proc_fdunlock(vfs_context_proc(ctx));
+    if (cpipe)
+        pipeclose(cpipe);
 
-	return (0);
+    return (0);
 }
 
-static void
-pipe_free_kmem(struct pipe *cpipe)
+static void pipe_free_kmem(struct pipe *cpipe)
 {
-	if (cpipe->pipe_buffer.buffer != NULL) {
-		OSAddAtomic(-(cpipe->pipe_buffer.size), &amountpipekva);
-		OSAddAtomic(-1, &amountpipes);
-		kfree((void *)cpipe->pipe_buffer.buffer,
-			  cpipe->pipe_buffer.size);
-		cpipe->pipe_buffer.buffer = NULL;
-		cpipe->pipe_buffer.size = 0;
-	}
+    if (cpipe->pipe_buffer.buffer != NULL) {
+        OSAddAtomic(-(cpipe->pipe_buffer.size), &amountpipekva);
+        OSAddAtomic(-1, &amountpipes);
+        kfree((void *)cpipe->pipe_buffer.buffer, cpipe->pipe_buffer.size);
+        cpipe->pipe_buffer.buffer = NULL;
+        cpipe->pipe_buffer.size = 0;
+    }
 }
 
 /*
  * shutdown the pipe
  */
-static void
-pipeclose(struct pipe *cpipe)
+static void pipeclose(struct pipe *cpipe)
 {
-	struct pipe *ppipe;
+    struct pipe *ppipe;
 
-	if (cpipe == NULL)
-		return;
-	/* partially created pipes won't have a valid mutex. */
-	if (PIPE_MTX(cpipe) != NULL)
-		PIPE_LOCK(cpipe);
-		
+    if (cpipe == NULL)
+        return;
+    /* partially created pipes won't have a valid mutex. */
+    if (PIPE_MTX(cpipe) != NULL)
+        PIPE_LOCK(cpipe);
 
-	/*
+    /*
 	 * If the other side is blocked, wake it up saying that
 	 * we want to close it down.
 	 */
-	cpipe->pipe_state &= ~PIPE_DRAIN;
-	cpipe->pipe_state |= PIPE_EOF;
-	pipeselwakeup(cpipe, cpipe);
-	
-	while (cpipe->pipe_busy) {
-		cpipe->pipe_state |= PIPE_WANT;
+    cpipe->pipe_state &= ~PIPE_DRAIN;
+    cpipe->pipe_state |= PIPE_EOF;
+    pipeselwakeup(cpipe, cpipe);
 
-		wakeup(cpipe);
- 		msleep(cpipe, PIPE_MTX(cpipe), PRIBIO, "pipecl", 0);
-	}
+    while (cpipe->pipe_busy) {
+        cpipe->pipe_state |= PIPE_WANT;
+
+        wakeup(cpipe);
+        msleep(cpipe, PIPE_MTX(cpipe), PRIBIO, "pipecl", 0);
+    }
 
 #if CONFIG_MACF
-	/*
+    /*
 	 * Free the shared pipe label only after the two ends are disconnected.
 	 */
-	if (cpipe->pipe_label != NULL && cpipe->pipe_peer == NULL)
-		mac_pipe_label_destroy(cpipe);
+    if (cpipe->pipe_label != NULL && cpipe->pipe_peer == NULL)
+        mac_pipe_label_destroy(cpipe);
 #endif
 
-	/*
+    /*
 	 * Disconnect from peer
 	 */
-	if ((ppipe = cpipe->pipe_peer) != NULL) {
+    if ((ppipe = cpipe->pipe_peer) != NULL) {
 
-		ppipe->pipe_state &= ~(PIPE_DRAIN);
-		ppipe->pipe_state |= PIPE_EOF;
+        ppipe->pipe_state &= ~(PIPE_DRAIN);
+        ppipe->pipe_state |= PIPE_EOF;
 
-		pipeselwakeup(ppipe, ppipe);
-		wakeup(ppipe);
+        pipeselwakeup(ppipe, ppipe);
+        wakeup(ppipe);
 
-		if (cpipe->pipe_state & PIPE_KNOTE)
-		        KNOTE(&ppipe->pipe_sel.si_note, 1);
+        if (cpipe->pipe_state & PIPE_KNOTE)
+            KNOTE(&ppipe->pipe_sel.si_note, 1);
 
-		postpipeevent(ppipe, EV_RCLOSED);
+        postpipeevent(ppipe, EV_RCLOSED);
 
-		ppipe->pipe_peer = NULL;
-	}
-	evpipefree(cpipe);
+        ppipe->pipe_peer = NULL;
+    }
+    evpipefree(cpipe);
 
-	/*
+    /*
 	 * free resources
 	 */
-	if (PIPE_MTX(cpipe) != NULL) {
-	        if (ppipe != NULL) {
-		        /*
+    if (PIPE_MTX(cpipe) != NULL) {
+        if (ppipe != NULL) {
+            /*
 			 * since the mutex is shared and the peer is still
 			 * alive, we need to release the mutex, not free it
 			 */
-		        PIPE_UNLOCK(cpipe);
-		} else {
-		        /*
+            PIPE_UNLOCK(cpipe);
+        } else {
+            /*
 			 * peer is gone, so we're the sole party left with
 			 * interest in this mutex... we can just free it
 			 */
-			lck_mtx_free(PIPE_MTX(cpipe), pipe_mtx_grp);
-		}
-	}
-	pipe_free_kmem(cpipe);
-	if (cpipe->pipe_state & PIPE_WSELECT) {
-		pipe_garbage_collect(cpipe);
-	} else {
-		zfree(pipe_zone, cpipe);
-		pipe_garbage_collect(NULL);
-	}
-
+            lck_mtx_free(PIPE_MTX(cpipe), pipe_mtx_grp);
+        }
+    }
+    pipe_free_kmem(cpipe);
+    if (cpipe->pipe_state & PIPE_WSELECT) {
+        pipe_garbage_collect(cpipe);
+    } else {
+        zfree(pipe_zone, cpipe);
+        pipe_garbage_collect(NULL);
+    }
 }
 
 /*ARGSUSED*/
-static int
-pipe_kqfilter(__unused struct fileproc *fp, struct knote *kn, __unused vfs_context_t ctx)
+static int pipe_kqfilter(__unused struct fileproc *fp, struct knote *kn, __unused vfs_context_t ctx)
 {
-	struct pipe *cpipe;
+    struct pipe *cpipe;
 
-	cpipe = (struct pipe *)kn->kn_fp->f_data;
+    cpipe = (struct pipe *)kn->kn_fp->f_data;
 
-	PIPE_LOCK(cpipe);
+    PIPE_LOCK(cpipe);
 #if CONFIG_MACF
-	/*
+    /*
 	 * XXX We should use a per thread credential here; minimally, the
 	 * XXX process credential should have a persistent reference on it
 	 * XXX before being passed in here.
 	 */
-	if (mac_pipe_check_kqfilter(vfs_context_ucred(ctx), kn, cpipe) != 0) {
-		PIPE_UNLOCK(cpipe);
-		return (1);
-	}
+    if (mac_pipe_check_kqfilter(vfs_context_ucred(ctx), kn, cpipe) != 0) {
+        PIPE_UNLOCK(cpipe);
+        return (1);
+    }
 #endif
 
-	switch (kn->kn_filter) {
-	case EVFILT_READ:
-		kn->kn_fop = &pipe_rfiltops;
+    switch (kn->kn_filter) {
+    case EVFILT_READ:
+        kn->kn_fop = &pipe_rfiltops;
 
-		break;
-	case EVFILT_WRITE:
-		kn->kn_fop = &pipe_wfiltops;
+        break;
+    case EVFILT_WRITE:
+        kn->kn_fop = &pipe_wfiltops;
 
-		if (cpipe->pipe_peer == NULL) {
-			/*
+        if (cpipe->pipe_peer == NULL) {
+            /*
 			 * other end of pipe has been closed
 			 */
-		        PIPE_UNLOCK(cpipe);
-			return (EPIPE);
-		}
-		if (cpipe->pipe_peer)
-		cpipe = cpipe->pipe_peer;
-		break;
-	default:
-	        PIPE_UNLOCK(cpipe);
-		return (1);
-	}
+            PIPE_UNLOCK(cpipe);
+            return (EPIPE);
+        }
+        if (cpipe->pipe_peer)
+            cpipe = cpipe->pipe_peer;
+        break;
+    default:
+        PIPE_UNLOCK(cpipe);
+        return (1);
+    }
 
-	if (KNOTE_ATTACH(&cpipe->pipe_sel.si_note, kn))
-	        cpipe->pipe_state |= PIPE_KNOTE;
+    if (KNOTE_ATTACH(&cpipe->pipe_sel.si_note, kn))
+        cpipe->pipe_state |= PIPE_KNOTE;
 
-	PIPE_UNLOCK(cpipe);
-	return (0);
+    PIPE_UNLOCK(cpipe);
+    return (0);
 }
 
-static void
-filt_pipedetach(struct knote *kn)
+static void filt_pipedetach(struct knote *kn)
 {
-	struct pipe *cpipe = (struct pipe *)kn->kn_fp->f_data;
+    struct pipe *cpipe = (struct pipe *)kn->kn_fp->f_data;
 
-	PIPE_LOCK(cpipe);
+    PIPE_LOCK(cpipe);
 
-	if (kn->kn_filter == EVFILT_WRITE) {
-	        if (cpipe->pipe_peer == NULL) {
-		        PIPE_UNLOCK(cpipe);
-			return;
-		}
-		cpipe = cpipe->pipe_peer;
-	}
-	if (cpipe->pipe_state & PIPE_KNOTE) {
-	        if (KNOTE_DETACH(&cpipe->pipe_sel.si_note, kn))
-		        cpipe->pipe_state &= ~PIPE_KNOTE;
-	}
-	PIPE_UNLOCK(cpipe);
+    if (kn->kn_filter == EVFILT_WRITE) {
+        if (cpipe->pipe_peer == NULL) {
+            PIPE_UNLOCK(cpipe);
+            return;
+        }
+        cpipe = cpipe->pipe_peer;
+    }
+    if (cpipe->pipe_state & PIPE_KNOTE) {
+        if (KNOTE_DETACH(&cpipe->pipe_sel.si_note, kn))
+            cpipe->pipe_state &= ~PIPE_KNOTE;
+    }
+    PIPE_UNLOCK(cpipe);
 }
 
 /*ARGSUSED*/
-static int
-filt_piperead(struct knote *kn, long hint)
+static int filt_piperead(struct knote *kn, long hint)
 {
-	struct pipe *rpipe = (struct pipe *)kn->kn_fp->f_data;
-	struct pipe *wpipe;
-	int    retval;
+    struct pipe *rpipe = (struct pipe *)kn->kn_fp->f_data;
+    struct pipe *wpipe;
+    int retval;
 
-	/*
+    /*
 	 * if hint == 0, then we've been called from the kevent
 	 * world directly and do not currently hold the pipe mutex...
 	 * if hint == 1, we're being called back via the KNOTE post
 	 * we made in pipeselwakeup, and we already hold the mutex...
 	 */
-	if (hint == 0)
-	        PIPE_LOCK(rpipe);
+    if (hint == 0)
+        PIPE_LOCK(rpipe);
 
-	wpipe = rpipe->pipe_peer;
-	kn->kn_data = rpipe->pipe_buffer.cnt;
-	if ((rpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF)) ||
-	    (wpipe == NULL) || (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF))) {
-		kn->kn_flags |= EV_EOF;
-		retval = 1;
-	} else {
-		int64_t lowwat = 1;
-		if (kn->kn_sfflags & NOTE_LOWAT) {
-			if (rpipe->pipe_buffer.size && kn->kn_sdata > MAX_PIPESIZE(rpipe))
-				lowwat = MAX_PIPESIZE(rpipe);
-			else if (kn->kn_sdata > lowwat)
-				lowwat = kn->kn_sdata;
-		}
-		retval = kn->kn_data >= lowwat;
-	}
+    wpipe = rpipe->pipe_peer;
+    kn->kn_data = rpipe->pipe_buffer.cnt;
+    if ((rpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF)) || (wpipe == NULL) ||
+        (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF))) {
+        kn->kn_flags |= EV_EOF;
+        retval = 1;
+    } else {
+        int64_t lowwat = 1;
+        if (kn->kn_sfflags & NOTE_LOWAT) {
+            if (rpipe->pipe_buffer.size && kn->kn_sdata > MAX_PIPESIZE(rpipe))
+                lowwat = MAX_PIPESIZE(rpipe);
+            else if (kn->kn_sdata > lowwat)
+                lowwat = kn->kn_sdata;
+        }
+        retval = kn->kn_data >= lowwat;
+    }
 
-	if (hint == 0)
-	        PIPE_UNLOCK(rpipe);
+    if (hint == 0)
+        PIPE_UNLOCK(rpipe);
 
-	return (retval);
+    return (retval);
 }
 
 /*ARGSUSED*/
-static int
-filt_pipewrite(struct knote *kn, long hint)
+static int filt_pipewrite(struct knote *kn, long hint)
 {
-	struct pipe *rpipe = (struct pipe *)kn->kn_fp->f_data;
-	struct pipe *wpipe;
+    struct pipe *rpipe = (struct pipe *)kn->kn_fp->f_data;
+    struct pipe *wpipe;
 
-	/*
+    /*
 	 * if hint == 0, then we've been called from the kevent
 	 * world directly and do not currently hold the pipe mutex...
 	 * if hint == 1, we're being called back via the KNOTE post
 	 * we made in pipeselwakeup, and we already hold the mutex...
 	 */
-	if (hint == 0)
-	        PIPE_LOCK(rpipe);
+    if (hint == 0)
+        PIPE_LOCK(rpipe);
 
-	wpipe = rpipe->pipe_peer;
+    wpipe = rpipe->pipe_peer;
 
-	if ((wpipe == NULL) || (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF))) {
-		kn->kn_data = 0;
-		kn->kn_flags |= EV_EOF; 
+    if ((wpipe == NULL) || (wpipe->pipe_state & (PIPE_DRAIN | PIPE_EOF))) {
+        kn->kn_data = 0;
+        kn->kn_flags |= EV_EOF;
 
-		if (hint == 0)
-		        PIPE_UNLOCK(rpipe);
-		return (1);
-	}
-	kn->kn_data = MAX_PIPESIZE(wpipe) - wpipe->pipe_buffer.cnt;
+        if (hint == 0)
+            PIPE_UNLOCK(rpipe);
+        return (1);
+    }
+    kn->kn_data = MAX_PIPESIZE(wpipe) - wpipe->pipe_buffer.cnt;
 
-	int64_t lowwat = PIPE_BUF;
-	if (kn->kn_sfflags & NOTE_LOWAT) {
-		if (wpipe->pipe_buffer.size && kn->kn_sdata > MAX_PIPESIZE(wpipe))
-			lowwat = MAX_PIPESIZE(wpipe);
-		else if (kn->kn_sdata > lowwat)
-			lowwat = kn->kn_sdata;
-	}
-	
-	if (hint == 0)
-	        PIPE_UNLOCK(rpipe);
+    int64_t lowwat = PIPE_BUF;
+    if (kn->kn_sfflags & NOTE_LOWAT) {
+        if (wpipe->pipe_buffer.size && kn->kn_sdata > MAX_PIPESIZE(wpipe))
+            lowwat = MAX_PIPESIZE(wpipe);
+        else if (kn->kn_sdata > lowwat)
+            lowwat = kn->kn_sdata;
+    }
 
-	return (kn->kn_data >= lowwat);
+    if (hint == 0)
+        PIPE_UNLOCK(rpipe);
+
+    return (kn->kn_data >= lowwat);
 }
 
-int
-fill_pipeinfo(struct pipe * cpipe, struct pipe_info * pinfo)
+int fill_pipeinfo(struct pipe *cpipe, struct pipe_info *pinfo)
 {
 #if CONFIG_MACF
-        int error;
+    int error;
 #endif
-	struct timeval now;
-	struct vinfo_stat * ub;
-	int pipe_size = 0;
-	int pipe_count;
+    struct timeval now;
+    struct vinfo_stat *ub;
+    int pipe_size = 0;
+    int pipe_count;
 
-	if (cpipe == NULL)
-	        return (EBADF);
-	PIPE_LOCK(cpipe);
+    if (cpipe == NULL)
+        return (EBADF);
+    PIPE_LOCK(cpipe);
 
 #if CONFIG_MACF
-	error = mac_pipe_check_stat(kauth_cred_get(), cpipe);
-	if (error) {
-		PIPE_UNLOCK(cpipe);
-	        return (error);
-	}
+    error = mac_pipe_check_stat(kauth_cred_get(), cpipe);
+    if (error) {
+        PIPE_UNLOCK(cpipe);
+        return (error);
+    }
 #endif
-	if (cpipe->pipe_buffer.buffer == 0) {
-	        /*
+    if (cpipe->pipe_buffer.buffer == 0) {
+        /*
 		 * must be stat'ing the write fd
 		 */
-	        if (cpipe->pipe_peer) {
-		        /*
+        if (cpipe->pipe_peer) {
+            /*
 			 * the peer still exists, use it's info
 			 */
-		        pipe_size  = MAX_PIPESIZE(cpipe->pipe_peer);
-			pipe_count = cpipe->pipe_peer->pipe_buffer.cnt;
-		} else {
-			pipe_count = 0;
-		}
-	} else {
-	        pipe_size  = MAX_PIPESIZE(cpipe);
-		pipe_count = cpipe->pipe_buffer.cnt;
-	}
-	/*
+            pipe_size = MAX_PIPESIZE(cpipe->pipe_peer);
+            pipe_count = cpipe->pipe_peer->pipe_buffer.cnt;
+        } else {
+            pipe_count = 0;
+        }
+    } else {
+        pipe_size = MAX_PIPESIZE(cpipe);
+        pipe_count = cpipe->pipe_buffer.cnt;
+    }
+    /*
 	 * since peer's buffer is setup ouside of lock
 	 * we might catch it in transient state
 	 */
-	if (pipe_size == 0)
-		pipe_size  = PIPE_SIZE;
+    if (pipe_size == 0)
+        pipe_size = PIPE_SIZE;
 
-	ub = &pinfo->pipe_stat;
+    ub = &pinfo->pipe_stat;
 
-	bzero(ub, sizeof(*ub));
-	ub->vst_mode = S_IFIFO | S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP;
-	ub->vst_blksize = pipe_size;
-	ub->vst_size = pipe_count;
-	if (ub->vst_blksize != 0)
-		ub->vst_blocks = (ub->vst_size + ub->vst_blksize - 1) / ub->vst_blksize;
-	ub->vst_nlink = 1;
+    bzero(ub, sizeof(*ub));
+    ub->vst_mode = S_IFIFO | S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP;
+    ub->vst_blksize = pipe_size;
+    ub->vst_size = pipe_count;
+    if (ub->vst_blksize != 0)
+        ub->vst_blocks = (ub->vst_size + ub->vst_blksize - 1) / ub->vst_blksize;
+    ub->vst_nlink = 1;
 
-	ub->vst_uid = kauth_getuid();
-	ub->vst_gid = kauth_getgid();
+    ub->vst_uid = kauth_getuid();
+    ub->vst_gid = kauth_getgid();
 
-	microtime(&now);
-	ub->vst_atime  = now.tv_sec;
-	ub->vst_atimensec = now.tv_usec * 1000;
+    microtime(&now);
+    ub->vst_atime = now.tv_sec;
+    ub->vst_atimensec = now.tv_usec * 1000;
 
-	ub->vst_mtime  = now.tv_sec;
-	ub->vst_mtimensec = now.tv_usec * 1000;
+    ub->vst_mtime = now.tv_sec;
+    ub->vst_mtimensec = now.tv_usec * 1000;
 
-	ub->vst_ctime  = now.tv_sec;
-	ub->vst_ctimensec = now.tv_usec * 1000;
+    ub->vst_ctime = now.tv_sec;
+    ub->vst_ctimensec = now.tv_usec * 1000;
 
-	/*
+    /*
 	 * Left as 0: st_dev, st_ino, st_nlink, st_rdev, st_flags, st_gen, st_uid, st_gid.
 	 * XXX (st_dev, st_ino) should be unique.
 	 */
 
-	pinfo->pipe_handle = (uint64_t)((uintptr_t)cpipe);
-	pinfo->pipe_peerhandle = (uint64_t)((uintptr_t)(cpipe->pipe_peer));
-	pinfo->pipe_status = cpipe->pipe_state;
+    pinfo->pipe_handle = (uint64_t)((uintptr_t)cpipe);
+    pinfo->pipe_peerhandle = (uint64_t)((uintptr_t)(cpipe->pipe_peer));
+    pinfo->pipe_status = cpipe->pipe_state;
 
-	PIPE_UNLOCK(cpipe);
+    PIPE_UNLOCK(cpipe);
 
-	return (0);
+    return (0);
 }
 
-
-static int 
-pipe_drain(struct fileproc *fp, __unused vfs_context_t ctx)
+static int pipe_drain(struct fileproc *fp, __unused vfs_context_t ctx)
 {
 
-	/* Note: fdlock already held */
-	struct pipe *ppipe, *cpipe = (struct pipe *)(fp->f_fglob->fg_data);
+    /* Note: fdlock already held */
+    struct pipe *ppipe, *cpipe = (struct pipe *)(fp->f_fglob->fg_data);
 
-	if (cpipe) {
-		PIPE_LOCK(cpipe);
-		cpipe->pipe_state |= PIPE_DRAIN; 
-		cpipe->pipe_state &= ~(PIPE_WANTR | PIPE_WANTW);
-		wakeup(cpipe);
-		
-		/* Must wake up peer: a writer sleeps on the read side */
-		if ((ppipe = cpipe->pipe_peer)) {
-			ppipe->pipe_state |= PIPE_DRAIN;
-			ppipe->pipe_state &= ~(PIPE_WANTR | PIPE_WANTW);
-			wakeup(ppipe);
-		}
-		
-		PIPE_UNLOCK(cpipe);
-		return 0;
-	}
+    if (cpipe) {
+        PIPE_LOCK(cpipe);
+        cpipe->pipe_state |= PIPE_DRAIN;
+        cpipe->pipe_state &= ~(PIPE_WANTR | PIPE_WANTW);
+        wakeup(cpipe);
 
-	return 1;
+        /* Must wake up peer: a writer sleeps on the read side */
+        if ((ppipe = cpipe->pipe_peer)) {
+            ppipe->pipe_state |= PIPE_DRAIN;
+            ppipe->pipe_state &= ~(PIPE_WANTR | PIPE_WANTW);
+            wakeup(ppipe);
+        }
+
+        PIPE_UNLOCK(cpipe);
+        return 0;
+    }
+
+    return 1;
 }
 
-
- /*
+/*
  * When a thread sets a write-select on a pipe, it creates an implicit,
  * untracked dependency between that thread and the peer of the pipe
  * on which the select is set.  If the peer pipe is closed and freed
@@ -1629,36 +1559,35 @@ pipe_drain(struct fileproc *fp, __unused vfs_context_t ctx)
  * resolution happens, we use a simple garbage collection queue to 
  * reap the at-risk pipes 'later'.
  */
-static void
-pipe_garbage_collect(struct pipe *cpipe)
+static void pipe_garbage_collect(struct pipe *cpipe)
 {
-	uint64_t old, now;
-	struct pipe_garbage *pgp;
+    uint64_t old, now;
+    struct pipe_garbage *pgp;
 
-	/* Convert msecs to nsecs and then to abstime */
-	old = pipe_garbage_age_limit * 1000000;
-	nanoseconds_to_absolutetime(old, &old);
+    /* Convert msecs to nsecs and then to abstime */
+    old = pipe_garbage_age_limit * 1000000;
+    nanoseconds_to_absolutetime(old, &old);
 
-	lck_mtx_lock(pipe_garbage_lock);
+    lck_mtx_lock(pipe_garbage_lock);
 
-	/* Free anything that's been on the queue for <mumble> seconds */
-	now = mach_absolute_time();
-	old = now - old;
-	while ((pgp = pipe_garbage_head) && pgp->pg_timestamp < old) {
-		pipe_garbage_head = pgp->pg_next;
-		if (pipe_garbage_head == NULL)
-			pipe_garbage_tail = NULL;
-		pipe_garbage_count--;
-		zfree(pipe_zone, pgp->pg_pipe);
-		zfree(pipe_garbage_zone, pgp);
-	}
+    /* Free anything that's been on the queue for <mumble> seconds */
+    now = mach_absolute_time();
+    old = now - old;
+    while ((pgp = pipe_garbage_head) && pgp->pg_timestamp < old) {
+        pipe_garbage_head = pgp->pg_next;
+        if (pipe_garbage_head == NULL)
+            pipe_garbage_tail = NULL;
+        pipe_garbage_count--;
+        zfree(pipe_zone, pgp->pg_pipe);
+        zfree(pipe_garbage_zone, pgp);
+    }
 
-	/* Add the new pipe (if any) to the tail of the garbage queue */
-	if (cpipe) {
-		cpipe->pipe_state = PIPE_DEAD;
-		pgp = (struct pipe_garbage *)zalloc(pipe_garbage_zone);
-		if (pgp == NULL) {
-			/*
+    /* Add the new pipe (if any) to the tail of the garbage queue */
+    if (cpipe) {
+        cpipe->pipe_state = PIPE_DEAD;
+        pgp = (struct pipe_garbage *)zalloc(pipe_garbage_zone);
+        if (pgp == NULL) {
+            /*
 			 * We're too low on memory to garbage collect the
 			 * pipe.  Freeing it runs the risk of panicing the
 			 * system.  All we can do is leak it and leave
@@ -1666,26 +1595,23 @@ pipe_garbage_collect(struct pipe *cpipe)
 			 * is, is that this will probably never happen.
 			 * We will probably hit the panic below first.
 			 */
-			printf("Leaking pipe %p - no room left in the queue",
-			    cpipe);
-			lck_mtx_unlock(pipe_garbage_lock);
-			return;
-		}
+            printf("Leaking pipe %p - no room left in the queue", cpipe);
+            lck_mtx_unlock(pipe_garbage_lock);
+            return;
+        }
 
-		pgp->pg_pipe = cpipe;
-		pgp->pg_timestamp = now;
-		pgp->pg_next = NULL;
+        pgp->pg_pipe = cpipe;
+        pgp->pg_timestamp = now;
+        pgp->pg_next = NULL;
 
-		if (pipe_garbage_tail)
-			pipe_garbage_tail->pg_next = pgp;
-		pipe_garbage_tail = pgp;
-		if (pipe_garbage_head == NULL)
-			pipe_garbage_head = pipe_garbage_tail;
+        if (pipe_garbage_tail)
+            pipe_garbage_tail->pg_next = pgp;
+        pipe_garbage_tail = pgp;
+        if (pipe_garbage_head == NULL)
+            pipe_garbage_head = pipe_garbage_tail;
 
-		if (pipe_garbage_count++ >= PIPE_GARBAGE_QUEUE_LIMIT)
-			panic("Length of pipe garbage queue exceeded %d",
-			    PIPE_GARBAGE_QUEUE_LIMIT);
-	}
-	lck_mtx_unlock(pipe_garbage_lock);
+        if (pipe_garbage_count++ >= PIPE_GARBAGE_QUEUE_LIMIT)
+            panic("Length of pipe garbage queue exceeded %d", PIPE_GARBAGE_QUEUE_LIMIT);
+    }
+    lck_mtx_unlock(pipe_garbage_lock);
 }
-

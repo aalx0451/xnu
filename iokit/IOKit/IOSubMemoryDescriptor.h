@@ -39,14 +39,14 @@ class IOSubMemoryDescriptor : public IOMemoryDescriptor
 {
     OSDeclareDefaultStructors(IOSubMemoryDescriptor);
 
-protected:
-    IOMemoryDescriptor * _parent;
-    IOByteCount 	 _start;
+  protected:
+    IOMemoryDescriptor *_parent;
+    IOByteCount _start;
 
     virtual void free();
 
-public:
-/*! @function withSubRange
+  public:
+    /*! @function withSubRange
     @abstract Create an IOMemoryDescriptor to describe a subrange of an existing descriptor.
     @discussion  This method creates and initializes an IOMemoryDescriptor for memory consisting of a subrange of the specified memory descriptor. The parent memory descriptor is retained by the new descriptor.
     @param of The parent IOMemoryDescriptor of which a subrange is to be used for the new descriptor, which will be retained by the subrange IOMemoryDescriptor.
@@ -56,10 +56,8 @@ public:
         kIOMemoryDirectionMask (options:direction)	This nibble indicates the I/O direction to be associated with the descriptor, which may affect the operation of the prepare and complete methods on some architectures. 
     @result The created IOMemoryDescriptor on success, to be released by the caller, or zero on failure. */
 
-    static IOSubMemoryDescriptor *	withSubRange(IOMemoryDescriptor *of,
-					     IOByteCount offset,
-					     IOByteCount length,
-					     IOOptionBits options);
+    static IOSubMemoryDescriptor *withSubRange(IOMemoryDescriptor *of, IOByteCount offset,
+                                               IOByteCount length, IOOptionBits options);
 
     /*
      * Initialize or reinitialize an IOSubMemoryDescriptor to describe
@@ -69,17 +67,15 @@ public:
      * again on an existing instance -- note that this behavior is not
      * commonly supported in other IOKit classes, although it is here.
      */
-    virtual bool initSubRange( IOMemoryDescriptor * parent,
-				IOByteCount offset, IOByteCount length,
-				IODirection withDirection );
+    virtual bool initSubRange(IOMemoryDescriptor *parent, IOByteCount offset, IOByteCount length,
+                              IODirection withDirection);
 
     /*
      * IOMemoryDescriptor required methods
      */
 
-    virtual addr64_t getPhysicalSegment( IOByteCount   offset,
-                                         IOByteCount * length,
-                                         IOOptionBits  options = 0 );
+    virtual addr64_t getPhysicalSegment(IOByteCount offset, IOByteCount *length,
+                                        IOOptionBits options = 0);
 
     virtual IOReturn prepare(IODirection forDirection = kIODirectionNone);
 
@@ -88,22 +84,16 @@ public:
 #ifdef __LP64__
     virtual
 #endif /* __LP64__ */
-    IOReturn redirect( task_t safeTask, bool redirect );
+        IOReturn redirect(task_t safeTask, bool redirect);
 
-    virtual IOReturn setPurgeable( IOOptionBits newState,
-                                    IOOptionBits * oldState );
+    virtual IOReturn setPurgeable(IOOptionBits newState, IOOptionBits *oldState);
 
     // support map() on kIOMemoryTypeVirtual without prepare()
-    virtual IOMemoryMap * 	makeMapping(
-	IOMemoryDescriptor *	owner,
-	task_t			intoTask,
-	IOVirtualAddress	atAddress,
-	IOOptionBits		options,
-	IOByteCount		offset,
-	IOByteCount		length );
+    virtual IOMemoryMap *makeMapping(IOMemoryDescriptor *owner, task_t intoTask,
+                                     IOVirtualAddress atAddress, IOOptionBits options,
+                                     IOByteCount offset, IOByteCount length);
 
-	virtual uint64_t getPreparationID( void );
-
+    virtual uint64_t getPreparationID(void);
 };
 
 #endif /* !_IOSUBMEMORYDESCRIPTOR_H */

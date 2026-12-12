@@ -61,14 +61,14 @@ __private_extern__ kern_return_t _start(kmod_info_t *ki, void *data)
 
 /*********************************************************************
 *********************************************************************/
-__private_extern__ const char * OSKextGetCurrentIdentifier(void)
+__private_extern__ const char *OSKextGetCurrentIdentifier(void)
 {
     return KMOD_INFO_NAME.name;
 }
 
 /*********************************************************************
 *********************************************************************/
-__private_extern__ const char * OSKextGetCurrentVersionString(void)
+__private_extern__ const char *OSKextGetCurrentVersionString(void)
 {
     return KMOD_INFO_NAME.version;
 }

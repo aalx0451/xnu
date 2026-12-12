@@ -40,8 +40,7 @@ class OSOffset;
  * @abstract
  * This header declares the OSOrderedSet collection class.
  */
- 
- 
+
 /*!
  * @class OSOrderedSet
  *
@@ -96,8 +95,8 @@ class OSOrderedSet : public OSCollection
 {
     OSDeclareDefaultStructors(OSOrderedSet)
 
-public:
-   /*!
+  public:
+    /*!
     * @typedef OSOrderFunction
     *
     * @abstract
@@ -116,32 +115,31 @@ public:
     *   <li>and 0 if obj1 and obj2 have an equivalent ordering.</li>
     * </ul>
     */
-    typedef SInt32 (*OSOrderFunction)(const OSMetaClassBase * obj1,
-                                      const OSMetaClassBase * obj2,
-                                      void * context);
+    typedef SInt32 (*OSOrderFunction)(const OSMetaClassBase *obj1, const OSMetaClassBase *obj2,
+                                      void *context);
 
-protected:
-    struct _Element * array;
-    OSOrderFunction   ordering;
-    void            * orderingRef;
-    unsigned int      count;
-    unsigned int      capacity;
-    unsigned int      capacityIncrement;
+  protected:
+    struct _Element *array;
+    OSOrderFunction ordering;
+    void *orderingRef;
+    unsigned int count;
+    unsigned int capacity;
+    unsigned int capacityIncrement;
 
-    struct ExpansionData { };
-    
-   /* Reserved for future use.  (Internal use only)  */
+    struct ExpansionData {
+    };
+
+    /* Reserved for future use.  (Internal use only)  */
     ExpansionData *reserved;
 
-protected:
-   /* OSCollectionIterator interfaces. */
+  protected:
+    /* OSCollectionIterator interfaces. */
     virtual unsigned int iteratorSize() const;
     virtual bool initIterator(void *iterator) const;
     virtual bool getNextObjectForIterator(void *iterator, OSObject **ret) const;
 
-public:
-
-   /*!
+  public:
+    /*!
     * @function withCapacity
     *
     * @abstract
@@ -180,13 +178,10 @@ public:
     * See
     * <code>@link getOrderingRef getOrderingRef@/link</code>.
     */
-    static OSOrderedSet * withCapacity(
-        unsigned int      capacity,
-        OSOrderFunction   orderFunc = 0,
-        void            * orderingContext = 0);
+    static OSOrderedSet *withCapacity(unsigned int capacity, OSOrderFunction orderFunc = 0,
+                                      void *orderingContext = 0);
 
-
-   /*!
+    /*!
     * @function initWithCapacity
     *
     * @abstract
@@ -229,13 +224,10 @@ public:
     * See
     * <code>@link getOrderingRef getOrderingRef@/link</code>.
     */
-    virtual bool initWithCapacity(
-        unsigned int      capacity,
-        OSOrderFunction   orderFunc = 0,
-        void            * orderingContext = 0);
+    virtual bool initWithCapacity(unsigned int capacity, OSOrderFunction orderFunc = 0,
+                                  void *orderingContext = 0);
 
-
-   /*!
+    /*!
     * @function free
     *
     * @abstract
@@ -252,8 +244,7 @@ public:
     */
     virtual void free();
 
-
-   /*!
+    /*!
     * @function getCount
     *
     * @abstract
@@ -264,8 +255,7 @@ public:
     */
     virtual unsigned int getCount() const;
 
-
-   /*!
+    /*!
     * @function getCapacity
     *
     * @abstract
@@ -289,8 +279,7 @@ public:
     */
     virtual unsigned int getCapacity() const;
 
-
-   /*!
+    /*!
     * @function getCapacityIncrement
     *
     * @abstract
@@ -305,8 +294,7 @@ public:
     */
     virtual unsigned int getCapacityIncrement() const;
 
-
-   /*!
+    /*!
     * @function setCapacityIncrement
     *
     * @abstract
@@ -323,8 +311,7 @@ public:
     */
     virtual unsigned int setCapacityIncrement(unsigned increment);
 
-
-   /*!
+    /*!
     * @function ensureCapacity
     *
     * @abstract
@@ -349,8 +336,7 @@ public:
     */
     virtual unsigned int ensureCapacity(unsigned int newCapacity);
 
-
-   /*!
+    /*!
     * @function flushCollection
     *
     * @abstract
@@ -362,8 +348,7 @@ public:
     */
     virtual void flushCollection();
 
-
-   /*!
+    /*!
     * @function setObject
     *
     * @abstract
@@ -403,10 +388,9 @@ public:
     * //apple_ref/cpp/instm/OSOrderedSet/containsObject/virtualbool/(constOSMetaClassBase*)
     * containsObject(const OSMetaClassBase *)@/link</code>.
     */
-    virtual bool setObject(const OSMetaClassBase * anObject);
+    virtual bool setObject(const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function setFirstObject
     *
     * @abstract
@@ -437,10 +421,9 @@ public:
     * //apple_ref/cpp/instm/OSOrderedSet/containsObject/virtualbool/(constOSMetaClassBase*)
     * containsObject(const OSMetaClassBase *)@/link</code>.
     */
-    virtual bool setFirstObject(const OSMetaClassBase * anObject);
-    
-    
-   /*!
+    virtual bool setFirstObject(const OSMetaClassBase *anObject);
+
+    /*!
     * @function setLastObject
     *
     * @abstract
@@ -471,10 +454,9 @@ public:
     * //apple_ref/cpp/instm/OSOrderedSet/containsObject/virtualbool/(constOSMetaClassBase*)
     * containsObject(const OSMetaClassBase *)@/link</code>.
     */
-    virtual bool setLastObject(const OSMetaClassBase * anObject);
+    virtual bool setLastObject(const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function removeObject
     *
     * @abstract
@@ -486,10 +468,9 @@ public:
     * @discussion
     * The object removed from the ordered set is released.
     */
-    virtual void removeObject(const OSMetaClassBase * anObject);
+    virtual void removeObject(const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function containsObject
     *
     * @abstract
@@ -506,10 +487,9 @@ public:
     * Pointer equality is used.
     * This function returns <code>false</code> if passed <code>NULL</code>.
     */
-    virtual bool containsObject(const OSMetaClassBase * anObject) const;
+    virtual bool containsObject(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function member
     *
     * @abstract
@@ -532,10 +512,9 @@ public:
     * checks for <code>NULL</code> before scanning the contents,
     * and is therefore more efficient than this function.
     */
-    virtual bool member(const OSMetaClassBase * anObject) const;
+    virtual bool member(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function getFirstObject
     *
     * @abstract
@@ -553,10 +532,9 @@ public:
     * retain@/link</code>
     * on that object.
     */
-    virtual OSObject * getFirstObject() const;
+    virtual OSObject *getFirstObject() const;
 
-
-   /*!
+    /*!
     * @function getLastObject
     *
     * @abstract
@@ -574,10 +552,9 @@ public:
     * retain@/link</code>
     * on that object.
     */
-    virtual OSObject * getLastObject() const;
+    virtual OSObject *getLastObject() const;
 
-
-   /*!
+    /*!
     * @function orderObject
     *
     * @abstract
@@ -595,10 +572,9 @@ public:
     * (or <code>NULL</code> if none was set),
     * and returns the result of that function.
     */
-    virtual SInt32 orderObject(const OSMetaClassBase * anObject);
+    virtual SInt32 orderObject(const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function setObject
     *
     * @abstract
@@ -630,12 +606,9 @@ public:
     * <code>@link //apple_ref/cpp/instm/OSOrderedSet/containsObject/virtualbool/(constOSMetaClassBase*)
     * containsObject containsObject@/link</code>.
     */
-    virtual bool setObject(
-        unsigned int            index,
-        const OSMetaClassBase * anObject);
+    virtual bool setObject(unsigned int index, const OSMetaClassBase *anObject);
 
-
-   /*!
+    /*!
     * @function getObject
     *
     * @abstract
@@ -654,10 +627,9 @@ public:
     * retain@/link</code>
     * on that object.
     */
-    virtual OSObject * getObject(unsigned int index) const;
+    virtual OSObject *getObject(unsigned int index) const;
 
-
-   /*!
+    /*!
     * @function getOrderingRef
     *
     * @abstract
@@ -667,10 +639,9 @@ public:
     * The ordered set's ordering context,
     * or <code>NULL</code> if it doesn't have one.
     */
-    virtual void * getOrderingRef();
+    virtual void *getOrderingRef();
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -686,10 +657,9 @@ public:
     * Two OSOrderedSet objects are considered equal if they have same count
     * and the same object pointer values in the same order.
     */
-    virtual bool isEqualTo(const OSOrderedSet * anOrderedSet) const;
+    virtual bool isEqualTo(const OSOrderedSet *anOrderedSet) const;
 
-
-   /*!
+    /*!
     * @function isEqualTo
     *
     * @abstract
@@ -706,10 +676,9 @@ public:
     * if the other object is derived from OSOrderedSet
     * and compares equal as an OSOrderedSet.
     */
-    virtual bool isEqualTo(const OSMetaClassBase * anObject) const;
+    virtual bool isEqualTo(const OSMetaClassBase *anObject) const;
 
-
-   /*!
+    /*!
     * @function setOptions
     *
     * Recursively sets option bits in the ordered set
@@ -731,13 +700,9 @@ public:
     * Child collections' options are changed only if the receiving ordered set's
     * options actually change.
     */
-    virtual unsigned setOptions(
-        unsigned   options,
-        unsigned   mask,
-        void     * context = 0);
+    virtual unsigned setOptions(unsigned options, unsigned mask, void *context = 0);
 
-
-   /*!
+    /*!
     * @function copyCollection
     *
     * @abstract
@@ -759,7 +724,7 @@ public:
     * Objects that are not derived from OSCollection are retained
     * rather than copied.
     */
-    OSCollection *copyCollection(OSDictionary * cycleDict = 0);
+    OSCollection *copyCollection(OSDictionary *cycleDict = 0);
 
     OSMetaClassDeclareReservedUnused(OSOrderedSet, 0);
     OSMetaClassDeclareReservedUnused(OSOrderedSet, 1);

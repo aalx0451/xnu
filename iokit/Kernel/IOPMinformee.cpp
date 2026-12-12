@@ -31,43 +31,40 @@
 
 OSDefineMetaClassAndStructors(IOPMinformee, OSObject)
 
-
 //*********************************************************************************
 // static constructor
 //
 //*********************************************************************************
-IOPMinformee *IOPMinformee::withObject( IOService *theObject )
+IOPMinformee *IOPMinformee::withObject(IOService *theObject)
 {
-    IOPMinformee        *newInformee = new IOPMinformee;
-    
-    if (!newInformee) return NULL;
+    IOPMinformee *newInformee = new IOPMinformee;
+
+    if (!newInformee)
+        return NULL;
     newInformee->init();
-    newInformee->initialize( theObject );
- 
+    newInformee->initialize(theObject);
+
     return newInformee;
 }
-
 
 //*********************************************************************************
 // constructor
 //
 //*********************************************************************************
-void IOPMinformee::initialize ( IOService * theObject )
+void IOPMinformee::initialize(IOService *theObject)
 {
-   whatObject = theObject;
-   timer = 0;
-   active = true;
-   whatObject->retain();
+    whatObject = theObject;
+    timer = 0;
+    active = true;
+    whatObject->retain();
 }
-
 
 //*********************************************************************************
 // free
 //
 //*********************************************************************************
-void IOPMinformee::free (void )
+void IOPMinformee::free(void)
 {
     whatObject->release();
     super::free();
 }
-

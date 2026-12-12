@@ -36,7 +36,7 @@
  * HISTORY
  */
 
-#ifndef	_SYS_FASTTRAP_ISA_H_
+#ifndef _SYS_FASTTRAP_ISA_H_
 #define _SYS_FASTTRAP_ISA_H_
 
 /*
@@ -45,4 +45,4 @@
 
 #include <machine/fasttrap_isa.h>
 
-#endif	/* _SYS_FASTTRAP_ISA_H_ */
+#endif /* _SYS_FASTTRAP_ISA_H_ */

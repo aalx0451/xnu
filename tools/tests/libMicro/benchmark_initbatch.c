@@ -32,7 +32,6 @@
  * default implementation (nop) of benchmark_initbatch
  */
 
-
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,8 +39,7 @@
 #include "libmicro.h"
 
 /*ARGSUSED*/
-int
-benchmark_initbatch(void *tsd)
+int benchmark_initbatch(void *tsd)
 {
-	return (0);
+    return (0);
 }

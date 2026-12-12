@@ -31,7 +31,7 @@
 #include <libkern/OSBase.h>
 
 #ifdef KERNEL
-#define MACH_ASSERT 1
+    #define MACH_ASSERT 1
 #endif
 
 __BEGIN_DECLS
@@ -41,18 +41,17 @@ __BEGIN_DECLS
 
 #include <kern/assert.h>
 #ifdef KERNEL_PRIVATE
-#include <kern/kalloc.h>
+    #include <kern/kalloc.h>
 #endif
 
 __END_DECLS
 
 #ifndef NULL
-#if defined (__cplusplus)
-#define NULL 0
-#else
-#define NULL ((void *)0)
-#endif
+    #if defined(__cplusplus)
+        #define NULL 0
+    #else
+        #define NULL ((void *)0)
+    #endif
 #endif
 
 #endif /* _OS_OSLIB_H  */
-

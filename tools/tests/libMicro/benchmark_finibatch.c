@@ -39,8 +39,7 @@
 #include "libmicro.h"
 
 /*ARGSUSED*/
-int
-benchmark_finibatch(void *tsd)
+int benchmark_finibatch(void *tsd)
 {
-	return (0);
+    return (0);
 }

@@ -23,9 +23,9 @@
 
 #ifndef NO_SYSCALL_LEGACY
 
-#define _NONSTD_SOURCE
-#define VARIANT_LEGACY
+    #define _NONSTD_SOURCE
+    #define VARIANT_LEGACY
 
-#include "../select-base.c"
+    #include "../select-base.c"
 
 #endif /* NO_SYSCALL_LEGACY */

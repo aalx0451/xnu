@@ -29,12 +29,12 @@
  * @OSF_COPYRIGHT@
  */
 
-#ifdef	XNU_KERNEL_PRIVATE
+#ifdef XNU_KERNEL_PRIVATE
 
-#ifndef	_KERN_STARTUP_H_
-#define	_KERN_STARTUP_H_
+    #ifndef _KERN_STARTUP_H_
+        #define _KERN_STARTUP_H_
 
-#include <sys/cdefs.h>
+        #include <sys/cdefs.h>
 __BEGIN_DECLS
 
 /*
@@ -46,29 +46,29 @@ extern void kernel_early_bootstrap(void) __attribute__((section("__TEXT, initcod
 extern void kernel_bootstrap(void) __attribute__((section("__TEXT, initcode")));
 
 /* Initialize machine dependent stuff */
-extern void	machine_init(void);
+extern void machine_init(void);
 
-extern void	slave_main(void *machine_param);
+extern void slave_main(void *machine_param);
 
 /*
  * The following must be implemented in machine dependent code.
  */
 
 /* Slave cpu initialization */
-extern void	slave_machine_init(void *machine_param);
+extern void slave_machine_init(void *machine_param);
 
 /* Device subystem initialization */
-extern void	device_service_create(void);
+extern void device_service_create(void);
 
-#ifdef	MACH_BSD
+        #ifdef MACH_BSD
 
 /* BSD subsystem initialization */
-extern void	bsd_init(void);
+extern void bsd_init(void);
 
-#endif	/* MACH_BSD */
+        #endif /* MACH_BSD */
 
 __END_DECLS
 
-#endif	/* _KERN_STARTUP_H_ */
+    #endif /* _KERN_STARTUP_H_ */
 
-#endif	/* XNU_KERNEL_PRIVATE */
+#endif /* XNU_KERNEL_PRIVATE */

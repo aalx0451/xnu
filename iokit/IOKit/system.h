@@ -29,7 +29,7 @@
 #define __IOKIT_SYSTEM_H
 
 #ifndef __STDC_LIMIT_MACROS
-#define __STDC_LIMIT_MACROS
+    #define __STDC_LIMIT_MACROS
 #endif
 
 #include <sys/cdefs.h>
@@ -44,7 +44,7 @@ __BEGIN_DECLS
 #include <stdint.h>
 #include <string.h>
 
-#include <IOKit/assert.h>  /* Must be before other includes of kern/assert.h */
+#include <IOKit/assert.h> /* Must be before other includes of kern/assert.h */
 
 #include <kern/kern_types.h>
 #include <kern/thread.h>
@@ -55,19 +55,18 @@ __BEGIN_DECLS
 #include <kern/queue.h>
 #include <kern/ipc_mig.h>
 #ifndef MACH_KERNEL_PRIVATE
-#include <libkern/libkern.h>
+    #include <libkern/libkern.h>
 #endif
 
-#ifdef	KERNEL_PRIVATE
-#include <kern/kalloc.h>
-#include <vm/pmap.h>
-#include <vm/vm_map.h>
-#include <vm/vm_kern.h>
+#ifdef KERNEL_PRIVATE
+    #include <kern/kalloc.h>
+    #include <vm/pmap.h>
+    #include <vm/vm_map.h>
+    #include <vm/vm_kern.h>
 #endif /* KERNEL_PRIVATE */
 
-#ifndef	_MISC_PROTOS_H_
-extern void	_doprnt( const char *format, va_list *arg,
-			void (*lputc)(char), int radix );
+#ifndef _MISC_PROTOS_H_
+extern void _doprnt(const char *format, va_list *arg, void (*lputc)(char), int radix);
 #endif
 
 __END_DECLS

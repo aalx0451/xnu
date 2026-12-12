@@ -63,11 +63,11 @@
  *	Mach system sizing parameters
  */
 
-#ifndef	_MACH_MACH_PARAM_H_
+#ifndef _MACH_MACH_PARAM_H_
 #define _MACH_MACH_PARAM_H_
 
 /* Number of "registered" ports */
 
-#define TASK_PORT_REGISTER_MAX	3
+#define TASK_PORT_REGISTER_MAX 3
 
-#endif	/* _MACH_MACH_PARAM_H_ */
+#endif /* _MACH_MACH_PARAM_H_ */

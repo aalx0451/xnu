@@ -26,7 +26,6 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-
 /*
  * Copyright (C) 1998 by the FundsXpress, INC.
  * 
@@ -55,7 +54,6 @@
 
 #include "nfs_gss_crypto.h"
 
-
 /*
 n-fold(k-bits):
   l = lcm(n,k)
@@ -72,11 +70,10 @@ n-fold(k-bits):
 
 /* input length is in bits */
 
-void
-krb5_nfold(unsigned int inbits, const unsigned char *in, unsigned int outbits,
-	   unsigned char *out)
+void krb5_nfold(unsigned int inbits, const unsigned char *in, unsigned int outbits,
+                unsigned char *out)
 {
-    int a,b,c,lcm;
+    int a, b, c, lcm;
     int byte, i, msbit;
 
     /* the code below is more readable if I make these bytes
@@ -90,13 +87,13 @@ krb5_nfold(unsigned int inbits, const unsigned char *in, unsigned int outbits,
     a = outbits;
     b = inbits;
 
-    while(b != 0) {
-	c = b;
-	b = a%b;
-	a = c;
+    while (b != 0) {
+        c = b;
+        b = a % b;
+        a = c;
     }
 
-    lcm = outbits*inbits/a;
+    lcm = outbits * inbits / a;
 
     /* now do the real work */
 
@@ -105,27 +102,28 @@ krb5_nfold(unsigned int inbits, const unsigned char *in, unsigned int outbits,
 
     /* this will end up cycling through k lcm(k,n)/k times, which
        is correct */
-    for (i=lcm-1; i>=0; i--) {
-	/* compute the msbit in k which gets added into this byte */
-	msbit = (/* first, start with the msbit in the first, unrotated
+    for (i = lcm - 1; i >= 0; i--) {
+        /* compute the msbit in k which gets added into this byte */
+        msbit = (/* first, start with the msbit in the first, unrotated
 		    byte */
-		 ((inbits<<3)-1)
-		 /* then, for each byte, shift to the right for each
+                 ((inbits << 3) - 1)
+                 /* then, for each byte, shift to the right for each
 		    repetition */
-		 +(((inbits<<3)+13)*(i/inbits))
-		 /* last, pick out the correct byte within that
+                 + (((inbits << 3) + 13) * (i / inbits))
+                 /* last, pick out the correct byte within that
 		    shifted repetition */
-		 +((inbits-(i%inbits))<<3)
-		 )%(inbits<<3);
+                 + ((inbits - (i % inbits)) << 3)) %
+                (inbits << 3);
 
-	/* pull out the byte value itself */
-	byte += (((in[((inbits-1)-(msbit>>3))%inbits]<<8)|
-		  (in[((inbits)-(msbit>>3))%inbits]))
-		 >>((msbit&7)+1))&0xff;
+        /* pull out the byte value itself */
+        byte += (((in[((inbits - 1) - (msbit >> 3)) % inbits] << 8) |
+                  (in[((inbits) - (msbit >> 3)) % inbits])) >>
+                 ((msbit & 7) + 1)) &
+                0xff;
 
-	/* do the addition */
-	byte += out[i%outbits];
-	out[i%outbits] = byte&0xff;
+        /* do the addition */
+        byte += out[i % outbits];
+        out[i % outbits] = byte & 0xff;
 
 #if 0
 	printf("msbit[%d] = %d\tbyte = %02x\tsum = %03x\n", i, msbit,
@@ -134,8 +132,8 @@ krb5_nfold(unsigned int inbits, const unsigned char *in, unsigned int outbits,
 		>>((msbit&7)+1))&0xff, byte);
 #endif
 
-	/* keep around the carry bit, if any */
-	byte >>= 8;
+        /* keep around the carry bit, if any */
+        byte >>= 8;
 
 #if 0
 	printf("carry=%d\n", byte);
@@ -144,14 +142,14 @@ krb5_nfold(unsigned int inbits, const unsigned char *in, unsigned int outbits,
 
     /* if there's a carry bit left over, add it back in */
     if (byte) {
-	for (i=outbits-1; i>=0; i--) {
-	    /* do the addition */
-	    byte += out[i];
-	    out[i] = byte&0xff;
+        for (i = outbits - 1; i >= 0; i--) {
+            /* do the addition */
+            byte += out[i];
+            out[i] = byte & 0xff;
 
-	    /* keep around the carry bit, if any */
-	    byte >>= 8;
-	}
+            /* keep around the carry bit, if any */
+            byte >>= 8;
+        }
     }
 }
 
@@ -159,22 +157,17 @@ krb5_nfold(unsigned int inbits, const unsigned char *in, unsigned int outbits,
  * Given 21 bytes of random bits, make a triple DES key.
  */
 
-void
-des3_make_key(const unsigned char randombits[21], des_cblock key[3])
+void des3_make_key(const unsigned char randombits[21], des_cblock key[3])
 {
-	int i;
-	
-	for (i = 0; i < 3; i++) {
-		memcpy(&key[i], &randombits[i*7], 7);
-		key[i][7] = (((key[i][0] & 1) << 1) |
-			     ((key[i][1] & 1) << 2) |
-			     ((key[i][2] & 1) << 3) |
-			     ((key[i][3] & 1) << 4) |
-			     ((key[i][4] & 1) << 5) |
-			     ((key[i][5] & 1) << 6) |
-			     ((key[i][6] & 1) << 7));
-		des_fixup_key_parity(&key[i]);
-	}
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        memcpy(&key[i], &randombits[i * 7], 7);
+        key[i][7] = (((key[i][0] & 1) << 1) | ((key[i][1] & 1) << 2) | ((key[i][2] & 1) << 3) |
+                     ((key[i][3] & 1) << 4) | ((key[i][4] & 1) << 5) | ((key[i][5] & 1) << 6) |
+                     ((key[i][6] & 1) << 7));
+        des_fixup_key_parity(&key[i]);
+    }
 }
 
 /*
@@ -182,49 +175,48 @@ des3_make_key(const unsigned char randombits[21], des_cblock key[3])
  * Given the session key in in key, produce a new key in out key using
  * the supplied constant.
  */
- 
-int
-des3_derive_key(des_cblock inkey[3], des_cblock outkey[3],
-		const unsigned char *constant, int clen)
+
+int des3_derive_key(des_cblock inkey[3], des_cblock outkey[3], const unsigned char *constant,
+                    int clen)
 {
-	des_cblock inblock, outblock, ivec;
-	des3_cbc_key_schedule sched;
-	unsigned char rawkey[21];
-	size_t n, keybytes = sizeof(rawkey);
+    des_cblock inblock, outblock, ivec;
+    des3_cbc_key_schedule sched;
+    unsigned char rawkey[21];
+    size_t n, keybytes = sizeof(rawkey);
 
-	/* initialize the input block */
+    /* initialize the input block */
 
-	if (clen == sizeof(des_cblock)) {
-		memcpy(inblock, constant, clen);
-	} else {
-		krb5_nfold(clen*8, constant, sizeof(des_cblock)*8, inblock);
-	}
+    if (clen == sizeof(des_cblock)) {
+        memcpy(inblock, constant, clen);
+    } else {
+        krb5_nfold(clen * 8, constant, sizeof(des_cblock) * 8, inblock);
+    }
 
-	/* loop encrypting the blocks until enough key bytes are generated */
+    /* loop encrypting the blocks until enough key bytes are generated */
 
-	bzero(ivec, sizeof(ivec));
-	des3_cbc_key_sched(inkey, &sched);
-	for (n = 0; n < sizeof(rawkey); n += sizeof(des_cblock)) {
-		des3_cbc_encrypt(&inblock, &outblock, sizeof(outblock), &sched, &ivec, NULL, 1);
-		if ((keybytes - n) <= sizeof (des_cblock)) {
-			memcpy(rawkey+n, outblock, (keybytes - n));
-			break;
-		}
-		memcpy(rawkey+n, outblock, sizeof(des_cblock));
-		memcpy(inblock, outblock, sizeof(des_cblock));
-	}
+    bzero(ivec, sizeof(ivec));
+    des3_cbc_key_sched(inkey, &sched);
+    for (n = 0; n < sizeof(rawkey); n += sizeof(des_cblock)) {
+        des3_cbc_encrypt(&inblock, &outblock, sizeof(outblock), &sched, &ivec, NULL, 1);
+        if ((keybytes - n) <= sizeof(des_cblock)) {
+            memcpy(rawkey + n, outblock, (keybytes - n));
+            break;
+        }
+        memcpy(rawkey + n, outblock, sizeof(des_cblock));
+        memcpy(inblock, outblock, sizeof(des_cblock));
+    }
 
-	/* postprocess the key */
-	des3_make_key(rawkey, outkey);
+    /* postprocess the key */
+    des3_make_key(rawkey, outkey);
 
-	/* clean memory, free resources and exit */
+    /* clean memory, free resources and exit */
 
-	bzero(inblock, sizeof (des_cblock));
-	bzero(outblock, sizeof (des_cblock));
-	bzero(rawkey, keybytes);
-	bzero(&sched, sizeof (sched));
+    bzero(inblock, sizeof(des_cblock));
+    bzero(outblock, sizeof(des_cblock));
+    bzero(rawkey, keybytes);
+    bzero(&sched, sizeof(sched));
 
-	return(0);
+    return (0);
 }
 
 /*
@@ -232,88 +224,83 @@ des3_derive_key(des_cblock inkey[3], des_cblock outkey[3],
  * if drived is true we derive a new key
  * based on KG_USAGE_SIGN
  */
- 
-void
-HMAC_SHA1_DES3KD_Init(HMAC_SHA1_DES3KD_CTX *ctx, des_cblock key[3], int derive)
+
+void HMAC_SHA1_DES3KD_Init(HMAC_SHA1_DES3KD_CTX *ctx, des_cblock key[3], int derive)
 {
-	unsigned char ipad[64];
-	size_t i, j;
-	
-	SHA1Init(&ctx->sha1_ctx);
-	if (derive)
-		des3_derive_key(key, ctx->dk, KEY_USAGE_DES3_SIGN, KEY_USAGE_LEN);
-	else
-		memcpy(ctx->dk, key, 3*sizeof(des_cblock));
-	memset(ipad, 0x36, sizeof(ipad));
-	for (i = 0; i < 3; i++)
-		for (j = 0; j < sizeof(des_cblock); j++)
-			ipad[j + i * sizeof(des_cblock)] ^= ctx->dk[i][j];
-	SHA1Update(&ctx->sha1_ctx, ipad, sizeof(ipad));
+    unsigned char ipad[64];
+    size_t i, j;
+
+    SHA1Init(&ctx->sha1_ctx);
+    if (derive)
+        des3_derive_key(key, ctx->dk, KEY_USAGE_DES3_SIGN, KEY_USAGE_LEN);
+    else
+        memcpy(ctx->dk, key, 3 * sizeof(des_cblock));
+    memset(ipad, 0x36, sizeof(ipad));
+    for (i = 0; i < 3; i++)
+        for (j = 0; j < sizeof(des_cblock); j++)
+            ipad[j + i * sizeof(des_cblock)] ^= ctx->dk[i][j];
+    SHA1Update(&ctx->sha1_ctx, ipad, sizeof(ipad));
 }
 
 /*
  * Update the HMAC SHA1 context with the supplied data.
  */
-void
-HMAC_SHA1_DES3KD_Update(HMAC_SHA1_DES3KD_CTX *ctx, void *data, size_t len)
+void HMAC_SHA1_DES3KD_Update(HMAC_SHA1_DES3KD_CTX *ctx, void *data, size_t len)
 {
-	SHA1Update(&ctx->sha1_ctx, data, len);
+    SHA1Update(&ctx->sha1_ctx, data, len);
 }
 
 /*
  * Finish the context and produce the HMAC SHA1 digest.
  */
- 
-void
-HMAC_SHA1_DES3KD_Final(void *digest, HMAC_SHA1_DES3KD_CTX *ctx)
-{
-	unsigned char opad[64];
-	size_t i, j;
 
-	SHA1Final(digest, &ctx->sha1_ctx);
-	memset(opad, 0x5c, sizeof(opad));
-	for (i = 0; i < 3; i++)
-		for (j = 0; j < sizeof(des_cblock); j++)
-			opad[j + i * sizeof(des_cblock)] ^= ctx->dk[i][j];
-	SHA1Init(&ctx->sha1_ctx);
-	SHA1Update(&ctx->sha1_ctx, opad, sizeof(opad));
-	SHA1Update(&ctx->sha1_ctx, digest, SHA1_RESULTLEN);
-	SHA1Final(digest, &ctx->sha1_ctx);
+void HMAC_SHA1_DES3KD_Final(void *digest, HMAC_SHA1_DES3KD_CTX *ctx)
+{
+    unsigned char opad[64];
+    size_t i, j;
+
+    SHA1Final(digest, &ctx->sha1_ctx);
+    memset(opad, 0x5c, sizeof(opad));
+    for (i = 0; i < 3; i++)
+        for (j = 0; j < sizeof(des_cblock); j++)
+            opad[j + i * sizeof(des_cblock)] ^= ctx->dk[i][j];
+    SHA1Init(&ctx->sha1_ctx);
+    SHA1Update(&ctx->sha1_ctx, opad, sizeof(opad));
+    SHA1Update(&ctx->sha1_ctx, digest, SHA1_RESULTLEN);
+    SHA1Final(digest, &ctx->sha1_ctx);
 }
 
 /*
  * Initialize an MD5 DES CBC context with a schedule.
  */
- 
+
 void MD5_DESCBC_Init(MD5_DESCBC_CTX *ctx, des_cbc_key_schedule *sched)
 {
-	MD5Init(&ctx->md5_ctx);
-	ctx->sched = sched;
+    MD5Init(&ctx->md5_ctx);
+    ctx->sched = sched;
 }
 
 /*
  * Update MD5 DES CBC context with the supplied data.
  */
- 
+
 void MD5_DESCBC_Update(MD5_DESCBC_CTX *ctx, void *data, size_t len)
 {
-	MD5Update(&ctx->md5_ctx, data, len);
+    MD5Update(&ctx->md5_ctx, data, len);
 }
 
 /*
  * Finalize the context and extract the digest.
  */
- 
+
 void MD5_DESCBC_Final(void *digest, MD5_DESCBC_CTX *ctx)
 {
-	unsigned char md5_digest[MD5_DIGEST_LENGTH];
-	
-	MD5Final(md5_digest, &ctx->md5_ctx);
-	
-	/*
+    unsigned char md5_digest[MD5_DIGEST_LENGTH];
+
+    MD5Final(md5_digest, &ctx->md5_ctx);
+
+    /*
 	 * Now get the DES CBC checksum for the digest.
 	 */
-	des_cbc_cksum((des_cblock *) md5_digest, (des_cblock *)digest,
-				sizeof (md5_digest), ctx->sched);
-}	
-
+    des_cbc_cksum((des_cblock *)md5_digest, (des_cblock *)digest, sizeof(md5_digest), ctx->sched);
+}

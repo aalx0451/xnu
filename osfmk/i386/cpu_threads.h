@@ -36,31 +36,32 @@
  * These are defined here rather than in cpu_topology.h so as to keep
  * cpu_topology.h from having a dependency on cpu_data.h.
  */
-#define CPU_THREAD_MASK			0x00000001
-#define cpu_to_core_lapic(cpu)		(cpu_to_lapic[cpu] & ~CPU_THREAD_MASK)
-#define cpu_to_core_cpu(cpu)		(lapic_to_cpu[cpu_to_core_lapic(cpu)])
-#define cpu_to_logical_cpu(cpu)		(cpu_to_lapic[cpu] & CPU_THREAD_MASK)
-#define cpu_is_core_cpu(cpu)		(cpu_to_logical_cpu(cpu) == 0)
+#define CPU_THREAD_MASK 0x00000001
+#define cpu_to_core_lapic(cpu) (cpu_to_lapic[cpu] & ~CPU_THREAD_MASK)
+#define cpu_to_core_cpu(cpu) (lapic_to_cpu[cpu_to_core_lapic(cpu)])
+#define cpu_to_logical_cpu(cpu) (cpu_to_lapic[cpu] & CPU_THREAD_MASK)
+#define cpu_is_core_cpu(cpu) (cpu_to_logical_cpu(cpu) == 0)
 
-#define _cpu_to_lcpu(cpu)		(&cpu_datap(cpu)->lcpu)
-#define _cpu_to_core(cpu)		(_cpu_to_lcpu(cpu)->core)
-#define _cpu_to_package(cpu)		(_cpu_to_core(cpu)->package)
+#define _cpu_to_lcpu(cpu) (&cpu_datap(cpu)->lcpu)
+#define _cpu_to_core(cpu) (_cpu_to_lcpu(cpu)->core)
+#define _cpu_to_package(cpu) (_cpu_to_core(cpu)->package)
 
-#define cpu_to_lcpu(cpu)		((cpu_datap(cpu) != NULL) ? _cpu_to_lcpu(cpu) : NULL)
-#define cpu_to_core(cpu)		((cpu_to_lcpu(cpu) != NULL) ? _cpu_to_lcpu(cpu)->core : NULL)
-#define cpu_to_die(cpu)			((cpu_to_lcpu(cpu) != NULL) ? _cpu_to_lcpu(cpu)->die : NULL)
-#define cpu_to_package(cpu)		((cpu_to_lcpu(cpu) != NULL) ? _cpu_to_lcpu(cpu)->package : NULL)
+#define cpu_to_lcpu(cpu) ((cpu_datap(cpu) != NULL) ? _cpu_to_lcpu(cpu) : NULL)
+#define cpu_to_core(cpu) ((cpu_to_lcpu(cpu) != NULL) ? _cpu_to_lcpu(cpu)->core : NULL)
+#define cpu_to_die(cpu) ((cpu_to_lcpu(cpu) != NULL) ? _cpu_to_lcpu(cpu)->die : NULL)
+#define cpu_to_package(cpu) ((cpu_to_lcpu(cpu) != NULL) ? _cpu_to_lcpu(cpu)->package : NULL)
 
 /* Fast access: */
-#define x86_lcpu()			(&current_cpu_datap()->lcpu)
-#define x86_core()			(x86_lcpu()->core)
-#define x86_die()			(x86_lcpu()->die)
-#define x86_package()			(x86_lcpu()->package)
+#define x86_lcpu() (&current_cpu_datap()->lcpu)
+#define x86_core() (x86_lcpu()->core)
+#define x86_die() (x86_lcpu()->die)
+#define x86_package() (x86_lcpu()->package)
 
-#define cpu_is_same_core(cpu1,cpu2)	(cpu_to_core(cpu1) == cpu_to_core(cpu2))
-#define cpu_is_same_die(cpu1,cpu2)	(cpu_to_die(cpu1) == cpu_to_die(cpu2))
-#define cpu_is_same_package(cpu1,cpu2)	(cpu_to_package(cpu1) == cpu_to_package(cpu2))
-#define cpus_share_cache(cpu1,cpu2,_cl) (cpu_to_lcpu(cpu1)->caches[_cl] == cpu_to_lcpu(cpu2)->caches[_cl])
+#define cpu_is_same_core(cpu1, cpu2) (cpu_to_core(cpu1) == cpu_to_core(cpu2))
+#define cpu_is_same_die(cpu1, cpu2) (cpu_to_die(cpu1) == cpu_to_die(cpu2))
+#define cpu_is_same_package(cpu1, cpu2) (cpu_to_package(cpu1) == cpu_to_package(cpu2))
+#define cpus_share_cache(cpu1, cpu2, _cl) \
+    (cpu_to_lcpu(cpu1)->caches[_cl] == cpu_to_lcpu(cpu2)->caches[_cl])
 
 extern decl_simple_lock_data(, x86_topo_lock);
 
@@ -73,14 +74,14 @@ extern void x86_set_core_numbers(x86_core_t *core, x86_lcpu_t *lcpu);
 extern void x86_set_die_numbers(x86_die_t *die, x86_lcpu_t *lcpu);
 extern void x86_set_pkg_numbers(x86_pkg_t *pkg, x86_lcpu_t *lcpu);
 
-extern x86_topology_parameters_t	topoParms;
+extern x86_topology_parameters_t topoParms;
 
-extern boolean_t	topo_dbg;
-#define TOPO_DBG(x...)			\
-	do {				\
-		if (topo_dbg)		\
-			kprintf(x);	\
-	} while (0)			\
+extern boolean_t topo_dbg;
+#define TOPO_DBG(x...)  \
+    do {                \
+        if (topo_dbg)   \
+            kprintf(x); \
+    } while (0)
 
 extern void validate_topology(void);
 

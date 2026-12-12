@@ -51,7 +51,6 @@
  *   Modified, April 9, 1997 by Tuyen Nguyen for MacOSX.
  */
 
-
 /* ----------------------------------------------------------------------
  * void qAddToEnd(void *qhead, void *qelem)
  * 
@@ -65,41 +64,38 @@
  * ----------------------------------------------------------------------
  */
 int qAddToEnd(qhead, qelem)
-	struct qlink **qhead;
-	struct qlink *qelem;
+struct qlink **qhead;
+struct qlink *qelem;
 {
-	/* define our own type to access the next field. NOTE THAT THE "NEXT"
+    /* define our own type to access the next field. NOTE THAT THE "NEXT"
          * FIELD IS ASSUMED TO BE THE FIRST FIELD OF THE STRUCTURE
 	 */
 
-	register struct qlink *q;
+    register struct qlink *q;
 
-	/* Scan the linked list to the end and update the previous
+    /* Scan the linked list to the end and update the previous
          * element next field. (do that protocted).
          */
 
-	q = *qhead;
-	if (q) {
-		while (q->qlinkp) {
-			/* are we about to link to ourself */
-			if (q == qelem)
-				goto breakit;
-			q = q->qlinkp;
-		}
-		q->qlinkp = qelem;
-	}
-	else {
-		*qhead = qelem;
-	}
-	qelem->qlinkp = (struct qlink *) 0;
+    q = *qhead;
+    if (q) {
+        while (q->qlinkp) {
+            /* are we about to link to ourself */
+            if (q == qelem)
+                goto breakit;
+            q = q->qlinkp;
+        }
+        q->qlinkp = qelem;
+    } else {
+        *qhead = qelem;
+    }
+    qelem->qlinkp = (struct qlink *)0;
 breakit:
 #ifdef NOTDEF
-	DPRINTF("%s: qhead=%x added elem=%x\n","qAddToEnd", qhead, qelem);
+    DPRINTF("%s: qhead=%x added elem=%x\n", "qAddToEnd", qhead, qelem);
 #endif
-	return 0;
+    return 0;
 }
-
-
 
 /* ----------------------------------------------------------------------
  *  qfind_m
@@ -120,19 +116,19 @@ breakit:
  * 	D0,D1,A0,A1
  * ----------------------------------------------------------------------
  */
-void* qfind_m(qhead, match, compare_fnx)
-	CCBPtr  qhead;
-	void  *match;
-	ProcPtr compare_fnx;
+void *qfind_m(qhead, match, compare_fnx)
+CCBPtr qhead;
+void *match;
+ProcPtr compare_fnx;
 {
-	CCBPtr queue_item = qhead;
+    CCBPtr queue_item = qhead;
 
-	while (queue_item) { 
-		if ((*compare_fnx)(queue_item,match)) 
-			break;
-		
-		queue_item = queue_item->ccbLink;
-	}
+    while (queue_item) {
+        if ((*compare_fnx)(queue_item, match))
+            break;
 
-	return (queue_item);
+        queue_item = queue_item->ccbLink;
+    }
+
+    return (queue_item);
 }

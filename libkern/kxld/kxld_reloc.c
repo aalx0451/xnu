@@ -57,27 +57,27 @@
 #include "kxld_vtable.h"
 
 #if KXLD_PIC_KEXTS
-/* This will try to pull in mach/machine.h, so it has to come after the
+    /* This will try to pull in mach/machine.h, so it has to come after the
  * explicit include above.
  */
-#include <mach-o/loader.h>
+    #include <mach-o/loader.h>
 #endif
 
 /* include target-specific relocation prototypes */
 #include <mach-o/reloc.h>
 #if KXLD_USER_OR_X86_64
-#include <mach-o/x86_64/reloc.h>
+    #include <mach-o/x86_64/reloc.h>
 #endif
 #if KXLD_USER_OR_ARM
-#include <mach-o/arm/reloc.h>
+    #include <mach-o/arm/reloc.h>
 #endif
 
-#define KXLD_TARGET_NONE        (u_int) 0x0
-#define KXLD_TARGET_VALUE       (u_int) 0x1
-#define KXLD_TARGET_SECTNUM     (u_int) 0x2
-#define KXLD_TARGET_SYMBOLNUM   (u_int) 0x3
-#define KXLD_TARGET_LOOKUP      (u_int) 0x4
-#define KXLD_TARGET_GOT         (u_int) 0x5
+#define KXLD_TARGET_NONE (u_int)0x0
+#define KXLD_TARGET_VALUE (u_int)0x1
+#define KXLD_TARGET_SECTNUM (u_int)0x2
+#define KXLD_TARGET_SYMBOLNUM (u_int)0x3
+#define KXLD_TARGET_LOOKUP (u_int)0x4
+#define KXLD_TARGET_GOT (u_int)0x5
 
 #define ABSOLUTE_VALUE(x) (((x) < 0) ? -(x) : (x))
 
@@ -98,7 +98,7 @@
 #define FLIP_PREDICT_BIT(x) x ^= 0x00200000
 
 #define SIGN_EXTEND_MASK(n) (1 << ((n) - 1))
-#define SIGN_EXTEND(x,n) (((x) ^ SIGN_EXTEND_MASK(n)) - SIGN_EXTEND_MASK(n))
+#define SIGN_EXTEND(x, n) (((x) ^ SIGN_EXTEND_MASK(n)) - SIGN_EXTEND_MASK(n))
 #define BR14_NBITS_DISPLACEMENT 16
 #define BR24_NBITS_DISPLACEMENT 26
 
@@ -108,92 +108,81 @@
 * Prototypes
 *******************************************************************************/
 #if KXLD_USER_OR_I386
-static boolean_t generic_reloc_has_pair(u_int _type) 
-    __attribute__((const));
-static u_int generic_reloc_get_pair_type(u_int _prev_type)
-    __attribute__((const));
-static boolean_t generic_reloc_has_got(u_int _type)
-    __attribute__((const));
-static kern_return_t generic_process_reloc(const KXLDRelocator *relocator,
-    u_char *instruction, u_int length, u_int pcrel, kxld_addr_t base_pc, 
-    kxld_addr_t link_pc, kxld_addr_t link_disp, u_int type, kxld_addr_t target, 
-    kxld_addr_t pair_target, boolean_t swap);
+static boolean_t generic_reloc_has_pair(u_int _type) __attribute__((const));
+static u_int generic_reloc_get_pair_type(u_int _prev_type) __attribute__((const));
+static boolean_t generic_reloc_has_got(u_int _type) __attribute__((const));
+static kern_return_t generic_process_reloc(const KXLDRelocator *relocator, u_char *instruction,
+                                           u_int length, u_int pcrel, kxld_addr_t base_pc,
+                                           kxld_addr_t link_pc, kxld_addr_t link_disp, u_int type,
+                                           kxld_addr_t target, kxld_addr_t pair_target,
+                                           boolean_t swap);
 #endif /* KXLD_USER_OR_I386 */
 
-#if KXLD_USER_OR_X86_64 
-static boolean_t x86_64_reloc_has_pair(u_int _type) 
-    __attribute__((const));
-static u_int x86_64_reloc_get_pair_type(u_int _prev_type) 
-    __attribute__((const));
-static boolean_t x86_64_reloc_has_got(u_int _type)
-    __attribute__((const));
-static kern_return_t x86_64_process_reloc(const KXLDRelocator *relocator, 
-    u_char *instruction, u_int length, u_int pcrel, kxld_addr_t base_pc, 
-    kxld_addr_t link_pc, kxld_addr_t link_disp, u_int type, kxld_addr_t target, 
-    kxld_addr_t pair_target, boolean_t swap);
-static kern_return_t calculate_displacement_x86_64(uint64_t target, 
-    uint64_t adjustment, int32_t *instr32);
+#if KXLD_USER_OR_X86_64
+static boolean_t x86_64_reloc_has_pair(u_int _type) __attribute__((const));
+static u_int x86_64_reloc_get_pair_type(u_int _prev_type) __attribute__((const));
+static boolean_t x86_64_reloc_has_got(u_int _type) __attribute__((const));
+static kern_return_t x86_64_process_reloc(const KXLDRelocator *relocator, u_char *instruction,
+                                          u_int length, u_int pcrel, kxld_addr_t base_pc,
+                                          kxld_addr_t link_pc, kxld_addr_t link_disp, u_int type,
+                                          kxld_addr_t target, kxld_addr_t pair_target,
+                                          boolean_t swap);
+static kern_return_t calculate_displacement_x86_64(uint64_t target, uint64_t adjustment,
+                                                   int32_t *instr32);
 #endif /* KXLD_USER_OR_X86_64 */
 
 #if KXLD_USER_OR_ARM
-static boolean_t arm_reloc_has_pair(u_int _type) 
-    __attribute__((const));
-static u_int arm_reloc_get_pair_type(u_int _prev_type) 
-    __attribute__((const));
-static boolean_t arm_reloc_has_got(u_int _type)
-    __attribute__((const));
-static kern_return_t arm_process_reloc(const KXLDRelocator *relocator, 
-    u_char *instruction, u_int length, u_int pcrel, kxld_addr_t base_pc, 
-    kxld_addr_t link_pc, kxld_addr_t link_disp, u_int type, kxld_addr_t target, 
-    kxld_addr_t pair_target, boolean_t swap);
+static boolean_t arm_reloc_has_pair(u_int _type) __attribute__((const));
+static u_int arm_reloc_get_pair_type(u_int _prev_type) __attribute__((const));
+static boolean_t arm_reloc_has_got(u_int _type) __attribute__((const));
+static kern_return_t arm_process_reloc(const KXLDRelocator *relocator, u_char *instruction,
+                                       u_int length, u_int pcrel, kxld_addr_t base_pc,
+                                       kxld_addr_t link_pc, kxld_addr_t link_disp, u_int type,
+                                       kxld_addr_t target, kxld_addr_t pair_target, boolean_t swap);
 #endif /* KXLD_USER_OR_ARM */
 
 #if KXLD_USER_OR_ILP32
-static kxld_addr_t get_pointer_at_addr_32(const KXLDRelocator *relocator, 
-    const u_char *data, u_long offset)
-    __attribute__((pure, nonnull));
+static kxld_addr_t get_pointer_at_addr_32(const KXLDRelocator *relocator, const u_char *data,
+                                          u_long offset) __attribute__((pure, nonnull));
 #endif /* KXLD_USER_OR_ILP32 */
 #if KXLD_USER_OR_LP64
-static kxld_addr_t get_pointer_at_addr_64(const KXLDRelocator *relocator, 
-    const u_char *data, u_long offset)
-    __attribute__((pure, nonnull));
+static kxld_addr_t get_pointer_at_addr_64(const KXLDRelocator *relocator, const u_char *data,
+                                          u_long offset) __attribute__((pure, nonnull));
 #endif /* KXLD_USER_OR_LP64 */
 
-static u_int count_relocatable_relocs(const KXLDRelocator *relocator, 
-    const struct relocation_info *relocs, u_int nrelocs)
+static u_int count_relocatable_relocs(const KXLDRelocator *relocator,
+                                      const struct relocation_info *relocs, u_int nrelocs)
     __attribute__((pure));
 
-static kern_return_t calculate_targets(KXLDRelocator *relocator, 
-    kxld_addr_t *_target, kxld_addr_t *_pair_target, const KXLDReloc *reloc);
+static kern_return_t calculate_targets(KXLDRelocator *relocator, kxld_addr_t *_target,
+                                       kxld_addr_t *_pair_target, const KXLDReloc *reloc);
 
-static kxld_addr_t align_raw_function_address(const KXLDRelocator *relocator, 
-    kxld_addr_t value);
+static kxld_addr_t align_raw_function_address(const KXLDRelocator *relocator, kxld_addr_t value);
 
-static kern_return_t get_target_by_address_lookup(kxld_addr_t *target, 
-    kxld_addr_t addr, const KXLDArray *sectarray);
+static kern_return_t get_target_by_address_lookup(kxld_addr_t *target, kxld_addr_t addr,
+                                                  const KXLDArray *sectarray);
 
-static kern_return_t check_for_direct_pure_virtual_call(
-    const KXLDRelocator *relocator, u_long offset);
+static kern_return_t check_for_direct_pure_virtual_call(const KXLDRelocator *relocator,
+                                                        u_long offset);
 
 #if KXLD_PIC_KEXTS
 static u_long get_macho_data_size_for_array(const KXLDArray *relocs);
 
-static kern_return_t export_macho_for_array(const KXLDRelocator *relocator,
-    const KXLDArray *relocs, struct relocation_info **dstp);
+static kern_return_t export_macho_for_array(const KXLDRelocator *relocator, const KXLDArray *relocs,
+                                            struct relocation_info **dstp);
 #endif /* KXLD_PIC_KEXTS */
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_relocator_init(KXLDRelocator *relocator, u_char *file,
-    const KXLDSymtab *symtab, const KXLDArray *sectarray, cpu_type_t cputype, 
-    cpu_subtype_t cpusubtype __unused, boolean_t swap)
+kern_return_t kxld_relocator_init(KXLDRelocator *relocator, u_char *file, const KXLDSymtab *symtab,
+                                  const KXLDArray *sectarray, cpu_type_t cputype,
+                                  cpu_subtype_t cpusubtype __unused, boolean_t swap)
 {
     kern_return_t rval = KERN_FAILURE;
 
     check(relocator);
 
-    switch(cputype) {
+    switch (cputype) {
 #if KXLD_USER_OR_I386
     case CPU_TYPE_I386:
         relocator->reloc_has_pair = generic_reloc_has_pair;
@@ -229,8 +218,7 @@ kxld_relocator_init(KXLDRelocator *relocator, u_char *file,
 #endif /* KXLD_USER_OR_ARM */
     default:
         rval = KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr,
-            kKxldLogArchNotSupported, cputype);
+        kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogArchNotSupported, cputype);
         goto finish;
     }
 
@@ -248,9 +236,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_reloc_create_macho(KXLDArray *relocarray, const KXLDRelocator *relocator, 
-    const struct relocation_info *srcs, u_int nsrcs)
+kern_return_t kxld_reloc_create_macho(KXLDArray *relocarray, const KXLDRelocator *relocator,
+                                      const struct relocation_info *srcs, u_int nsrcs)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDReloc *reloc = NULL;
@@ -280,21 +267,20 @@ kxld_reloc_create_macho(KXLDArray *relocarray, const KXLDRelocator *relocator,
         require_noerr(rval, finish);
 
         /* Initialize the relocation entries */
-        
+
         for (i = 0; i < nsrcs; ++i) {
             src = srcs + i;
-            scatsrc = (const struct scattered_relocation_info *) src;
+            scatsrc = (const struct scattered_relocation_info *)src;
 
             /* A section-based relocation entry can be skipped for absolute 
              * symbols.
              */
 
-            if (!(relocator->may_scatter && (src->r_address & R_SCATTERED)) &&
-                !(src->r_extern) && (R_ABS == src->r_symbolnum))
-            {
+            if (!(relocator->may_scatter && (src->r_address & R_SCATTERED)) && !(src->r_extern) &&
+                (R_ABS == src->r_symbolnum)) {
                 continue;
             }
-            
+
             /* Pull out the data from the relocation entries.  The target_type
              * depends on the r_extern bit:
              *  Scattered -> Section Lookup by Address
@@ -323,27 +309,27 @@ kxld_reloc_create_macho(KXLDArray *relocarray, const KXLDRelocator *relocator,
                     reloc->target_type = KXLD_TARGET_SYMBOLNUM;
                 }
             }
-            
+
             /* Find the pair entry if it exists */
 
             if (relocator->reloc_has_pair(reloc->reloc_type)) {
                 ++i;
-                require_action(i < nsrcs, finish, rval=KERN_FAILURE);
+                require_action(i < nsrcs, finish, rval = KERN_FAILURE);
 
                 src = srcs + i;
-                scatsrc = (const struct scattered_relocation_info *) src;
-                 
+                scatsrc = (const struct scattered_relocation_info *)src;
+
                 if (relocator->may_scatter && (src->r_address & R_SCATTERED)) {
-                    require_action(relocator->reloc_get_pair_type(
-                        reloc->reloc_type) == scatsrc->r_type,
-                        finish, rval=KERN_FAILURE);
-                    reloc->pair_address= scatsrc->r_address;
+                    require_action(relocator->reloc_get_pair_type(reloc->reloc_type) ==
+                                       scatsrc->r_type,
+                                   finish, rval = KERN_FAILURE);
+                    reloc->pair_address = scatsrc->r_address;
                     reloc->pair_target = scatsrc->r_value;
                     reloc->pair_target_type = KXLD_TARGET_LOOKUP;
                 } else {
-                    require_action(relocator->reloc_get_pair_type(
-                        reloc->reloc_type) == scatsrc->r_type,
-                        finish, rval=KERN_FAILURE);
+                    require_action(relocator->reloc_get_pair_type(reloc->reloc_type) ==
+                                       scatsrc->r_type,
+                                   finish, rval = KERN_FAILURE);
                     reloc->pair_address = scatsrc->r_address;
                     if (src->r_extern) {
                         reloc->pair_target = src->r_symbolnum;
@@ -356,9 +342,9 @@ kxld_reloc_create_macho(KXLDArray *relocarray, const KXLDRelocator *relocator,
             } else {
                 reloc->pair_target = 0;
                 if (relocator->reloc_has_got(reloc->reloc_type)) {
-                   reloc->pair_target_type = KXLD_TARGET_GOT;
+                    reloc->pair_target_type = KXLD_TARGET_GOT;
                 } else {
-                   reloc->pair_target_type = KXLD_TARGET_NONE;
+                    reloc->pair_target_type = KXLD_TARGET_NONE;
                 }
             }
         }
@@ -370,15 +356,13 @@ finish:
     return rval;
 }
 
-
 /*******************************************************************************
 * Relocatable relocs :
 *   1) Are not _PAIR_ relocs
 *   2) Don't reference N_ABS symbols
 *******************************************************************************/
-static u_int
-count_relocatable_relocs(const KXLDRelocator *relocator, 
-    const struct relocation_info *relocs, u_int nrelocs)
+static u_int count_relocatable_relocs(const KXLDRelocator *relocator,
+                                      const struct relocation_info *relocs, u_int nrelocs)
 {
     u_int num_nonpair_relocs = 0;
     u_int i = 0;
@@ -398,36 +382,31 @@ count_relocatable_relocs(const KXLDRelocator *relocator,
             /* A scattered relocation entry is relocatable as long as it's not a
              * pair.
              */
-            sreloc = (const struct scattered_relocation_info *) reloc;
+            sreloc = (const struct scattered_relocation_info *)reloc;
 
-            num_nonpair_relocs += 
-                !relocator->reloc_has_pair(sreloc->r_type);
+            num_nonpair_relocs += !relocator->reloc_has_pair(sreloc->r_type);
         } else {
             /* A normal relocation entry is relocatable if it is not a pair and
              * if it is not a section-based relocation for an absolute symbol.
              */
-            num_nonpair_relocs += 
-                !(relocator->reloc_has_pair(reloc->r_type)
-                 || (0 == reloc->r_extern && R_ABS == reloc->r_symbolnum));
+            num_nonpair_relocs += !(relocator->reloc_has_pair(reloc->r_type) ||
+                                    (0 == reloc->r_extern && R_ABS == reloc->r_symbolnum));
         }
-
     }
-    
+
     return num_nonpair_relocs;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_relocator_clear(KXLDRelocator *relocator)
+void kxld_relocator_clear(KXLDRelocator *relocator)
 {
     bzero(relocator, sizeof(*relocator));
 }
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t 
-kxld_relocator_has_pair(const KXLDRelocator *relocator, u_int r_type)
+boolean_t kxld_relocator_has_pair(const KXLDRelocator *relocator, u_int r_type)
 {
     check(relocator);
 
@@ -436,9 +415,7 @@ kxld_relocator_has_pair(const KXLDRelocator *relocator, u_int r_type)
 
 /*******************************************************************************
 *******************************************************************************/
-u_int 
-kxld_relocator_get_pair_type(const KXLDRelocator *relocator,
-    u_int prev_r_type)
+u_int kxld_relocator_get_pair_type(const KXLDRelocator *relocator, u_int prev_r_type)
 {
     check(relocator);
 
@@ -447,8 +424,7 @@ kxld_relocator_get_pair_type(const KXLDRelocator *relocator,
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t 
-kxld_relocator_has_got(const KXLDRelocator *relocator, u_int r_type)
+boolean_t kxld_relocator_has_got(const KXLDRelocator *relocator, u_int r_type)
 {
     check(relocator);
 
@@ -457,9 +433,8 @@ kxld_relocator_has_got(const KXLDRelocator *relocator, u_int r_type)
 
 /*******************************************************************************
 *******************************************************************************/
-KXLDSym *
-kxld_reloc_get_symbol(const KXLDRelocator *relocator, const KXLDReloc *reloc,
-    const u_char *data)
+KXLDSym *kxld_reloc_get_symbol(const KXLDRelocator *relocator, const KXLDReloc *reloc,
+                               const u_char *data)
 {
     KXLDSym *sym = NULL;
     kxld_addr_t value = 0;
@@ -471,10 +446,9 @@ kxld_reloc_get_symbol(const KXLDRelocator *relocator, const KXLDReloc *reloc,
         sym = kxld_symtab_get_symbol_by_index(relocator->symtab, reloc->target);
         break;
     case KXLD_TARGET_SECTNUM:
-        if (data) { 
-            value = kxld_relocator_get_pointer_at_addr(relocator, data, 
-                reloc->address);
-            sym = kxld_symtab_get_cxx_symbol_by_value(relocator->symtab, value);           
+        if (data) {
+            value = kxld_relocator_get_pointer_at_addr(relocator, data, reloc->address);
+            sym = kxld_symtab_get_cxx_symbol_by_value(relocator->symtab, value);
         }
         break;
     default:
@@ -487,9 +461,8 @@ kxld_reloc_get_symbol(const KXLDRelocator *relocator, const KXLDReloc *reloc,
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_reloc_get_reloc_index_by_offset(const KXLDArray *relocs, 
-    kxld_size_t offset, u_int *idx)
+kern_return_t kxld_reloc_get_reloc_index_by_offset(const KXLDArray *relocs, kxld_size_t offset,
+                                                   u_int *idx)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDReloc *reloc = NULL;
@@ -497,9 +470,10 @@ kxld_reloc_get_reloc_index_by_offset(const KXLDArray *relocs,
 
     for (i = 0; i < relocs->nitems; ++i) {
         reloc = kxld_array_get_item(relocs, i);
-        if (reloc->address == offset) break;
+        if (reloc->address == offset)
+            break;
     }
-    
+
     if (i >= relocs->nitems) {
         rval = KERN_FAILURE;
         goto finish;
@@ -514,18 +488,18 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-KXLDReloc *
-kxld_reloc_get_reloc_by_offset(const KXLDArray *relocs, kxld_addr_t offset)
+KXLDReloc *kxld_reloc_get_reloc_by_offset(const KXLDArray *relocs, kxld_addr_t offset)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDReloc *reloc = NULL;
     u_int i = 0;
 
     rval = kxld_reloc_get_reloc_index_by_offset(relocs, offset, &i);
-    if (rval) goto finish;
+    if (rval)
+        goto finish;
 
     reloc = kxld_array_get_item(relocs, i);
-    
+
 finish:
     return reloc;
 }
@@ -533,19 +507,16 @@ finish:
 #if KXLD_PIC_KEXTS
 /*******************************************************************************
 *******************************************************************************/
-u_long
-kxld_reloc_get_macho_header_size()
+u_long kxld_reloc_get_macho_header_size()
 {
     return sizeof(struct dysymtab_command);
 }
 
 /*******************************************************************************
 *******************************************************************************/
-u_long
-kxld_reloc_get_macho_data_size(const KXLDArray *locrelocs,
-    const KXLDArray *extrelocs)
+u_long kxld_reloc_get_macho_data_size(const KXLDArray *locrelocs, const KXLDArray *extrelocs)
 {
-    u_long    rval = 0;
+    u_long rval = 0;
 
     rval += get_macho_data_size_for_array(locrelocs);
     rval += get_macho_data_size_for_array(extrelocs);
@@ -555,11 +526,10 @@ kxld_reloc_get_macho_data_size(const KXLDArray *locrelocs,
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_reloc_export_macho(const KXLDRelocator *relocator,
-    const KXLDArray *locrelocs, const KXLDArray *extrelocs,
-    u_char *buf, u_long *header_offset, u_long header_size,
-    u_long *data_offset, u_long size)
+kern_return_t kxld_reloc_export_macho(const KXLDRelocator *relocator, const KXLDArray *locrelocs,
+                                      const KXLDArray *extrelocs, u_char *buf,
+                                      u_long *header_offset, u_long header_size,
+                                      u_long *data_offset, u_long size)
 {
     kern_return_t rval = KERN_FAILURE;
     struct dysymtab_command *dysymtabhdr = NULL;
@@ -574,18 +544,19 @@ kxld_reloc_export_macho(const KXLDRelocator *relocator,
     check(header_offset);
     check(data_offset);
 
-    require_action(sizeof(*dysymtabhdr) <= header_size - *header_offset, finish, rval=KERN_FAILURE);
-    dysymtabhdr = (struct dysymtab_command *) ((void *) (buf + *header_offset));
+    require_action(sizeof(*dysymtabhdr) <= header_size - *header_offset, finish,
+                   rval = KERN_FAILURE);
+    dysymtabhdr = (struct dysymtab_command *)((void *)(buf + *header_offset));
     *header_offset += sizeof(*dysymtabhdr);
 
     data_size = kxld_reloc_get_macho_data_size(locrelocs, extrelocs);
-    require_action((*data_offset + data_size) <= size, finish, rval=KERN_FAILURE);
-    
-    start = dst = (struct relocation_info *) ((void *) (buf + *data_offset));
+    require_action((*data_offset + data_size) <= size, finish, rval = KERN_FAILURE);
+
+    start = dst = (struct relocation_info *)((void *)(buf + *data_offset));
 
     rval = export_macho_for_array(relocator, locrelocs, &dst);
     require_noerr(rval, finish);
-    
+
     rval = export_macho_for_array(relocator, extrelocs, &dst);
     require_noerr(rval, finish);
 
@@ -593,10 +564,10 @@ kxld_reloc_export_macho(const KXLDRelocator *relocator,
 
     memset(dysymtabhdr, 0, sizeof(*dysymtabhdr));
     dysymtabhdr->cmd = LC_DYSYMTAB;
-    dysymtabhdr->cmdsize = (uint32_t) sizeof(*dysymtabhdr);
-    dysymtabhdr->locreloff = (uint32_t) *data_offset;
-    dysymtabhdr->nlocrel = (uint32_t) count;
-    
+    dysymtabhdr->cmdsize = (uint32_t)sizeof(*dysymtabhdr);
+    dysymtabhdr->locreloff = (uint32_t)*data_offset;
+    dysymtabhdr->nlocrel = (uint32_t)count;
+
     *data_offset += count * sizeof(struct relocation_info);
 
     rval = KERN_SUCCESS;
@@ -607,15 +578,13 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kxld_addr_t
-kxld_relocator_get_pointer_at_addr(const KXLDRelocator *relocator,
-    const u_char *data, u_long offset)
+kxld_addr_t kxld_relocator_get_pointer_at_addr(const KXLDRelocator *relocator, const u_char *data,
+                                               u_long offset)
 {
     kxld_addr_t value;
 
-    KXLD_3264_FUNC(relocator->is_32_bit, value,
-        get_pointer_at_addr_32, get_pointer_at_addr_64,
-        relocator, data, offset);
+    KXLD_3264_FUNC(relocator->is_32_bit, value, get_pointer_at_addr_32, get_pointer_at_addr_64,
+                   relocator, data, offset);
 
     return value;
 }
@@ -623,20 +592,19 @@ kxld_relocator_get_pointer_at_addr(const KXLDRelocator *relocator,
 #if KXLD_USER_OR_ILP32
 /*******************************************************************************
 *******************************************************************************/
-static kxld_addr_t
-get_pointer_at_addr_32(const KXLDRelocator *relocator, 
-    const u_char *data, u_long offset)
+static kxld_addr_t get_pointer_at_addr_32(const KXLDRelocator *relocator, const u_char *data,
+                                          u_long offset)
 {
     uint32_t addr = 0;
-    
+
     check(relocator);
 
-    addr = *(const uint32_t *) ((void *) (data + offset));
-#if !KERNEL
+    addr = *(const uint32_t *)((void *)(data + offset));
+    #if !KERNEL
     if (relocator->swap) {
         addr = OSSwapInt32(addr);
     }
-#endif
+    #endif
 
     return align_raw_function_address(relocator, addr);
 }
@@ -645,20 +613,19 @@ get_pointer_at_addr_32(const KXLDRelocator *relocator,
 #if KXLD_USER_OR_LP64
 /*******************************************************************************
 *******************************************************************************/
-static kxld_addr_t
-get_pointer_at_addr_64(const KXLDRelocator *relocator, 
-    const u_char *data, u_long offset)
+static kxld_addr_t get_pointer_at_addr_64(const KXLDRelocator *relocator, const u_char *data,
+                                          u_long offset)
 {
     uint64_t addr = 0;
-    
+
     check(relocator);
 
-    addr = *(const uint64_t *) ((void *) (data + offset));
-#if !KERNEL
+    addr = *(const uint64_t *)((void *)(data + offset));
+    #if !KERNEL
     if (relocator->swap) {
         addr = OSSwapInt64(addr);
     }
-#endif
+    #endif
 
     return align_raw_function_address(relocator, addr);
 }
@@ -666,8 +633,7 @@ get_pointer_at_addr_64(const KXLDRelocator *relocator,
 
 /*******************************************************************************
 *******************************************************************************/
-void 
-kxld_relocator_set_vtables(KXLDRelocator *relocator, const KXLDDict *vtables)
+void kxld_relocator_set_vtables(KXLDRelocator *relocator, const KXLDDict *vtables)
 {
     relocator->vtables = vtables;
 }
@@ -679,21 +645,19 @@ kxld_relocator_set_vtables(KXLDRelocator *relocator, const KXLDDict *vtables)
 * impacts ARM for now, but it's implemented as a generic function alignment
 * mask.
 *******************************************************************************/
-static kxld_addr_t
-align_raw_function_address(const KXLDRelocator *relocator, kxld_addr_t value)
+static kxld_addr_t align_raw_function_address(const KXLDRelocator *relocator, kxld_addr_t value)
 {
-    if (relocator->function_align) { 
-        value &= ~((1ULL << relocator->function_align) - 1); 
+    if (relocator->function_align) {
+        value &= ~((1ULL << relocator->function_align) - 1);
     }
 
-    return value; 
+    return value;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_relocator_process_sect_reloc(KXLDRelocator *relocator,
-    const KXLDReloc *reloc, const KXLDSect *sect)
+kern_return_t kxld_relocator_process_sect_reloc(KXLDRelocator *relocator, const KXLDReloc *reloc,
+                                                const KXLDSect *sect)
 {
     kern_return_t rval = KERN_FAILURE;
     u_char *instruction = NULL;
@@ -722,11 +686,11 @@ kxld_relocator_process_sect_reloc(KXLDRelocator *relocator,
 
     /* Relocate */
 
-    rval = relocator->process_reloc(relocator, instruction, reloc->length, 
-        reloc->pcrel, base_pc, link_pc, link_disp, reloc->reloc_type, target, 
-        pair_target, relocator->swap);
+    rval = relocator->process_reloc(relocator, instruction, reloc->length, reloc->pcrel, base_pc,
+                                    link_pc, link_disp, reloc->reloc_type, target, pair_target,
+                                    relocator->swap);
     require_noerr(rval, finish);
-    
+
     /* Return */
 
     relocator->current_vtable = NULL;
@@ -738,13 +702,11 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_reloc_update_symindex(KXLDReloc *reloc, u_int symindex)
+kern_return_t kxld_reloc_update_symindex(KXLDReloc *reloc, u_int symindex)
 {
     kern_return_t rval = KERN_FAILURE;
 
-    require_action(reloc->target_type == KXLD_TARGET_SYMBOLNUM, 
-        finish, rval = KERN_FAILURE);
+    require_action(reloc->target_type == KXLD_TARGET_SYMBOLNUM, finish, rval = KERN_FAILURE);
 
     reloc->target = symindex;
 
@@ -756,9 +718,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_relocator_process_table_reloc(KXLDRelocator *relocator,
-    const KXLDReloc *reloc, const KXLDSeg *seg, kxld_addr_t link_addr)
+kern_return_t kxld_relocator_process_table_reloc(KXLDRelocator *relocator, const KXLDReloc *reloc,
+                                                 const KXLDSeg *seg, kxld_addr_t link_addr)
 {
     kern_return_t rval = KERN_FAILURE;
     u_char *instruction = NULL;
@@ -786,11 +747,11 @@ kxld_relocator_process_table_reloc(KXLDRelocator *relocator,
 
     /* Relocate */
 
-    rval = relocator->process_reloc(relocator, instruction, reloc->length, 
-        reloc->pcrel, base_pc, link_pc, link_addr, reloc->reloc_type, target,
-        pair_target, relocator->swap);
+    rval = relocator->process_reloc(relocator, instruction, reloc->length, reloc->pcrel, base_pc,
+                                    link_pc, link_addr, reloc->reloc_type, target, pair_target,
+                                    relocator->swap);
     require_noerr(rval, finish);
-    
+
     /* Return */
 
     relocator->current_vtable = NULL;
@@ -802,9 +763,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-calculate_targets(KXLDRelocator *relocator, kxld_addr_t *_target, 
-    kxld_addr_t *_pair_target, const KXLDReloc *reloc)
+static kern_return_t calculate_targets(KXLDRelocator *relocator, kxld_addr_t *_target,
+                                       kxld_addr_t *_pair_target, const KXLDReloc *reloc)
 {
     kern_return_t rval = KERN_FAILURE;
     const KXLDSect *sect = NULL;
@@ -821,20 +781,19 @@ calculate_targets(KXLDRelocator *relocator, kxld_addr_t *_target,
 
     /* Find the target based on the lookup type */
 
-    switch(reloc->target_type) {
+    switch (reloc->target_type) {
     case KXLD_TARGET_LOOKUP:
         require_action(reloc->pair_target_type == KXLD_TARGET_NONE ||
-            reloc->pair_target_type == KXLD_TARGET_LOOKUP ||
-            reloc->pair_target_type == KXLD_TARGET_VALUE,
-            finish, rval=KERN_FAILURE);
+                           reloc->pair_target_type == KXLD_TARGET_LOOKUP ||
+                           reloc->pair_target_type == KXLD_TARGET_VALUE,
+                       finish, rval = KERN_FAILURE);
 
-        rval = get_target_by_address_lookup(&target, reloc->target, 
-            relocator->sectarray);
+        rval = get_target_by_address_lookup(&target, reloc->target, relocator->sectarray);
         require_noerr(rval, finish);
 
         if (reloc->pair_target_type == KXLD_TARGET_LOOKUP) {
-            rval = get_target_by_address_lookup(&pair_target,
-                reloc->pair_target, relocator->sectarray);
+            rval = get_target_by_address_lookup(&pair_target, reloc->pair_target,
+                                                relocator->sectarray);
             require_noerr(rval, finish);
         } else if (reloc->pair_target_type == KXLD_TARGET_VALUE) {
             pair_target = reloc->pair_target;
@@ -842,12 +801,12 @@ calculate_targets(KXLDRelocator *relocator, kxld_addr_t *_target,
         break;
     case KXLD_TARGET_SECTNUM:
         require_action(reloc->pair_target_type == KXLD_TARGET_NONE ||
-            reloc->pair_target_type == KXLD_TARGET_VALUE, 
-            finish, rval=KERN_FAILURE);
+                           reloc->pair_target_type == KXLD_TARGET_VALUE,
+                       finish, rval = KERN_FAILURE);
 
         /* Get the target's section by section number */
         sect = kxld_array_get_item(relocator->sectarray, reloc->target);
-        require_action(sect, finish, rval=KERN_FAILURE);
+        require_action(sect, finish, rval = KERN_FAILURE);
 
         /* target is the change in the section's address */
         target = sect->link_addr - sect->base_addr;
@@ -863,14 +822,14 @@ calculate_targets(KXLDRelocator *relocator, kxld_addr_t *_target,
         break;
     case KXLD_TARGET_SYMBOLNUM:
         require_action(reloc->pair_target_type == KXLD_TARGET_NONE ||
-            reloc->pair_target_type == KXLD_TARGET_GOT ||
-            reloc->pair_target_type == KXLD_TARGET_SYMBOLNUM ||
-            reloc->pair_target_type == KXLD_TARGET_VALUE, finish,
-            rval=KERN_FAILURE);
+                           reloc->pair_target_type == KXLD_TARGET_GOT ||
+                           reloc->pair_target_type == KXLD_TARGET_SYMBOLNUM ||
+                           reloc->pair_target_type == KXLD_TARGET_VALUE,
+                       finish, rval = KERN_FAILURE);
 
         /* Get the target's symbol by symbol number */
         sym = kxld_symtab_get_symbol_by_index(relocator->symtab, reloc->target);
-        require_action(sym, finish, rval=KERN_FAILURE);
+        require_action(sym, finish, rval = KERN_FAILURE);
 
         /* If this symbol is a padslot that has already been replaced, then the
          * only way a relocation entry can still reference it is if there is a
@@ -879,10 +838,10 @@ calculate_targets(KXLDRelocator *relocator, kxld_addr_t *_target,
          * vtable means that there is an OSObject-dervied class that is missing
          * its OSDeclare/OSDefine macros.
          */
-        require_action(!kxld_sym_is_padslot(sym) || !kxld_sym_is_replaced(sym), 
-            finish, rval=KERN_FAILURE;
-            kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogRelocatingPatchedSym,
-                kxld_demangle(sym->name, &demangled_name, &demangled_length)));
+        require_action(!kxld_sym_is_padslot(sym) || !kxld_sym_is_replaced(sym), finish,
+                       rval = KERN_FAILURE;
+                       kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogRelocatingPatchedSym,
+                                kxld_demangle(sym->name, &demangled_name, &demangled_length)));
 
         target = sym->link_addr;
 
@@ -896,10 +855,9 @@ calculate_targets(KXLDRelocator *relocator, kxld_addr_t *_target,
          */
         if (reloc->pair_target_type == KXLD_TARGET_VALUE) {
             pair_target = reloc->pair_target;
-        } else if (reloc->pair_target_type == KXLD_TARGET_SYMBOLNUM ) {
-            sym = kxld_symtab_get_symbol_by_index(relocator->symtab, 
-                reloc->pair_target);
-            require_action(sym, finish, rval=KERN_FAILURE);
+        } else if (reloc->pair_target_type == KXLD_TARGET_SYMBOLNUM) {
+            sym = kxld_symtab_get_symbol_by_index(relocator->symtab, reloc->pair_target);
+            require_action(sym, finish, rval = KERN_FAILURE);
             pair_target = sym->link_addr;
         } else if (reloc->pair_target_type == KXLD_TARGET_GOT) {
             pair_target = sym->got_addr;
@@ -915,15 +873,15 @@ calculate_targets(KXLDRelocator *relocator, kxld_addr_t *_target,
     rval = KERN_SUCCESS;
 
 finish:
-    if (demangled_name) kxld_free(demangled_name, demangled_length);
+    if (demangled_name)
+        kxld_free(demangled_name, demangled_length);
     return rval;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-get_target_by_address_lookup(kxld_addr_t *target, kxld_addr_t addr,
-    const KXLDArray *sectarray)
+static kern_return_t get_target_by_address_lookup(kxld_addr_t *target, kxld_addr_t addr,
+                                                  const KXLDArray *sectarray)
 {
     kern_return_t rval = KERN_FAILURE;
     const KXLDSect *sect = NULL;
@@ -940,11 +898,12 @@ get_target_by_address_lookup(kxld_addr_t *target, kxld_addr_t addr,
         start = sect->base_addr;
         end = start + sect->size;
 
-        if (start <= addr && addr < end) break;
-        
+        if (start <= addr && addr < end)
+            break;
+
         sect = NULL;
     }
-    require_action(sect, finish, rval=KERN_FAILURE);
+    require_action(sect, finish, rval = KERN_FAILURE);
 
     *target = sect->link_addr - sect->base_addr;
     rval = KERN_SUCCESS;
@@ -955,20 +914,19 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-check_for_direct_pure_virtual_call(const KXLDRelocator *relocator, u_long offset)
+static kern_return_t check_for_direct_pure_virtual_call(const KXLDRelocator *relocator,
+                                                        u_long offset)
 {
     kern_return_t rval = KERN_FAILURE;
     const KXLDVTableEntry *entry = NULL;
 
     if (relocator->current_vtable) {
-        entry = kxld_vtable_get_entry_for_offset(relocator->current_vtable, 
-            offset, relocator->is_32_bit);
+        entry = kxld_vtable_get_entry_for_offset(relocator->current_vtable, offset,
+                                                 relocator->is_32_bit);
         require_action(!entry || !entry->patched.name ||
-            !kxld_sym_name_is_pure_virtual(entry->patched.name),
-            finish, rval=KERN_FAILURE;
-            kxld_log(kKxldLogLinking, kKxldLogErr, 
-                kKxldLogDirectPureVirtualCall));
+                           !kxld_sym_name_is_pure_virtual(entry->patched.name),
+                       finish, rval = KERN_FAILURE;
+                       kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogDirectPureVirtualCall));
     }
 
     rval = KERN_SUCCESS;
@@ -979,8 +937,7 @@ finish:
 #if KXLD_PIC_KEXTS
 /*******************************************************************************
 *******************************************************************************/
-static u_long
-get_macho_data_size_for_array(const KXLDArray *relocs)
+static u_long get_macho_data_size_for_array(const KXLDArray *relocs)
 {
     const KXLDReloc *reloc = NULL;
     u_int i = 0;
@@ -992,7 +949,7 @@ get_macho_data_size_for_array(const KXLDArray *relocs)
         reloc = kxld_array_get_item(relocs, i);
         if (!reloc->pcrel) {
             size += sizeof(struct relocation_info);
-            if(reloc->pair_target_type != KXLD_TARGET_NONE) {
+            if (reloc->pair_target_type != KXLD_TARGET_NONE) {
                 size += sizeof(struct relocation_info);
             }
         }
@@ -1003,9 +960,8 @@ get_macho_data_size_for_array(const KXLDArray *relocs)
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-export_macho_for_array(const KXLDRelocator *relocator,
-    const KXLDArray *relocs, struct relocation_info **dstp)
+static kern_return_t export_macho_for_array(const KXLDRelocator *relocator, const KXLDArray *relocs,
+                                            struct relocation_info **dstp)
 {
     kern_return_t rval = KERN_FAILURE;
     const KXLDReloc *reloc = NULL;
@@ -1017,7 +973,7 @@ export_macho_for_array(const KXLDRelocator *relocator,
 
     for (i = 0; i < relocs->nitems; ++i) {
         reloc = kxld_array_get_item(relocs, i);
-        scatdst = (struct scattered_relocation_info *) dst;
+        scatdst = (struct scattered_relocation_info *)dst;
 
         if (reloc->pcrel) {
             continue;
@@ -1041,7 +997,7 @@ export_macho_for_array(const KXLDRelocator *relocator,
             dst->r_extern = 0;
             break;
         case KXLD_TARGET_SYMBOLNUM:
-           /* Assume that everything will be slid together; otherwise,
+            /* Assume that everything will be slid together; otherwise,
             * there is no sensible value for the section number.
             */
             dst->r_address = reloc->address;
@@ -1058,10 +1014,10 @@ export_macho_for_array(const KXLDRelocator *relocator,
 
         ++dst;
 
-        if(reloc->pair_target_type != KXLD_TARGET_NONE) {
+        if (reloc->pair_target_type != KXLD_TARGET_NONE) {
             ++i;
-            require_action(i < relocs->nitems, finish, rval=KERN_FAILURE);
-            scatdst = (struct scattered_relocation_info *) dst;
+            require_action(i < relocs->nitems, finish, rval = KERN_FAILURE);
+            scatdst = (struct scattered_relocation_info *)dst;
             switch (reloc->pair_target_type) {
             case KXLD_TARGET_LOOKUP:
                 scatdst->r_address = reloc->pair_address;
@@ -1102,22 +1058,19 @@ finish:
 }
 #endif /* KXLD_PIC_KEXTS */
 
-#if KXLD_USER_OR_I386 
+#if KXLD_USER_OR_I386
 /*******************************************************************************
 *******************************************************************************/
-static boolean_t
-generic_reloc_has_pair(u_int _type)
+static boolean_t generic_reloc_has_pair(u_int _type)
 {
     enum reloc_type_generic type = _type;
 
-    return (type == GENERIC_RELOC_SECTDIFF || 
-        type == GENERIC_RELOC_LOCAL_SECTDIFF);
+    return (type == GENERIC_RELOC_SECTDIFF || type == GENERIC_RELOC_LOCAL_SECTDIFF);
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static u_int 
-generic_reloc_get_pair_type(u_int _prev_type __unused)
+static u_int generic_reloc_get_pair_type(u_int _prev_type __unused)
 {
     return GENERIC_RELOC_PAIR;
 }
@@ -1131,32 +1084,34 @@ static boolean_t generic_reloc_has_got(u_int _type __unused)
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t 
-generic_process_reloc(const KXLDRelocator *relocator, u_char *instruction, 
-    u_int length, u_int pcrel, kxld_addr_t _base_pc, kxld_addr_t _link_pc, 
-    kxld_addr_t _link_disp __unused, u_int _type, kxld_addr_t _target, 
-    kxld_addr_t _pair_target, boolean_t swap __unused)
+static kern_return_t generic_process_reloc(const KXLDRelocator *relocator, u_char *instruction,
+                                           u_int length, u_int pcrel, kxld_addr_t _base_pc,
+                                           kxld_addr_t _link_pc, kxld_addr_t _link_disp __unused,
+                                           u_int _type, kxld_addr_t _target,
+                                           kxld_addr_t _pair_target, boolean_t swap __unused)
 {
     kern_return_t rval = KERN_FAILURE;
-    uint32_t base_pc = (uint32_t) _base_pc;
-    uint32_t link_pc = (uint32_t) _link_pc;
+    uint32_t base_pc = (uint32_t)_base_pc;
+    uint32_t link_pc = (uint32_t)_link_pc;
     uint32_t *instr_addr = NULL;
     uint32_t instr_data = 0;
-    uint32_t target = (uint32_t) _target;
-    uint32_t pair_target = (uint32_t) _pair_target;
+    uint32_t target = (uint32_t)_target;
+    uint32_t pair_target = (uint32_t)_pair_target;
     enum reloc_type_generic type = _type;
 
     check(instruction);
-    require_action(length == 2, finish, rval=KERN_FAILURE);
+    require_action(length == 2, finish, rval = KERN_FAILURE);
 
-    if (pcrel) target = target + base_pc - link_pc;
+    if (pcrel)
+        target = target + base_pc - link_pc;
 
-    instr_addr = (uint32_t *) ((void *) instruction);
+    instr_addr = (uint32_t *)((void *)instruction);
     instr_data = *instr_addr;
 
-#if !KERNEL
-    if (swap) instr_data = OSSwapInt32(instr_data);
-#endif
+    #if !KERNEL
+    if (swap)
+        instr_data = OSSwapInt32(instr_data);
+    #endif
 
     rval = check_for_direct_pure_virtual_call(relocator, instr_data);
     require_noerr(rval, finish);
@@ -1178,9 +1133,10 @@ generic_process_reloc(const KXLDRelocator *relocator, u_char *instruction,
         goto finish;
     }
 
-#if !KERNEL
-    if (swap) instr_data = OSSwapInt32(instr_data);
-#endif
+    #if !KERNEL
+    if (swap)
+        instr_data = OSSwapInt32(instr_data);
+    #endif
 
     *instr_addr = instr_data;
 
@@ -1194,8 +1150,7 @@ finish:
 #if KXLD_USER_OR_X86_64
 /*******************************************************************************
 *******************************************************************************/
-static boolean_t 
-x86_64_reloc_has_pair(u_int _type)
+static boolean_t x86_64_reloc_has_pair(u_int _type)
 {
     enum reloc_type_x86_64 type = _type;
 
@@ -1204,16 +1159,14 @@ x86_64_reloc_has_pair(u_int _type)
 
 /*******************************************************************************
 *******************************************************************************/
-static u_int 
-x86_64_reloc_get_pair_type(u_int _prev_type __unused)
+static u_int x86_64_reloc_get_pair_type(u_int _prev_type __unused)
 {
     return X86_64_RELOC_UNSIGNED;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static boolean_t 
-x86_64_reloc_has_got(u_int _type)
+static boolean_t x86_64_reloc_has_got(u_int _type)
 {
     enum reloc_type_x86_64 type = _type;
 
@@ -1222,11 +1175,11 @@ x86_64_reloc_has_got(u_int _type)
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t 
-x86_64_process_reloc(const KXLDRelocator *relocator __unused, u_char *instruction, 
-    u_int length, u_int pcrel, kxld_addr_t _base_pc __unused, 
-    kxld_addr_t _link_pc, kxld_addr_t _link_disp, u_int _type, 
-    kxld_addr_t _target, kxld_addr_t _pair_target, boolean_t swap __unused)
+static kern_return_t x86_64_process_reloc(const KXLDRelocator *relocator __unused,
+                                          u_char *instruction, u_int length, u_int pcrel,
+                                          kxld_addr_t _base_pc __unused, kxld_addr_t _link_pc,
+                                          kxld_addr_t _link_disp, u_int _type, kxld_addr_t _target,
+                                          kxld_addr_t _pair_target, boolean_t swap __unused)
 {
     kern_return_t rval = KERN_FAILURE;
     enum reloc_type_x86_64 type = _type;
@@ -1236,21 +1189,21 @@ x86_64_process_reloc(const KXLDRelocator *relocator __unused, u_char *instructio
     uint64_t instr64 = 0;
     uint64_t target = _target;
     uint64_t pair_target = _pair_target;
-    uint64_t link_pc = (uint64_t) _link_pc;
-    uint64_t link_disp = (uint64_t) _link_disp;
+    uint64_t link_pc = (uint64_t)_link_pc;
+    uint64_t link_disp = (uint64_t)_link_disp;
     uint64_t adjustment = 0;
 
     check(instruction);
-    require_action(length == 2 || length == 3, 
-        finish, rval=KERN_FAILURE);
+    require_action(length == 2 || length == 3, finish, rval = KERN_FAILURE);
 
     if (length == 2) {
-        instr32p = (int32_t *) ((void *) instruction);
+        instr32p = (int32_t *)((void *)instruction);
         instr32 = *instr32p;
 
-#if !KERNEL
-        if (swap) instr32 = OSSwapInt32(instr32);
-#endif
+    #if !KERNEL
+        if (swap)
+            instr32 = OSSwapInt32(instr32);
+    #endif
 
         rval = check_for_direct_pure_virtual_call(relocator, instr32);
         require_noerr(rval, finish);
@@ -1264,7 +1217,7 @@ x86_64_process_reloc(const KXLDRelocator *relocator __unused, u_char *instructio
         switch (type) {
         case X86_64_RELOC_SIGNED:
             if (pair_target) {
-                adjustment = 0;    
+                adjustment = 0;
                 break;
             }
             /* Fall through */
@@ -1309,25 +1262,25 @@ x86_64_process_reloc(const KXLDRelocator *relocator __unused, u_char *instructio
          */
         switch (type) {
         case X86_64_RELOC_BRANCH:
-            require_action(pcrel, finish, rval=KERN_FAILURE);
+            require_action(pcrel, finish, rval = KERN_FAILURE);
             adjustment += link_pc;
             break;
         case X86_64_RELOC_SIGNED:
         case X86_64_RELOC_SIGNED_1:
         case X86_64_RELOC_SIGNED_2:
         case X86_64_RELOC_SIGNED_4:
-            require_action(pcrel, finish, rval=KERN_FAILURE);
+            require_action(pcrel, finish, rval = KERN_FAILURE);
             adjustment += (pair_target) ? (link_disp) : (link_pc);
             break;
         case X86_64_RELOC_GOT:
         case X86_64_RELOC_GOT_LOAD:
-            require_action(pcrel, finish, rval=KERN_FAILURE);
+            require_action(pcrel, finish, rval = KERN_FAILURE);
             adjustment += link_pc;
             target = pair_target;
             break;
         case X86_64_RELOC_SUBTRACTOR:
-            require_action(!pcrel, finish, rval=KERN_FAILURE);
-            instr32 = (int32_t) (target - pair_target);
+            require_action(!pcrel, finish, rval = KERN_FAILURE);
+            instr32 = (int32_t)(target - pair_target);
             break;
         case X86_64_RELOC_UNSIGNED:
         default:
@@ -1337,34 +1290,36 @@ x86_64_process_reloc(const KXLDRelocator *relocator __unused, u_char *instructio
 
         /* Call calculate_displacement for the pc-relative relocations */
         if (pcrel) {
-            rval = calculate_displacement_x86_64(target, adjustment, &instr32); 
+            rval = calculate_displacement_x86_64(target, adjustment, &instr32);
             require_noerr(rval, finish);
         }
 
-#if !KERNEL
-        if (swap) instr32 = OSSwapInt32(instr32);
-#endif
+    #if !KERNEL
+        if (swap)
+            instr32 = OSSwapInt32(instr32);
+    #endif
 
         *instr32p = instr32;
     } else {
-        instr64p = (uint64_t *) ((void *) instruction);
+        instr64p = (uint64_t *)((void *)instruction);
         instr64 = *instr64p;
 
-#if !KERNEL
-        if (swap) instr64 = OSSwapInt64(instr64);
-#endif
+    #if !KERNEL
+        if (swap)
+            instr64 = OSSwapInt64(instr64);
+    #endif
 
-        rval = check_for_direct_pure_virtual_call(relocator, (u_long) instr64);
+        rval = check_for_direct_pure_virtual_call(relocator, (u_long)instr64);
         require_noerr(rval, finish);
 
         switch (type) {
         case X86_64_RELOC_UNSIGNED:
-            require_action(!pcrel, finish, rval=KERN_FAILURE);
-            
+            require_action(!pcrel, finish, rval = KERN_FAILURE);
+
             instr64 += target;
             break;
         case X86_64_RELOC_SUBTRACTOR:
-            require_action(!pcrel, finish, rval=KERN_FAILURE);
+            require_action(!pcrel, finish, rval = KERN_FAILURE);
 
             instr64 = target - pair_target;
             break;
@@ -1380,9 +1335,10 @@ x86_64_process_reloc(const KXLDRelocator *relocator __unused, u_char *instructio
             goto finish;
         }
 
-#if !KERNEL
-        if (swap) instr64 = OSSwapInt64(instr64);
-#endif
+    #if !KERNEL
+        if (swap)
+            instr64 = OSSwapInt64(instr64);
+    #endif
 
         *instr64p = instr64;
     }
@@ -1395,9 +1351,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-calculate_displacement_x86_64(uint64_t target, uint64_t adjustment, 
-    int32_t *instr32)
+static kern_return_t calculate_displacement_x86_64(uint64_t target, uint64_t adjustment,
+                                                   int32_t *instr32)
 {
     kern_return_t rval = KERN_FAILURE;
     int64_t displacement;
@@ -1405,11 +1360,10 @@ calculate_displacement_x86_64(uint64_t target, uint64_t adjustment,
 
     displacement = *instr32 + target - adjustment;
     difference = ABSOLUTE_VALUE(displacement);
-    require_action(difference < X86_64_RIP_RELATIVE_LIMIT, finish, 
-        rval=KERN_FAILURE;
-        kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogRelocationOverflow));
+    require_action(difference < X86_64_RIP_RELATIVE_LIMIT, finish, rval = KERN_FAILURE;
+                   kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogRelocationOverflow));
 
-    *instr32 = (int32_t) displacement;
+    *instr32 = (int32_t)displacement;
     rval = KERN_SUCCESS;
 
 finish:
@@ -1420,12 +1374,11 @@ finish:
 #if KXLD_USER_OR_ARM
 /*******************************************************************************
 *******************************************************************************/
-static boolean_t 
-arm_reloc_has_pair(u_int _type)
+static boolean_t arm_reloc_has_pair(u_int _type)
 {
     enum reloc_type_arm type = _type;
 
-    switch(type) {
+    switch (type) {
     case ARM_RELOC_SECTDIFF:
         return TRUE;
     default:
@@ -1436,49 +1389,49 @@ arm_reloc_has_pair(u_int _type)
 
 /*******************************************************************************
 *******************************************************************************/
-static u_int 
-arm_reloc_get_pair_type(u_int _prev_type __unused)
+static u_int arm_reloc_get_pair_type(u_int _prev_type __unused)
 {
     return ARM_RELOC_PAIR;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static boolean_t 
-arm_reloc_has_got(u_int _type __unused)
+static boolean_t arm_reloc_has_got(u_int _type __unused)
 {
     return FALSE;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t 
-arm_process_reloc(const KXLDRelocator *relocator __unused, u_char *instruction, 
-    u_int length, u_int pcrel, kxld_addr_t _base_pc __unused, 
-    kxld_addr_t _link_pc __unused, kxld_addr_t _link_disp __unused,
-    u_int _type __unused, kxld_addr_t _target __unused, 
-    kxld_addr_t _pair_target __unused,  boolean_t swap __unused)
+static kern_return_t arm_process_reloc(const KXLDRelocator *relocator __unused, u_char *instruction,
+                                       u_int length, u_int pcrel, kxld_addr_t _base_pc __unused,
+                                       kxld_addr_t _link_pc __unused,
+                                       kxld_addr_t _link_disp __unused, u_int _type __unused,
+                                       kxld_addr_t _target __unused,
+                                       kxld_addr_t _pair_target __unused, boolean_t swap __unused)
 {
     kern_return_t rval = KERN_FAILURE;
     uint32_t *instr_addr = NULL;
     uint32_t instr_data = 0;
-    uint32_t base_pc = (uint32_t) _base_pc;
-    uint32_t link_pc = (uint32_t) _link_pc;
-    uint32_t target = (uint32_t) _target;
+    uint32_t base_pc = (uint32_t)_base_pc;
+    uint32_t link_pc = (uint32_t)_link_pc;
+    uint32_t target = (uint32_t)_target;
     int32_t displacement = 0;
     enum reloc_type_arm type = _type;
 
     check(instruction);
-    require_action(length == 2, finish, rval=KERN_FAILURE);
+    require_action(length == 2, finish, rval = KERN_FAILURE);
 
-    if (pcrel) displacement = target + base_pc - link_pc;
+    if (pcrel)
+        displacement = target + base_pc - link_pc;
 
-    instr_addr = (uint32_t *) ((void *) instruction);
+    instr_addr = (uint32_t *)((void *)instruction);
     instr_data = *instr_addr;
-    
-#if !KERNEL
-    if (swap) instr_data = OSSwapInt32(instr_data);
-#endif
+
+    #if !KERNEL
+    if (swap)
+        instr_data = OSSwapInt32(instr_data);
+    #endif
 
     rval = check_for_direct_pure_virtual_call(relocator, instr_data);
     require_noerr(rval, finish);
@@ -1499,12 +1452,12 @@ arm_process_reloc(const KXLDRelocator *relocator __unused, u_char *instruction,
      * link)
      */
     case ARM_RELOC_BR24:
-        require_action(pcrel, finish, rval=KERN_FAILURE);
-        require_action(displacement == 0, finish, rval=KERN_FAILURE);
+        require_action(pcrel, finish, rval = KERN_FAILURE);
+        require_action(displacement == 0, finish, rval = KERN_FAILURE);
         break;
     case ARM_THUMB_RELOC_BR22:
-        require_action(pcrel, finish, rval=KERN_FAILURE);
-        require_action(displacement == 0, finish, rval=KERN_FAILURE);
+        require_action(pcrel, finish, rval = KERN_FAILURE);
+        require_action(displacement == 0, finish, rval = KERN_FAILURE);
         break;
 
     case ARM_RELOC_SECTDIFF:
@@ -1519,9 +1472,10 @@ arm_process_reloc(const KXLDRelocator *relocator __unused, u_char *instruction,
         goto finish;
     }
 
-#if !KERNEL
-    if (swap) instr_data = OSSwapInt32(instr_data);
-#endif
+    #if !KERNEL
+    if (swap)
+        instr_data = OSSwapInt32(instr_data);
+    #endif
 
     *instr_addr = instr_data;
 

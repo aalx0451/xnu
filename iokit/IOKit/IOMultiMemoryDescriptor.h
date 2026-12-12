@@ -39,17 +39,15 @@ class IOMultiMemoryDescriptor : public IOMemoryDescriptor
 {
     OSDeclareDefaultStructors(IOMultiMemoryDescriptor);
 
-protected:
-
-    IOMemoryDescriptor ** _descriptors;
-    UInt32                _descriptorsCount;
-    bool                  _descriptorsIsAllocated;
+  protected:
+    IOMemoryDescriptor **_descriptors;
+    UInt32 _descriptorsCount;
+    bool _descriptorsIsAllocated;
 
     virtual void free();
 
-public:
-
-/*! @function withDescriptors
+  public:
+    /*! @function withDescriptors
     @abstract Create an IOMultiMemoryDescriptor to describe a memory area made up of several other IOMemoryDescriptors.
     @discussion This method creates and initializes an IOMultiMemoryDescriptor for memory consisting of a number of other IOMemoryDescriptors, chained end-to-end (in the order they appear in the array) to represent a single contiguous memory buffer.  Passing the descriptor array as a reference will avoid an extra allocation.
     @param descriptors An array of IOMemoryDescriptors which make up the memory to be described.
@@ -58,13 +56,11 @@ public:
     @param asReference If false, the IOMultiMemoryDescriptor object will make a copy of the descriptors array, otherwise, the array will be used in situ, avoiding an extra allocation.
     @result The created IOMultiMemoryDescriptor on success, to be released by the caller, or zero on failure. */
 
-    static IOMultiMemoryDescriptor * withDescriptors(
-                                  IOMemoryDescriptor ** descriptors,
-                                  UInt32                withCount,
-                                  IODirection           withDirection,
-                                  bool                  asReference = false );
+    static IOMultiMemoryDescriptor *withDescriptors(IOMemoryDescriptor **descriptors,
+                                                    UInt32 withCount, IODirection withDirection,
+                                                    bool asReference = false);
 
-/*! @function withDescriptors
+    /*! @function withDescriptors
     @abstract Initialize an IOMultiMemoryDescriptor to describe a memory area made up of several other IOMemoryDescriptors.
     @discussion This method initializes an IOMultiMemoryDescriptor for memory consisting of a number of other IOMemoryDescriptors, chained end-to-end (in the order they appear in the array) to represent a single contiguous memory buffer.  Passing the descriptor array as a reference will avoid an extra allocation.
     @param descriptors An array of IOMemoryDescriptors which make up the memory to be described.
@@ -73,24 +69,20 @@ public:
     @param asReference If false, the IOMultiMemoryDescriptor object will make a copy of the descriptors array, otherwise, the array will be used in situ, avoiding an extra allocation.
     @result The created IOMultiMemoryDescriptor on success, to be released by the caller, or zero on failure. */
 
-    virtual bool initWithDescriptors(
-                                  IOMemoryDescriptor ** descriptors,
-                                  UInt32                withCount,
-                                  IODirection           withDirection,
-                                  bool                  asReference = false );
+    virtual bool initWithDescriptors(IOMemoryDescriptor **descriptors, UInt32 withCount,
+                                     IODirection withDirection, bool asReference = false);
 
-/*! @function getPhysicalSegment
+    /*! @function getPhysicalSegment
     @abstract Break a memory descriptor into its physically contiguous segments.
     @discussion This method returns the physical address of the byte at the given offset into the memory, and optionally the length of the physically contiguous segment from that offset.
     @param offset A byte offset into the memory whose physical address to return.
     @param length If non-zero, getPhysicalSegment will store here the length of the physically contiguous segement at the given offset.
     @result A physical address, or zero if the offset is beyond the length of the memory. */
 
-    virtual addr64_t getPhysicalSegment( IOByteCount   offset,
-                                         IOByteCount * length,
-                                         IOOptionBits  options = 0 );
+    virtual addr64_t getPhysicalSegment(IOByteCount offset, IOByteCount *length,
+                                        IOOptionBits options = 0);
 
-/*! @function prepare
+    /*! @function prepare
     @abstract Prepare the memory for an I/O transfer.
     @discussion This involves paging in the memory, if necessary, and wiring it down for the duration of the transfer.  The complete() method completes the processing of the memory after the I/O transfer finishes.  This method needn't called for non-pageable memory.
     @param forDirection The direction of the I/O just completed, or kIODirectionNone for the direction specified by the memory descriptor.
@@ -98,7 +90,7 @@ public:
 
     virtual IOReturn prepare(IODirection forDirection = kIODirectionNone);
 
-/*! @function complete
+    /*! @function complete
     @abstract Complete processing of the memory after an I/O transfer finishes.
     @discussion This method should not be called unless a prepare was previously issued; the prepare() and complete() must occur in pairs, before and after an I/O transfer involving pageable memory.
     @param forDirection The direction of the I/O just completed, or kIODirectionNone for the direction specified by the memory descriptor.

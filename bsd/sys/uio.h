@@ -62,7 +62,7 @@
  */
 
 #ifndef _SYS_UIO_H_
-#define	_SYS_UIO_H_
+#define _SYS_UIO_H_
 
 #include <sys/cdefs.h>
 #include <sys/_types.h>
@@ -72,13 +72,13 @@
  * in <sys/types.h>.
  */
 #ifndef _SIZE_T
-#define _SIZE_T
-typedef __darwin_size_t		size_t;
+    #define _SIZE_T
+typedef __darwin_size_t size_t;
 #endif
 
-#ifndef	_SSIZE_T
-#define	_SSIZE_T
-typedef	__darwin_ssize_t	ssize_t;
+#ifndef _SSIZE_T
+    #define _SSIZE_T
+typedef __darwin_ssize_t ssize_t;
 #endif
 
 /*
@@ -86,13 +86,12 @@ typedef	__darwin_ssize_t	ssize_t;
  * readv() and writev() functions.
  */
 #ifndef _STRUCT_IOVEC
-#define	_STRUCT_IOVEC
+    #define _STRUCT_IOVEC
 struct iovec {
-	void *   iov_base;	/* [XSI] Base address of I/O memory region */
-	size_t	 iov_len;	/* [XSI] Size of region iov_base points to */
+    void *iov_base; /* [XSI] Base address of I/O memory region */
+    size_t iov_len; /* [XSI] Size of region iov_base points to */
 };
 #endif
-
 
 #if !defined(_POSIX_C_SOURCE) || defined(_DARWIN_C_SOURCE)
 /*
@@ -105,12 +104,11 @@ enum uio_rw { UIO_READ, UIO_WRITE };
 
 #ifdef KERNEL
 
-/*
+    /*
  * XXX This all really wants a uio_internal.h
  */
 
-#include <sys/kernel_types.h>
-
+    #include <sys/kernel_types.h>
 
 /*
  * user / kernel address space type flags.
@@ -123,17 +121,16 @@ enum uio_rw { UIO_READ, UIO_WRITE };
  *		is preferred.
  */
 enum uio_seg {
-	UIO_USERSPACE 		= 0,	/* kernel address is virtual,  to/from user virtual */
-	UIO_SYSSPACE 		= 2,	/* kernel address is virtual,  to/from system virtual */
-	UIO_USERSPACE32 	= 5,	/* kernel address is virtual,  to/from user 32-bit virtual */
-	UIO_USERSPACE64 	= 8,	/* kernel address is virtual,  to/from user 64-bit virtual */
-	UIO_SYSSPACE32 		= 11	/* deprecated */
+    UIO_USERSPACE = 0,   /* kernel address is virtual,  to/from user virtual */
+    UIO_SYSSPACE = 2,    /* kernel address is virtual,  to/from system virtual */
+    UIO_USERSPACE32 = 5, /* kernel address is virtual,  to/from user 32-bit virtual */
+    UIO_USERSPACE64 = 8, /* kernel address is virtual,  to/from user 64-bit virtual */
+    UIO_SYSSPACE32 = 11  /* deprecated */
 };
 
-#define UIO_SEG_IS_USER_SPACE( a_uio_seg )  \
-	( (a_uio_seg) == UIO_USERSPACE64 || (a_uio_seg) == UIO_USERSPACE32 || \
-	  (a_uio_seg) == UIO_USERSPACE )
-
+    #define UIO_SEG_IS_USER_SPACE(a_uio_seg)                                 \
+        ((a_uio_seg) == UIO_USERSPACE64 || (a_uio_seg) == UIO_USERSPACE32 || \
+         (a_uio_seg) == UIO_USERSPACE)
 
 __BEGIN_DECLS
 
@@ -143,10 +140,10 @@ __BEGIN_DECLS
  *	is not fully initialized until all iovecs are added using uio_addiov calls.
  *	a_iovcount is the maximum number of iovecs you may add.
  */
-uio_t uio_create( int a_iovcount,		/* max number of iovecs */
-				  off_t a_offset,		/* current offset */
-				  int a_spacetype,		/* type of address space */
-				  int a_iodirection );	/* read or write flag */
+uio_t uio_create(int a_iovcount,     /* max number of iovecs */
+                 off_t a_offset,     /* current offset */
+                 int a_spacetype,    /* type of address space */
+                 int a_iodirection); /* read or write flag */
 
 /*
  * uio_reset - reset an uio_t.
@@ -155,29 +152,27 @@ uio_t uio_create( int a_iovcount,		/* max number of iovecs */
  *	The a_iovcount value passed in the uio_create is the maximum number of 
  *	iovecs you may add.
  */
-void uio_reset( uio_t a_uio,
-				off_t a_offset,			/* current offset */
-				int a_spacetype,		/* type of address space */
-				int a_iodirection );	/* read or write flag */
+void uio_reset(uio_t a_uio, off_t a_offset, /* current offset */
+               int a_spacetype,             /* type of address space */
+               int a_iodirection);          /* read or write flag */
 
 /*
  * uio_duplicate - allocate a new uio and make a copy of the given uio_t.
  *	may return NULL.
  */
-uio_t uio_duplicate( uio_t a_uio );
-
+uio_t uio_duplicate(uio_t a_uio);
 
 /*
  * uio_free - free a uio_t allocated via uio_create. 
  */
-void uio_free( uio_t a_uio );
+void uio_free(uio_t a_uio);
 
 /*
  * uio_addiov - add an iovec to the given uio_t.  You may call this up to
  * 	the a_iovcount number that was passed to uio_create. 
  *	returns 0 if add was successful else non zero.
  */
-int uio_addiov( uio_t a_uio, user_addr_t a_baseaddr, user_size_t a_length );
+int uio_addiov(uio_t a_uio, user_addr_t a_baseaddr, user_size_t a_length);
 
 /*
  * uio_getiov - get iovec data associated with the given uio_t.  Use
@@ -186,88 +181,85 @@ int uio_addiov( uio_t a_uio, user_addr_t a_baseaddr, user_size_t a_length );
  * 	returns -1 when a_index is out of range or invalid uio_t.
  *	returns 0 when data is returned.
  */
-int uio_getiov( uio_t a_uio, 
-                 int a_index, 
-                 user_addr_t * a_baseaddr_p, 
-                 user_size_t * a_length_p );
+int uio_getiov(uio_t a_uio, int a_index, user_addr_t *a_baseaddr_p, user_size_t *a_length_p);
 
 /*
  * uio_update - update the given uio_t for a_count of completed IO.
  *	This call adjusts decrements the current iovec length and residual IO,
  *	and increments the current iovec base address and offset value. 
  */
-void uio_update( uio_t a_uio, user_size_t a_count );
+void uio_update(uio_t a_uio, user_size_t a_count);
 
 /*
  * uio_resid - return the residual IO value for the given uio_t
  */
-user_ssize_t uio_resid( uio_t a_uio );
+user_ssize_t uio_resid(uio_t a_uio);
 
 /*
  * uio_setresid - set the residual IO value for the given uio_t
  */
-void uio_setresid( uio_t a_uio, user_ssize_t a_value );
+void uio_setresid(uio_t a_uio, user_ssize_t a_value);
 
 /*
  * uio_iovcnt - return count of active iovecs for the given uio_t
  */
-int uio_iovcnt( uio_t a_uio );
+int uio_iovcnt(uio_t a_uio);
 
 /*
  * uio_offset - return the current offset value for the given uio_t
  */
-off_t uio_offset( uio_t a_uio );
+off_t uio_offset(uio_t a_uio);
 
 /*
  * uio_setoffset - set the current offset value for the given uio_t
  */
-void uio_setoffset( uio_t a_uio, off_t a_offset );
+void uio_setoffset(uio_t a_uio, off_t a_offset);
 
 /*
  * uio_rw - return the read / write flag for the given uio_t
  */
-int uio_rw( uio_t a_uio );
+int uio_rw(uio_t a_uio);
 
 /*
  * uio_setrw - set the read / write flag for the given uio_t
  */
-void uio_setrw( uio_t a_uio, int a_value );
+void uio_setrw(uio_t a_uio, int a_value);
 
 /*
  * uio_isuserspace - return non zero value if the address space 
  * flag is for a user address space (could be 32 or 64 bit).
  */
-int uio_isuserspace( uio_t a_uio );
+int uio_isuserspace(uio_t a_uio);
 
 /*
  * uio_curriovbase - return the base address of the current iovec associated 
  *	with the given uio_t.  May return 0.
  */
-user_addr_t uio_curriovbase( uio_t a_uio );
+user_addr_t uio_curriovbase(uio_t a_uio);
 
 /*
  * uio_curriovlen - return the length value of the current iovec associated 
  *	with the given uio_t.
  */
-user_size_t uio_curriovlen( uio_t a_uio );
+user_size_t uio_curriovlen(uio_t a_uio);
 
-/*
+    /*
  * Limits
  */
-#define UIO_MAXIOV	1024		/* max 1K of iov's */
-#define UIO_SMALLIOV	8		/* 8 on stack, else malloc */
+    #define UIO_MAXIOV 1024 /* max 1K of iov's */
+    #define UIO_SMALLIOV 8  /* 8 on stack, else malloc */
 
-extern int uiomove(const char * cp, int n, struct uio *uio);
+extern int uiomove(const char *cp, int n, struct uio *uio);
 extern int uiomove64(const __uint64_t cp, int n, struct uio *uio);
 __END_DECLS
 
 #endif /* KERNEL */
 
-#ifndef	KERNEL
+#ifndef KERNEL
 
 __BEGIN_DECLS
-ssize_t	readv(int, const struct iovec *, int) __DARWIN_ALIAS_C(readv);
-ssize_t	writev(int, const struct iovec *, int) __DARWIN_ALIAS_C(writev);
+ssize_t readv(int, const struct iovec *, int) __DARWIN_ALIAS_C(readv);
+ssize_t writev(int, const struct iovec *, int) __DARWIN_ALIAS_C(writev);
 __END_DECLS
 #endif /* !KERNEL */
 

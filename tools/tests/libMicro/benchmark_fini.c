@@ -32,15 +32,13 @@
  * default implementation (nop) of benchmark_fini
  */
 
-
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "libmicro.h"
 
-int
-benchmark_fini()
+int benchmark_fini()
 {
-	return (0);
+    return (0);
 }

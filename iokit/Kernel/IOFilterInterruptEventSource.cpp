@@ -34,27 +34,27 @@
 
 #if IOKITSTATS
 
-#define IOStatisticsInitializeCounter() \
-do { \
-	IOStatistics::setCounterType(IOEventSource::reserved->counter, kIOStatisticsFilterInterruptEventSourceCounter); \
-} while (0)
+    #define IOStatisticsInitializeCounter()                                               \
+        do {                                                                              \
+            IOStatistics::setCounterType(IOEventSource::reserved->counter,                \
+                                         kIOStatisticsFilterInterruptEventSourceCounter); \
+        } while (0)
 
-#define IOStatisticsInterrupt() \
-do { \
-	IOStatistics::countInterrupt(IOEventSource::reserved->counter); \
-} while (0)
+    #define IOStatisticsInterrupt()                                         \
+        do {                                                                \
+            IOStatistics::countInterrupt(IOEventSource::reserved->counter); \
+        } while (0)
 
 #else
 
-#define IOStatisticsInitializeCounter()
-#define IOStatisticsInterrupt()
+    #define IOStatisticsInitializeCounter()
+    #define IOStatisticsInterrupt()
 
 #endif /* IOKITSTATS */
 
 #define super IOInterruptEventSource
 
-OSDefineMetaClassAndStructors
-    (IOFilterInterruptEventSource, IOInterruptEventSource)
+OSDefineMetaClassAndStructors(IOFilterInterruptEventSource, IOInterruptEventSource)
 OSMetaClassDefineReservedUnused(IOFilterInterruptEventSource, 0);
 OSMetaClassDefineReservedUnused(IOFilterInterruptEventSource, 1);
 OSMetaClassDefineReservedUnused(IOFilterInterruptEventSource, 2);
@@ -67,31 +67,24 @@ OSMetaClassDefineReservedUnused(IOFilterInterruptEventSource, 7);
 /*
  * Implement the call throughs for the private protection conversion
  */
-bool IOFilterInterruptEventSource::init(OSObject *inOwner,
-                                        Action inAction,
-                                        IOService *inProvider,
+bool IOFilterInterruptEventSource::init(OSObject *inOwner, Action inAction, IOService *inProvider,
                                         int inIntIndex)
 {
     return false;
 }
 
-IOInterruptEventSource *
-IOFilterInterruptEventSource::interruptEventSource(OSObject *inOwner,
-                                                   Action inAction,
-                                                   IOService *inProvider,
-                                                   int inIntIndex)
+IOInterruptEventSource *IOFilterInterruptEventSource::interruptEventSource(OSObject *inOwner,
+                                                                           Action inAction,
+                                                                           IOService *inProvider,
+                                                                           int inIntIndex)
 {
     return 0;
 }
 
-bool
-IOFilterInterruptEventSource::init(OSObject *inOwner,
-                                   Action inAction,
-                                   Filter inFilterAction,
-                                   IOService *inProvider,
-                                   int inIntIndex)
+bool IOFilterInterruptEventSource::init(OSObject *inOwner, Action inAction, Filter inFilterAction,
+                                        IOService *inProvider, int inIntIndex)
 {
-    if ( !super::init(inOwner, inAction, inProvider, inIntIndex) )
+    if (!super::init(inOwner, inAction, inProvider, inIntIndex))
         return false;
 
     if (!inFilterAction)
@@ -100,21 +93,18 @@ IOFilterInterruptEventSource::init(OSObject *inOwner,
     filterAction = inFilterAction;
 
     IOStatisticsInitializeCounter();
-	
+
     return true;
 }
 
-IOFilterInterruptEventSource *IOFilterInterruptEventSource
-::filterInterruptEventSource(OSObject *inOwner,
-                             Action inAction,
-                             Filter inFilterAction,
-                             IOService *inProvider,
-                             int inIntIndex)
+IOFilterInterruptEventSource *
+IOFilterInterruptEventSource ::filterInterruptEventSource(OSObject *inOwner, Action inAction,
+                                                          Filter inFilterAction,
+                                                          IOService *inProvider, int inIntIndex)
 {
     IOFilterInterruptEventSource *me = new IOFilterInterruptEventSource;
 
-    if (me
-    && !me->init(inOwner, inAction, inFilterAction, inProvider, inIntIndex)) {
+    if (me && !me->init(inOwner, inAction, inFilterAction, inProvider, inIntIndex)) {
         me->release();
         return 0;
     }
@@ -124,71 +114,65 @@ IOFilterInterruptEventSource *IOFilterInterruptEventSource
 
 void IOFilterInterruptEventSource::signalInterrupt()
 {
-	bool trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
-    
+    bool trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
+
     IOStatisticsInterrupt();
     producerCount++;
-	
-	if (trace)
-	    IOTimeStampStartConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t) this, (uintptr_t) owner);
-    
+
+    if (trace)
+        IOTimeStampStartConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t)this, (uintptr_t)owner);
+
     signalWorkAvailable();
-	
-	if (trace)
-	    IOTimeStampEndConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t) this, (uintptr_t) owner);
-	
+
+    if (trace)
+        IOTimeStampEndConstant(IODBG_INTES(IOINTES_SEMA), (uintptr_t)this, (uintptr_t)owner);
 }
 
-
-IOFilterInterruptEventSource::Filter
-IOFilterInterruptEventSource::getFilterAction() const
+IOFilterInterruptEventSource::Filter IOFilterInterruptEventSource::getFilterAction() const
 {
     return filterAction;
 }
 
-
-
-
-void IOFilterInterruptEventSource::normalInterruptOccurred
-    (void */*refcon*/, IOService */*prov*/, int /*source*/)
+void IOFilterInterruptEventSource::normalInterruptOccurred(void * /*refcon*/, IOService * /*prov*/,
+                                                           int /*source*/)
 {
-    bool 	filterRes;
-	bool	trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
-	
-	if (trace)
-		IOTimeStampStartConstant(IODBG_INTES(IOINTES_FILTER),
-					 VM_KERNEL_UNSLIDE(filterAction), (uintptr_t) owner, (uintptr_t) this, (uintptr_t) workLoop);
-    
+    bool filterRes;
+    bool trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
+
+    if (trace)
+        IOTimeStampStartConstant(IODBG_INTES(IOINTES_FILTER), VM_KERNEL_UNSLIDE(filterAction),
+                                 (uintptr_t)owner, (uintptr_t)this, (uintptr_t)workLoop);
+
     // Call the filter.
     filterRes = (*filterAction)(owner, this);
-	
-	if (trace)
-		IOTimeStampEndConstant(IODBG_INTES(IOINTES_FILTER),
-				       VM_KERNEL_UNSLIDE(filterAction), (uintptr_t) owner, (uintptr_t) this, (uintptr_t) workLoop);
-	
+
+    if (trace)
+        IOTimeStampEndConstant(IODBG_INTES(IOINTES_FILTER), VM_KERNEL_UNSLIDE(filterAction),
+                               (uintptr_t)owner, (uintptr_t)this, (uintptr_t)workLoop);
+
     if (filterRes)
         signalInterrupt();
 }
 
-void IOFilterInterruptEventSource::disableInterruptOccurred
-    (void */*refcon*/, IOService *prov, int source)
+void IOFilterInterruptEventSource::disableInterruptOccurred(void * /*refcon*/, IOService *prov,
+                                                            int source)
 {
-    bool 	filterRes;
-	bool	trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
-	
-	if (trace)
-		IOTimeStampStartConstant(IODBG_INTES(IOINTES_FILTER),
-					 VM_KERNEL_UNSLIDE(filterAction), (uintptr_t) owner, (uintptr_t) this, (uintptr_t) workLoop);
-    
+    bool filterRes;
+    bool trace = (gIOKitTrace & kIOTraceIntEventSource) ? true : false;
+
+    if (trace)
+        IOTimeStampStartConstant(IODBG_INTES(IOINTES_FILTER), VM_KERNEL_UNSLIDE(filterAction),
+                                 (uintptr_t)owner, (uintptr_t)this, (uintptr_t)workLoop);
+
     // Call the filter.
     filterRes = (*filterAction)(owner, this);
-	
-	if (trace)
-		IOTimeStampEndConstant(IODBG_INTES(IOINTES_FILTER),
-				       VM_KERNEL_UNSLIDE(filterAction), (uintptr_t) owner, (uintptr_t) this, (uintptr_t) workLoop);
-	
+
+    if (trace)
+        IOTimeStampEndConstant(IODBG_INTES(IOINTES_FILTER), VM_KERNEL_UNSLIDE(filterAction),
+                               (uintptr_t)owner, (uintptr_t)this, (uintptr_t)workLoop);
+
     if (filterRes) {
-        prov->disableInterrupt(source);	/* disable the interrupt */
+        prov->disableInterrupt(source); /* disable the interrupt */
         signalInterrupt();
     }
 }

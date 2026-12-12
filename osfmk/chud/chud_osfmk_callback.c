@@ -46,21 +46,18 @@
 #include <chud/chud_xnu_private.h>
 
 #if 0
-#pragma mark **** timer ****
+    #pragma mark **** timer ****
 #endif
 
-__private_extern__ chud_timer_t
-chudxnu_timer_alloc(chudxnu_timer_callback_func_t func, thread_call_param_t param0)
+__private_extern__ chud_timer_t chudxnu_timer_alloc(chudxnu_timer_callback_func_t func,
+                                                    thread_call_param_t param0)
 {
     return (chud_timer_t)thread_call_allocate((thread_call_func_t)func, param0);
 }
 
-__private_extern__ kern_return_t
-chudxnu_timer_callback_enter(
-	chud_timer_t timer,
-	thread_call_param_t param1,
-	uint32_t time,
-	uint32_t units)
+__private_extern__ kern_return_t chudxnu_timer_callback_enter(chud_timer_t timer,
+                                                              thread_call_param_t param1,
+                                                              uint32_t time, uint32_t units)
 {
     uint64_t t_delay;
     clock_interval_to_deadline(time, units, &t_delay);
@@ -68,19 +65,15 @@ chudxnu_timer_callback_enter(
     return KERN_SUCCESS;
 }
 
-__private_extern__ kern_return_t
-chudxnu_timer_callback_cancel(chud_timer_t timer)
+__private_extern__ kern_return_t chudxnu_timer_callback_cancel(chud_timer_t timer)
 {
     thread_call_cancel((thread_call_t)timer);
     return KERN_SUCCESS;
 }
 
-__private_extern__ kern_return_t
-chudxnu_timer_free(chud_timer_t timer)
+__private_extern__ kern_return_t chudxnu_timer_free(chud_timer_t timer)
 {
     thread_call_cancel((thread_call_t)timer);
     thread_call_free((thread_call_t)timer);
     return KERN_SUCCESS;
 }
-
-

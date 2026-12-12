@@ -37,8 +37,8 @@
 #include <kern/debug.h>
 
 #if defined(__APPLE__)
-/* Solaris proc_t is the struct. Darwin's proc_t is a pointer to it. */
-#define proc_t struct proc /* Steer clear of the Darwin typedef for proc_t */
+    /* Solaris proc_t is the struct. Darwin's proc_t is a pointer to it. */
+    #define proc_t struct proc /* Steer clear of the Darwin typedef for proc_t */
 #endif
 
 /* Copied from an arch specific dtrace_subr.c. */
@@ -56,7 +56,7 @@ void (*dtrace_modunload)(struct modctl *);
 int (*dtrace_modload)(struct kmod_info *, uint32_t);
 int (*dtrace_modunload)(struct kmod_info *);
 void (*dtrace_helpers_cleanup)(proc_t *);
-#endif  /*__APPLE__*/
+#endif /*__APPLE__*/
 void (*dtrace_helpers_fork)(proc_t *, proc_t *);
 void (*dtrace_cpustart_init)(void);
 void (*dtrace_cpustart_fini)(void);
@@ -80,78 +80,72 @@ void (*dtrace_fasttrap_exit_ptr)(proc_t *);
  * existing tracepoints, and ensuring they can't be removed, we can rely
  * on the fasttrap module remaining loaded.
  */
-void
-dtrace_fasttrap_fork(proc_t *p, proc_t *cp)
+void dtrace_fasttrap_fork(proc_t *p, proc_t *cp)
 {
 #if !defined(__APPLE__)
-	ASSERT(p->p_proc_flag & P_PR_LOCK);
-	ASSERT(p->p_dtrace_count > 0);
+    ASSERT(p->p_proc_flag & P_PR_LOCK);
+    ASSERT(p->p_dtrace_count > 0);
 #endif /* __APPLE__ */
 
-	if (dtrace_fasttrap_fork_ptr) {
-		(*dtrace_fasttrap_fork_ptr)(p, cp);
-	}
+    if (dtrace_fasttrap_fork_ptr) {
+        (*dtrace_fasttrap_fork_ptr)(p, cp);
+    }
 }
 
 typedef struct dtrace_invop_hdlr {
-	int (*dtih_func)(uintptr_t, uintptr_t *, uintptr_t);
-	struct dtrace_invop_hdlr *dtih_next;
+    int (*dtih_func)(uintptr_t, uintptr_t *, uintptr_t);
+    struct dtrace_invop_hdlr *dtih_next;
 } dtrace_invop_hdlr_t;
 
 dtrace_invop_hdlr_t *dtrace_invop_hdlr;
 
-int
-dtrace_invop(uintptr_t, uintptr_t *, uintptr_t);
+int dtrace_invop(uintptr_t, uintptr_t *, uintptr_t);
 
-int
-dtrace_invop(uintptr_t addr, uintptr_t *stack, uintptr_t eax)
+int dtrace_invop(uintptr_t addr, uintptr_t *stack, uintptr_t eax)
 {
-	dtrace_invop_hdlr_t *hdlr;
-	int rval;
+    dtrace_invop_hdlr_t *hdlr;
+    int rval;
 
-	for (hdlr = dtrace_invop_hdlr; hdlr != NULL; hdlr = hdlr->dtih_next) {
-		if ((rval = hdlr->dtih_func(addr, stack, eax)) != 0)
-			return (rval);
-	}
+    for (hdlr = dtrace_invop_hdlr; hdlr != NULL; hdlr = hdlr->dtih_next) {
+        if ((rval = hdlr->dtih_func(addr, stack, eax)) != 0)
+            return (rval);
+    }
 
-	return (0);
+    return (0);
 }
 
-void
-dtrace_invop_add(int (*func)(uintptr_t, uintptr_t *, uintptr_t))
+void dtrace_invop_add(int (*func)(uintptr_t, uintptr_t *, uintptr_t))
 {
-	dtrace_invop_hdlr_t *hdlr;
+    dtrace_invop_hdlr_t *hdlr;
 
-	hdlr = kmem_alloc(sizeof (dtrace_invop_hdlr_t), KM_SLEEP);
-	hdlr->dtih_func = func;
-	hdlr->dtih_next = dtrace_invop_hdlr;
-	dtrace_invop_hdlr = hdlr;
+    hdlr = kmem_alloc(sizeof(dtrace_invop_hdlr_t), KM_SLEEP);
+    hdlr->dtih_func = func;
+    hdlr->dtih_next = dtrace_invop_hdlr;
+    dtrace_invop_hdlr = hdlr;
 }
 
-void
-dtrace_invop_remove(int (*func)(uintptr_t, uintptr_t *, uintptr_t))
+void dtrace_invop_remove(int (*func)(uintptr_t, uintptr_t *, uintptr_t))
 {
-	dtrace_invop_hdlr_t *hdlr = dtrace_invop_hdlr, *prev = NULL;
+    dtrace_invop_hdlr_t *hdlr = dtrace_invop_hdlr, *prev = NULL;
 
-	for (;;) {
-		if (hdlr == NULL)
-			panic("attempt to remove non-existent invop handler");
+    for (;;) {
+        if (hdlr == NULL)
+            panic("attempt to remove non-existent invop handler");
 
-		if (hdlr->dtih_func == func)
-			break;
+        if (hdlr->dtih_func == func)
+            break;
 
-		prev = hdlr;
-		hdlr = hdlr->dtih_next;
-	}
+        prev = hdlr;
+        hdlr = hdlr->dtih_next;
+    }
 
-	if (prev == NULL) {
-		ASSERT(dtrace_invop_hdlr == hdlr);
-		dtrace_invop_hdlr = hdlr->dtih_next;
-	} else {
-		ASSERT(dtrace_invop_hdlr != hdlr);
-		prev->dtih_next = hdlr->dtih_next;
-	}
+    if (prev == NULL) {
+        ASSERT(dtrace_invop_hdlr == hdlr);
+        dtrace_invop_hdlr = hdlr->dtih_next;
+    } else {
+        ASSERT(dtrace_invop_hdlr != hdlr);
+        prev->dtih_next = hdlr->dtih_next;
+    }
 
-	kmem_free(hdlr, sizeof (dtrace_invop_hdlr_t));
+    kmem_free(hdlr, sizeof(dtrace_invop_hdlr_t));
 }
-

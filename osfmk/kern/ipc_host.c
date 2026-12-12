@@ -81,68 +81,63 @@
  * Forward declarations
  */
 
-boolean_t
-ref_pset_port_locked(
-	ipc_port_t port, boolean_t matchn, processor_set_t *ppset);
+boolean_t ref_pset_port_locked(ipc_port_t port, boolean_t matchn, processor_set_t *ppset);
 
 /*
  *	ipc_host_init: set up various things.
  */
 
-extern lck_grp_t		host_notify_lock_grp;
-extern lck_attr_t		host_notify_lock_attr;
+extern lck_grp_t host_notify_lock_grp;
+extern lck_attr_t host_notify_lock_attr;
 
 void ipc_host_init(void)
 {
-	ipc_port_t	port;
-	int i;
+    ipc_port_t port;
+    int i;
 
-	lck_mtx_init(&realhost.lock, &host_notify_lock_grp, &host_notify_lock_attr);
+    lck_mtx_init(&realhost.lock, &host_notify_lock_grp, &host_notify_lock_attr);
 
-	/*
+    /*
 	 *	Allocate and set up the two host ports.
 	 */
-	port = ipc_port_alloc_kernel();
-	if (port == IP_NULL)
-		panic("ipc_host_init");
+    port = ipc_port_alloc_kernel();
+    if (port == IP_NULL)
+        panic("ipc_host_init");
 
-	ipc_kobject_set(port, (ipc_kobject_t) &realhost, IKOT_HOST_SECURITY);
-	kernel_set_special_port(&realhost, HOST_SECURITY_PORT,
-				ipc_port_make_send(port));
+    ipc_kobject_set(port, (ipc_kobject_t)&realhost, IKOT_HOST_SECURITY);
+    kernel_set_special_port(&realhost, HOST_SECURITY_PORT, ipc_port_make_send(port));
 
-	port = ipc_port_alloc_kernel();
-	if (port == IP_NULL)
-		panic("ipc_host_init");
+    port = ipc_port_alloc_kernel();
+    if (port == IP_NULL)
+        panic("ipc_host_init");
 
-	ipc_kobject_set(port, (ipc_kobject_t) &realhost, IKOT_HOST);
-	kernel_set_special_port(&realhost, HOST_PORT,
-				ipc_port_make_send(port));
+    ipc_kobject_set(port, (ipc_kobject_t)&realhost, IKOT_HOST);
+    kernel_set_special_port(&realhost, HOST_PORT, ipc_port_make_send(port));
 
-	port = ipc_port_alloc_kernel();
-	if (port == IP_NULL)
-		panic("ipc_host_init");
+    port = ipc_port_alloc_kernel();
+    if (port == IP_NULL)
+        panic("ipc_host_init");
 
-	ipc_kobject_set(port, (ipc_kobject_t) &realhost, IKOT_HOST_PRIV);
-	kernel_set_special_port(&realhost, HOST_PRIV_PORT,
-				ipc_port_make_send(port));
+    ipc_kobject_set(port, (ipc_kobject_t)&realhost, IKOT_HOST_PRIV);
+    kernel_set_special_port(&realhost, HOST_PRIV_PORT, ipc_port_make_send(port));
 
-	/* the rest of the special ports will be set up later */
+    /* the rest of the special ports will be set up later */
 
-	for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++) {
-			realhost.exc_actions[i].port = IP_NULL;
-		}/* for */
+    for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++) {
+        realhost.exc_actions[i].port = IP_NULL;
+    } /* for */
 
-	/*
+    /*
 	 *	Set up ipc for default processor set.
 	 */
-	ipc_pset_init(&pset0);
-	ipc_pset_enable(&pset0);
+    ipc_pset_init(&pset0);
+    ipc_pset_enable(&pset0);
 
-	/*
+    /*
 	 *	And for master processor
 	 */
-	ipc_processor_init(master_processor);
-	ipc_processor_enable(master_processor);
+    ipc_processor_init(master_processor);
+    ipc_processor_enable(master_processor);
 }
 
 /*
@@ -156,16 +151,14 @@ void ipc_host_init(void)
  *		or other errors.
  */
 
-mach_port_name_t
-host_self_trap(
-	__unused struct host_self_trap_args *args)
+mach_port_name_t host_self_trap(__unused struct host_self_trap_args *args)
 {
-	ipc_port_t sright;
-	mach_port_name_t name;
+    ipc_port_t sright;
+    mach_port_name_t name;
 
-	sright = ipc_port_copy_send(current_task()->itk_host);
-	name = ipc_port_copyout_send(sright, current_space());
-	return name;
+    sright = ipc_port_copy_send(current_task()->itk_host);
+    name = ipc_port_copyout_send(sright, current_space());
+    return name;
 }
 
 /*
@@ -174,16 +167,14 @@ host_self_trap(
  *	Initialize ipc access to processor by allocating port.
  */
 
-void
-ipc_processor_init(
-	processor_t	processor)
+void ipc_processor_init(processor_t processor)
 {
-	ipc_port_t	port;
+    ipc_port_t port;
 
-	port = ipc_port_alloc_kernel();
-	if (port == IP_NULL)
-		panic("ipc_processor_init");
-	processor->processor_self = port;
+    port = ipc_port_alloc_kernel();
+    if (port == IP_NULL)
+        panic("ipc_processor_init");
+    processor->processor_self = port;
 }
 
 /*
@@ -191,37 +182,33 @@ ipc_processor_init(
  *
  *	Enable ipc control of processor by setting port object.
  */
-void
-ipc_processor_enable(
-	processor_t	processor)
+void ipc_processor_enable(processor_t processor)
 {
-	ipc_port_t	myport;
+    ipc_port_t myport;
 
-	myport = processor->processor_self;
-	ipc_kobject_set(myport, (ipc_kobject_t) processor, IKOT_PROCESSOR);
+    myport = processor->processor_self;
+    ipc_kobject_set(myport, (ipc_kobject_t)processor, IKOT_PROCESSOR);
 }
-	
+
 /*
  *	ipc_pset_init:
  *
  *	Initialize ipc control of a processor set by allocating its ports.
  */
 
-void
-ipc_pset_init(
-	processor_set_t		pset)
+void ipc_pset_init(processor_set_t pset)
 {
-	ipc_port_t	port;
+    ipc_port_t port;
 
-	port = ipc_port_alloc_kernel();
-	if (port == IP_NULL)
-		panic("ipc_pset_init");
-	pset->pset_self = port;
+    port = ipc_port_alloc_kernel();
+    if (port == IP_NULL)
+        panic("ipc_pset_init");
+    pset->pset_self = port;
 
-	port = ipc_port_alloc_kernel();
-	if (port == IP_NULL)
-		panic("ipc_pset_init");
-	pset->pset_name_self = port;
+    port = ipc_port_alloc_kernel();
+    if (port == IP_NULL)
+        panic("ipc_pset_init");
+    pset->pset_name_self = port;
 }
 
 /*
@@ -229,12 +216,10 @@ ipc_pset_init(
  *
  *	Enable ipc access to a processor set.
  */
-void
-ipc_pset_enable(
-	processor_set_t		pset)
+void ipc_pset_enable(processor_set_t pset)
 {
-	ipc_kobject_set(pset->pset_self, (ipc_kobject_t) pset, IKOT_PSET);
-	ipc_kobject_set(pset->pset_name_self, (ipc_kobject_t) pset, IKOT_PSET_NAME);
+    ipc_kobject_set(pset->pset_self, (ipc_kobject_t)pset, IKOT_PSET);
+    ipc_kobject_set(pset->pset_name_self, (ipc_kobject_t)pset, IKOT_PSET_NAME);
 }
 
 /*
@@ -242,17 +227,14 @@ ipc_pset_enable(
  *
  *	Return ports for manipulating default_processor set.
  */
-kern_return_t
-processor_set_default(
-	host_t			host,
-	processor_set_t		*pset)
+kern_return_t processor_set_default(host_t host, processor_set_t *pset)
 {
-	if (host == HOST_NULL)
-		return(KERN_INVALID_ARGUMENT);
+    if (host == HOST_NULL)
+        return (KERN_INVALID_ARGUMENT);
 
-	*pset = &pset0;
+    *pset = &pset0;
 
-	return (KERN_SUCCESS);
+    return (KERN_SUCCESS);
 }
 
 /*
@@ -264,23 +246,19 @@ processor_set_default(
  *		Nothing locked.
  */
 
-host_t
-convert_port_to_host(
-	ipc_port_t	port)
+host_t convert_port_to_host(ipc_port_t port)
 {
-	host_t host = HOST_NULL;
+    host_t host = HOST_NULL;
 
-	if (IP_VALID(port)) {
-		ip_lock(port);
-		if (ip_active(port) &&
-		    ((ip_kotype(port) == IKOT_HOST) ||
-		     (ip_kotype(port) == IKOT_HOST_PRIV) 
-		     ))
-			host = (host_t) port->ip_kobject;
-		ip_unlock(port);
-	}
+    if (IP_VALID(port)) {
+        ip_lock(port);
+        if (ip_active(port) &&
+            ((ip_kotype(port) == IKOT_HOST) || (ip_kotype(port) == IKOT_HOST_PRIV)))
+            host = (host_t)port->ip_kobject;
+        ip_unlock(port);
+    }
 
-	return host;
+    return host;
 }
 
 /*
@@ -292,21 +270,18 @@ convert_port_to_host(
  *		Nothing locked.
  */
 
-host_t
-convert_port_to_host_priv(
-	ipc_port_t	port)
+host_t convert_port_to_host_priv(ipc_port_t port)
 {
-	host_t host = HOST_NULL;
+    host_t host = HOST_NULL;
 
-	if (IP_VALID(port)) {
-		ip_lock(port);
-		if (ip_active(port) &&
-		    (ip_kotype(port) == IKOT_HOST_PRIV))
-			host = (host_t) port->ip_kobject;
-		ip_unlock(port);
-	}
+    if (IP_VALID(port)) {
+        ip_lock(port);
+        if (ip_active(port) && (ip_kotype(port) == IKOT_HOST_PRIV))
+            host = (host_t)port->ip_kobject;
+        ip_unlock(port);
+    }
 
-	return host;
+    return host;
 }
 
 /*
@@ -319,21 +294,18 @@ convert_port_to_host_priv(
  *		Nothing locked.
  */
 
-processor_t
-convert_port_to_processor(
-	ipc_port_t	port)
+processor_t convert_port_to_processor(ipc_port_t port)
 {
-	processor_t processor = PROCESSOR_NULL;
+    processor_t processor = PROCESSOR_NULL;
 
-	if (IP_VALID(port)) {
-		ip_lock(port);
-		if (ip_active(port) &&
-		    (ip_kotype(port) == IKOT_PROCESSOR))
-			processor = (processor_t) port->ip_kobject;
-		ip_unlock(port);
-	}
+    if (IP_VALID(port)) {
+        ip_lock(port);
+        if (ip_active(port) && (ip_kotype(port) == IKOT_PROCESSOR))
+            processor = (processor_t)port->ip_kobject;
+        ip_unlock(port);
+    }
 
-	return processor;
+    return processor;
 }
 
 /*
@@ -346,20 +318,18 @@ convert_port_to_processor(
  *		Nothing locked.
  */
 
-processor_set_t
-convert_port_to_pset(
-	ipc_port_t	port)
+processor_set_t convert_port_to_pset(ipc_port_t port)
 {
-	boolean_t r;
-	processor_set_t pset = PROCESSOR_SET_NULL;
+    boolean_t r;
+    processor_set_t pset = PROCESSOR_SET_NULL;
 
-	r = FALSE;
-	while (!r && IP_VALID(port)) {
-		ip_lock(port);
-		r = ref_pset_port_locked(port, FALSE, &pset);
-		/* port unlocked */
-	}
-	return pset;
+    r = FALSE;
+    while (!r && IP_VALID(port)) {
+        ip_lock(port);
+        r = ref_pset_port_locked(port, FALSE, &pset);
+        /* port unlocked */
+    }
+    return pset;
 }
 
 /*
@@ -372,38 +342,34 @@ convert_port_to_pset(
  *		Nothing locked.
  */
 
-processor_set_name_t
-convert_port_to_pset_name(
-	ipc_port_t	port)
+processor_set_name_t convert_port_to_pset_name(ipc_port_t port)
 {
-	boolean_t r;
-	processor_set_t pset = PROCESSOR_SET_NULL;
+    boolean_t r;
+    processor_set_t pset = PROCESSOR_SET_NULL;
 
-	r = FALSE;
-	while (!r && IP_VALID(port)) {
-		ip_lock(port);
-		r = ref_pset_port_locked(port, TRUE, &pset);
-		/* port unlocked */
-	}
-	return pset;
+    r = FALSE;
+    while (!r && IP_VALID(port)) {
+        ip_lock(port);
+        r = ref_pset_port_locked(port, TRUE, &pset);
+        /* port unlocked */
+    }
+    return pset;
 }
 
-boolean_t
-ref_pset_port_locked(ipc_port_t port, boolean_t matchn, processor_set_t *ppset)
+boolean_t ref_pset_port_locked(ipc_port_t port, boolean_t matchn, processor_set_t *ppset)
 {
-	processor_set_t pset;
+    processor_set_t pset;
 
-	pset = PROCESSOR_SET_NULL;
-	if (ip_active(port) &&
-		((ip_kotype(port) == IKOT_PSET) ||
-			(matchn && (ip_kotype(port) == IKOT_PSET_NAME)))) {
-		pset = (processor_set_t) port->ip_kobject;
-	}
+    pset = PROCESSOR_SET_NULL;
+    if (ip_active(port) &&
+        ((ip_kotype(port) == IKOT_PSET) || (matchn && (ip_kotype(port) == IKOT_PSET_NAME)))) {
+        pset = (processor_set_t)port->ip_kobject;
+    }
 
-	*ppset = pset;
-	ip_unlock(port);
+    *ppset = pset;
+    ip_unlock(port);
 
-	return (TRUE);
+    return (TRUE);
 }
 
 /*
@@ -415,14 +381,12 @@ ref_pset_port_locked(ipc_port_t port, boolean_t matchn, processor_set_t *ppset)
  *		Nothing locked.
  */
 
-ipc_port_t
-convert_host_to_port(
-	host_t		host)
+ipc_port_t convert_host_to_port(host_t host)
 {
-	ipc_port_t port;
+    ipc_port_t port;
 
-	host_get_host_port(host, &port);
-	return port;
+    host_get_host_port(host, &port);
+    return port;
 }
 
 /*
@@ -435,15 +399,13 @@ convert_host_to_port(
  *		Nothing locked.
  */
 
-ipc_port_t
-convert_processor_to_port(
-	processor_t		processor)
+ipc_port_t convert_processor_to_port(processor_t processor)
 {
-	ipc_port_t port = processor->processor_self;
+    ipc_port_t port = processor->processor_self;
 
-	if (port != IP_NULL)
-		port = ipc_port_make_send(port);
-	return port;
+    if (port != IP_NULL)
+        port = ipc_port_make_send(port);
+    return port;
 }
 
 /*
@@ -456,16 +418,14 @@ convert_processor_to_port(
  *		Nothing locked.
  */
 
-ipc_port_t
-convert_pset_to_port(
-	processor_set_t		pset)
+ipc_port_t convert_pset_to_port(processor_set_t pset)
 {
-	ipc_port_t port = pset->pset_self;
+    ipc_port_t port = pset->pset_self;
 
-	if (port != IP_NULL)
-		port = ipc_port_make_send(port);
+    if (port != IP_NULL)
+        port = ipc_port_make_send(port);
 
-	return port;
+    return port;
 }
 
 /*
@@ -478,16 +438,14 @@ convert_pset_to_port(
  *		Nothing locked.
  */
 
-ipc_port_t
-convert_pset_name_to_port(
-	processor_set_name_t		pset)
+ipc_port_t convert_pset_name_to_port(processor_set_name_t pset)
 {
-	ipc_port_t port = pset->pset_name_self;
+    ipc_port_t port = pset->pset_name_self;
 
-	if (port != IP_NULL)
-		port = ipc_port_make_send(port);
+    if (port != IP_NULL)
+        port = ipc_port_make_send(port);
 
-	return port;
+    return port;
 }
 
 /*
@@ -499,21 +457,18 @@ convert_pset_name_to_port(
  *		Nothing locked.
  */
 
-host_t
-convert_port_to_host_security(
-	ipc_port_t port)
+host_t convert_port_to_host_security(ipc_port_t port)
 {
-	host_t host = HOST_NULL;
+    host_t host = HOST_NULL;
 
-	if (IP_VALID(port)) {
-		ip_lock(port);
-		if (ip_active(port) &&
-		    (ip_kotype(port) == IKOT_HOST_SECURITY))
-			host = (host_t) port->ip_kobject;
-		ip_unlock(port);
-	}
+    if (IP_VALID(port)) {
+        ip_lock(port);
+        if (ip_active(port) && (ip_kotype(port) == IKOT_HOST_SECURITY))
+            host = (host_t)port->ip_kobject;
+        ip_unlock(port);
+    }
 
-	return host;
+    return host;
 }
 
 /*
@@ -532,65 +487,60 @@ convert_port_to_host_security(
  *					Illegal mask bit set.
  *					Illegal exception behavior
  */
-kern_return_t
-host_set_exception_ports(
-	host_priv_t				host_priv,
-	exception_mask_t		exception_mask,
-	ipc_port_t			new_port,
-	exception_behavior_t		new_behavior,
-	thread_state_flavor_t		new_flavor)
+kern_return_t host_set_exception_ports(host_priv_t host_priv, exception_mask_t exception_mask,
+                                       ipc_port_t new_port, exception_behavior_t new_behavior,
+                                       thread_state_flavor_t new_flavor)
 {
-	register int	i;
-	ipc_port_t	old_port[EXC_TYPES_COUNT];
+    register int i;
+    ipc_port_t old_port[EXC_TYPES_COUNT];
 
-	if (host_priv == HOST_PRIV_NULL) {
-		return KERN_INVALID_ARGUMENT;
-	}
+    if (host_priv == HOST_PRIV_NULL) {
+        return KERN_INVALID_ARGUMENT;
+    }
 
-	assert(host_priv == &realhost);
+    assert(host_priv == &realhost);
 
-	if (exception_mask & ~EXC_MASK_VALID) {
-		return KERN_INVALID_ARGUMENT;
-	}
+    if (exception_mask & ~EXC_MASK_VALID) {
+        return KERN_INVALID_ARGUMENT;
+    }
 
-	if (IP_VALID(new_port)) {
-		switch (new_behavior & ~MACH_EXCEPTION_CODES) {
-		case EXCEPTION_DEFAULT:
-		case EXCEPTION_STATE:
-		case EXCEPTION_STATE_IDENTITY:
-			break;
-		default:
-			return KERN_INVALID_ARGUMENT;
-		}
-	}
-	/* Cannot easily check "new_flavor", but that just means that
+    if (IP_VALID(new_port)) {
+        switch (new_behavior & ~MACH_EXCEPTION_CODES) {
+        case EXCEPTION_DEFAULT:
+        case EXCEPTION_STATE:
+        case EXCEPTION_STATE_IDENTITY:
+            break;
+        default:
+            return KERN_INVALID_ARGUMENT;
+        }
+    }
+    /* Cannot easily check "new_flavor", but that just means that
 	 * the flavor in the generated exception message might be garbage:
 	 * GIGO
 	 */
-	host_lock(host_priv);
+    host_lock(host_priv);
 
-	for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++) {
-		if (exception_mask & (1 << i)) {
-			old_port[i] = host_priv->exc_actions[i].port;
-			host_priv->exc_actions[i].port =
-				ipc_port_copy_send(new_port);
-			host_priv->exc_actions[i].behavior = new_behavior;
-			host_priv->exc_actions[i].flavor = new_flavor;
-		} else
-			old_port[i] = IP_NULL;
-	}/* for */
+    for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++) {
+        if (exception_mask & (1 << i)) {
+            old_port[i] = host_priv->exc_actions[i].port;
+            host_priv->exc_actions[i].port = ipc_port_copy_send(new_port);
+            host_priv->exc_actions[i].behavior = new_behavior;
+            host_priv->exc_actions[i].flavor = new_flavor;
+        } else
+            old_port[i] = IP_NULL;
+    } /* for */
 
-	/*
+    /*
 	 * Consume send rights without any lock held.
 	 */
-	host_unlock(host_priv);
-	for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++)
-		if (IP_VALID(old_port[i]))
-			ipc_port_release_send(old_port[i]);
-	if (IP_VALID(new_port))		 /* consume send right */
-		ipc_port_release_send(new_port);
+    host_unlock(host_priv);
+    for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++)
+        if (IP_VALID(old_port[i]))
+            ipc_port_release_send(old_port[i]);
+    if (IP_VALID(new_port)) /* consume send right */
+        ipc_port_release_send(new_port);
 
-        return KERN_SUCCESS;
+    return KERN_SUCCESS;
 }
 
 /*
@@ -611,153 +561,137 @@ host_set_exception_ports(
  *					Illegal mask bit set.
  *		KERN_FAILURE		The thread is dead.
  */
-kern_return_t
-host_get_exception_ports(
-	host_priv_t			host_priv,
-	exception_mask_t                exception_mask,
-	exception_mask_array_t		masks,
-	mach_msg_type_number_t		* CountCnt,
-	exception_port_array_t		ports,
-	exception_behavior_array_t      behaviors,
-	thread_state_flavor_array_t     flavors		)
+kern_return_t host_get_exception_ports(host_priv_t host_priv, exception_mask_t exception_mask,
+                                       exception_mask_array_t masks,
+                                       mach_msg_type_number_t *CountCnt,
+                                       exception_port_array_t ports,
+                                       exception_behavior_array_t behaviors,
+                                       thread_state_flavor_array_t flavors)
 {
-	unsigned int	i, j, count;
+    unsigned int i, j, count;
 
-	if (host_priv == HOST_PRIV_NULL)
-		return KERN_INVALID_ARGUMENT;
+    if (host_priv == HOST_PRIV_NULL)
+        return KERN_INVALID_ARGUMENT;
 
-	if (exception_mask & ~EXC_MASK_VALID) {
-		return KERN_INVALID_ARGUMENT;
-	}
+    if (exception_mask & ~EXC_MASK_VALID) {
+        return KERN_INVALID_ARGUMENT;
+    }
 
-	assert (host_priv == &realhost);
+    assert(host_priv == &realhost);
 
-	host_lock(host_priv);
+    host_lock(host_priv);
 
-	count = 0;
+    count = 0;
 
-	for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++) {
-		if (exception_mask & (1 << i)) {
-			for (j = 0; j < count; j++) {
-/*
+    for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++) {
+        if (exception_mask & (1 << i)) {
+            for (j = 0; j < count; j++) {
+                /*
  *				search for an identical entry, if found
  *				set corresponding mask for this exception.
  */
-				if (host_priv->exc_actions[i].port == ports[j] &&
-					host_priv->exc_actions[i].behavior == behaviors[j]
-				  && host_priv->exc_actions[i].flavor == flavors[j])
-				{
-					masks[j] |= (1 << i);
-					break;
-				}
-			}/* for */
-			if (j == count) {
-				masks[j] = (1 << i);
-				ports[j] =
-				  ipc_port_copy_send(host_priv->exc_actions[i].port);
-				behaviors[j] = host_priv->exc_actions[i].behavior;
-				flavors[j] = host_priv->exc_actions[i].flavor;
-				count++;
-				if (count > *CountCnt) {
-					break;
-				}
-			}
-		}
-	}/* for */
-	host_unlock(host_priv);
+                if (host_priv->exc_actions[i].port == ports[j] &&
+                    host_priv->exc_actions[i].behavior == behaviors[j] &&
+                    host_priv->exc_actions[i].flavor == flavors[j]) {
+                    masks[j] |= (1 << i);
+                    break;
+                }
+            } /* for */
+            if (j == count) {
+                masks[j] = (1 << i);
+                ports[j] = ipc_port_copy_send(host_priv->exc_actions[i].port);
+                behaviors[j] = host_priv->exc_actions[i].behavior;
+                flavors[j] = host_priv->exc_actions[i].flavor;
+                count++;
+                if (count > *CountCnt) {
+                    break;
+                }
+            }
+        }
+    } /* for */
+    host_unlock(host_priv);
 
-	*CountCnt = count;
-	return KERN_SUCCESS;
+    *CountCnt = count;
+    return KERN_SUCCESS;
 }
 
 kern_return_t
-host_swap_exception_ports(
-	host_priv_t				host_priv,
-	exception_mask_t		exception_mask,
-	ipc_port_t			new_port,
-	exception_behavior_t		new_behavior,
-	thread_state_flavor_t		new_flavor,
-	exception_mask_array_t		masks,
-	mach_msg_type_number_t		* CountCnt,
-	exception_port_array_t		ports,
-	exception_behavior_array_t      behaviors,
-	thread_state_flavor_array_t     flavors		)
+host_swap_exception_ports(host_priv_t host_priv, exception_mask_t exception_mask,
+                          ipc_port_t new_port, exception_behavior_t new_behavior,
+                          thread_state_flavor_t new_flavor, exception_mask_array_t masks,
+                          mach_msg_type_number_t *CountCnt, exception_port_array_t ports,
+                          exception_behavior_array_t behaviors, thread_state_flavor_array_t flavors)
 {
-	unsigned int	i,
-			j,
-			count;
-	ipc_port_t	old_port[EXC_TYPES_COUNT];
+    unsigned int i, j, count;
+    ipc_port_t old_port[EXC_TYPES_COUNT];
 
-	if (host_priv == HOST_PRIV_NULL)
-		return KERN_INVALID_ARGUMENT;
+    if (host_priv == HOST_PRIV_NULL)
+        return KERN_INVALID_ARGUMENT;
 
-	if (exception_mask & ~EXC_MASK_VALID) {
-		return KERN_INVALID_ARGUMENT;
-	}
+    if (exception_mask & ~EXC_MASK_VALID) {
+        return KERN_INVALID_ARGUMENT;
+    }
 
-	if (IP_VALID(new_port)) {
-		switch (new_behavior) {
-		case EXCEPTION_DEFAULT:
-		case EXCEPTION_STATE:
-		case EXCEPTION_STATE_IDENTITY:
-			break;
-		default:
-			return KERN_INVALID_ARGUMENT;
-		}
-	}
-	/* Cannot easily check "new_flavor", but that just means that
+    if (IP_VALID(new_port)) {
+        switch (new_behavior) {
+        case EXCEPTION_DEFAULT:
+        case EXCEPTION_STATE:
+        case EXCEPTION_STATE_IDENTITY:
+            break;
+        default:
+            return KERN_INVALID_ARGUMENT;
+        }
+    }
+    /* Cannot easily check "new_flavor", but that just means that
 	 * the flavor in the generated exception message might be garbage:
 	 * GIGO */
 
-	host_lock(host_priv);
+    host_lock(host_priv);
 
-	count = 0;
+    count = 0;
 
-	for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++) {
-		if (exception_mask & (1 << i)) {
-			for (j = 0; j < count; j++) {
-/*
+    for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++) {
+        if (exception_mask & (1 << i)) {
+            for (j = 0; j < count; j++) {
+                /*
  *				search for an identical entry, if found
  *				set corresponding mask for this exception.
  */
-				if (host_priv->exc_actions[i].port == ports[j] &&
-				  host_priv->exc_actions[i].behavior == behaviors[j]
-				  && host_priv->exc_actions[i].flavor == flavors[j])
-				{
-					masks[j] |= (1 << i);
-					break;
-				}
-			}/* for */
-			if (j == count) {
-				masks[j] = (1 << i);
-				ports[j] =
-				ipc_port_copy_send(host_priv->exc_actions[i].port);
-				behaviors[j] = host_priv->exc_actions[i].behavior;
-				flavors[j] = host_priv->exc_actions[i].flavor;
-				count++;
-			}
-			old_port[i] = host_priv->exc_actions[i].port;
-			host_priv->exc_actions[i].port =
-				ipc_port_copy_send(new_port);
-			host_priv->exc_actions[i].behavior = new_behavior;
-			host_priv->exc_actions[i].flavor = new_flavor;
-			if (count > *CountCnt) {
-				break;
-			}
-		} else
-			old_port[i] = IP_NULL;
-	}/* for */
-	host_unlock(host_priv);
+                if (host_priv->exc_actions[i].port == ports[j] &&
+                    host_priv->exc_actions[i].behavior == behaviors[j] &&
+                    host_priv->exc_actions[i].flavor == flavors[j]) {
+                    masks[j] |= (1 << i);
+                    break;
+                }
+            } /* for */
+            if (j == count) {
+                masks[j] = (1 << i);
+                ports[j] = ipc_port_copy_send(host_priv->exc_actions[i].port);
+                behaviors[j] = host_priv->exc_actions[i].behavior;
+                flavors[j] = host_priv->exc_actions[i].flavor;
+                count++;
+            }
+            old_port[i] = host_priv->exc_actions[i].port;
+            host_priv->exc_actions[i].port = ipc_port_copy_send(new_port);
+            host_priv->exc_actions[i].behavior = new_behavior;
+            host_priv->exc_actions[i].flavor = new_flavor;
+            if (count > *CountCnt) {
+                break;
+            }
+        } else
+            old_port[i] = IP_NULL;
+    } /* for */
+    host_unlock(host_priv);
 
-	/*
+    /*
 	 * Consume send rights without any lock held.
 	 */
-	for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++)
-		if (IP_VALID(old_port[i]))
-			ipc_port_release_send(old_port[i]);
-	if (IP_VALID(new_port))		 /* consume send right */
-		ipc_port_release_send(new_port);
-	*CountCnt = count;
+    for (i = FIRST_EXCEPTION; i < EXC_TYPES_COUNT; i++)
+        if (IP_VALID(old_port[i]))
+            ipc_port_release_send(old_port[i]);
+    if (IP_VALID(new_port)) /* consume send right */
+        ipc_port_release_send(new_port);
+    *CountCnt = count;
 
-	return KERN_SUCCESS;
+    return KERN_SUCCESS;
 }

@@ -40,14 +40,13 @@
 #include "kxld_util.h"
 
 static kern_return_t array_init(KXLDArray *array, size_t itemsize, u_int nitems);
-static KXLDArrayPool * pool_create(size_t capacity);
+static KXLDArrayPool *pool_create(size_t capacity);
 static void pool_destroy(KXLDArrayPool *pool, size_t capacity);
 static u_int reinit_pools(KXLDArray *array, u_int nitems);
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_array_init(KXLDArray *array, size_t itemsize, u_int nitems)
+kern_return_t kxld_array_init(KXLDArray *array, size_t itemsize, u_int nitems)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDArrayPool *dstpool = NULL, *srcpool = NULL, *tmp = NULL;
@@ -63,7 +62,7 @@ kxld_array_init(KXLDArray *array, size_t itemsize, u_int nitems)
         goto finish;
     }
 
-    require_action(itemsize, finish, rval=KERN_INVALID_ARGUMENT);
+    require_action(itemsize, finish, rval = KERN_INVALID_ARGUMENT);
 
     /* If the array has some pools, we need to see if there is enough space in
      * those pools to accomodate the requested size array.  If there isn't
@@ -74,9 +73,10 @@ kxld_array_init(KXLDArray *array, size_t itemsize, u_int nitems)
      */
     if (array->npools) {
         /* Update the array's maxitems based on the new itemsize */
-        array->pool_maxitems = (u_int) (array->pool_capacity / itemsize);
+        array->pool_maxitems = (u_int)(array->pool_capacity / itemsize);
         array->maxitems = 0;
-        STAILQ_FOREACH(srcpool, &array->pools, entries) {
+        STAILQ_FOREACH(srcpool, &array->pools, entries)
+        {
             array->maxitems += array->pool_maxitems;
         }
 
@@ -85,7 +85,8 @@ kxld_array_init(KXLDArray *array, size_t itemsize, u_int nitems)
          * update their internal nitems counts.
          */
         if (array->maxitems < nitems) {
-            STAILQ_FOREACH_SAFE(srcpool, &array->pools, entries, tmp) {
+            STAILQ_FOREACH_SAFE(srcpool, &array->pools, entries, tmp)
+            {
                 STAILQ_REMOVE(&array->pools, srcpool, kxld_array_pool, entries);
                 STAILQ_INSERT_TAIL(&srcpools, srcpool, entries);
             }
@@ -93,10 +94,10 @@ kxld_array_init(KXLDArray *array, size_t itemsize, u_int nitems)
             bzero(array, sizeof(*array));
         } else {
             nitems = reinit_pools(array, nitems);
-            require_action(nitems == 0, finish, rval=KERN_FAILURE);
+            require_action(nitems == 0, finish, rval = KERN_FAILURE);
         }
-    } 
-            
+    }
+
     array->itemsize = itemsize;
 
     /* If array->maxitems is zero, it means we are either rebuilding an array
@@ -111,21 +112,22 @@ kxld_array_init(KXLDArray *array, size_t itemsize, u_int nitems)
         require_noerr(rval, finish);
 
         dstpool = STAILQ_FIRST(&array->pools);
-        require_action(dstpool, finish, rval=KERN_FAILURE);
+        require_action(dstpool, finish, rval = KERN_FAILURE);
 
-        STAILQ_FOREACH_SAFE(srcpool, &srcpools, entries, tmp) {
+        STAILQ_FOREACH_SAFE(srcpool, &srcpools, entries, tmp)
+        {
             memcpy(dstpool->buffer + offset, srcpool->buffer, srcpool_capacity);
             offset += srcpool_capacity;
 
             STAILQ_REMOVE(&srcpools, srcpool, kxld_array_pool, entries);
             pool_destroy(srcpool, srcpool_capacity);
         }
-
     }
 
     rval = KERN_SUCCESS;
 finish:
-    if (rval) kxld_array_deinit(array);
+    if (rval)
+        kxld_array_deinit(array);
     return rval;
 }
 
@@ -134,33 +136,31 @@ finish:
 * zero or one pool.  Calling this on an array with more than one pool is an
 * error.
 *******************************************************************************/
-static kern_return_t
-array_init(KXLDArray *array, size_t itemsize, u_int nitems)
+static kern_return_t array_init(KXLDArray *array, size_t itemsize, u_int nitems)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDArrayPool *pool = NULL;
-    
-    require_action(itemsize, finish, rval=KERN_INVALID_ARGUMENT);
-    require_action(array->npools < 2, finish, rval=KERN_INVALID_ARGUMENT);
- 
+
+    require_action(itemsize, finish, rval = KERN_INVALID_ARGUMENT);
+    require_action(array->npools < 2, finish, rval = KERN_INVALID_ARGUMENT);
+
     array->itemsize = itemsize;
 
     pool = STAILQ_FIRST(&array->pools);
     if (pool) {
-        require_action(itemsize * nitems < array->pool_capacity,
-            finish, rval=KERN_FAILURE);
-        require_action(array->npools == 1, finish, rval=KERN_FAILURE);
+        require_action(itemsize * nitems < array->pool_capacity, finish, rval = KERN_FAILURE);
+        require_action(array->npools == 1, finish, rval = KERN_FAILURE);
         bzero(pool->buffer, array->pool_capacity);
     } else {
         array->pool_capacity = round_page(array->itemsize * nitems);
 
         pool = pool_create(array->pool_capacity);
-        require_action(pool, finish, rval=KERN_RESOURCE_SHORTAGE);
+        require_action(pool, finish, rval = KERN_RESOURCE_SHORTAGE);
         STAILQ_INSERT_HEAD(&array->pools, pool, entries);
     }
     pool->nitems = nitems;
 
-    array->pool_maxitems = (u_int) (array->pool_capacity / array->itemsize);
+    array->pool_maxitems = (u_int)(array->pool_capacity / array->itemsize);
     array->maxitems = array->pool_maxitems;
     array->nitems = nitems;
     array->npools = 1;
@@ -172,8 +172,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static KXLDArrayPool *
-pool_create(size_t capacity)
+static KXLDArrayPool *pool_create(size_t capacity)
 {
     KXLDArrayPool *pool = NULL, *rval = NULL;
 
@@ -188,25 +187,25 @@ pool_create(size_t capacity)
     pool = NULL;
 
 finish:
-    if (pool) pool_destroy(pool, capacity);
+    if (pool)
+        pool_destroy(pool, capacity);
     return rval;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-static void
-pool_destroy(KXLDArrayPool *pool, size_t capacity)
+static void pool_destroy(KXLDArrayPool *pool, size_t capacity)
 {
     if (pool) {
-        if (pool->buffer) kxld_page_free(pool->buffer, capacity);
+        if (pool->buffer)
+            kxld_page_free(pool->buffer, capacity);
         kxld_free(pool, sizeof(*pool));
     }
 }
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_array_copy(KXLDArray *dstarray, const KXLDArray *srcarray)
+kern_return_t kxld_array_copy(KXLDArray *dstarray, const KXLDArray *srcarray)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDArrayPool *dstpool = NULL, *srcpool = NULL;
@@ -232,10 +231,11 @@ kxld_array_copy(KXLDArray *dstarray, const KXLDArray *srcarray)
     require_noerr(rval, finish);
 
     dstpool = STAILQ_FIRST(&dstarray->pools);
-    require_action(dstpool, finish, rval=KERN_FAILURE);
+    require_action(dstpool, finish, rval = KERN_FAILURE);
 
     /* Copy the data from the source pools to the single destination pool. */
-    STAILQ_FOREACH(srcpool, &srcarray->pools, entries) {
+    STAILQ_FOREACH(srcpool, &srcarray->pools, entries)
+    {
         copysize = srcpool->nitems * srcarray->itemsize;
         memcpy(dstpool->buffer + offset, srcpool->buffer, copysize);
         offset += copysize;
@@ -248,13 +248,13 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-void 
-kxld_array_reset(KXLDArray *array)
+void kxld_array_reset(KXLDArray *array)
 {
     KXLDArrayPool *pool = NULL;
 
     if (array) {
-        STAILQ_FOREACH(pool, &array->pools, entries) {
+        STAILQ_FOREACH(pool, &array->pools, entries)
+        {
             pool->nitems = 0;
         }
         array->nitems = 0;
@@ -263,14 +263,14 @@ kxld_array_reset(KXLDArray *array)
 
 /*******************************************************************************
 *******************************************************************************/
-void 
-kxld_array_clear(KXLDArray *array)
+void kxld_array_clear(KXLDArray *array)
 {
     KXLDArrayPool *pool = NULL;
 
     if (array) {
         kxld_array_reset(array);
-        STAILQ_FOREACH(pool, &array->pools, entries) {
+        STAILQ_FOREACH(pool, &array->pools, entries)
+        {
             bzero(pool->buffer, array->pool_capacity);
         }
     }
@@ -278,13 +278,13 @@ kxld_array_clear(KXLDArray *array)
 
 /*******************************************************************************
 *******************************************************************************/
-void 
-kxld_array_deinit(KXLDArray *array)
+void kxld_array_deinit(KXLDArray *array)
 {
     KXLDArrayPool *pool = NULL, *tmp = NULL;
 
     if (array) {
-        STAILQ_FOREACH_SAFE(pool, &array->pools, entries, tmp) {
+        STAILQ_FOREACH_SAFE(pool, &array->pools, entries, tmp)
+        {
             STAILQ_REMOVE(&array->pools, pool, kxld_array_pool, entries);
             pool_destroy(pool, array->pool_capacity);
         }
@@ -294,22 +294,23 @@ kxld_array_deinit(KXLDArray *array)
 
 /*******************************************************************************
 *******************************************************************************/
-void *
-kxld_array_get_item(const KXLDArray *array, u_int idx)
+void *kxld_array_get_item(const KXLDArray *array, u_int idx)
 {
     KXLDArrayPool *pool = NULL;
     void *item = NULL;
 
     check(array);
 
-    if (idx >= array->nitems) goto finish;
+    if (idx >= array->nitems)
+        goto finish;
 
-    STAILQ_FOREACH(pool, &array->pools, entries) {
+    STAILQ_FOREACH(pool, &array->pools, entries)
+    {
         if (idx < pool->nitems) {
-            item = (void *) (pool->buffer + (array->itemsize * idx));
+            item = (void *)(pool->buffer + (array->itemsize * idx));
             break;
         }
-            
+
         idx -= array->pool_maxitems;
     }
 
@@ -319,22 +320,23 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-void *
-kxld_array_get_slot(const KXLDArray *array, u_int idx)
+void *kxld_array_get_slot(const KXLDArray *array, u_int idx)
 {
     KXLDArrayPool *pool = NULL;
     void *item = NULL;
 
     check(array);
 
-    if (idx >= array->maxitems) goto finish;
+    if (idx >= array->maxitems)
+        goto finish;
 
-    STAILQ_FOREACH(pool, &array->pools, entries) {
+    STAILQ_FOREACH(pool, &array->pools, entries)
+    {
         if (idx < array->pool_maxitems) {
-            item = (void *) (pool->buffer + (array->itemsize * idx));
+            item = (void *)(pool->buffer + (array->itemsize * idx));
             break;
         }
-            
+
         idx -= array->pool_maxitems;
     }
 
@@ -344,9 +346,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_array_get_index(const KXLDArray *array, const void *item, u_int *_idx)
-{ 
+kern_return_t kxld_array_get_index(const KXLDArray *array, const void *item, u_int *_idx)
+{
     kern_return_t rval = KERN_FAILURE;
     KXLDArrayPool *pool = NULL;
     u_long diff = 0;
@@ -360,10 +361,11 @@ kxld_array_get_index(const KXLDArray *array, const void *item, u_int *_idx)
 
     it = item;
 
-    STAILQ_FOREACH(pool, &array->pools, entries) {
+    STAILQ_FOREACH(pool, &array->pools, entries)
+    {
         if (pool->buffer <= it && it < pool->buffer + array->pool_capacity) {
             diff = it - pool->buffer;
-            idx = (u_int) (diff / array->itemsize);
+            idx = (u_int)(diff / array->itemsize);
 
             idx += base_idx;
             *_idx = idx;
@@ -382,8 +384,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_array_resize(KXLDArray *array, u_int nitems)
+kern_return_t kxld_array_resize(KXLDArray *array, u_int nitems)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDArrayPool *pool = NULL;
@@ -392,7 +393,7 @@ kxld_array_resize(KXLDArray *array, u_int nitems)
 
     while (nitems > array->maxitems) {
         pool = pool_create(array->pool_capacity);
-        require_action(pool, finish, rval=KERN_FAILURE);
+        require_action(pool, finish, rval = KERN_FAILURE);
 
         STAILQ_INSERT_TAIL(&array->pools, pool, entries);
 
@@ -401,7 +402,7 @@ kxld_array_resize(KXLDArray *array, u_int nitems)
     }
 
     nitems = reinit_pools(array, nitems);
-    require_action(nitems == 0, finish, rval=KERN_FAILURE);
+    require_action(nitems == 0, finish, rval = KERN_FAILURE);
 
     rval = KERN_SUCCESS;
 finish:
@@ -413,8 +414,7 @@ finish:
 * is enough space for all items, and the number of additional items needed
 * if there is not enough space.
 *******************************************************************************/
-static u_int
-reinit_pools(KXLDArray *array, u_int nitems)
+static u_int reinit_pools(KXLDArray *array, u_int nitems)
 {
     KXLDArrayPool *pool = NULL;
     u_int pool_nitems = 0;
@@ -422,7 +422,8 @@ reinit_pools(KXLDArray *array, u_int nitems)
     /* Set the number of items for each pool */
 
     pool_nitems = nitems;
-    STAILQ_FOREACH(pool, &array->pools, entries) {
+    STAILQ_FOREACH(pool, &array->pools, entries)
+    {
         if (pool_nitems > array->pool_maxitems) {
             pool->nitems = array->pool_maxitems;
             pool_nitems -= array->pool_maxitems;
@@ -438,8 +439,7 @@ reinit_pools(KXLDArray *array, u_int nitems)
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_array_remove(KXLDArray *array, u_int idx)
+kern_return_t kxld_array_remove(KXLDArray *array, u_int idx)
 {
     kern_return_t rval = KERN_FAILURE;
     KXLDArrayPool *pool = NULL;
@@ -457,11 +457,11 @@ kxld_array_remove(KXLDArray *array, u_int idx)
     /* We only support removing an item if all the items are contained in a
      * single pool (for now).
      */
-    require_action(array->npools < 2 || array->nitems < array->pool_maxitems, 
-        finish, rval=KERN_NOT_SUPPORTED);
+    require_action(array->npools < 2 || array->nitems < array->pool_maxitems, finish,
+                   rval = KERN_NOT_SUPPORTED);
 
     pool = STAILQ_FIRST(&array->pools);
-    require_action(pool, finish, rval=KERN_FAILURE);
+    require_action(pool, finish, rval = KERN_FAILURE);
 
     dst = pool->buffer;
     dst += idx * array->itemsize;
@@ -474,7 +474,7 @@ kxld_array_remove(KXLDArray *array, u_int idx)
 
     --pool->nitems;
     --array->nitems;
- 
+
     dst = pool->buffer;
     dst += pool->nitems * array->itemsize;
     bzero(dst, array->itemsize);
@@ -483,4 +483,3 @@ kxld_array_remove(KXLDArray *array, u_int idx)
 finish:
     return rval;
 }
-

@@ -69,95 +69,87 @@
 #include <netinet/in_systm.h>
 #include <netinet/ip.h>
 #if INET6
-#include <netinet/ip6.h>
+    #include <netinet/ip6.h>
 #endif
 
 #include <netinet/ip_ecn.h>
 #if INET6
-#include <netinet6/ip6_ecn.h>
+    #include <netinet6/ip6_ecn.h>
 #endif
 
 /*
  * modify outer ECN (TOS) field on ingress operation (tunnel encapsulation).
  */
-void
-ip_ecn_ingress(mode, outer, inner)
-	int mode;
-	u_int8_t *outer;
-	const u_int8_t *inner;
+void ip_ecn_ingress(mode, outer, inner) int mode;
+u_int8_t *outer;
+const u_int8_t *inner;
 {
-	if (!outer || !inner)
-		panic("NULL pointer passed to ip_ecn_ingress");
+    if (!outer || !inner)
+        panic("NULL pointer passed to ip_ecn_ingress");
 
-	*outer = *inner;
-	switch (mode) {
-	case ECN_ALLOWED:		/* ECN allowed */
-		*outer &= ~IPTOS_CE;
-		break;
-	case ECN_FORBIDDEN:		/* ECN forbidden */
-		*outer &= ~(IPTOS_ECT | IPTOS_CE);
-		break;
-	case ECN_NOCARE:	/* no consideration to ECN */
-		break;
-	}
+    *outer = *inner;
+    switch (mode) {
+    case ECN_ALLOWED: /* ECN allowed */
+        *outer &= ~IPTOS_CE;
+        break;
+    case ECN_FORBIDDEN: /* ECN forbidden */
+        *outer &= ~(IPTOS_ECT | IPTOS_CE);
+        break;
+    case ECN_NOCARE: /* no consideration to ECN */
+        break;
+    }
 }
 
 /*
  * modify inner ECN (TOS) field on egress operation (tunnel decapsulation).
  */
-void
-ip_ecn_egress(mode, outer, inner)
-	int mode;
-	const u_int8_t *outer;
-	u_int8_t *inner;
+void ip_ecn_egress(mode, outer, inner) int mode;
+const u_int8_t *outer;
+u_int8_t *inner;
 {
-	if (!outer || !inner)
-		panic("NULL pointer passed to ip_ecn_egress");
+    if (!outer || !inner)
+        panic("NULL pointer passed to ip_ecn_egress");
 
-	switch (mode) {
-	case ECN_ALLOWED:
-		if (*outer & IPTOS_CE)
-			*inner |= IPTOS_CE;
-		break;
-	case ECN_FORBIDDEN:		/* ECN forbidden */
-	case ECN_NOCARE:	/* no consideration to ECN */
-		break;
-	}
+    switch (mode) {
+    case ECN_ALLOWED:
+        if (*outer & IPTOS_CE)
+            *inner |= IPTOS_CE;
+        break;
+    case ECN_FORBIDDEN: /* ECN forbidden */
+    case ECN_NOCARE:    /* no consideration to ECN */
+        break;
+    }
 }
 
 #if INET6
-void
-ip6_ecn_ingress(mode, outer, inner)
-	int mode;
-	u_int32_t *outer;
-	const u_int32_t *inner;
+void ip6_ecn_ingress(mode, outer, inner) int mode;
+u_int32_t *outer;
+const u_int32_t *inner;
 {
-	u_int8_t outer8, inner8;
+    u_int8_t outer8, inner8;
 
-	if (!outer || !inner)
-		panic("NULL pointer passed to ip6_ecn_ingress");
+    if (!outer || !inner)
+        panic("NULL pointer passed to ip6_ecn_ingress");
 
-	inner8 = (ntohl(*inner) >> 20) & 0xff;
-	ip_ecn_ingress(mode, &outer8, &inner8);
-	*outer &= ~htonl(0xff << 20);
-	*outer |= htonl((u_int32_t)outer8 << 20);
+    inner8 = (ntohl(*inner) >> 20) & 0xff;
+    ip_ecn_ingress(mode, &outer8, &inner8);
+    *outer &= ~htonl(0xff << 20);
+    *outer |= htonl((u_int32_t)outer8 << 20);
 }
 
-void
-ip6_ecn_egress(mode, outer, inner)
-	int mode;
-	const u_int32_t *outer;
-	u_int32_t *inner;
+void ip6_ecn_egress(mode, outer, inner) int mode;
+const u_int32_t *outer;
+u_int32_t *inner;
 {
-	u_int8_t outer8, inner8;
+    u_int8_t outer8, inner8;
 
-	if (!outer || !inner)
-		panic("NULL pointer passed to ip6_ecn_egress");
+    if (!outer || !inner)
+        panic("NULL pointer passed to ip6_ecn_egress");
 
-	outer8 = (ntohl(*outer) >> 20) & 0xff;
-	inner8 = (ntohl(*inner) >> 20) & 0xff;
-	ip_ecn_egress(mode, &outer8, &inner8);
-	*inner &= ~htonl(0xff << 20);
-	*inner |= htonl((u_int32_t)inner8 << 20);
+    outer8 = (ntohl(*outer) >> 20) & 0xff;
+    inner8 = (ntohl(*inner) >> 20) & 0xff;
+    ip_ecn_egress(mode, &outer8, &inner8);
+    *inner &= ~htonl(0xff << 20);
+    *inner |= htonl((u_int32_t)inner8 << 20);
 }
 #endif

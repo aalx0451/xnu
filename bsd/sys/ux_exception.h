@@ -38,41 +38,41 @@
  *	Codes for Unix software exceptions under EXC_SOFTWARE.
  */
 
-#ifndef	_SYS_UX_EXCEPTION_H_
+#ifndef _SYS_UX_EXCEPTION_H_
 #define _SYS_UX_EXCEPTION_H_
 
 #include <sys/appleapiopts.h>
 
 #ifdef __APPLE_API_UNSTABLE
 
-#define EXC_UNIX_BAD_SYSCALL	0x10000		/* SIGSYS */
+    #define EXC_UNIX_BAD_SYSCALL 0x10000 /* SIGSYS */
 
-#define EXC_UNIX_BAD_PIPE	0x10001		/* SIGPIPE */
+    #define EXC_UNIX_BAD_PIPE 0x10001 /* SIGPIPE */
 
-#define EXC_UNIX_ABORT		0x10002		/* SIGABRT */
+    #define EXC_UNIX_ABORT 0x10002 /* SIGABRT */
 
 #endif /* __APPLE_API_UNSTABLE */
 
-#ifdef	KERNEL
-#ifdef __APPLE_API_PRIVATE
-/*
+#ifdef KERNEL
+    #ifdef __APPLE_API_PRIVATE
+        /*
  *	Kernel data structures for Unix exception handler.
  */
 
-#include <mach/port.h>
+        #include <mach/port.h>
 
-#if defined(__x86_64__)
-extern mach_port_t			ux_exception_port;
-#else
-extern mach_port_name_t			ux_exception_port;
-#endif /* __x86_64__ */
+        #if defined(__x86_64__)
+extern mach_port_t ux_exception_port;
+        #else
+extern mach_port_name_t ux_exception_port;
+        #endif /* __x86_64__ */
 
-boolean_t	machine_exception(int exception, mach_exception_code_t code, 
-			mach_exception_subcode_t subcode,
-			int *unix_signal, mach_exception_code_t *unix_code);
-void	ux_handler_init(void);
+boolean_t machine_exception(int exception, mach_exception_code_t code,
+                            mach_exception_subcode_t subcode, int *unix_signal,
+                            mach_exception_code_t *unix_code);
+void ux_handler_init(void);
 
-#endif /* __APPLE_API_PRIVATE */
-#endif /* KERNEL */
+    #endif /* __APPLE_API_PRIVATE */
+#endif     /* KERNEL */
 
-#endif	/* _SYS_UX_EXCEPTION_H_ */
+#endif /* _SYS_UX_EXCEPTION_H_ */

@@ -60,7 +60,7 @@
  * Kernel privilege checking interface.
  */
 #ifndef _SYS_PRIV_H_
-#define	_SYS_PRIV_H_
+#define _SYS_PRIV_H_
 
 /*
  * Privilege list, sorted loosely by kernel subsystem.
@@ -77,30 +77,30 @@
  * privileges, such as the ability to reboot, and then loosely by
  * subsystem, indicated by a subsystem name.
  */
-#define	PRIV_ADJTIME		1000	/* Set time adjustment. */
+#define PRIV_ADJTIME 1000 /* Set time adjustment. */
 
 /*
  * Virtual memory privileges.
  */
-#define	PRIV_VM_PRESSURE	6000	/* Check VM pressure. */
-#define	PRIV_VM_JETSAM	   	6001	/* Adjust jetsam configuration. */
+#define PRIV_VM_PRESSURE 6000 /* Check VM pressure. */
+#define PRIV_VM_JETSAM 6001   /* Adjust jetsam configuration. */
 
 /*
  * Network stack privileges.
  */
-#define	PRIV_NET_PRIVILEGED_TRAFFIC_CLASS	10000	/* Set SO_PRIVILEGED_TRAFFIC_CLASS. */ 
+#define PRIV_NET_PRIVILEGED_TRAFFIC_CLASS 10000 /* Set SO_PRIVILEGED_TRAFFIC_CLASS. */
 
 /*
  * IPv4 and IPv6 privileges.
  */
-#define	PRIV_NETINET_RESERVEDPORT	11000	/* Bind low port number. */
+#define PRIV_NETINET_RESERVEDPORT 11000 /* Bind low port number. */
 
 #ifdef KERNEL
-/*
+    /*
  * Privilege check interface.  No flags are currently defined for the API.
  */
-#include <sys/kauth.h>
-int	priv_check_cred(kauth_cred_t cred, int priv, int flags);
+    #include <sys/kauth.h>
+int priv_check_cred(kauth_cred_t cred, int priv, int flags);
 #endif
 
 #endif /* !_SYS_PRIV_H_ */

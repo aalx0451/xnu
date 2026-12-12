@@ -131,52 +131,64 @@
 #include <netinet6/ip6_var.h>
 
 #ifndef INT32_MAX
-#define INT32_MAX	0x7fffffffU
+    #define INT32_MAX 0x7fffffffU
 #endif
 
 struct randomtab {
-	const int	ru_bits; /* resulting bits */
-	const long	ru_out;	/* Time after wich will be reseeded */
-	const u_int32_t ru_max;	/* Uniq cycle, avoid blackjack prediction */
-	const u_int32_t ru_gen;	/* Starting generator */
-	const u_int32_t ru_n;	/* ru_n: prime, ru_n - 1: product of pfacts[] */
-	const u_int32_t ru_agen; /* determine ru_a as ru_agen^(2*rand) */
-	const u_int32_t ru_m;	/* ru_m = 2^x*3^y */
-	const u_int32_t pfacts[4];	/* factors of ru_n */
+    const int ru_bits;         /* resulting bits */
+    const long ru_out;         /* Time after wich will be reseeded */
+    const u_int32_t ru_max;    /* Uniq cycle, avoid blackjack prediction */
+    const u_int32_t ru_gen;    /* Starting generator */
+    const u_int32_t ru_n;      /* ru_n: prime, ru_n - 1: product of pfacts[] */
+    const u_int32_t ru_agen;   /* determine ru_a as ru_agen^(2*rand) */
+    const u_int32_t ru_m;      /* ru_m = 2^x*3^y */
+    const u_int32_t pfacts[4]; /* factors of ru_n */
 
-	u_int32_t ru_counter;
-	u_int32_t ru_msb;
+    u_int32_t ru_counter;
+    u_int32_t ru_msb;
 
-	u_int32_t ru_x;
-	u_int32_t ru_seed, ru_seed2;
-	u_int32_t ru_a, ru_b;
-	u_int32_t ru_g;
-	long ru_reseed;
+    u_int32_t ru_x;
+    u_int32_t ru_seed, ru_seed2;
+    u_int32_t ru_a, ru_b;
+    u_int32_t ru_g;
+    long ru_reseed;
 };
 
-static struct randomtab randomtab_32 = {
-	32,			/* resulting bits */
-	180,			/* Time after wich will be reseeded */
-	1000000000,		/* Uniq cycle, avoid blackjack prediction */
-	2,			/* Starting generator */
-	2147483629,		/* RU_N-1 = 2^2*3^2*59652323 */
-	7,			/* determine ru_a as RU_AGEN^(2*rand) */
-	1836660096,		/* RU_M = 2^7*3^15 - don't change */
-	{ 2, 3, 59652323, 0 },	/* factors of ru_n */
-	0, 0, 0, 0, 0, 0, 0, 0, 0
-};
+static struct randomtab randomtab_32 = {32,         /* resulting bits */
+                                        180,        /* Time after wich will be reseeded */
+                                        1000000000, /* Uniq cycle, avoid blackjack prediction */
+                                        2,          /* Starting generator */
+                                        2147483629, /* RU_N-1 = 2^2*3^2*59652323 */
+                                        7,          /* determine ru_a as RU_AGEN^(2*rand) */
+                                        1836660096, /* RU_M = 2^7*3^15 - don't change */
+                                        {2, 3, 59652323, 0}, /* factors of ru_n */
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0};
 
-static struct randomtab randomtab_20 = {
-	20,			/* resulting bits */
-	180,			/* Time after wich will be reseeded */
-	200000,			/* Uniq cycle, avoid blackjack prediction */
-	2,			/* Starting generator */
-	524269,			/* RU_N-1 = 2^2*3^2*14563 */
-	7,			/* determine ru_a as RU_AGEN^(2*rand) */
-	279936,			/* RU_M = 2^7*3^7 - don't change */
-	{ 2, 3, 14563, 0 },	/* factors of ru_n */
-	0, 0, 0, 0, 0, 0, 0, 0, 0
-};
+static struct randomtab randomtab_20 = {20,     /* resulting bits */
+                                        180,    /* Time after wich will be reseeded */
+                                        200000, /* Uniq cycle, avoid blackjack prediction */
+                                        2,      /* Starting generator */
+                                        524269, /* RU_N-1 = 2^2*3^2*14563 */
+                                        7,      /* determine ru_a as RU_AGEN^(2*rand) */
+                                        279936, /* RU_M = 2^7*3^7 - don't change */
+                                        {2, 3, 14563, 0}, /* factors of ru_n */
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0};
 
 static u_int32_t pmod(u_int32_t, u_int32_t, u_int32_t);
 static void initid(struct randomtab *);
@@ -186,22 +198,21 @@ static u_int32_t randomid(struct randomtab *);
  * Do a fast modular exponation, returned value will be in the range
  * of 0 - (mod-1)
  */
-static u_int32_t
-pmod(u_int32_t gen, u_int32_t expo, u_int32_t mod)
+static u_int32_t pmod(u_int32_t gen, u_int32_t expo, u_int32_t mod)
 {
-	u_int64_t s, t, u;
+    u_int64_t s, t, u;
 
-	s = 1;
-	t = gen;
-	u = expo;
+    s = 1;
+    t = gen;
+    u = expo;
 
-	while (u) {
-		if (u & 1)
-			s = (s * t) % mod;
-		u >>= 1;
-		t = (t * t) % mod;
-	}
-	return (s);
+    while (u) {
+        if (u & 1)
+            s = (s * t) % mod;
+        u >>= 1;
+        t = (t * t) % mod;
+    }
+    return (s);
 }
 
 /*
@@ -212,93 +223,88 @@ pmod(u_int32_t gen, u_int32_t expo, u_int32_t mod)
  * This function is called from id_randomid() when needed, an
  * application does not have to worry about it.
  */
-static void
-initid(struct randomtab *p)
+static void initid(struct randomtab *p)
 {
-	u_int32_t j, i;
-	int noprime = 1;
-	struct timeval timenow;
-	
-	getmicrotime(&timenow);
+    u_int32_t j, i;
+    int noprime = 1;
+    struct timeval timenow;
 
-	p->ru_x = random() % p->ru_m;
+    getmicrotime(&timenow);
 
-	/* (bits - 1) bits of random seed */
-	p->ru_seed = random() & (~0U >> (32 - p->ru_bits + 1));
-	p->ru_seed2 = random() & (~0U >> (32 - p->ru_bits + 1));
+    p->ru_x = random() % p->ru_m;
 
-	/* Determine the LCG we use */
-	p->ru_b = (random() & (~0U >> (32 - p->ru_bits))) | 1;
-	p->ru_a = pmod(p->ru_agen,
-	    (random() & (~0U >> (32 - p->ru_bits))) & (~1U), p->ru_m);
-	while (p->ru_b % 3 == 0)
-		p->ru_b += 2;
+    /* (bits - 1) bits of random seed */
+    p->ru_seed = random() & (~0U >> (32 - p->ru_bits + 1));
+    p->ru_seed2 = random() & (~0U >> (32 - p->ru_bits + 1));
 
-	j = random() % p->ru_n;
+    /* Determine the LCG we use */
+    p->ru_b = (random() & (~0U >> (32 - p->ru_bits))) | 1;
+    p->ru_a = pmod(p->ru_agen, (random() & (~0U >> (32 - p->ru_bits))) & (~1U), p->ru_m);
+    while (p->ru_b % 3 == 0)
+        p->ru_b += 2;
 
-	/*
+    j = random() % p->ru_n;
+
+    /*
 	 * Do a fast gcd(j, RU_N - 1), so we can find a j with
 	 * gcd(j, RU_N - 1) == 1, giving a new generator for
 	 * RU_GEN^j mod RU_N
 	 */
-	while (noprime) {
-		for (i = 0; p->pfacts[i] > 0; i++)
-			if (j % p->pfacts[i] == 0)
-				break;
+    while (noprime) {
+        for (i = 0; p->pfacts[i] > 0; i++)
+            if (j % p->pfacts[i] == 0)
+                break;
 
-		if (p->pfacts[i] == 0)
-			noprime = 0;
-		else
-			j = (j + 1) % p->ru_n;
-	}
+        if (p->pfacts[i] == 0)
+            noprime = 0;
+        else
+            j = (j + 1) % p->ru_n;
+    }
 
-	p->ru_g = pmod(p->ru_gen, j, p->ru_n);
-	p->ru_counter = 0;
+    p->ru_g = pmod(p->ru_gen, j, p->ru_n);
+    p->ru_counter = 0;
 
-	p->ru_reseed = timenow.tv_sec + p->ru_out;
-	p->ru_msb = p->ru_msb ? 0 : (1U << (p->ru_bits - 1));
+    p->ru_reseed = timenow.tv_sec + p->ru_out;
+    p->ru_msb = p->ru_msb ? 0 : (1U << (p->ru_bits - 1));
 }
 
-static u_int32_t
-randomid(struct randomtab *p)
+static u_int32_t randomid(struct randomtab *p)
 {
-	int i, n;
-	u_int32_t tmp;
-	struct timeval timenow;
+    int i, n;
+    u_int32_t tmp;
+    struct timeval timenow;
 
-	getmicrotime(&timenow);
+    getmicrotime(&timenow);
 
-	if (p->ru_counter >= p->ru_max || timenow.tv_sec > p->ru_reseed)
-		initid(p);
+    if (p->ru_counter >= p->ru_max || timenow.tv_sec > p->ru_reseed)
+        initid(p);
 
-	tmp = random();
+    tmp = random();
 
-	/* Skip a random number of ids */
-	n = tmp & 0x3; tmp = tmp >> 2;
-	if (p->ru_counter + n >= p->ru_max)
-		initid(p);
+    /* Skip a random number of ids */
+    n = tmp & 0x3;
+    tmp = tmp >> 2;
+    if (p->ru_counter + n >= p->ru_max)
+        initid(p);
 
-	for (i = 0; i <= n; i++) {
-		/* Linear Congruential Generator */
-		p->ru_x = (u_int32_t)((u_int64_t)p->ru_a * p->ru_x + p->ru_b) % p->ru_m;
-	}
+    for (i = 0; i <= n; i++) {
+        /* Linear Congruential Generator */
+        p->ru_x = (u_int32_t)((u_int64_t)p->ru_a * p->ru_x + p->ru_b) % p->ru_m;
+    }
 
-	p->ru_counter += i;
+    p->ru_counter += i;
 
-	return (p->ru_seed ^ pmod(p->ru_g, p->ru_seed2 ^ p->ru_x, p->ru_n)) |
-	    p->ru_msb;
+    return (p->ru_seed ^ pmod(p->ru_g, p->ru_seed2 ^ p->ru_x, p->ru_n)) | p->ru_msb;
 }
 
-u_int32_t
-ip6_randomid(void)
+u_int32_t ip6_randomid(void)
 {
 
-	return randomid(&randomtab_32);
+    return randomid(&randomtab_32);
 }
 
-u_int32_t
-ip6_randomflowlabel(void)
+u_int32_t ip6_randomflowlabel(void)
 {
 
-	return randomid(&randomtab_20) & 0xfffff;
+    return randomid(&randomtab_20) & 0xfffff;
 }

@@ -31,7 +31,6 @@
 
 #include <sys/cdefs.h>
 
-
 #include <mach/message.h>
 #include <mach/kern_return.h>
 #include <UserNotification/UNDTypes.h>
@@ -41,54 +40,37 @@ __BEGIN_DECLS
 /*
  * non blocking notice call.
  */
-kern_return_t
-KUNCUserNotificationDisplayNotice(
-	int		noticeTimeout,
-	unsigned	flags,
-	char		*iconPath,
-	char		*soundPath,
-	char		*localizationPath,
-	char		*alertHeader,
-	char		*alertMessage,
-	char		*defaultButtonTitle) __attribute__((deprecated));
+kern_return_t KUNCUserNotificationDisplayNotice(int noticeTimeout, unsigned flags, char *iconPath,
+                                                char *soundPath, char *localizationPath,
+                                                char *alertHeader, char *alertMessage,
+                                                char *defaultButtonTitle)
+    __attribute__((deprecated));
 
 /*
  * ***BLOCKING*** alert call, returned int value corresponds to the
  * pressed button, spin this off in a thread only, or expect your kext to block.
  */
-kern_return_t
-KUNCUserNotificationDisplayAlert(
-	int		alertTimeout,
-	unsigned	flags,
-	char		*iconPath,
-	char		*soundPath,
-	char		*localizationPath,
-	char		*alertHeader,
-	char		*alertMessage,
-	char 		*defaultButtonTitle,
-	char		*alternateButtonTitle,
-	char		*otherButtonTitle,
-	unsigned	*responseFlags) __attribute__((deprecated));
-
+kern_return_t KUNCUserNotificationDisplayAlert(int alertTimeout, unsigned flags, char *iconPath,
+                                               char *soundPath, char *localizationPath,
+                                               char *alertHeader, char *alertMessage,
+                                               char *defaultButtonTitle, char *alternateButtonTitle,
+                                               char *otherButtonTitle, unsigned *responseFlags)
+    __attribute__((deprecated));
 
 /*
  * Execute a userland executable with the given path, user and type
  */
- 
-#define kOpenApplicationPath 	0	/* essentially executes the path */
-#define kOpenPreferencePanel    1	/* runs the preferences with the foo.preference opened.  foo.preference must exist in /System/Library/Preferences */
-#define kOpenApplication	2	/* essentially runs /usr/bin/open on the passed in application name */
- 
- 
-#define kOpenAppAsRoot		0
-#define kOpenAppAsConsoleUser	1 
- 
-kern_return_t
-KUNCExecute(
-	char	*executionPath,
-	int	openAsUser,
-	int	pathExecutionType) __attribute__((deprecated));
 
+#define kOpenApplicationPath 0 /* essentially executes the path */
+#define kOpenPreferencePanel \
+    1 /* runs the preferences with the foo.preference opened.  foo.preference must exist in /System/Library/Preferences */
+#define kOpenApplication 2 /* essentially runs /usr/bin/open on the passed in application name */
+
+#define kOpenAppAsRoot 0
+#define kOpenAppAsConsoleUser 1
+
+kern_return_t KUNCExecute(char *executionPath, int openAsUser, int pathExecutionType)
+    __attribute__((deprecated));
 
 /* KUNC User Notification XML Keys
  *
@@ -196,23 +178,20 @@ typedef uintptr_t KUNCUserNotificationID;
  */
 
 enum {
-    kKUNCDefaultResponse	= 0,
-    kKUNCAlternateResponse	= 1,
-    kKUNCOtherResponse		= 2,
-    kKUNCCancelResponse		= 3
+    kKUNCDefaultResponse = 0,
+    kKUNCAlternateResponse = 1,
+    kKUNCOtherResponse = 2,
+    kKUNCCancelResponse = 3
 };
 
-#define KUNCCheckBoxChecked(i)	(1 << (8 + i))   /* can be used for radio's too */
-#define KUNCPopUpSelection(n)	(n << 24)
+#define KUNCCheckBoxChecked(i) (1 << (8 + i)) /* can be used for radio's too */
+#define KUNCPopUpSelection(n) (n << 24)
 
 /*
  * Callback function for KUNCNotifications
  */
-typedef void
-(*KUNCUserNotificationCallBack)(
-	int		contextKey,
-	int		responseFlags,
-	const void	*xmlData);
+typedef void (*KUNCUserNotificationCallBack)(int contextKey, int responseFlags,
+                                             const void *xmlData);
 
 /*
  * Get a notification ID
@@ -221,23 +200,16 @@ KUNCUserNotificationID KUNCGetNotificationID(void) __attribute__((deprecated));
 
 /* This function currently requires a bundle path, which kexts cannot currently get.  In the future, the CFBundleIdentiofier of the kext will be pass in in place of the bundlePath. */
 
-kern_return_t
-KUNCUserNotificationDisplayFromBundle(
-	KUNCUserNotificationID		notificationID,
-	char				*bundleIdentifier,
-	char				*fileName,
-	char				*fileExtension,
-	char				*messageKey,
-	char				*tokenString,
-	KUNCUserNotificationCallBack	callback,
-	int				contextKey) __attribute__((deprecated));
+kern_return_t KUNCUserNotificationDisplayFromBundle(KUNCUserNotificationID notificationID,
+                                                    char *bundleIdentifier, char *fileName,
+                                                    char *fileExtension, char *messageKey,
+                                                    char *tokenString,
+                                                    KUNCUserNotificationCallBack callback,
+                                                    int contextKey) __attribute__((deprecated));
 
-
-kern_return_t
-KUNCUserNotificationCancel(
-	KUNCUserNotificationID	notification) __attribute__((deprecated));
-
+kern_return_t KUNCUserNotificationCancel(KUNCUserNotificationID notification)
+    __attribute__((deprecated));
 
 __END_DECLS
 
-#endif  /* __USERNOTIFICATION_KUNCUSERNOTIFICATIONS_H */
+#endif /* __USERNOTIFICATION_KUNCUSERNOTIFICATIONS_H */

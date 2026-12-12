@@ -3,16 +3,15 @@ export MakeInc_def=${SRCROOT}/makedefs/MakeInc.def
 export MakeInc_rule=${SRCROOT}/makedefs/MakeInc.rule
 export MakeInc_dir=${SRCROOT}/makedefs/MakeInc.dir
 
-
 include $(MakeInc_cmd)
 include $(MakeInc_def)
 
 DATAFILES =
 
-EXPORT_ONLY_FILES =	\
+EXPORT_ONLY_FILES = \
 	ipc_types.h
 
-EXPORT_PRIVATE_FILES =	\
+EXPORT_PRIVATE_FILES = \
 	ipc_port.h
 
 INSTALL_MI_LIST = ${DATAFILES}
@@ -27,4 +26,3 @@ EXPORT_MI_DIR = ipc
 
 include $(MakeInc_rule)
 include $(MakeInc_dir)
-

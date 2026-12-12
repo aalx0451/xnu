@@ -92,32 +92,32 @@
 
 #if CLASSQ_BLUE
 
-#include <sys/param.h>
-#include <sys/malloc.h>
-#include <sys/mbuf.h>
-#include <sys/socket.h>
-#include <sys/sockio.h>
-#include <sys/systm.h>
-#include <sys/proc.h>
-#include <sys/errno.h>
-#include <sys/kernel.h>
-#include <sys/kauth.h>
+    #include <sys/param.h>
+    #include <sys/malloc.h>
+    #include <sys/mbuf.h>
+    #include <sys/socket.h>
+    #include <sys/sockio.h>
+    #include <sys/systm.h>
+    #include <sys/proc.h>
+    #include <sys/errno.h>
+    #include <sys/kernel.h>
+    #include <sys/kauth.h>
 
-#include <kern/zalloc.h>
+    #include <kern/zalloc.h>
 
-#include <net/if.h>
-#include <net/if_var.h>
-#include <net/if_types.h>
+    #include <net/if.h>
+    #include <net/if_var.h>
+    #include <net/if_types.h>
 
-#include <netinet/in.h>
-#include <netinet/in_systm.h>
-#include <netinet/ip.h>
-#if INET6
-#include <netinet/ip6.h>
-#endif
+    #include <netinet/in.h>
+    #include <netinet/in_systm.h>
+    #include <netinet/ip.h>
+    #if INET6
+        #include <netinet/ip6.h>
+    #endif
 
-#include <net/classq/classq_blue.h>
-#include <net/net_osdep.h>
+    #include <net/classq/classq_blue.h>
+    #include <net/net_osdep.h>
 
 /*
  * Blue is proposed and implemented by Wu-chang Feng <wuchang@eecs.umich.edu>.
@@ -125,245 +125,229 @@
  * http://www.eecs.umich.edu/~wuchang/blue/
  */
 
-#define	BLUE_LIMIT	200		/* default max queue lenght */
+    #define BLUE_LIMIT 200 /* default max queue lenght */
 
-#define	BLUE_ZONE_MAX	32		/* maximum elements in zone */
-#define	BLUE_ZONE_NAME	"classq_blue"	/* zone name */
+    #define BLUE_ZONE_MAX 32             /* maximum elements in zone */
+    #define BLUE_ZONE_NAME "classq_blue" /* zone name */
 
-static unsigned int blue_size;		/* size of zone element */
-static struct zone *blue_zone;		/* zone for blue */
+static unsigned int blue_size; /* size of zone element */
+static struct zone *blue_zone; /* zone for blue */
 
 /* internal function prototypes */
-static struct mbuf *blue_getq_flow(struct blue *, class_queue_t *,
-    u_int32_t, boolean_t);
+static struct mbuf *blue_getq_flow(struct blue *, class_queue_t *, u_int32_t, boolean_t);
 static int blue_drop_early(struct blue *);
 
-void
-blue_init(void)
+void blue_init(void)
 {
-	_CASSERT(BLUEF_ECN4 == CLASSQF_ECN4);
-	_CASSERT(BLUEF_ECN6 == CLASSQF_ECN6);
+    _CASSERT(BLUEF_ECN4 == CLASSQF_ECN4);
+    _CASSERT(BLUEF_ECN6 == CLASSQF_ECN6);
 
-	blue_size = sizeof (struct blue);
-	blue_zone = zinit(blue_size, BLUE_ZONE_MAX * blue_size,
-	    0, BLUE_ZONE_NAME);
-	if (blue_zone == NULL) {
-		panic("%s: failed allocating %s", __func__, BLUE_ZONE_NAME);
-		/* NOTREACHED */
-	}
-	zone_change(blue_zone, Z_EXPAND, TRUE);
-	zone_change(blue_zone, Z_CALLERACCT, TRUE);
+    blue_size = sizeof(struct blue);
+    blue_zone = zinit(blue_size, BLUE_ZONE_MAX * blue_size, 0, BLUE_ZONE_NAME);
+    if (blue_zone == NULL) {
+        panic("%s: failed allocating %s", __func__, BLUE_ZONE_NAME);
+        /* NOTREACHED */
+    }
+    zone_change(blue_zone, Z_EXPAND, TRUE);
+    zone_change(blue_zone, Z_CALLERACCT, TRUE);
 }
 
 /*
  * blue support routines
  */
-struct blue *
-blue_alloc(struct ifnet *ifp, u_int32_t max_pmark, u_int32_t hold_time,
-    u_int32_t flags)
+struct blue *blue_alloc(struct ifnet *ifp, u_int32_t max_pmark, u_int32_t hold_time,
+                        u_int32_t flags)
 {
-	struct blue *bp;
+    struct blue *bp;
 
-	VERIFY(ifp != NULL);
+    VERIFY(ifp != NULL);
 
-	bp = zalloc(blue_zone);
-	if (bp == NULL)
-		return (NULL);
+    bp = zalloc(blue_zone);
+    if (bp == NULL)
+        return (NULL);
 
-	bzero(bp, blue_size);
-	bp->blue_idle = 1;
-	bp->blue_flags = (flags & BLUEF_USERFLAGS);
-	bp->blue_ifp = ifp;
+    bzero(bp, blue_size);
+    bp->blue_idle = 1;
+    bp->blue_flags = (flags & BLUEF_USERFLAGS);
+    bp->blue_ifp = ifp;
 
-	if (max_pmark == 0)
-		bp->blue_max_pmark = 1000;
-	else
-		bp->blue_max_pmark = max_pmark;
+    if (max_pmark == 0)
+        bp->blue_max_pmark = 1000;
+    else
+        bp->blue_max_pmark = max_pmark;
 
-	if (hold_time == 0)
-		bp->blue_hold_time = 50000;
-	else
-		bp->blue_hold_time = hold_time;
+    if (hold_time == 0)
+        bp->blue_hold_time = 50000;
+    else
+        bp->blue_hold_time = hold_time;
 
-	microuptime(&bp->blue_last);
+    microuptime(&bp->blue_last);
 
-	return (bp);
+    return (bp);
 }
 
-void
-blue_destroy(struct blue *bp)
+void blue_destroy(struct blue *bp)
 {
-	zfree(blue_zone, bp);
+    zfree(blue_zone, bp);
 }
 
-void
-blue_getstats(struct blue *bp, struct blue_stats *sp)
+void blue_getstats(struct blue *bp, struct blue_stats *sp)
 {
-	sp->q_pmark		= bp->blue_pmark;
-	sp->drop_forced		= bp->blue_stats.drop_forced;
-	sp->drop_unforced	= bp->blue_stats.drop_unforced;
-	sp->marked_packets	= bp->blue_stats.marked_packets;
+    sp->q_pmark = bp->blue_pmark;
+    sp->drop_forced = bp->blue_stats.drop_forced;
+    sp->drop_unforced = bp->blue_stats.drop_unforced;
+    sp->marked_packets = bp->blue_stats.marked_packets;
 }
 
-#define	DTYPE_NODROP	0	/* no drop */
-#define	DTYPE_FORCED	1	/* a "forced" drop */
-#define	DTYPE_EARLY	2	/* an "unforced" (early) drop */
+    #define DTYPE_NODROP 0 /* no drop */
+    #define DTYPE_FORCED 1 /* a "forced" drop */
+    #define DTYPE_EARLY 2  /* an "unforced" (early) drop */
 
-int
-blue_addq(struct blue *bp, class_queue_t *q, struct mbuf *m,
-    struct pf_mtag *tag)
+int blue_addq(struct blue *bp, class_queue_t *q, struct mbuf *m, struct pf_mtag *tag)
 {
-	int droptype;
+    int droptype;
 
-	/*
+    /*
 	 * if we were idle, this is an enqueue onto an empty queue
 	 * and we should decrement marking probability
 	 */
-	if (bp->blue_idle) {
-		struct timeval now;
-		u_int32_t t;
+    if (bp->blue_idle) {
+        struct timeval now;
+        u_int32_t t;
 
-		bp->blue_idle = 0;
-		microuptime(&now);
-		t = (now.tv_sec - bp->blue_last.tv_sec);
-		if (t > 1) {
-			bp->blue_pmark = 1;
-			microuptime(&bp->blue_last);
-		} else {
-			t = t * 1000000 + (now.tv_usec - bp->blue_last.tv_usec);
-			if (t > bp->blue_hold_time) {
-				bp->blue_pmark--;
-				if (bp->blue_pmark < 0)
-					bp->blue_pmark = 0;
-				microuptime(&bp->blue_last);
-			}
-		}
-	}
+        bp->blue_idle = 0;
+        microuptime(&now);
+        t = (now.tv_sec - bp->blue_last.tv_sec);
+        if (t > 1) {
+            bp->blue_pmark = 1;
+            microuptime(&bp->blue_last);
+        } else {
+            t = t * 1000000 + (now.tv_usec - bp->blue_last.tv_usec);
+            if (t > bp->blue_hold_time) {
+                bp->blue_pmark--;
+                if (bp->blue_pmark < 0)
+                    bp->blue_pmark = 0;
+                microuptime(&bp->blue_last);
+            }
+        }
+    }
 
-	/* see if we drop early */
-	droptype = DTYPE_NODROP;
-	if (blue_drop_early(bp) && qlen(q) > 1) {
-		/* mark or drop by blue */
-		if ((bp->blue_flags & BLUEF_ECN) &&
-		    (tag->pftag_flags & PF_TAG_TCP) &&	/* only for TCP */
-		    mark_ecn(m, tag, bp->blue_flags)) {
-			/* successfully marked.  do not drop. */
-			bp->blue_stats.marked_packets++;
-		} else {
-			/* unforced drop by blue */
-			droptype = DTYPE_EARLY;
-		}
-	}
+    /* see if we drop early */
+    droptype = DTYPE_NODROP;
+    if (blue_drop_early(bp) && qlen(q) > 1) {
+        /* mark or drop by blue */
+        if ((bp->blue_flags & BLUEF_ECN) && (tag->pftag_flags & PF_TAG_TCP) && /* only for TCP */
+            mark_ecn(m, tag, bp->blue_flags)) {
+            /* successfully marked.  do not drop. */
+            bp->blue_stats.marked_packets++;
+        } else {
+            /* unforced drop by blue */
+            droptype = DTYPE_EARLY;
+        }
+    }
 
-	/* if the queue length hits the hard limit, it's a forced drop */
-	if (droptype == DTYPE_NODROP && qlen(q) >= qlimit(q))
-		droptype = DTYPE_FORCED;
+    /* if the queue length hits the hard limit, it's a forced drop */
+    if (droptype == DTYPE_NODROP && qlen(q) >= qlimit(q))
+        droptype = DTYPE_FORCED;
 
-	/* if successful or forced drop, enqueue this packet. */
-	if (droptype != DTYPE_EARLY)
-		_addq(q, m);
+    /* if successful or forced drop, enqueue this packet. */
+    if (droptype != DTYPE_EARLY)
+        _addq(q, m);
 
-	if (droptype != DTYPE_NODROP) {
-		if (droptype == DTYPE_EARLY) {
-			/* drop the incoming packet */
-			bp->blue_stats.drop_unforced++;
-		} else {
-			struct timeval now;
-			u_int32_t t;
-			/* forced drop, select a victim packet in the queue. */
-			m = _getq_random(q);
-			microuptime(&now);
-			t = (now.tv_sec - bp->blue_last.tv_sec);
-			t = t * 1000000 + (now.tv_usec - bp->blue_last.tv_usec);
-			if (t > bp->blue_hold_time) {
-				bp->blue_pmark += bp->blue_max_pmark >> 3;
-				if (bp->blue_pmark > bp->blue_max_pmark)
-					bp->blue_pmark = bp->blue_max_pmark;
-				microuptime(&bp->blue_last);
-			}
-			bp->blue_stats.drop_forced++;
-		}
-		IFCQ_CONVERT_LOCK(&bp->blue_ifp->if_snd);
-		m_freem(m);
-		return (CLASSQEQ_DROPPED);
-	}
-	/* successfully queued */
-	return (CLASSQEQ_SUCCESS);
+    if (droptype != DTYPE_NODROP) {
+        if (droptype == DTYPE_EARLY) {
+            /* drop the incoming packet */
+            bp->blue_stats.drop_unforced++;
+        } else {
+            struct timeval now;
+            u_int32_t t;
+            /* forced drop, select a victim packet in the queue. */
+            m = _getq_random(q);
+            microuptime(&now);
+            t = (now.tv_sec - bp->blue_last.tv_sec);
+            t = t * 1000000 + (now.tv_usec - bp->blue_last.tv_usec);
+            if (t > bp->blue_hold_time) {
+                bp->blue_pmark += bp->blue_max_pmark >> 3;
+                if (bp->blue_pmark > bp->blue_max_pmark)
+                    bp->blue_pmark = bp->blue_max_pmark;
+                microuptime(&bp->blue_last);
+            }
+            bp->blue_stats.drop_forced++;
+        }
+        IFCQ_CONVERT_LOCK(&bp->blue_ifp->if_snd);
+        m_freem(m);
+        return (CLASSQEQ_DROPPED);
+    }
+    /* successfully queued */
+    return (CLASSQEQ_SUCCESS);
 }
 
-static struct mbuf *
-blue_getq_flow(struct blue *bp, class_queue_t *q, u_int32_t flow,
-    boolean_t purge)
+static struct mbuf *blue_getq_flow(struct blue *bp, class_queue_t *q, u_int32_t flow,
+                                   boolean_t purge)
 {
-#pragma unused(purge)
-	struct mbuf *m;
+    #pragma unused(purge)
+    struct mbuf *m;
 
-	/* flow of 0 means head of queue */
-	if ((m = ((flow == 0) ? _getq(q) : _getq_flow(q, flow))) == NULL) {
-		if (bp->blue_idle == 0) {
-			bp->blue_idle = 1;
-			microuptime(&bp->blue_last);
-		}
-		return (NULL);
-	}
+    /* flow of 0 means head of queue */
+    if ((m = ((flow == 0) ? _getq(q) : _getq_flow(q, flow))) == NULL) {
+        if (bp->blue_idle == 0) {
+            bp->blue_idle = 1;
+            microuptime(&bp->blue_last);
+        }
+        return (NULL);
+    }
 
-	bp->blue_idle = 0;
-	return (m);
+    bp->blue_idle = 0;
+    return (m);
 }
 
-struct mbuf *
-blue_getq(struct blue *bp, class_queue_t *q)
+struct mbuf *blue_getq(struct blue *bp, class_queue_t *q)
 {
-	return (blue_getq_flow(bp, q, 0, FALSE));
+    return (blue_getq_flow(bp, q, 0, FALSE));
 }
 
-void
-blue_purgeq(struct blue *bp, class_queue_t *q, u_int32_t flow,
-    u_int32_t *packets, u_int32_t *bytes)
+void blue_purgeq(struct blue *bp, class_queue_t *q, u_int32_t flow, u_int32_t *packets,
+                 u_int32_t *bytes)
 {
-	u_int32_t cnt = 0, len = 0;
-	struct mbuf *m;
+    u_int32_t cnt = 0, len = 0;
+    struct mbuf *m;
 
-	IFCQ_CONVERT_LOCK(&bp->blue_ifp->if_snd);
+    IFCQ_CONVERT_LOCK(&bp->blue_ifp->if_snd);
 
-	while ((m = blue_getq_flow(bp, q, flow, TRUE)) != NULL) {
-		cnt++;
-		len += m_pktlen(m);
-		m_freem(m);
-	}
+    while ((m = blue_getq_flow(bp, q, flow, TRUE)) != NULL) {
+        cnt++;
+        len += m_pktlen(m);
+        m_freem(m);
+    }
 
-	if (packets != NULL)
-		*packets = cnt;
-	if (bytes != NULL)
-		*bytes = len;
+    if (packets != NULL)
+        *packets = cnt;
+    if (bytes != NULL)
+        *bytes = len;
 }
 
 /*
  * early-drop probability is kept in blue_pmark
  */
-static int
-blue_drop_early(struct blue *bp)
+static int blue_drop_early(struct blue *bp)
 {
-	if ((random() % (unsigned)bp->blue_max_pmark) <
-	    (unsigned)bp->blue_pmark) {
-		/* drop or mark */
-		return (1);
-	}
-	/* no drop/mark */
-	return (0);
+    if ((random() % (unsigned)bp->blue_max_pmark) < (unsigned)bp->blue_pmark) {
+        /* drop or mark */
+        return (1);
+    }
+    /* no drop/mark */
+    return (0);
 }
 
-void
-blue_updateq(struct blue *bp, cqev_t ev)
+void blue_updateq(struct blue *bp, cqev_t ev)
 {
-#pragma unused(bp, ev)
-	/* nothing for now */
+    #pragma unused(bp, ev)
+    /* nothing for now */
 }
 
-int
-blue_suspendq(struct blue *bp, class_queue_t *q, boolean_t on)
+int blue_suspendq(struct blue *bp, class_queue_t *q, boolean_t on)
 {
-#pragma unused(bp, q, on)
-	return (ENOTSUP);
+    #pragma unused(bp, q, on)
+    return (ENOTSUP);
 }
 #endif /* CLASSQ_BLUE */

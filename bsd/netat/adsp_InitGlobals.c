@@ -63,12 +63,10 @@
 void InitGlobals()
 {
 
-	adspGlobal.lastCID = (random() & 0xffff);
-	adspGlobal.inTimer = 0;
-	TimerTick();		/* start the ADSP timer */
-
+    adspGlobal.lastCID = (random() & 0xffff);
+    adspGlobal.inTimer = 0;
+    TimerTick(); /* start the ADSP timer */
 }
-
 
 /*
  * CleanupGlobals
@@ -79,7 +77,7 @@ void InitGlobals()
  * 		none
  */
 
-void CleanupGlobals() 
+void CleanupGlobals()
 {
-	TimerStop();
+    TimerStop();
 }

@@ -28,16 +28,14 @@
 # Use is subject to license terms.
 #
 
-
-CC=		gcc
+CC = gcc
 
 #CFLAGS=		-O -DUSE_SEMOP
-CPPFLAGS=		-DUSE_SEMOP -D_REENTRANT
-MATHLIB=	-lm
+CPPFLAGS = -DUSE_SEMOP -D_REENTRANT
+MATHLIB  = -lm
 
-ELIDED_BENCHMARKS=	\
-	cachetocache	\
+ELIDED_BENCHMARKS = \
+	cachetocache \
 	atomic
-
 
 include ../Makefile.com

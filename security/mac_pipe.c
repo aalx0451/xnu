@@ -71,179 +71,159 @@
 
 #include <security/mac_internal.h>
 
-
-struct label *
-mac_pipe_label_alloc(void)
+struct label *mac_pipe_label_alloc(void)
 {
-	struct label *label;
+    struct label *label;
 
-	label = mac_labelzone_alloc(MAC_WAITOK);
-	if (label == NULL)
-		return (NULL);
-	MAC_PERFORM(pipe_label_init, label);
-	return (label);
+    label = mac_labelzone_alloc(MAC_WAITOK);
+    if (label == NULL)
+        return (NULL);
+    MAC_PERFORM(pipe_label_init, label);
+    return (label);
 }
 
-void
-mac_pipe_label_init(struct pipe *cpipe)
+void mac_pipe_label_init(struct pipe *cpipe)
 {
 
-	cpipe->pipe_label = mac_pipe_label_alloc();
+    cpipe->pipe_label = mac_pipe_label_alloc();
 }
 
-void
-mac_pipe_label_free(struct label *label)
+void mac_pipe_label_free(struct label *label)
 {
 
-	MAC_PERFORM(pipe_label_destroy, label);
-	mac_labelzone_free(label);
+    MAC_PERFORM(pipe_label_destroy, label);
+    mac_labelzone_free(label);
 }
 
-void
-mac_pipe_label_destroy(struct pipe *cpipe)
+void mac_pipe_label_destroy(struct pipe *cpipe)
 {
 
-	mac_pipe_label_free(cpipe->pipe_label);
-	cpipe->pipe_label = NULL;
+    mac_pipe_label_free(cpipe->pipe_label);
+    cpipe->pipe_label = NULL;
 }
 
-void
-mac_pipe_label_copy(struct label *src, struct label *dest)
+void mac_pipe_label_copy(struct label *src, struct label *dest)
 {
 
-	MAC_PERFORM(pipe_label_copy, src, dest);
+    MAC_PERFORM(pipe_label_copy, src, dest);
 }
 
-int
-mac_pipe_label_externalize(struct label *label, char *elements,
-    char *outbuf, size_t outbuflen)
+int mac_pipe_label_externalize(struct label *label, char *elements, char *outbuf, size_t outbuflen)
 {
-	int error;
+    int error;
 
-	error = MAC_EXTERNALIZE(pipe, label, elements, outbuf, outbuflen);
+    error = MAC_EXTERNALIZE(pipe, label, elements, outbuf, outbuflen);
 
-	return (error);
+    return (error);
 }
 
-int
-mac_pipe_label_internalize(struct label *label, char *string)
+int mac_pipe_label_internalize(struct label *label, char *string)
 {
-	int error;
+    int error;
 
-	error = MAC_INTERNALIZE(pipe, label, string);
+    error = MAC_INTERNALIZE(pipe, label, string);
 
-	return (error);
+    return (error);
 }
 
-void
-mac_pipe_label_associate(kauth_cred_t cred, struct pipe *cpipe)
+void mac_pipe_label_associate(kauth_cred_t cred, struct pipe *cpipe)
 {
 
-	MAC_PERFORM(pipe_label_associate, cred, cpipe, cpipe->pipe_label);
+    MAC_PERFORM(pipe_label_associate, cred, cpipe, cpipe->pipe_label);
 }
 
-int
-mac_pipe_check_kqfilter(kauth_cred_t cred, struct knote *kn,
-    struct pipe *cpipe)
+int mac_pipe_check_kqfilter(kauth_cred_t cred, struct knote *kn, struct pipe *cpipe)
 {
-	int error;
+    int error;
 
-	if (!mac_pipe_enforce)
-		return (0);
+    if (!mac_pipe_enforce)
+        return (0);
 
-	MAC_CHECK(pipe_check_kqfilter, cred, kn, cpipe, cpipe->pipe_label);
-	return (error);
+    MAC_CHECK(pipe_check_kqfilter, cred, kn, cpipe, cpipe->pipe_label);
+    return (error);
 }
-int
-mac_pipe_check_ioctl(kauth_cred_t cred, struct pipe *cpipe, u_int cmd)
+int mac_pipe_check_ioctl(kauth_cred_t cred, struct pipe *cpipe, u_int cmd)
 {
-	int error;
+    int error;
 
-	if (!mac_pipe_enforce)
-		return (0);
+    if (!mac_pipe_enforce)
+        return (0);
 
-	MAC_CHECK(pipe_check_ioctl, cred, cpipe, cpipe->pipe_label, cmd);
+    MAC_CHECK(pipe_check_ioctl, cred, cpipe, cpipe->pipe_label, cmd);
 
-	return (error);
+    return (error);
 }
 
-int
-mac_pipe_check_read(kauth_cred_t cred, struct pipe *cpipe)
+int mac_pipe_check_read(kauth_cred_t cred, struct pipe *cpipe)
 {
-	int error;
+    int error;
 
-	if (!mac_pipe_enforce)
-		return (0);
+    if (!mac_pipe_enforce)
+        return (0);
 
-	MAC_CHECK(pipe_check_read, cred, cpipe, cpipe->pipe_label);
+    MAC_CHECK(pipe_check_read, cred, cpipe, cpipe->pipe_label);
 
-	return (error);
+    return (error);
 }
 
-static int
-mac_pipe_check_label_update(kauth_cred_t cred, struct pipe *cpipe,
-    struct label *newlabel)
+static int mac_pipe_check_label_update(kauth_cred_t cred, struct pipe *cpipe,
+                                       struct label *newlabel)
 {
-	int error;
+    int error;
 
-	if (!mac_pipe_enforce)
-		return (0);
+    if (!mac_pipe_enforce)
+        return (0);
 
-	MAC_CHECK(pipe_check_label_update, cred, cpipe, cpipe->pipe_label, newlabel);
+    MAC_CHECK(pipe_check_label_update, cred, cpipe, cpipe->pipe_label, newlabel);
 
-	return (error);
+    return (error);
 }
 
-int
-mac_pipe_check_select(kauth_cred_t cred, struct pipe *cpipe, int which)
+int mac_pipe_check_select(kauth_cred_t cred, struct pipe *cpipe, int which)
 {
-	int error;
+    int error;
 
-	if (!mac_pipe_enforce)
-		return (0);
+    if (!mac_pipe_enforce)
+        return (0);
 
-	MAC_CHECK(pipe_check_select, cred, cpipe, cpipe->pipe_label, which);
+    MAC_CHECK(pipe_check_select, cred, cpipe, cpipe->pipe_label, which);
 
-	return (error);
+    return (error);
 }
 
-int
-mac_pipe_check_stat(kauth_cred_t cred, struct pipe *cpipe)
+int mac_pipe_check_stat(kauth_cred_t cred, struct pipe *cpipe)
 {
-	int error;
+    int error;
 
-	if (!mac_pipe_enforce)
-		return (0);
+    if (!mac_pipe_enforce)
+        return (0);
 
-	MAC_CHECK(pipe_check_stat, cred, cpipe, cpipe->pipe_label);
+    MAC_CHECK(pipe_check_stat, cred, cpipe, cpipe->pipe_label);
 
-	return (error);
+    return (error);
 }
 
-int
-mac_pipe_check_write(kauth_cred_t cred, struct pipe *cpipe)
+int mac_pipe_check_write(kauth_cred_t cred, struct pipe *cpipe)
 {
-	int error;
+    int error;
 
-	if (!mac_pipe_enforce)
-		return (0);
+    if (!mac_pipe_enforce)
+        return (0);
 
-	MAC_CHECK(pipe_check_write, cred, cpipe, cpipe->pipe_label);
+    MAC_CHECK(pipe_check_write, cred, cpipe, cpipe->pipe_label);
 
-	return (error);
+    return (error);
 }
 
-int
-mac_pipe_label_update(kauth_cred_t cred, struct pipe *cpipe,
-    struct label *label)
+int mac_pipe_label_update(kauth_cred_t cred, struct pipe *cpipe, struct label *label)
 {
-	int error;
+    int error;
 
-	error = mac_pipe_check_label_update(cred, cpipe, label);
-	if (error)
-		return (error);
+    error = mac_pipe_check_label_update(cred, cpipe, label);
+    if (error)
+        return (error);
 
-	MAC_PERFORM(pipe_label_update, cred, cpipe, cpipe->pipe_label, label);
+    MAC_PERFORM(pipe_label_update, cred, cpipe, cpipe->pipe_label, label);
 
-	return (0);
+    return (0);
 }

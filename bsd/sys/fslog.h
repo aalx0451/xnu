@@ -26,7 +26,7 @@
  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
  */
 
-#ifndef	_FSLOG_H_
+#ifndef _FSLOG_H_
 #define _FSLOG_H_
 
 #include <sys/syslog.h>
@@ -71,14 +71,14 @@
  *	group.
  *	For FSLOG_MSG_SINGLE option, it returns FSLOG_MSG_SINGLE. 
  */
-unsigned long fslog_err(unsigned long msg_id, ... );
+unsigned long fslog_err(unsigned long msg_id, ...);
 
-/* Reserved message IDs to determine message order */
-#define FSLOG_MSG_SINGLE	ULONG_MAX
-#define FSLOG_MSG_FIRST		0x0
-#define FSLOG_MSG_LAST		(~(ULONG_MAX >> 1)) 
+    /* Reserved message IDs to determine message order */
+    #define FSLOG_MSG_SINGLE ULONG_MAX
+    #define FSLOG_MSG_FIRST 0x0
+    #define FSLOG_MSG_LAST (~(ULONG_MAX >> 1))
 
-#ifdef BSD_KERNEL_PRIVATE
+    #ifdef BSD_KERNEL_PRIVATE
 
 /* Log information about runtime file system corruption detected */
 void fslog_fs_corrupt(struct mount *mnt);
@@ -86,50 +86,50 @@ void fslog_fs_corrupt(struct mount *mnt);
 /* Log information about IO error detected */
 void fslog_io_error(const buf_t bp);
 
-#endif /* BSD_KERNEL_PRIVATE */
+    #endif /* BSD_KERNEL_PRIVATE */
 
-#ifdef XNU_KERNEL_PRIVATE
+    #ifdef XNU_KERNEL_PRIVATE
 
 /* Log information about external modification of a target process */
 void fslog_extmod_msgtracer(proc_t caller, proc_t target);
 
-#endif /* XNU_KERNEL_PRIVATE */
+    #endif /* XNU_KERNEL_PRIVATE */
 
 #endif /* KERNEL */
 
 /* Keys used by FSLog */
-#define FSLOG_KEY_FACILITY	"Facility"	/* Facility generating messages */
-#define FSLOG_KEY_LEVEL		"Level"		/* Priority level */
-#define FSLOG_KEY_MSG_ID	"FSLogMsgID"	/* Message ID */
-#define FSLOG_KEY_MSG_ORDER	"FSLogMsgOrder"	/* Message Order */
-#define FSLOG_KEY_READ_UID	"ReadUID"	/* Allow read access to this UID only */
+#define FSLOG_KEY_FACILITY "Facility"       /* Facility generating messages */
+#define FSLOG_KEY_LEVEL "Level"             /* Priority level */
+#define FSLOG_KEY_MSG_ID "FSLogMsgID"       /* Message ID */
+#define FSLOG_KEY_MSG_ORDER "FSLogMsgOrder" /* Message Order */
+#define FSLOG_KEY_READ_UID "ReadUID"        /* Allow read access to this UID only */
 
 /* Values for message order (FSLOG_KEY_MSG_ORDER) */
-#define FSLOG_VAL_ORDER_FIRST	"First"		
-#define FSLOG_VAL_ORDER_MIDDLE	"Middle"
-#define FSLOG_VAL_ORDER_LAST 	"Last"
+#define FSLOG_VAL_ORDER_FIRST "First"
+#define FSLOG_VAL_ORDER_MIDDLE "Middle"
+#define FSLOG_VAL_ORDER_LAST "Last"
 
 /* Values used by FSLog */
-#define FSLOG_VAL_FACILITY	"com.apple.system.fs" /* Facility generating messages */
-#define FSLOG_VAL_LEVEL		LOG_ERR		/* Priority level */
-#define FSLOG_VAL_READ_UID	0		/* Allow read access to root only */
+#define FSLOG_VAL_FACILITY "com.apple.system.fs" /* Facility generating messages */
+#define FSLOG_VAL_LEVEL LOG_ERR                  /* Priority level */
+#define FSLOG_VAL_READ_UID 0                     /* Allow read access to root only */
 
 /* Keys for IO/FS logging using FSLog */
-#define	FSLOG_KEY_ERR_TYPE	"ErrType"	/* Type of problem (IO, FS Corruption) */
-#define	FSLOG_KEY_ERRNO		"ErrNo"		/* Error number (Integer) */
-#define FSLOG_KEY_IOTYPE	"IOType"	/* Type of IO (Read/Write) */
-#define FSLOG_KEY_PHYS_BLKNUM	"PBlkNum"	/* Physical block number */
-#define FSLOG_KEY_LOG_BLKNUM	"LBlkNum"	/* Logical block number */
-#define FSLOG_KEY_DEVNODE	"DevNode"	/* Device node (f_mntfromname) */
-#define FSLOG_KEY_PATH		"Path"		/* File system path */
-#define FSLOG_KEY_MNTPT		"MountPt"	/* Mount point */
+#define FSLOG_KEY_ERR_TYPE "ErrType"    /* Type of problem (IO, FS Corruption) */
+#define FSLOG_KEY_ERRNO "ErrNo"         /* Error number (Integer) */
+#define FSLOG_KEY_IOTYPE "IOType"       /* Type of IO (Read/Write) */
+#define FSLOG_KEY_PHYS_BLKNUM "PBlkNum" /* Physical block number */
+#define FSLOG_KEY_LOG_BLKNUM "LBlkNum"  /* Logical block number */
+#define FSLOG_KEY_DEVNODE "DevNode"     /* Device node (f_mntfromname) */
+#define FSLOG_KEY_PATH "Path"           /* File system path */
+#define FSLOG_KEY_MNTPT "MountPt"       /* Mount point */
 
 /* Values for type of error (FSLOG_KEY_ERR_TYPE) */
-#define FSLOG_VAL_ERR_TYPE_IO	"IO"		/* IO error */
-#define FSLOG_VAL_ERR_TYPE_FS	"FS"		/* FS error */
+#define FSLOG_VAL_ERR_TYPE_IO "IO" /* IO error */
+#define FSLOG_VAL_ERR_TYPE_FS "FS" /* FS error */
 
 /* Values for type of operation (FSLOG_KEY_IOTYPE) */
-#define FSLOG_VAL_IOTYPE_READ	"Read"
-#define FSLOG_VAL_IOTYPE_WRITE	"Write"
+#define FSLOG_VAL_IOTYPE_READ "Read"
+#define FSLOG_VAL_IOTYPE_WRITE "Write"
 
 #endif /* !_FSLOG_H_ */

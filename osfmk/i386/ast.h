@@ -56,12 +56,12 @@
 /*
  */
 
-#ifndef	_I386_AST_H_
-#define	_I386_AST_H_
+#ifndef _I386_AST_H_
+#define _I386_AST_H_
 
 /*
  * Machine-dependent AST file for machines with no hardware AST support.
  *
  */
 
-#endif	/* _I386_AST_H_ */
+#endif /* _I386_AST_H_ */

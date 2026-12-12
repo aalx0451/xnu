@@ -38,27 +38,27 @@
 #include <sys/appleapiopts.h>
 
 #ifdef __APPLE_API_UNSTABLE
-#include <sys/types.h>
-#include <sys/ucred.h>
-#include <sys/time.h>
-#include <sys/cdefs.h>
+    #include <sys/types.h>
+    #include <sys/ucred.h>
+    #include <sys/time.h>
+    #include <sys/cdefs.h>
 
-#define FSOPT_NOFOLLOW 		0x00000001
-#define FSOPT_NOINMEMUPDATE 	0x00000002
-#define FSOPT_REPORT_FULLSIZE	0x00000004
-/* The following option only valid when requesting ATTR_CMN_RETURNED_ATTRS */
-#define FSOPT_PACK_INVAL_ATTRS	0x00000008
+    #define FSOPT_NOFOLLOW 0x00000001
+    #define FSOPT_NOINMEMUPDATE 0x00000002
+    #define FSOPT_REPORT_FULLSIZE 0x00000004
+    /* The following option only valid when requesting ATTR_CMN_RETURNED_ATTRS */
+    #define FSOPT_PACK_INVAL_ATTRS 0x00000008
 
-#ifdef PRIVATE
-#define FSOPT_EXCHANGE_DATA_ONLY 0x0000010
-#endif
+    #ifdef PRIVATE
+        #define FSOPT_EXCHANGE_DATA_ONLY 0x0000010
+    #endif
 
-/* we currently aren't anywhere near this amount for a valid
+    /* we currently aren't anywhere near this amount for a valid
  * fssearchblock.sizeofsearchparams1 or fssearchblock.sizeofsearchparams2
  * but we put a sanity check in to avoid abuse of the value passed in from
  * user land.
  */
-#define SEARCHFS_MAX_SEARCHPARMS  4096
+    #define SEARCHFS_MAX_SEARCHPARMS 4096
 
 typedef u_int32_t text_encoding_t;
 
@@ -71,63 +71,63 @@ typedef u_int32_t fsfile_type_t;
 typedef u_int32_t fsvolid_t;
 
 typedef struct fsobj_id {
-	u_int32_t		fid_objno;
-	u_int32_t		fid_generation;
+    u_int32_t fid_objno;
+    u_int32_t fid_generation;
 } fsobj_id_t;
 
 typedef u_int32_t attrgroup_t;
 
 struct attrlist {
-	u_short bitmapcount;			/* number of attr. bit sets in list (should be 5) */
-	u_int16_t reserved;				/* (to maintain 4-byte alignment) */
-	attrgroup_t commonattr;			/* common attribute group */
-	attrgroup_t volattr;			/* Volume attribute group */
-	attrgroup_t dirattr;			/* directory attribute group */
-	attrgroup_t fileattr;			/* file attribute group */
-	attrgroup_t forkattr;			/* fork attribute group */
+    u_short bitmapcount;    /* number of attr. bit sets in list (should be 5) */
+    u_int16_t reserved;     /* (to maintain 4-byte alignment) */
+    attrgroup_t commonattr; /* common attribute group */
+    attrgroup_t volattr;    /* Volume attribute group */
+    attrgroup_t dirattr;    /* directory attribute group */
+    attrgroup_t fileattr;   /* file attribute group */
+    attrgroup_t forkattr;   /* fork attribute group */
 };
-#define ATTR_BIT_MAP_COUNT 5
+    #define ATTR_BIT_MAP_COUNT 5
 
 typedef struct attribute_set {
-	attrgroup_t commonattr;			/* common attribute group */
-	attrgroup_t volattr;			/* Volume attribute group */
-	attrgroup_t dirattr;			/* directory attribute group */
-	attrgroup_t fileattr;			/* file attribute group */
-	attrgroup_t forkattr;			/* fork attribute group */
+    attrgroup_t commonattr; /* common attribute group */
+    attrgroup_t volattr;    /* Volume attribute group */
+    attrgroup_t dirattr;    /* directory attribute group */
+    attrgroup_t fileattr;   /* file attribute group */
+    attrgroup_t forkattr;   /* fork attribute group */
 } attribute_set_t;
 
 typedef struct attrreference {
-	int32_t     attr_dataoffset;
-	u_int32_t   attr_length;
+    int32_t attr_dataoffset;
+    u_int32_t attr_length;
 } attrreference_t;
 
 /* XXX PPD This is derived from HFSVolumePriv.h and should perhaps be referenced from there? */
 
 struct diskextent {
-	u_int32_t					startblock;				/* first block allocated */
-	u_int32_t					blockcount;				/* number of blocks allocated */
+    u_int32_t startblock; /* first block allocated */
+    u_int32_t blockcount; /* number of blocks allocated */
 };
 
 typedef struct diskextent extentrecord[8];
 
 typedef u_int32_t vol_capabilities_set_t[4];
 
-#define VOL_CAPABILITIES_FORMAT 0
-#define VOL_CAPABILITIES_INTERFACES 1
-#define VOL_CAPABILITIES_RESERVED1 2
-#define VOL_CAPABILITIES_RESERVED2 3
+    #define VOL_CAPABILITIES_FORMAT 0
+    #define VOL_CAPABILITIES_INTERFACES 1
+    #define VOL_CAPABILITIES_RESERVED1 2
+    #define VOL_CAPABILITIES_RESERVED2 3
 
 typedef struct vol_capabilities_attr {
-	vol_capabilities_set_t capabilities;
-	vol_capabilities_set_t valid;
+    vol_capabilities_set_t capabilities;
+    vol_capabilities_set_t valid;
 } vol_capabilities_attr_t;
 
-/*
+    /*
  * XXX this value needs to be raised - 3893388
  */
-#define ATTR_MAX_BUFFER		8192
+    #define ATTR_MAX_BUFFER 8192
 
-/*
+    /*
  * VOL_CAP_FMT_PERSISTENTOBJECTIDS: When set, the volume has object IDs
  * that are persistent (retain their values even when the volume is
  * unmounted and remounted), and a file or directory can be looked up
@@ -219,27 +219,26 @@ typedef struct vol_capabilities_attr {
  * 32-bit fid_objno fields of the fsobj_id_t returned by ATTR_CMN_OBJID,
  * ATTR_CMN_OBJPERMID, and ATTR_CMN_PAROBJID are undefined.
  */
-#define VOL_CAP_FMT_PERSISTENTOBJECTIDS		0x00000001
-#define VOL_CAP_FMT_SYMBOLICLINKS 		0x00000002
-#define VOL_CAP_FMT_HARDLINKS      		0x00000004
-#define VOL_CAP_FMT_JOURNAL       		0x00000008
-#define VOL_CAP_FMT_JOURNAL_ACTIVE 		0x00000010
-#define VOL_CAP_FMT_NO_ROOT_TIMES 		0x00000020
-#define VOL_CAP_FMT_SPARSE_FILES 		0x00000040
-#define VOL_CAP_FMT_ZERO_RUNS     		0x00000080
-#define VOL_CAP_FMT_CASE_SENSITIVE 		0x00000100
-#define VOL_CAP_FMT_CASE_PRESERVING		0x00000200
-#define VOL_CAP_FMT_FAST_STATFS 		0x00000400
-#define VOL_CAP_FMT_2TB_FILESIZE		0x00000800
-#define VOL_CAP_FMT_OPENDENYMODES		0x00001000
-#define VOL_CAP_FMT_HIDDEN_FILES		0x00002000
-#define VOL_CAP_FMT_PATH_FROM_ID		0x00004000
-#define VOL_CAP_FMT_NO_VOLUME_SIZES		0x00008000
-#define VOL_CAP_FMT_DECMPFS_COMPRESSION		0x00010000
-#define VOL_CAP_FMT_64BIT_OBJECT_IDS		0x00020000
+    #define VOL_CAP_FMT_PERSISTENTOBJECTIDS 0x00000001
+    #define VOL_CAP_FMT_SYMBOLICLINKS 0x00000002
+    #define VOL_CAP_FMT_HARDLINKS 0x00000004
+    #define VOL_CAP_FMT_JOURNAL 0x00000008
+    #define VOL_CAP_FMT_JOURNAL_ACTIVE 0x00000010
+    #define VOL_CAP_FMT_NO_ROOT_TIMES 0x00000020
+    #define VOL_CAP_FMT_SPARSE_FILES 0x00000040
+    #define VOL_CAP_FMT_ZERO_RUNS 0x00000080
+    #define VOL_CAP_FMT_CASE_SENSITIVE 0x00000100
+    #define VOL_CAP_FMT_CASE_PRESERVING 0x00000200
+    #define VOL_CAP_FMT_FAST_STATFS 0x00000400
+    #define VOL_CAP_FMT_2TB_FILESIZE 0x00000800
+    #define VOL_CAP_FMT_OPENDENYMODES 0x00001000
+    #define VOL_CAP_FMT_HIDDEN_FILES 0x00002000
+    #define VOL_CAP_FMT_PATH_FROM_ID 0x00004000
+    #define VOL_CAP_FMT_NO_VOLUME_SIZES 0x00008000
+    #define VOL_CAP_FMT_DECMPFS_COMPRESSION 0x00010000
+    #define VOL_CAP_FMT_64BIT_OBJECT_IDS 0x00020000
 
-
-/*
+    /*
  * VOL_CAP_INT_SEARCHFS: When set, the volume implements the
  * searchfs() system call (the vnop_searchfs vnode operation).
  *
@@ -296,206 +295,203 @@ typedef struct vol_capabilities_attr {
  * VOL_CAP_INT_NAMEDSTREAMS: When set, the volume supports
  * native named streams.
  */
-#define VOL_CAP_INT_SEARCHFS			0x00000001
-#define VOL_CAP_INT_ATTRLIST			0x00000002
-#define VOL_CAP_INT_NFSEXPORT			0x00000004
-#define VOL_CAP_INT_READDIRATTR			0x00000008
-#define VOL_CAP_INT_EXCHANGEDATA		0x00000010
-#define VOL_CAP_INT_COPYFILE			0x00000020
-#define VOL_CAP_INT_ALLOCATE			0x00000040
-#define VOL_CAP_INT_VOL_RENAME			0x00000080
-#define VOL_CAP_INT_ADVLOCK			0x00000100
-#define VOL_CAP_INT_FLOCK			0x00000200
-#define VOL_CAP_INT_EXTENDED_SECURITY		0x00000400
-#define VOL_CAP_INT_USERACCESS			0x00000800
-#define VOL_CAP_INT_MANLOCK			0x00001000
-#define VOL_CAP_INT_NAMEDSTREAMS		0x00002000
-#define VOL_CAP_INT_EXTENDED_ATTR		0x00004000
-#ifdef PRIVATE
-/* Volume supports kqueue notifications for remote events */
-#define VOL_CAP_INT_REMOTE_EVENT		0x00008000
-#endif /* PRIVATE */
+    #define VOL_CAP_INT_SEARCHFS 0x00000001
+    #define VOL_CAP_INT_ATTRLIST 0x00000002
+    #define VOL_CAP_INT_NFSEXPORT 0x00000004
+    #define VOL_CAP_INT_READDIRATTR 0x00000008
+    #define VOL_CAP_INT_EXCHANGEDATA 0x00000010
+    #define VOL_CAP_INT_COPYFILE 0x00000020
+    #define VOL_CAP_INT_ALLOCATE 0x00000040
+    #define VOL_CAP_INT_VOL_RENAME 0x00000080
+    #define VOL_CAP_INT_ADVLOCK 0x00000100
+    #define VOL_CAP_INT_FLOCK 0x00000200
+    #define VOL_CAP_INT_EXTENDED_SECURITY 0x00000400
+    #define VOL_CAP_INT_USERACCESS 0x00000800
+    #define VOL_CAP_INT_MANLOCK 0x00001000
+    #define VOL_CAP_INT_NAMEDSTREAMS 0x00002000
+    #define VOL_CAP_INT_EXTENDED_ATTR 0x00004000
+    #ifdef PRIVATE
+        /* Volume supports kqueue notifications for remote events */
+        #define VOL_CAP_INT_REMOTE_EVENT 0x00008000
+    #endif /* PRIVATE */
 
 typedef struct vol_attributes_attr {
-	attribute_set_t validattr;
-	attribute_set_t nativeattr;
+    attribute_set_t validattr;
+    attribute_set_t nativeattr;
 } vol_attributes_attr_t;
 
-#define ATTR_CMN_NAME				0x00000001
-#define ATTR_CMN_DEVID				0x00000002
-#define ATTR_CMN_FSID				0x00000004
-#define ATTR_CMN_OBJTYPE			0x00000008
-#define ATTR_CMN_OBJTAG				0x00000010
-#define ATTR_CMN_OBJID				0x00000020
-#define ATTR_CMN_OBJPERMANENTID			0x00000040
-#define ATTR_CMN_PAROBJID			0x00000080
-#define ATTR_CMN_SCRIPT				0x00000100
-#define ATTR_CMN_CRTIME				0x00000200
-#define ATTR_CMN_MODTIME			0x00000400
-#define ATTR_CMN_CHGTIME			0x00000800
-#define ATTR_CMN_ACCTIME			0x00001000
-#define ATTR_CMN_BKUPTIME			0x00002000
-#define ATTR_CMN_FNDRINFO			0x00004000
-#define ATTR_CMN_OWNERID			0x00008000
-#define ATTR_CMN_GRPID				0x00010000
-#define ATTR_CMN_ACCESSMASK			0x00020000
-#define ATTR_CMN_FLAGS				0x00040000
-/*  #define ATTR_CMN_NAMEDATTRCOUNT		0x00080000	 not implemented */
-/*  #define ATTR_CMN_NAMEDATTRLIST		0x00100000	 not implemented */
-#define ATTR_CMN_USERACCESS			0x00200000
-#define ATTR_CMN_EXTENDED_SECURITY		0x00400000
-#define ATTR_CMN_UUID				0x00800000
-#define ATTR_CMN_GRPUUID			0x01000000
-#define ATTR_CMN_FILEID				0x02000000
-#define ATTR_CMN_PARENTID			0x04000000
-#define ATTR_CMN_FULLPATH			0x08000000
-#define ATTR_CMN_ADDEDTIME			0x10000000
+    #define ATTR_CMN_NAME 0x00000001
+    #define ATTR_CMN_DEVID 0x00000002
+    #define ATTR_CMN_FSID 0x00000004
+    #define ATTR_CMN_OBJTYPE 0x00000008
+    #define ATTR_CMN_OBJTAG 0x00000010
+    #define ATTR_CMN_OBJID 0x00000020
+    #define ATTR_CMN_OBJPERMANENTID 0x00000040
+    #define ATTR_CMN_PAROBJID 0x00000080
+    #define ATTR_CMN_SCRIPT 0x00000100
+    #define ATTR_CMN_CRTIME 0x00000200
+    #define ATTR_CMN_MODTIME 0x00000400
+    #define ATTR_CMN_CHGTIME 0x00000800
+    #define ATTR_CMN_ACCTIME 0x00001000
+    #define ATTR_CMN_BKUPTIME 0x00002000
+    #define ATTR_CMN_FNDRINFO 0x00004000
+    #define ATTR_CMN_OWNERID 0x00008000
+    #define ATTR_CMN_GRPID 0x00010000
+    #define ATTR_CMN_ACCESSMASK 0x00020000
+    #define ATTR_CMN_FLAGS 0x00040000
+    /*  #define ATTR_CMN_NAMEDATTRCOUNT		0x00080000	 not implemented */
+    /*  #define ATTR_CMN_NAMEDATTRLIST		0x00100000	 not implemented */
+    #define ATTR_CMN_USERACCESS 0x00200000
+    #define ATTR_CMN_EXTENDED_SECURITY 0x00400000
+    #define ATTR_CMN_UUID 0x00800000
+    #define ATTR_CMN_GRPUUID 0x01000000
+    #define ATTR_CMN_FILEID 0x02000000
+    #define ATTR_CMN_PARENTID 0x04000000
+    #define ATTR_CMN_FULLPATH 0x08000000
+    #define ATTR_CMN_ADDEDTIME 0x10000000
 
-/*
+    /*
  * ATTR_CMN_RETURNED_ATTRS is only valid with getattrlist(2).
  * It is always the first attribute in the return buffer.
  */
-#define ATTR_CMN_RETURNED_ATTRS			0x80000000
+    #define ATTR_CMN_RETURNED_ATTRS 0x80000000
 
-#define ATTR_CMN_VALIDMASK			0x9FE7FFFF
-#define ATTR_CMN_SETMASK			0x01C7FF00
-#define ATTR_CMN_VOLSETMASK			0x00006700
+    #define ATTR_CMN_VALIDMASK 0x9FE7FFFF
+    #define ATTR_CMN_SETMASK 0x01C7FF00
+    #define ATTR_CMN_VOLSETMASK 0x00006700
 
-#define ATTR_VOL_FSTYPE				0x00000001
-#define ATTR_VOL_SIGNATURE			0x00000002
-#define ATTR_VOL_SIZE				0x00000004
-#define ATTR_VOL_SPACEFREE			0x00000008
-#define ATTR_VOL_SPACEAVAIL			0x00000010
-#define ATTR_VOL_MINALLOCATION			0x00000020
-#define ATTR_VOL_ALLOCATIONCLUMP		0x00000040
-#define ATTR_VOL_IOBLOCKSIZE			0x00000080
-#define ATTR_VOL_OBJCOUNT			0x00000100
-#define ATTR_VOL_FILECOUNT			0x00000200
-#define ATTR_VOL_DIRCOUNT			0x00000400
-#define ATTR_VOL_MAXOBJCOUNT			0x00000800
-#define ATTR_VOL_MOUNTPOINT			0x00001000
-#define ATTR_VOL_NAME				0x00002000
-#define ATTR_VOL_MOUNTFLAGS			0x00004000
-#define ATTR_VOL_MOUNTEDDEVICE			0x00008000
-#define ATTR_VOL_ENCODINGSUSED			0x00010000
-#define ATTR_VOL_CAPABILITIES			0x00020000
-#define ATTR_VOL_UUID				0x00040000
-#define ATTR_VOL_ATTRIBUTES			0x40000000
-#define ATTR_VOL_INFO				0x80000000
+    #define ATTR_VOL_FSTYPE 0x00000001
+    #define ATTR_VOL_SIGNATURE 0x00000002
+    #define ATTR_VOL_SIZE 0x00000004
+    #define ATTR_VOL_SPACEFREE 0x00000008
+    #define ATTR_VOL_SPACEAVAIL 0x00000010
+    #define ATTR_VOL_MINALLOCATION 0x00000020
+    #define ATTR_VOL_ALLOCATIONCLUMP 0x00000040
+    #define ATTR_VOL_IOBLOCKSIZE 0x00000080
+    #define ATTR_VOL_OBJCOUNT 0x00000100
+    #define ATTR_VOL_FILECOUNT 0x00000200
+    #define ATTR_VOL_DIRCOUNT 0x00000400
+    #define ATTR_VOL_MAXOBJCOUNT 0x00000800
+    #define ATTR_VOL_MOUNTPOINT 0x00001000
+    #define ATTR_VOL_NAME 0x00002000
+    #define ATTR_VOL_MOUNTFLAGS 0x00004000
+    #define ATTR_VOL_MOUNTEDDEVICE 0x00008000
+    #define ATTR_VOL_ENCODINGSUSED 0x00010000
+    #define ATTR_VOL_CAPABILITIES 0x00020000
+    #define ATTR_VOL_UUID 0x00040000
+    #define ATTR_VOL_ATTRIBUTES 0x40000000
+    #define ATTR_VOL_INFO 0x80000000
 
-#define ATTR_VOL_VALIDMASK			0xC007FFFF
-#define ATTR_VOL_SETMASK			0x80002000
+    #define ATTR_VOL_VALIDMASK 0xC007FFFF
+    #define ATTR_VOL_SETMASK 0x80002000
 
+    /* File/directory attributes: */
+    #define ATTR_DIR_LINKCOUNT 0x00000001
+    #define ATTR_DIR_ENTRYCOUNT 0x00000002
+    #define ATTR_DIR_MOUNTSTATUS 0x00000004
+    /* ATTR_DIR_MOUNTSTATUS Flags: */
+    #define DIR_MNTSTATUS_MNTPOINT 0x00000001
+    #define DIR_MNTSTATUS_TRIGGER 0x00000002
 
-/* File/directory attributes: */
-#define ATTR_DIR_LINKCOUNT			0x00000001
-#define ATTR_DIR_ENTRYCOUNT			0x00000002
-#define ATTR_DIR_MOUNTSTATUS			0x00000004
-/* ATTR_DIR_MOUNTSTATUS Flags: */
-#define	  DIR_MNTSTATUS_MNTPOINT		0x00000001
-#define	  DIR_MNTSTATUS_TRIGGER			0x00000002
+    #define ATTR_DIR_VALIDMASK 0x00000007
+    #define ATTR_DIR_SETMASK 0x00000000
 
-#define ATTR_DIR_VALIDMASK			0x00000007
-#define ATTR_DIR_SETMASK			0x00000000
+    #define ATTR_FILE_LINKCOUNT 0x00000001
+    #define ATTR_FILE_TOTALSIZE 0x00000002
+    #define ATTR_FILE_ALLOCSIZE 0x00000004
+    #define ATTR_FILE_IOBLOCKSIZE 0x00000008
+    #define ATTR_FILE_DEVTYPE 0x00000020
+    #define ATTR_FILE_FORKCOUNT 0x00000080
+    #define ATTR_FILE_FORKLIST 0x00000100
+    #define ATTR_FILE_DATALENGTH 0x00000200
+    #define ATTR_FILE_DATAALLOCSIZE 0x00000400
+    #define ATTR_FILE_RSRCLENGTH 0x00001000
+    #define ATTR_FILE_RSRCALLOCSIZE 0x00002000
 
-#define ATTR_FILE_LINKCOUNT			0x00000001
-#define ATTR_FILE_TOTALSIZE			0x00000002
-#define ATTR_FILE_ALLOCSIZE			0x00000004
-#define ATTR_FILE_IOBLOCKSIZE			0x00000008
-#define ATTR_FILE_DEVTYPE			0x00000020
-#define ATTR_FILE_FORKCOUNT			0x00000080
-#define ATTR_FILE_FORKLIST			0x00000100
-#define ATTR_FILE_DATALENGTH			0x00000200
-#define ATTR_FILE_DATAALLOCSIZE			0x00000400
-#define ATTR_FILE_RSRCLENGTH			0x00001000
-#define ATTR_FILE_RSRCALLOCSIZE			0x00002000
+    #define ATTR_FILE_VALIDMASK 0x000037FF
+    #define ATTR_FILE_SETMASK 0x00000020
 
-#define ATTR_FILE_VALIDMASK			0x000037FF
-#define ATTR_FILE_SETMASK			0x00000020
+    #define ATTR_FORK_TOTALSIZE 0x00000001
+    #define ATTR_FORK_ALLOCSIZE 0x00000002
 
-#define ATTR_FORK_TOTALSIZE			0x00000001
-#define ATTR_FORK_ALLOCSIZE			0x00000002
+    #define ATTR_FORK_VALIDMASK 0x00000003
+    #define ATTR_FORK_SETMASK 0x00000000
 
-#define ATTR_FORK_VALIDMASK			0x00000003
-#define ATTR_FORK_SETMASK			0x00000000
+    /* Obsolete, implemented, not supported */
+    #define ATTR_CMN_NAMEDATTRCOUNT 0x00080000 /* not implemented */
+    #define ATTR_CMN_NAMEDATTRLIST 0x00100000  /* not implemented */
+    #define ATTR_FILE_CLUMPSIZE 0x00000010     /* obsolete */
+    #define ATTR_FILE_FILETYPE 0x00000040      /* always zero */
+    #define ATTR_FILE_DATAEXTENTS 0x00000800   /* obsolete, HFS-specific */
+    #define ATTR_FILE_RSRCEXTENTS 0x00004000   /* obsolete, HFS-specific */
 
-/* Obsolete, implemented, not supported */
-#define ATTR_CMN_NAMEDATTRCOUNT			0x00080000	/* not implemented */
-#define ATTR_CMN_NAMEDATTRLIST			0x00100000	/* not implemented */
-#define ATTR_FILE_CLUMPSIZE			0x00000010	/* obsolete */
-#define ATTR_FILE_FILETYPE			0x00000040	/* always zero */
-#define ATTR_FILE_DATAEXTENTS			0x00000800	/* obsolete, HFS-specific */
-#define ATTR_FILE_RSRCEXTENTS			0x00004000	/* obsolete, HFS-specific */
-
-/*
+    /*
  * Searchfs
  */
-#define SRCHFS_START 				0x00000001
-#define SRCHFS_MATCHPARTIALNAMES 		0x00000002
-#define SRCHFS_MATCHDIRS 			0x00000004
-#define SRCHFS_MATCHFILES 			0x00000008
-#define SRCHFS_SKIPLINKS 			0x00000010
-#define SRCHFS_SKIPINVISIBLE			0x00000020
-#define SRCHFS_SKIPPACKAGES			0x00000040
-#define SRCHFS_SKIPINAPPROPRIATE		0x00000080
+    #define SRCHFS_START 0x00000001
+    #define SRCHFS_MATCHPARTIALNAMES 0x00000002
+    #define SRCHFS_MATCHDIRS 0x00000004
+    #define SRCHFS_MATCHFILES 0x00000008
+    #define SRCHFS_SKIPLINKS 0x00000010
+    #define SRCHFS_SKIPINVISIBLE 0x00000020
+    #define SRCHFS_SKIPPACKAGES 0x00000040
+    #define SRCHFS_SKIPINAPPROPRIATE 0x00000080
 
-#define SRCHFS_NEGATEPARAMS 			0x80000000
-#define SRCHFS_VALIDOPTIONSMASK			0x800000FF
+    #define SRCHFS_NEGATEPARAMS 0x80000000
+    #define SRCHFS_VALIDOPTIONSMASK 0x800000FF
 
 struct fssearchblock {
-	struct attrlist		*returnattrs;
-	void				*returnbuffer;
-	size_t				returnbuffersize;
-	u_long				maxmatches;
-	struct timeval		timelimit;
-	void				*searchparams1;
-	size_t				sizeofsearchparams1;
-	void				*searchparams2;
-	size_t				sizeofsearchparams2;
-	struct attrlist		searchattrs;
+    struct attrlist *returnattrs;
+    void *returnbuffer;
+    size_t returnbuffersize;
+    u_long maxmatches;
+    struct timeval timelimit;
+    void *searchparams1;
+    size_t sizeofsearchparams1;
+    void *searchparams2;
+    size_t sizeofsearchparams2;
+    struct attrlist searchattrs;
 };
 
-#ifdef KERNEL
+    #ifdef KERNEL
 /* LP64 version of fssearchblock.  all pointers and longs
  * grow when we're dealing with a 64-bit process.
  * WARNING - keep in sync with fssearchblock
  */
 
 struct user64_fssearchblock {
-	user64_addr_t         returnattrs;
-	user64_addr_t         returnbuffer;
-	user64_size_t         returnbuffersize;
-	user64_ulong_t        maxmatches;
-	struct user64_timeval	timelimit;
-	user64_addr_t         searchparams1;
-	user64_size_t         sizeofsearchparams1;
-	user64_addr_t         searchparams2;
-	user64_size_t         sizeofsearchparams2;
-	struct attrlist		searchattrs;
+    user64_addr_t returnattrs;
+    user64_addr_t returnbuffer;
+    user64_size_t returnbuffersize;
+    user64_ulong_t maxmatches;
+    struct user64_timeval timelimit;
+    user64_addr_t searchparams1;
+    user64_size_t sizeofsearchparams1;
+    user64_addr_t searchparams2;
+    user64_size_t sizeofsearchparams2;
+    struct attrlist searchattrs;
 };
 
 struct user32_fssearchblock {
-	user32_addr_t         returnattrs;
-	user32_addr_t         returnbuffer;
-	user32_size_t         returnbuffersize;
-	user32_ulong_t        maxmatches;
-	struct user32_timeval	timelimit;
-	user32_addr_t         searchparams1;
-	user32_size_t         sizeofsearchparams1;
-	user32_addr_t         searchparams2;
-	user32_size_t         sizeofsearchparams2;
-	struct attrlist		searchattrs;
+    user32_addr_t returnattrs;
+    user32_addr_t returnbuffer;
+    user32_size_t returnbuffersize;
+    user32_ulong_t maxmatches;
+    struct user32_timeval timelimit;
+    user32_addr_t searchparams1;
+    user32_size_t sizeofsearchparams1;
+    user32_addr_t searchparams2;
+    user32_size_t sizeofsearchparams2;
+    struct attrlist searchattrs;
 };
 
-#endif /* KERNEL */
-
+    #endif /* KERNEL */
 
 struct searchstate {
-	u_char				reserved[556];		//	sizeof( SearchState )
+    u_char reserved[556]; //	sizeof( SearchState )
 };
 
-
-#define FST_EOF (-1)				/* end-of-file offset */
+    #define FST_EOF (-1) /* end-of-file offset */
 
 #endif /* __APPLE_API_UNSTABLE */
 #endif /* !_SYS_ATTR_H_ */

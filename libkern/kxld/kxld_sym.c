@@ -38,16 +38,16 @@
 #include "kxld_sym.h"
 #include "kxld_util.h"
 
-#define CXX_PREFIX                      "__Z"
-#define VTABLE_PREFIX                   CXX_PREFIX "TV"
-#define OSOBJ_PREFIX                    CXX_PREFIX "N"
-#define RESERVED_TOKEN                  "_RESERVED"
-#define METACLASS_TOKEN                 "10gMetaClassE"
-#define SUPER_METACLASS_POINTER_TOKEN   "10superClassE"
-#define METACLASS_VTABLE_PREFIX         VTABLE_PREFIX "N"
-#define METACLASS_VTABLE_SUFFIX         "9MetaClassE"
-#define CXX_PURE_VIRTUAL                "___cxa_pure_virtual"
-#define FINAL_CLASS_TOKEN               "14__OSFinalClassEv"
+#define CXX_PREFIX "__Z"
+#define VTABLE_PREFIX CXX_PREFIX "TV"
+#define OSOBJ_PREFIX CXX_PREFIX "N"
+#define RESERVED_TOKEN "_RESERVED"
+#define METACLASS_TOKEN "10gMetaClassE"
+#define SUPER_METACLASS_POINTER_TOKEN "10superClassE"
+#define METACLASS_VTABLE_PREFIX VTABLE_PREFIX "N"
+#define METACLASS_VTABLE_SUFFIX "9MetaClassE"
+#define CXX_PURE_VIRTUAL "___cxa_pure_virtual"
+#define FINAL_CLASS_TOKEN "14__OSFinalClassEv"
 
 /*******************************************************************************
 * Prototypes
@@ -55,16 +55,14 @@
 
 static kern_return_t init_predicates(KXLDSym *sym, u_char n_type, u_short n_desc)
     __attribute__((nonnull));
-static void init_sym_sectnum(KXLDSym *sym, u_int n_sect)
-    __attribute__((nonnull));
-static kern_return_t extract_inner_string(const char *str, const char *prefix, 
-    const char *suffix, char *buf, u_long len);
+static void init_sym_sectnum(KXLDSym *sym, u_int n_sect) __attribute__((nonnull));
+static kern_return_t extract_inner_string(const char *str, const char *prefix, const char *suffix,
+                                          char *buf, u_long len);
 
 #if KXLD_USER_OR_ILP32
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_init_from_macho32(KXLDSym *sym, char *strtab, const struct nlist *src) 
+kern_return_t kxld_sym_init_from_macho32(KXLDSym *sym, char *strtab, const struct nlist *src)
 {
     kern_return_t rval = KERN_FAILURE;
 
@@ -78,11 +76,11 @@ kxld_sym_init_from_macho32(KXLDSym *sym, char *strtab, const struct nlist *src)
     sym->desc = src->n_desc;
     sym->base_addr = src->n_value;
     sym->link_addr = sym->base_addr;
-    
+
     rval = init_predicates(sym, src->n_type, src->n_desc);
     require_noerr(rval, finish);
 
-    (void) init_sym_sectnum(sym, src->n_sect);
+    (void)init_sym_sectnum(sym, src->n_sect);
 
     if (kxld_sym_is_indirect(sym)) {
         sym->alias = strtab + src->n_value;
@@ -98,8 +96,7 @@ finish:
 #if KXLD_USER_OR_LP64
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_init_from_macho64(KXLDSym *sym, char *strtab, const struct nlist_64 *src) 
+kern_return_t kxld_sym_init_from_macho64(KXLDSym *sym, char *strtab, const struct nlist_64 *src)
 {
     kern_return_t rval = KERN_FAILURE;
 
@@ -117,7 +114,7 @@ kxld_sym_init_from_macho64(KXLDSym *sym, char *strtab, const struct nlist_64 *sr
     rval = init_predicates(sym, src->n_type, src->n_desc);
     require_noerr(rval, finish);
 
-    (void) init_sym_sectnum(sym, src->n_sect);
+    (void)init_sym_sectnum(sym, src->n_sect);
 
     if (kxld_sym_is_indirect(sym)) {
         sym->alias = strtab + src->n_value;
@@ -132,8 +129,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-void 
-kxld_sym_init_absolute(KXLDSym *sym, char *name, kxld_addr_t link_addr)
+void kxld_sym_init_absolute(KXLDSym *sym, char *name, kxld_addr_t link_addr)
 {
     check(sym);
     check(name);
@@ -151,8 +147,7 @@ kxld_sym_init_absolute(KXLDSym *sym, char *name, kxld_addr_t link_addr)
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-init_predicates(KXLDSym *sym, u_char n_type, u_short n_desc)
+static kern_return_t init_predicates(KXLDSym *sym, u_char n_type, u_short n_desc)
 {
     kern_return_t rval = KERN_FAILURE;
 
@@ -204,11 +199,11 @@ init_predicates(KXLDSym *sym, u_char n_type, u_short n_desc)
             break;
         default:
             rval = KERN_FAILURE;
-            kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO
-                "Invalid N_STAB symbol type: %u.", n_type);
+            kxld_log(kKxldLogLinking, kKxldLogErr,
+                     kKxldLogMalformedMachO "Invalid N_STAB symbol type: %u.", n_type);
             goto finish;
         }
-            
+
         /* Don't care about the C++ predicates for stabs */
 
     } else {
@@ -236,8 +231,8 @@ init_predicates(KXLDSym *sym, u_char n_type, u_short n_desc)
             break;
         default:
             rval = KERN_FAILURE;
-            kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogMalformedMachO
-                "Invalid symbol type: %u.", type);
+            kxld_log(kKxldLogLinking, kKxldLogErr,
+                     kKxldLogMalformedMachO "Invalid symbol type: %u.", type);
             goto finish;
         }
 
@@ -251,26 +246,23 @@ init_predicates(KXLDSym *sym, u_char n_type, u_short n_desc)
         }
 
         if (n_desc & N_WEAK_REF) {
-           sym->is_weak = 1;
+            sym->is_weak = 1;
         }
 
         if (n_desc & N_ARM_THUMB_DEF) {
-           sym->is_thumb = 1;
-           sym->base_addr |= 1;
-           sym->link_addr |= 1;
+            sym->is_thumb = 1;
+            sym->base_addr |= 1;
+            sym->link_addr |= 1;
         }
 
         /* Set the C++-specific fields */
         if ((streq_safe(CXX_PREFIX, sym->name, const_strlen(CXX_PREFIX)))) {
             sym->is_cxx = 1;
 
-            if (streq_safe(sym->name, METACLASS_VTABLE_PREFIX, 
-                const_strlen(METACLASS_VTABLE_PREFIX)))
-            {
+            if (streq_safe(sym->name, METACLASS_VTABLE_PREFIX,
+                           const_strlen(METACLASS_VTABLE_PREFIX))) {
                 sym->is_meta_vtable = 1;
-            } else if (streq_safe(sym->name, VTABLE_PREFIX, 
-                const_strlen(VTABLE_PREFIX))) 
-            {
+            } else if (streq_safe(sym->name, VTABLE_PREFIX, const_strlen(VTABLE_PREFIX))) {
                 sym->is_class_vtable = 1;
             } else if (kxld_strstr(sym->name, RESERVED_TOKEN)) {
                 sym->is_padslot = 1;
@@ -293,8 +285,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static void
-init_sym_sectnum(KXLDSym *sym, u_int n_sect)
+static void init_sym_sectnum(KXLDSym *sym, u_int n_sect)
 {
     /* The n_sect field is set to 0 when the symbol is not section-based, and
      * the number of the section in which the symbol exists otherwise.
@@ -311,32 +302,27 @@ init_sym_sectnum(KXLDSym *sym, u_int n_sect)
             sym->is_section = 0;
         }
     }
-
 }
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_sym_deinit(KXLDSym *sym __unused)
+void kxld_sym_deinit(KXLDSym *sym __unused)
 {
     check(sym);
 }
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_sym_destroy(KXLDSym *sym)
+void kxld_sym_destroy(KXLDSym *sym)
 {
     check(sym);
     kxld_sym_deinit(sym);
     kxld_free(sym, sizeof(*sym));
 }
 
-
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_absolute(const KXLDSym *sym)
+boolean_t kxld_sym_is_absolute(const KXLDSym *sym)
 {
     check(sym);
 
@@ -345,8 +331,7 @@ kxld_sym_is_absolute(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_section(const KXLDSym *sym)
+boolean_t kxld_sym_is_section(const KXLDSym *sym)
 {
     check(sym);
 
@@ -355,20 +340,16 @@ kxld_sym_is_section(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_defined(const KXLDSym *sym)
+boolean_t kxld_sym_is_defined(const KXLDSym *sym)
 {
     check(sym);
 
-    return ((kxld_sym_is_absolute(sym) || kxld_sym_is_section(sym)) && 
-        !kxld_sym_is_replaced(sym));
+    return ((kxld_sym_is_absolute(sym) || kxld_sym_is_section(sym)) && !kxld_sym_is_replaced(sym));
 }
-
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_defined_locally(const KXLDSym *sym)
+boolean_t kxld_sym_is_defined_locally(const KXLDSym *sym)
 {
     check(sym);
 
@@ -377,8 +358,7 @@ kxld_sym_is_defined_locally(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_external(const KXLDSym *sym)
+boolean_t kxld_sym_is_external(const KXLDSym *sym)
 {
     check(sym);
 
@@ -387,8 +367,7 @@ kxld_sym_is_external(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_exported(const KXLDSym *sym)
+boolean_t kxld_sym_is_exported(const KXLDSym *sym)
 {
     check(sym);
 
@@ -397,8 +376,7 @@ kxld_sym_is_exported(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_undefined(const KXLDSym *sym)
+boolean_t kxld_sym_is_undefined(const KXLDSym *sym)
 {
     check(sym);
 
@@ -407,8 +385,7 @@ kxld_sym_is_undefined(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_indirect(const KXLDSym *sym)
+boolean_t kxld_sym_is_indirect(const KXLDSym *sym)
 {
     check(sym);
 
@@ -417,8 +394,7 @@ kxld_sym_is_indirect(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_replaced(const KXLDSym *sym)
+boolean_t kxld_sym_is_replaced(const KXLDSym *sym)
 {
     check(sym);
 
@@ -427,8 +403,7 @@ kxld_sym_is_replaced(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_common(const KXLDSym *sym)
+boolean_t kxld_sym_is_common(const KXLDSym *sym)
 {
     check(sym);
 
@@ -437,8 +412,7 @@ kxld_sym_is_common(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_unresolved(const KXLDSym *sym)
+boolean_t kxld_sym_is_unresolved(const KXLDSym *sym)
 {
     return ((kxld_sym_is_undefined(sym) && !kxld_sym_is_replaced(sym)) ||
             kxld_sym_is_indirect(sym) || kxld_sym_is_common(sym));
@@ -446,8 +420,7 @@ kxld_sym_is_unresolved(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_obsolete(const KXLDSym *sym)
+boolean_t kxld_sym_is_obsolete(const KXLDSym *sym)
 {
     return (0 != sym->is_obsolete);
 }
@@ -455,8 +428,7 @@ kxld_sym_is_obsolete(const KXLDSym *sym)
 #if KXLD_USER_OR_GOT
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_got(const KXLDSym *sym)
+boolean_t kxld_sym_is_got(const KXLDSym *sym)
 {
     check(sym);
 
@@ -466,8 +438,7 @@ kxld_sym_is_got(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_stab(const KXLDSym *sym)
+boolean_t kxld_sym_is_stab(const KXLDSym *sym)
 {
     check(sym);
 
@@ -476,8 +447,7 @@ kxld_sym_is_stab(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_weak(const KXLDSym *sym)
+boolean_t kxld_sym_is_weak(const KXLDSym *sym)
 {
     check(sym);
 
@@ -486,8 +456,7 @@ kxld_sym_is_weak(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_cxx(const KXLDSym *sym)
+boolean_t kxld_sym_is_cxx(const KXLDSym *sym)
 {
     check(sym);
 
@@ -496,16 +465,14 @@ kxld_sym_is_cxx(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_pure_virtual(const KXLDSym *sym)
+boolean_t kxld_sym_is_pure_virtual(const KXLDSym *sym)
 {
     return (0 != sym->is_pure_virtual);
 }
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_vtable(const KXLDSym *sym)
+boolean_t kxld_sym_is_vtable(const KXLDSym *sym)
 {
     check(sym);
 
@@ -514,8 +481,7 @@ kxld_sym_is_vtable(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_class_vtable(const KXLDSym *sym)
+boolean_t kxld_sym_is_class_vtable(const KXLDSym *sym)
 {
     check(sym);
 
@@ -524,8 +490,7 @@ kxld_sym_is_class_vtable(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_metaclass_vtable(const KXLDSym *sym)
+boolean_t kxld_sym_is_metaclass_vtable(const KXLDSym *sym)
 {
     check(sym);
 
@@ -534,8 +499,7 @@ kxld_sym_is_metaclass_vtable(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_padslot(const KXLDSym *sym)
+boolean_t kxld_sym_is_padslot(const KXLDSym *sym)
 {
     check(sym);
 
@@ -544,8 +508,7 @@ kxld_sym_is_padslot(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_metaclass(const KXLDSym *sym)
+boolean_t kxld_sym_is_metaclass(const KXLDSym *sym)
 {
     check(sym);
 
@@ -554,8 +517,7 @@ kxld_sym_is_metaclass(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_is_super_metaclass_pointer(const KXLDSym *sym)
+boolean_t kxld_sym_is_super_metaclass_pointer(const KXLDSym *sym)
 {
     check(sym);
 
@@ -564,16 +526,14 @@ kxld_sym_is_super_metaclass_pointer(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_name_is_pure_virtual(const char *name)
+boolean_t kxld_sym_name_is_pure_virtual(const char *name)
 {
     return streq_safe(CXX_PURE_VIRTUAL, name, sizeof(CXX_PURE_VIRTUAL));
 }
 
 /*******************************************************************************
 *******************************************************************************/
-boolean_t
-kxld_sym_name_is_padslot(const char *name)
+boolean_t kxld_sym_name_is_padslot(const char *name)
 {
     check(name);
 
@@ -582,30 +542,28 @@ kxld_sym_name_is_padslot(const char *name)
 
 /*******************************************************************************
 *******************************************************************************/
-u_int
-kxld_sym_get_section_offset(const KXLDSym *sym, const KXLDSect *sect)
+u_int kxld_sym_get_section_offset(const KXLDSym *sym, const KXLDSect *sect)
 {
     check(sym);
 
-    return (u_int) (sym->base_addr - sect->base_addr);
+    return (u_int)(sym->base_addr - sect->base_addr);
 }
 
 #if KXLD_USER_OR_COMMON
 /*******************************************************************************
 *******************************************************************************/
-kxld_size_t
-kxld_sym_get_common_size(const KXLDSym *sym)
+kxld_size_t kxld_sym_get_common_size(const KXLDSym *sym)
 {
     return sym->base_addr;
 }
 
 /*******************************************************************************
 *******************************************************************************/
-u_int
-kxld_sym_get_common_align(const KXLDSym *sym)
+u_int kxld_sym_get_common_align(const KXLDSym *sym)
 {
     u_int align = GET_COMM_ALIGN(sym->desc);
-    if (!align) align = 3;
+    if (!align)
+        align = 3;
 
     return align;
 }
@@ -613,17 +571,16 @@ kxld_sym_get_common_align(const KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_get_class_name_from_metaclass(const KXLDSym *sym,
-    char class_name[], u_long class_name_len)
+kern_return_t kxld_sym_get_class_name_from_metaclass(const KXLDSym *sym, char class_name[],
+                                                     u_long class_name_len)
 {
     kern_return_t rval = KERN_FAILURE;
 
     check(sym);
-    require_action(kxld_sym_is_metaclass(sym), finish, rval=KERN_FAILURE);
+    require_action(kxld_sym_is_metaclass(sym), finish, rval = KERN_FAILURE);
 
-    rval = extract_inner_string(sym->name, OSOBJ_PREFIX, METACLASS_TOKEN, 
-        class_name, class_name_len);
+    rval =
+        extract_inner_string(sym->name, OSOBJ_PREFIX, METACLASS_TOKEN, class_name, class_name_len);
     require_noerr(rval, finish);
 
     rval = KERN_SUCCESS;
@@ -633,18 +590,17 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_get_class_name_from_super_metaclass_pointer(const KXLDSym *sym,
-    char class_name[], u_long class_name_len)
+kern_return_t kxld_sym_get_class_name_from_super_metaclass_pointer(const KXLDSym *sym,
+                                                                   char class_name[],
+                                                                   u_long class_name_len)
 {
     kern_return_t rval = KERN_FAILURE;
 
     check(sym);
-    require_action(kxld_sym_is_super_metaclass_pointer(sym), finish, 
-        rval=KERN_FAILURE);
+    require_action(kxld_sym_is_super_metaclass_pointer(sym), finish, rval = KERN_FAILURE);
 
-    rval = extract_inner_string(sym->name, OSOBJ_PREFIX, 
-        SUPER_METACLASS_POINTER_TOKEN, class_name, class_name_len);
+    rval = extract_inner_string(sym->name, OSOBJ_PREFIX, SUPER_METACLASS_POINTER_TOKEN, class_name,
+                                class_name_len);
     require_noerr(rval, finish);
 
     rval = KERN_SUCCESS;
@@ -654,19 +610,17 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_get_class_name_from_vtable(const KXLDSym *sym,
-    char class_name[], u_long class_name_len)
+kern_return_t kxld_sym_get_class_name_from_vtable(const KXLDSym *sym, char class_name[],
+                                                  u_long class_name_len)
 {
     kern_return_t rval = KERN_FAILURE;
-    
-    check(sym);
-    require_action(kxld_sym_is_class_vtable(sym), finish, rval=KERN_FAILURE);
 
-    rval = kxld_sym_get_class_name_from_vtable_name(sym->name,
-        class_name, class_name_len);
+    check(sym);
+    require_action(kxld_sym_is_class_vtable(sym), finish, rval = KERN_FAILURE);
+
+    rval = kxld_sym_get_class_name_from_vtable_name(sym->name, class_name, class_name_len);
     require_noerr(rval, finish);
-    
+
     rval = KERN_SUCCESS;
 
 finish:
@@ -675,16 +629,14 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t 
-kxld_sym_get_class_name_from_vtable_name(const char *vtable_name,
-    char class_name[], u_long class_name_len)
+kern_return_t kxld_sym_get_class_name_from_vtable_name(const char *vtable_name, char class_name[],
+                                                       u_long class_name_len)
 {
     kern_return_t rval = KERN_FAILURE;
 
     check(vtable_name);
 
-    rval = extract_inner_string(vtable_name, VTABLE_PREFIX, NULL,
-        class_name, class_name_len);
+    rval = extract_inner_string(vtable_name, VTABLE_PREFIX, NULL, class_name, class_name_len);
     require_noerr(rval, finish);
 
     rval = KERN_SUCCESS;
@@ -694,9 +646,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_get_vtable_name_from_class_name(const char *class_name, 
-    char vtable_name[], u_long vtable_name_len)
+kern_return_t kxld_sym_get_vtable_name_from_class_name(const char *class_name, char vtable_name[],
+                                                       u_long vtable_name_len)
 {
     kern_return_t rval = KERN_FAILURE;
     u_long outlen = 0;
@@ -705,12 +656,10 @@ kxld_sym_get_vtable_name_from_class_name(const char *class_name,
     check(vtable_name);
 
     outlen = strlcpy(vtable_name, VTABLE_PREFIX, vtable_name_len);
-    require_action(outlen < vtable_name_len, finish, 
-        rval=KERN_FAILURE);
+    require_action(outlen < vtable_name_len, finish, rval = KERN_FAILURE);
 
     outlen = strlcat(vtable_name, class_name, vtable_name_len);
-    require_action(outlen < vtable_name_len, finish, 
-        rval=KERN_FAILURE);
+    require_action(outlen < vtable_name_len, finish, rval = KERN_FAILURE);
 
     rval = KERN_SUCCESS;
 finish:
@@ -719,9 +668,9 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_get_meta_vtable_name_from_class_name(const char *class_name, 
-    char meta_vtable_name[], u_long meta_vtable_name_len)
+kern_return_t kxld_sym_get_meta_vtable_name_from_class_name(const char *class_name,
+                                                            char meta_vtable_name[],
+                                                            u_long meta_vtable_name_len)
 {
     kern_return_t rval = KERN_FAILURE;
     u_long outlen = 0;
@@ -729,19 +678,14 @@ kxld_sym_get_meta_vtable_name_from_class_name(const char *class_name,
     check(class_name);
     check(meta_vtable_name);
 
-    outlen = strlcpy(meta_vtable_name, METACLASS_VTABLE_PREFIX,
-        meta_vtable_name_len);
-    require_action(outlen < meta_vtable_name_len, finish,
-        rval=KERN_FAILURE);
+    outlen = strlcpy(meta_vtable_name, METACLASS_VTABLE_PREFIX, meta_vtable_name_len);
+    require_action(outlen < meta_vtable_name_len, finish, rval = KERN_FAILURE);
 
     outlen = strlcat(meta_vtable_name, class_name, meta_vtable_name_len);
-    require_action(outlen < meta_vtable_name_len, finish, 
-        rval=KERN_FAILURE);
+    require_action(outlen < meta_vtable_name_len, finish, rval = KERN_FAILURE);
 
-    outlen = strlcat(meta_vtable_name, METACLASS_VTABLE_SUFFIX, 
-        meta_vtable_name_len);
-    require_action(outlen < meta_vtable_name_len, finish, 
-        rval=KERN_FAILURE);
+    outlen = strlcat(meta_vtable_name, METACLASS_VTABLE_SUFFIX, meta_vtable_name_len);
+    require_action(outlen < meta_vtable_name_len, finish, rval = KERN_FAILURE);
 
     rval = KERN_SUCCESS;
 finish:
@@ -750,9 +694,9 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_get_final_sym_name_from_class_name(const char *class_name, 
-    char final_sym_name[], u_long final_sym_name_len)
+kern_return_t kxld_sym_get_final_sym_name_from_class_name(const char *class_name,
+                                                          char final_sym_name[],
+                                                          u_long final_sym_name_len)
 {
     kern_return_t rval = KERN_FAILURE;
     u_long outlen = 0;
@@ -761,16 +705,13 @@ kxld_sym_get_final_sym_name_from_class_name(const char *class_name,
     check(final_sym_name);
 
     outlen = strlcpy(final_sym_name, OSOBJ_PREFIX, final_sym_name_len);
-    require_action(outlen < final_sym_name_len, finish, 
-        rval=KERN_FAILURE);
+    require_action(outlen < final_sym_name_len, finish, rval = KERN_FAILURE);
 
     outlen = strlcat(final_sym_name, class_name, final_sym_name_len);
-    require_action(outlen < final_sym_name_len, finish, 
-        rval=KERN_FAILURE);
+    require_action(outlen < final_sym_name_len, finish, rval = KERN_FAILURE);
 
     outlen = strlcat(final_sym_name, FINAL_CLASS_TOKEN, final_sym_name_len);
-    require_action(outlen < final_sym_name_len, finish, 
-        rval=KERN_FAILURE);
+    require_action(outlen < final_sym_name_len, finish, rval = KERN_FAILURE);
 
     rval = KERN_SUCCESS;
 
@@ -780,9 +721,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-u_long
-kxld_sym_get_function_prefix_from_class_name(const char *class_name,
-    char function_prefix[], u_long function_prefix_len)
+u_long kxld_sym_get_function_prefix_from_class_name(const char *class_name, char function_prefix[],
+                                                    u_long function_prefix_len)
 {
     u_long rval = 0;
     u_long outlen = 0;
@@ -803,9 +743,8 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-static kern_return_t
-extract_inner_string(const char *str, const char *prefix, const char *suffix, 
-    char *buf, u_long len)
+static kern_return_t extract_inner_string(const char *str, const char *prefix, const char *suffix,
+                                          char *buf, u_long len)
 {
     kern_return_t rval = KERN_FAILURE;
     u_long prelen = 0, suflen = 0, striplen = 0;
@@ -817,7 +756,7 @@ extract_inner_string(const char *str, const char *prefix, const char *suffix,
     suflen = (suffix) ? strlen(suffix) : 0;
     striplen = strlen(str) - prelen - suflen;
 
-    require_action(striplen < len, finish, rval=KERN_FAILURE);
+    require_action(striplen < len, finish, rval = KERN_FAILURE);
 
     strncpy(buf, str + prelen, striplen);
     buf[striplen] = '\0';
@@ -830,8 +769,7 @@ finish:
 #if KXLD_USER_OR_GOT
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_sym_set_got(KXLDSym *sym)
+void kxld_sym_set_got(KXLDSym *sym)
 {
     sym->is_got = 1;
 }
@@ -839,8 +777,7 @@ kxld_sym_set_got(KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_sym_relocate(KXLDSym *sym, const KXLDSect *sect)
+void kxld_sym_relocate(KXLDSym *sym, const KXLDSect *sect)
 {
     if (kxld_sym_is_section(sym)) {
         sym->link_addr = sym->base_addr - sect->base_addr + sect->link_addr;
@@ -851,12 +788,11 @@ kxld_sym_relocate(KXLDSym *sym, const KXLDSect *sect)
 #if KXLD_USER_OR_ILP32
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_export_macho_32(const KXLDSym *sym, u_char *_nl, char *strtab, 
-    u_long *stroff, u_long strsize)
+kern_return_t kxld_sym_export_macho_32(const KXLDSym *sym, u_char *_nl, char *strtab,
+                                       u_long *stroff, u_long strsize)
 {
     kern_return_t rval = KERN_FAILURE;
-    struct nlist *nl = (struct nlist *) ((void *) _nl);
+    struct nlist *nl = (struct nlist *)((void *)_nl);
     char *str = NULL;
     long bytes = 0;
 
@@ -866,19 +802,18 @@ kxld_sym_export_macho_32(const KXLDSym *sym, u_char *_nl, char *strtab,
     check(stroff);
 
     bytes = strlen(sym->name) + 1;
-    require_action((u_long)bytes <= strsize - *stroff, finish,
-        rval = KERN_FAILURE);
+    require_action((u_long)bytes <= strsize - *stroff, finish, rval = KERN_FAILURE);
 
     nl->n_type = sym->type;
     nl->n_sect = (kxld_sym_is_section(sym)) ? sym->relocated_sectnum + 1 : 0;
     nl->n_desc = sym->desc;
-    nl->n_un.n_strx = (uint32_t) *stroff;
-    nl->n_value = (uint32_t) sym->link_addr;
+    nl->n_un.n_strx = (uint32_t)*stroff;
+    nl->n_value = (uint32_t)sym->link_addr;
     if (sym->is_thumb) {
         nl->n_value &= ~0x1U;
     }
 
-    str = (char *) (strtab + *stroff);
+    str = (char *)(strtab + *stroff);
     strlcpy(str, sym->name, strsize - *stroff);
 
     *stroff += bytes;
@@ -892,12 +827,11 @@ finish:
 #if KXLD_USER_OR_LP64
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_export_macho_64(const KXLDSym *sym, u_char *_nl, char *strtab,
-    u_long *stroff, u_long strsize)
+kern_return_t kxld_sym_export_macho_64(const KXLDSym *sym, u_char *_nl, char *strtab,
+                                       u_long *stroff, u_long strsize)
 {
     kern_return_t rval = KERN_FAILURE;
-    struct nlist_64 *nl = (struct nlist_64 *) ((void *) _nl);
+    struct nlist_64 *nl = (struct nlist_64 *)((void *)_nl);
     char *str = NULL;
     long bytes = 0;
 
@@ -907,19 +841,18 @@ kxld_sym_export_macho_64(const KXLDSym *sym, u_char *_nl, char *strtab,
     check(stroff);
 
     bytes = strlen(sym->name) + 1;
-    require_action((u_long)bytes <= strsize - *stroff, finish,
-        rval = KERN_FAILURE);
+    require_action((u_long)bytes <= strsize - *stroff, finish, rval = KERN_FAILURE);
 
     nl->n_type = sym->type;
     nl->n_sect = (kxld_sym_is_section(sym)) ? sym->relocated_sectnum + 1 : 0;
     nl->n_desc = sym->desc;
-    nl->n_un.n_strx = (uint32_t) *stroff;
-    nl->n_value = (uint64_t) sym->link_addr;
+    nl->n_un.n_strx = (uint32_t)*stroff;
+    nl->n_value = (uint64_t)sym->link_addr;
     if (sym->is_thumb) {
         nl->n_value &= ~0x1ULL;
     }
 
-    str = (char *) (strtab + *stroff);
+    str = (char *)(strtab + *stroff);
     strlcpy(str, sym->name, strsize - *stroff);
 
     *stroff += bytes;
@@ -932,24 +865,23 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_resolve(KXLDSym *sym, kxld_addr_t addr) 
+kern_return_t kxld_sym_resolve(KXLDSym *sym, kxld_addr_t addr)
 {
     kern_return_t rval = KERN_FAILURE;
 
     check(sym);
 
-    require_action(kxld_sym_is_undefined(sym) || kxld_sym_is_indirect(sym), 
-        finish, rval=KERN_FAILURE);
+    require_action(kxld_sym_is_undefined(sym) || kxld_sym_is_indirect(sym), finish,
+                   rval = KERN_FAILURE);
 
     /* Set the n_list data types */
 
     sym->link_addr = addr;
     sym->type = N_ABS | N_EXT;
     sym->sectnum = NO_SECT;
- 
+
     /* Set the predicate bits for an externally resolved symbol. */
-    
+
     sym->is_external = TRUE;
     sym->is_absolute = TRUE;
     sym->is_resolved = TRUE;
@@ -969,15 +901,13 @@ finish:
 #if KXLD_USER_OR_COMMON
 /*******************************************************************************
 *******************************************************************************/
-kern_return_t
-kxld_sym_resolve_common(KXLDSym *sym, u_int sectnum, kxld_addr_t base_addr)
+kern_return_t kxld_sym_resolve_common(KXLDSym *sym, u_int sectnum, kxld_addr_t base_addr)
 {
     kern_return_t rval = KERN_FAILURE;
 
     check(sym);
 
-    require_action(kxld_sym_is_common(sym), finish, 
-        rval=KERN_FAILURE);
+    require_action(kxld_sym_is_common(sym), finish, rval = KERN_FAILURE);
 
     sym->base_addr = base_addr;
     sym->link_addr = base_addr;
@@ -1002,8 +932,7 @@ finish:
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_sym_delete(KXLDSym *sym)
+void kxld_sym_delete(KXLDSym *sym)
 {
     check(sym);
 
@@ -1011,11 +940,9 @@ kxld_sym_delete(KXLDSym *sym)
     sym->is_replaced = TRUE;
 }
 
-
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_sym_patch(KXLDSym *sym)
+void kxld_sym_patch(KXLDSym *sym)
 {
     check(sym);
 
@@ -1024,12 +951,10 @@ kxld_sym_patch(KXLDSym *sym)
 
 /*******************************************************************************
 *******************************************************************************/
-void
-kxld_sym_mark_private(KXLDSym *sym)
+void kxld_sym_mark_private(KXLDSym *sym)
 {
     check(sym);
 
     sym->type |= N_PEXT;
     sym->is_external = FALSE;
 }
-

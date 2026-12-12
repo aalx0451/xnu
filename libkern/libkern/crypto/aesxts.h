@@ -30,8 +30,7 @@
 #define _CRYPTO_AESXTS_H
 
 #if defined(__cplusplus)
-extern "C"
-{
+extern "C" {
 #endif
 
 #include <corecrypto/ccmode.h>
@@ -40,36 +39,33 @@ extern "C"
 
 //Unholy HACK: this works because we know the size of the context for every
 //possible corecrypto implementation is less than this.
-#define AES_XTS_CTX_MAX_SIZE (ccn_sizeof_size(3*sizeof(void *)) + 2*ccn_sizeof_size(128*4) + ccn_sizeof_size(16))
+#define AES_XTS_CTX_MAX_SIZE \
+    (ccn_sizeof_size(3 * sizeof(void *)) + 2 * ccn_sizeof_size(128 * 4) + ccn_sizeof_size(16))
 
 typedef struct {
-	ccxts_ctx_decl(AES_XTS_CTX_MAX_SIZE, enc);
-	ccxts_ctx_decl(AES_XTS_CTX_MAX_SIZE, dec);
+    ccxts_ctx_decl(AES_XTS_CTX_MAX_SIZE, enc);
+    ccxts_ctx_decl(AES_XTS_CTX_MAX_SIZE, dec);
 } symmetric_xts;
-
 
 /*
  * These are the interfaces required for XTS-AES support
  */
 
-uint32_t
-xts_start(uint32_t cipher, // ignored - we're doing this for xts-aes only
-		  const uint8_t *IV, // ignored
-		  const uint8_t *key1, int keylen,
-		  const uint8_t *key2, int tweaklen, // both keys are the same size for xts
-		  uint32_t num_rounds, // ignored
-		  uint32_t options,    // ignored
-		  symmetric_xts *xts);
+uint32_t xts_start(uint32_t cipher,   // ignored - we're doing this for xts-aes only
+                   const uint8_t *IV, // ignored
+                   const uint8_t *key1, int keylen, const uint8_t *key2,
+                   int tweaklen,        // both keys are the same size for xts
+                   uint32_t num_rounds, // ignored
+                   uint32_t options,    // ignored
+                   symmetric_xts *xts);
 
-int xts_encrypt(const uint8_t *pt, unsigned long ptlen,
-			uint8_t *ct,
-				const uint8_t *tweak, // this can be considered the sector IV for this use
-			symmetric_xts *xts);
+int xts_encrypt(const uint8_t *pt, unsigned long ptlen, uint8_t *ct,
+                const uint8_t *tweak, // this can be considered the sector IV for this use
+                symmetric_xts *xts);
 
-int xts_decrypt(const uint8_t *ct, unsigned long ptlen,
-			uint8_t *pt,
-				const uint8_t *tweak, // this can be considered the sector IV for this use
-			symmetric_xts *xts);
+int xts_decrypt(const uint8_t *ct, unsigned long ptlen, uint8_t *pt,
+                const uint8_t *tweak, // this can be considered the sector IV for this use
+                symmetric_xts *xts);
 
 void xts_done(symmetric_xts *xts);
 

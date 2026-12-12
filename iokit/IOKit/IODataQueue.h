@@ -58,10 +58,10 @@ class IODataQueue : public OSObject
 {
     OSDeclareDefaultStructors(IODataQueue)
 
-protected:
-    IODataQueueMemory *	dataQueue;
+  protected:
+    IODataQueueMemory *dataQueue;
 
-    void *		notifyMsg;
+    void *notifyMsg;
 
     virtual void free();
 
@@ -72,7 +72,7 @@ protected:
      */
     virtual void sendDataAvailableNotification();
 
-public:
+  public:
     /*!
      * @function withCapacity
      * @abstract Static method that creates a new IODataQueue instance with the capacity specified in the size parameter.
