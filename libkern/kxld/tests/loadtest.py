@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 ##
 # Copyright (c) 2009 Apple Inc. All rights reserved.
 #
@@ -26,35 +27,67 @@
 # @APPLE_OSREFERENCE_LICENSE_HEADER_END@
 ##
 
-#!/usr/bin/env python
-
+import subprocess
 import sys
-from subprocess import call, Popen, PIPE
 
-kexts = []
-pipe = Popen("/usr/sbin/kextfind \( -l -and -x -and -arch i386 \)", shell=True, stdout=PIPE).stdout
 
-line = pipe.readline()
-while line:
-    kexts.append(line.strip())
-    line = pipe.readline()
-
-NULL = open("/dev/null")
-
-for kext in kexts:
+def get_kexts() -> list[str]:
+    cmd = [
+        "/usr/sbin/kextfind",
+        "(",
+        "-l",
+        "-and",
+        "-x",
+        "-and",
+        "-arch",
+        "i386",
+        ")",
+    ]
     try:
-        print "Processing", kext
-#cmd = "/sbin/kextload -ns /tmp/syms \"%s\"" % kext
-        cmd = "/sbin/kextload \"%s\"" % kext
-        kextload = Popen(cmd, shell=True, stdin=PIPE, stdout=PIPE)
-        for i in range(20):
-            kextload.stdin.write("0x1000\n");
-        retcode = kextload.wait()
-        if retcode < 0:
-            print >>sys.stderr, "*** kextload of %s was terminated by signal %d" % (kext, -retcode)
-        elif retcode > 0:
-            print >>sys.stderr, "*** kextload of %s failed with return code %d" % (kext, retcode)
-    except OSError, e:
-        print >>sys.stderr, "Execution failed:", e
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    except (subprocess.CalledProcessError, OSError) as e:
+        print(f"Failed to find kexts: {e}", file=sys.stderr)
         sys.exit(1)
 
+
+def load_kext(kext: str) -> None:
+    print(f"Processing {kext}")
+    stdin_payload = "0x1000\n" * 20
+    cmd = ["/sbin/kextload", kext]
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            input=stdin_payload,
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode < 0:
+            print(
+                f"*** kextload of {kext} was terminated by signal {-proc.returncode}",
+                file=sys.stderr,
+            )
+        elif proc.returncode > 0:
+            print(
+                f"*** kextload of {kext} failed with return code {proc.returncode}",
+                file=sys.stderr,
+            )
+    except OSError as e:
+        print(f"Execution failed: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+def main() -> None:
+    kexts = get_kexts()
+    for kext in kexts:
+        load_kext(kext)
+
+
+if __name__ == "__main__":
+    main()
