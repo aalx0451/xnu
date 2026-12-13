@@ -610,7 +610,7 @@ void printDictionaryKeys(OSDictionary *inDictionary, char *inMsg)
     OSCollectionIterator *mcoll = OSCollectionIterator::withCollection(inDictionary);
     OSSymbol *mkey;
     OSString *ioClass;
-    unsigned int i = 0;
+    __unused unsigned int i = 0;
 
     mcoll->reset();
 
@@ -771,8 +771,8 @@ int PEHaltRestart(unsigned int type)
        If all goes well the machine will be off by the time
        the timer expires.
      */
-        shutdown_hang =
-            thread_call_allocate(&IOShutdownNotificationsTimedOut, (thread_call_param_t)type);
+        shutdown_hang = thread_call_allocate(&IOShutdownNotificationsTimedOut,
+                                             (thread_call_param_t)(uintptr_t)type);
         clock_interval_to_deadline(30, kSecondScale, &deadline);
         thread_call_enter1_delayed(shutdown_hang, 0, deadline);
 

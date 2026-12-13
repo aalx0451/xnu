@@ -395,7 +395,7 @@ static void bcopy_internal(const void *src, void *dst, uint32_t len)
     }
 }
 
-#define C_ASSERT(e) typedef char __C_ASSERT__[(e) ? 1 : -1]
+#define C_ASSERT(e) typedef char __C_ASSERT__[(e) ? 1 : -1] __unused
 
 long hibernate_kernel_entrypoint(uint32_t p1, uint32_t p2, uint32_t p3, uint32_t p4)
 {

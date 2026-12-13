@@ -918,10 +918,13 @@ bool IOPMrootDomain::start(IOService *nub)
     pmPowerStateQueue = IOPMPowerStateQueue::PMPowerStateQueue(
         this,
         OSMemberFunctionCast(IOEventSource::Action, this, &IOPMrootDomain::dispatchPowerEvent));
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
     getPMworkloop()->addEventSource(pmPowerStateQueue);
 #ifdef CHECK_THREAD_CONTEXT
     gIOPMWorkLoop = getPMworkloop();
 #endif
+#pragma clang diagnostic pop
 
     // create our power parent
     patriarch = new IORootParent;
@@ -1103,7 +1106,7 @@ bool IOPMrootDomain::pmNotificationIsSuspended(uint32_t pid)
 void IOPMrootDomain::suspendPMNotificationsForPID(uint32_t pid, bool doSuspend)
 {
     if (pmPowerStateQueue) {
-        pmPowerStateQueue->submitPowerEvent(kPowerEventSuspendClient, (void *)pid,
+        pmPowerStateQueue->submitPowerEvent(kPowerEventSuspendClient, (void *)(uintptr_t)pid,
                                             (uint64_t)doSuspend);
     }
     return;
@@ -1809,6 +1812,8 @@ static void idleSleepTimerExpired(thread_call_param_t us, thread_call_param_t)
 
 void IOPMrootDomain::handleSleepTimerExpiration(void)
 {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
     if (!getPMworkloop()->inGate()) {
         getPMworkloop()->runAction(
             OSMemberFunctionCast(IOWorkLoop::Action, this,
@@ -1816,6 +1821,7 @@ void IOPMrootDomain::handleSleepTimerExpiration(void)
             this);
         return;
     }
+#pragma clang diagnostic pop
 
     AbsoluteTime time;
 
@@ -2071,7 +2077,10 @@ void IOPMrootDomain::powerChangeDone(unsigned long previousPowerState)
         recordAndReleasePMEvent(details);
 
 #ifndef __LP64__
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Wdeprecated-declarations"
         systemWake();
+    #pragma clang diagnostic pop
 #endif
 
 #if defined(__i386__) || defined(__x86_64__)
@@ -2443,7 +2452,7 @@ IOReturn IOPMrootDomain::sysPowerDownHandler(void *target, void *refCon, UInt32 
                                              IOService *service, void *messageArgs,
                                              vm_size_t argSize)
 {
-    IOReturn ret;
+    IOReturn ret = kIOReturnUnsupported;
 
     DLOG("sysPowerDownHandler message %s\n", getIOMessageString(messageType));
 
@@ -2493,10 +2502,11 @@ IOReturn IOPMrootDomain::sysPowerDownHandler(void *target, void *refCon, UInt32 
                 AbsoluteTime deadline;
                 clock_interval_to_deadline(30, kSecondScale, &deadline);
                 thread_call_enter1_delayed(gRootDomain->diskSyncCalloutEntry,
-                                           (thread_call_param_t)params->notifyRef, deadline);
+                                           (thread_call_param_t)(uintptr_t)params->notifyRef,
+                                           deadline);
             } else
                 thread_call_enter1(gRootDomain->diskSyncCalloutEntry,
-                                   (thread_call_param_t)params->notifyRef);
+                                   (thread_call_param_t)(uintptr_t)params->notifyRef);
         }
 #if HIBERNATION
         else if ((params->changeFlags & kIOPMSystemCapabilityDidChange) &&
@@ -2506,7 +2516,7 @@ IOReturn IOPMrootDomain::sysPowerDownHandler(void *target, void *refCon, UInt32 
             params->maxWaitForReply = 110 * 1000 * 1000;
 
             thread_call_enter1(gRootDomain->diskSyncCalloutEntry,
-                               (thread_call_param_t)params->notifyRef);
+                               (thread_call_param_t)(uintptr_t)params->notifyRef);
         }
 #endif
         ret = kIOReturnSuccess;
@@ -2711,8 +2721,8 @@ void IOPMrootDomain::sendClientClamshellNotification(void)
      *      ( kClamshellStateBit | kClamshellSleepBit )
      */
     messageClients(kIOPMMessageClamshellStateChange,
-                   (void *)((clamshellClosed ? kClamshellStateBit : 0) |
-                            (shouldSleepOnClamshellClosed() ? kClamshellSleepBit : 0)));
+                   (void *)(uintptr_t)((clamshellClosed ? kClamshellStateBit : 0) |
+                                       (shouldSleepOnClamshellClosed() ? kClamshellSleepBit : 0)));
 }
 
 //******************************************************************************
@@ -3703,7 +3713,7 @@ bool IOPMrootDomain::getSleepOption(const char *key, uint32_t *option)
     OSDictionary *optionsDict;
     OSObject *obj = 0;
     OSNumber *num;
-    bool ok = false;
+    __unused bool ok = false;
 
     optionsProp = copyProperty(kRootDomainSleepOptionsKey);
     optionsDict = OSDynamicCast(OSDictionary, optionsProp);
@@ -3783,7 +3793,7 @@ static void platformHaltRestartApplier(OSObject *object, void *context)
     ctx = (HaltRestartApplierContext *)context;
 
     memset(&notify, 0, sizeof(notify));
-    notify.powerRef = (void *)ctx->Counter;
+    notify.powerRef = (void *)(uintptr_t)ctx->Counter;
     notify.returnValue = 0;
     notify.stateNumber = ctx->PowerState;
     notify.stateFlags = ctx->PowerFlags;
@@ -4678,7 +4688,7 @@ bool IOPMrootDomain::systemMessageFilter(void *object, void *arg1, void *arg2, v
 IOReturn IOPMrootDomain::setMaintenanceWakeCalendar(const IOPMCalendarStruct *calendar)
 {
     OSData *data;
-    IOReturn ret;
+    IOReturn ret = kIOReturnBadArgument;
 
     if (!calendar)
         return kIOReturnBadArgument;
@@ -5199,7 +5209,8 @@ exit:
 
 IOReturn IOPMrootDomain::receivePowerNotification(UInt32 msg)
 {
-    pmPowerStateQueue->submitPowerEvent(kPowerEventReceivedPowerNotification, (void *)msg);
+    pmPowerStateQueue->submitPowerEvent(kPowerEventReceivedPowerNotification,
+                                        (void *)(uintptr_t)msg);
     return kIOReturnSuccess;
 }
 
@@ -7419,8 +7430,8 @@ IOReturn PMAssertionsTracker::setAssertionLevel(IOPMDriverAssertionID _id,
                                                 IOPMDriverAssertionLevel _level)
 {
     if (owner && owner->pmPowerStateQueue) {
-        owner->pmPowerStateQueue->submitPowerEvent(kPowerEventAssertionSetLevel, (void *)_level,
-                                                   _id);
+        owner->pmPowerStateQueue->submitPowerEvent(kPowerEventAssertionSetLevel,
+                                                   (void *)(uintptr_t)_level, _id);
     }
 
     return kIOReturnSuccess;

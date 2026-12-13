@@ -257,7 +257,7 @@ static IOReturn setLatencyHandler(UInt32 delayType, IOService *target, bool enab
 
 void IOService::initialize(void)
 {
-    kern_return_t err;
+    __unused kern_return_t err;
 
     gIOServicePlane = IORegistryEntry::makePlane(kIOServicePlane);
     gIOPowerPlane = IORegistryEntry::makePlane(kIOPowerPlane);
@@ -562,7 +562,7 @@ void IOService::startMatching(IOOptionBits options)
     UInt32 prevBusy = 0;
     bool needConfig;
     bool needWake = false;
-    bool ok;
+    __unused bool ok;
     bool sync;
     bool waitAgain;
 
@@ -1784,7 +1784,8 @@ void IOService::scheduleTerminatePhase2(IOOptionBits options)
         gIOTerminatePhase2List->setObject(this);
         if (0 == gIOTerminateWork++) {
             if (!gIOTerminateThread)
-                kernel_thread_start(&terminateThread, (void *)options, &gIOTerminateThread);
+                kernel_thread_start(&terminateThread, (void *)(uintptr_t)options,
+                                    &gIOTerminateThread);
             else
                 IOLockWakeup(gJobsLock, (event_t)&gIOTerminateWork, /* one-thread */ false);
         }
@@ -1867,7 +1868,7 @@ bool IOService::didTerminate(IOService *provider, IOOptionBits options, bool *de
                 scheduleStop(provider);
             // -- compat
             else {
-                message(kIOMessageServiceIsRequestingClose, provider, (void *)options);
+                message(kIOMessageServiceIsRequestingClose, provider, (void *)(uintptr_t)options);
                 if (false == provider->handleIsOpen(this))
                     scheduleStop(provider);
             }
@@ -1884,7 +1885,7 @@ void IOService::actionWillTerminate(IOService *victim, IOOptionBits options, OSA
 {
     OSIterator *iter;
     IOService *client;
-    bool ok;
+    __unused bool ok;
 
     iter = victim->getClientIterator();
     if (iter) {
@@ -1911,7 +1912,7 @@ void IOService::actionDidTerminate(IOService *victim, IOOptionBits options, void
     IOService *client;
     bool defer = false;
 
-    victim->messageClients(kIOMessageServiceIsTerminated, (void *)options);
+    victim->messageClients(kIOMessageServiceIsTerminated, (void *)(uintptr_t)options);
 
     iter = victim->getClientIterator();
     if (iter) {
@@ -2012,8 +2013,8 @@ void IOService::terminateWorker(IOOptionBits options)
                         gIOFinalizeList->tailQ(victim);
                         IOLockUnlock(gJobsLock);
                     } else {
-                        _workLoopAction((IOWorkLoop::Action)&actionWillTerminate, victim,
-                                        (void *)options, (void *)doPhase2List);
+                        _workLoopAction((IOWorkLoop::Action)(void *)&actionWillTerminate, victim,
+                                        (void *)(uintptr_t)options, (void *)doPhase2List);
                     }
                     didPhase2List->headQ(victim);
                 }
@@ -2031,7 +2032,8 @@ void IOService::terminateWorker(IOOptionBits options)
                     victim->__state[1] |= kIOServiceTermPhase3State;
                     victim->unlockForArbitration();
                 }
-                _workLoopAction((IOWorkLoop::Action)&actionDidTerminate, victim, (void *)options);
+                _workLoopAction((IOWorkLoop::Action)(void *)&actionDidTerminate, victim,
+                                (void *)(uintptr_t)options);
                 didPhase2List->removeObject(0);
             }
             IOLockLock(gJobsLock);
@@ -2044,7 +2046,8 @@ void IOService::terminateWorker(IOOptionBits options)
             while ((victim = (IOService *)gIOFinalizeList->getObject(0))) {
 
                 IOLockUnlock(gJobsLock);
-                _workLoopAction((IOWorkLoop::Action)&actionFinalize, victim, (void *)options);
+                _workLoopAction((IOWorkLoop::Action)(void *)&actionFinalize, victim,
+                                (void *)(uintptr_t)options);
                 IOLockLock(gJobsLock);
                 // hold off free
                 freeList->setObject(victim);
@@ -2083,7 +2086,8 @@ void IOService::terminateWorker(IOOptionBits options)
                     }
 
                     IOLockUnlock(gJobsLock);
-                    _workLoopAction((IOWorkLoop::Action)&actionStop, provider, (void *)client);
+                    _workLoopAction((IOWorkLoop::Action)(void *)&actionStop, provider,
+                                    (void *)client);
                     IOLockLock(gJobsLock);
                     // check the finalize list now
                     doPhase3 = true;
@@ -2200,7 +2204,7 @@ static void serviceOpenMessageApplier(OSObject *object, void *ctx)
     ServiceOpenMessageContext *context = (ServiceOpenMessageContext *)ctx;
 
     if (object != context->excludeClient)
-        context->service->messageClient(context->type, object, (void *)context->options);
+        context->service->messageClient(context->type, object, (void *)(uintptr_t)context->options);
 }
 
 bool IOService::open(IOService *forClient, IOOptionBits options, void *arg)
@@ -2281,8 +2285,8 @@ bool IOService::handleOpen(IOService *forClient, IOOptionBits options, void *arg
         __owner = forClient;
 
     else if (options & kIOServiceSeize) {
-        ok = (kIOReturnSuccess ==
-              messageClient(kIOMessageServiceIsRequestingClose, __owner, (void *)options));
+        ok = (kIOReturnSuccess == messageClient(kIOMessageServiceIsRequestingClose, __owner,
+                                                (void *)(uintptr_t)options));
         if (ok && (0 == __owner))
             __owner = forClient;
         else
@@ -2916,7 +2920,7 @@ void IOService::doServiceMatch(IOOptionBits options)
     SInt32 catalogGeneration;
     bool keepGuessing = true;
     bool reRegistered = true;
-    bool didRegister;
+    __unused bool didRegister;
 
     //    job->nub->deliverNotification( gIOPublishNotification,
     //  				kIOServiceRegisteredState, 0xffffffff );

@@ -415,7 +415,8 @@ IOReturn IODMACommand::walkAll(UInt8 op)
         if (!(kWalkDoubleBuffer & op)) {
             offset = 0;
             numSegments = 0 - 1;
-            ret = genIOVMSegments(op, segmentOp, (void *)op, &offset, state, &numSegments);
+            ret =
+                genIOVMSegments(op, segmentOp, (void *)(uintptr_t)op, &offset, state, &numSegments);
         }
 
         op &= ~kWalkPreflight;
@@ -448,7 +449,8 @@ IOReturn IODMACommand::walkAll(UInt8 op)
                 state->fCopyNext = state->fCopyPageAlloc;
                 offset = 0;
                 numSegments = 0 - 1;
-                ret = genIOVMSegments(op, segmentOp, (void *)op, &offset, state, &numSegments);
+                ret = genIOVMSegments(op, segmentOp, (void *)(uintptr_t)op, &offset, state,
+                                      &numSegments);
                 state->fPrepared = true;
                 op &= ~(kWalkSyncIn | kWalkSyncOut);
             } else {
@@ -476,7 +478,8 @@ IOReturn IODMACommand::walkAll(UInt8 op)
                 state->fCopyNext = state->fCopyPageAlloc;
                 offset = 0;
                 numSegments = 0 - 1;
-                ret = genIOVMSegments(op, segmentOp, (void *)op, &offset, state, &numSegments);
+                ret = genIOVMSegments(op, segmentOp, (void *)(uintptr_t)op, &offset, state,
+                                      &numSegments);
             } else if (state->fCopyMD) {
                 DEBG("sync IOBMD\n");
 

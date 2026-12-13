@@ -357,7 +357,8 @@ IOReturn IOTimerEventSource::wakeAtTime(AbsoluteTime inAbstime)
             reserved->workLoop = workLoop;
             reserved->calloutGeneration++;
             if (thread_call_enter1_delayed((thread_call_t)calloutEntry,
-                                           (void *)reserved->calloutGeneration, inAbstime)) {
+                                           (void *)(intptr_t)reserved->calloutGeneration,
+                                           inAbstime)) {
                 release();
                 workLoop->release();
             }

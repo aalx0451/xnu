@@ -89,7 +89,7 @@ void IOCatalogue::initialize(void)
 {
     OSArray *array;
     OSString *errorString;
-    bool rc;
+    __unused bool rc;
 
     extern const char *gIOKernelConfigTables;
 

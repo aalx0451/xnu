@@ -452,7 +452,7 @@ bool IOBufferMemoryDescriptor::initWithPhysicalMask(task_t inTask, IOOptionBits 
             volatile UInt8 *endAddr = (UInt8 *)_buffer + capacity;
 
             while (startAddr < endAddr) {
-                *startAddr;
+                UInt8 dummy __unused = *startAddr;
                 startAddr += page_size;
             }
         }

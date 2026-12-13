@@ -153,7 +153,7 @@ OSDictionary *IOUUIDMatching(void)
 
 OSDictionary *IONetworkNamePrefixMatching(const char *prefix)
 {
-    OSDictionary *matching;
+    OSDictionary *matching = NULL;
     OSDictionary *propDict = 0;
     const OSSymbol *str = 0;
     char networkType[128];
@@ -267,7 +267,7 @@ static bool IORegisterNetworkInterface(IOService *netif)
 
 OSDictionary *IOOFPathMatching(const char *path, char *buf, int maxLen)
 {
-    OSDictionary *matching;
+    OSDictionary *matching = NULL;
     OSString *str;
     char *comp;
     int len;

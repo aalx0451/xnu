@@ -152,7 +152,7 @@ IOReturn IOMultiMemoryDescriptor::prepare(IODirection forDirection)
 
     unsigned index;
     IOReturn status = kIOReturnInternalError;
-    IOReturn statusUndo;
+    __unused IOReturn statusUndo;
 
     if (forDirection == kIODirectionNone) {
         forDirection = getDirection();

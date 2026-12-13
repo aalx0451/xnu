@@ -1503,10 +1503,13 @@ addr64_t IOMemoryDescriptor::getPhysicalSegment(IOByteCount offset, IOByteCount 
 {
     addr64_t address = 0;
 
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Wdeprecated-declarations"
     if (options & _kIOMemorySourceSegment) {
         address = getSourceSegment(offset, lengthOfSegment);
     } else if (options & kIOMemoryMapperNone) {
         address = getPhysicalSegment64(offset, lengthOfSegment);
+    #pragma clang diagnostic pop
     } else {
         address = getPhysicalSegment(offset, lengthOfSegment);
     }
@@ -1799,7 +1802,7 @@ IOReturn IOMemoryDescriptor::performOperation(IOOptionBits options, IOByteCount 
                                               IOByteCount length)
 {
     IOByteCount remaining;
-    unsigned int res;
+    __unused unsigned int res;
     void (*func)(addr64_t pa, unsigned int count) = 0;
 
     switch (options) {

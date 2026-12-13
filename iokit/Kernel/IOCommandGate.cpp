@@ -71,7 +71,7 @@ OSMetaClassDefineReservedUnused(IOCommandGate, 7);
 
 bool IOCommandGate::init(OSObject *inOwner, Action inAction)
 {
-    bool res = super::init(inOwner, (IOEventSource::Action)inAction);
+    bool res = super::init(inOwner, (IOEventSource::Action)(void *)inAction);
     if (res) {
         IOStatisticsInitializeCounter();
     }
@@ -134,12 +134,12 @@ IOCommandGate *IOCommandGate::commandGate(OSObject *inOwner, Action inAction)
 
 IOReturn IOCommandGate::runCommand(void *arg0, void *arg1, void *arg2, void *arg3)
 {
-    return runAction((Action)action, arg0, arg1, arg2, arg3);
+    return runAction((Action)(void *)action, arg0, arg1, arg2, arg3);
 }
 
 IOReturn IOCommandGate::attemptCommand(void *arg0, void *arg1, void *arg2, void *arg3)
 {
-    return attemptAction((Action)action, arg0, arg1, arg2, arg3);
+    return attemptAction((Action)(void *)action, arg0, arg1, arg2, arg3);
 }
 
 IOReturn IOCommandGate::runAction(Action inAction, void *arg0, void *arg1, void *arg2, void *arg3)

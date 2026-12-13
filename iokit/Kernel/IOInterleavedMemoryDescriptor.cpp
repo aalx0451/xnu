@@ -176,7 +176,7 @@ IOReturn IOInterleavedMemoryDescriptor::prepare(IODirection forDirection)
 
     unsigned index;
     IOReturn status = kIOReturnSuccess;
-    IOReturn statusUndo;
+    __unused IOReturn statusUndo;
 
     if (forDirection == kIODirectionNone) {
         forDirection = getDirection();

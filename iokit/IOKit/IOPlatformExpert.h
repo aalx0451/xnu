@@ -113,7 +113,7 @@ class IOPlatformExpert : public IOService
 
     struct ExpansionData {
     };
-    ExpansionData *reserved;
+    ExpansionData *reserved __unused;
 
     virtual void setBootROMType(long peBootROMType);
     virtual void setChipSetType(long peChipSetType);
@@ -274,7 +274,7 @@ class IOPlatformExpertDevice : public IOService
 
     struct ExpansionData {
     };
-    ExpansionData *reserved;
+    ExpansionData *reserved __unused;
 
   public:
     virtual bool initWithArgs(void *p1, void *p2, void *p3, void *p4);

@@ -60,7 +60,7 @@ extern "C" {
 
 #define SCALAR64(x) ((io_user_scalar_t)((unsigned int)x))
 #define SCALAR32(x) ((uint32_t)x)
-#define ARG32(x) ((void *)SCALAR32(x))
+#define ARG32(x) ((void *)(uintptr_t)SCALAR32(x))
 #define REF64(x) ((io_user_reference_t)((UInt64)(x)))
 #define REF32(x) ((int)(x))
 
@@ -1120,6 +1120,8 @@ IOExternalAsyncMethod *IOUserClient::getExternalAsyncMethodForIndex(UInt32 /* in
     return (0);
 }
 
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
 IOExternalMethod *IOUserClient::getTargetAndMethodForIndex(IOService **targetP, UInt32 index)
 {
     IOExternalMethod *method = getExternalMethodForIndex(index);
@@ -1156,6 +1158,7 @@ IOExternalTrap *IOUserClient::getTargetAndTrapForIndex(IOService **targetP, UInt
 
     return trap;
 }
+#pragma clang diagnostic pop
 
 IOReturn IOUserClient::releaseAsyncReference64(OSAsyncReference64 reference)
 {
@@ -1778,8 +1781,8 @@ kern_return_t is_io_service_acknowledge_notification(io_object_t _service, natur
 {
     CHECK(IOService, _service, service);
 
-    return (
-        service->acknowledgeNotification((IONotificationRef)notify_ref, (IOOptionBits)response));
+    return (service->acknowledgeNotification((IONotificationRef)(uintptr_t)notify_ref,
+                                             (IOOptionBits)response));
 }
 
 /* Routine io_connect_get_semaphore */
@@ -2435,7 +2438,7 @@ kern_return_t is_io_connect_map_memory(io_object_t connect, uint32_t type, task_
                                        vm_address_t *mapAddr, vm_size_t *mapSize, uint32_t flags)
 {
     IOReturn err;
-    mach_vm_address_t address;
+    __unused mach_vm_address_t address;
     mach_vm_size_t size;
 
     address = SCALAR64(*mapAddr);
@@ -2525,7 +2528,7 @@ kern_return_t is_io_connect_unmap_memory(io_object_t connect, uint32_t type, tas
                                          vm_address_t mapAddr)
 {
     IOReturn err;
-    mach_vm_address_t address;
+    __unused mach_vm_address_t address;
 
     address = SCALAR64(mapAddr);
 
@@ -3228,22 +3231,24 @@ kern_return_t shim_io_connect_method_scalarI_structureI(IOExternalMethod *method
                                   ARG32(input[3]), ARG32(input[4]), inputStruct);
             break;
         case 4:
-            err = (object->*func)(ARG32(input[0]), ARG32(input[1]), (void *)input[2],
-                                  ARG32(input[3]), inputStruct, (void *)inputStructCount);
+            err =
+                (object->*func)(ARG32(input[0]), ARG32(input[1]), (void *)input[2], ARG32(input[3]),
+                                inputStruct, (void *)(uintptr_t)inputStructCount);
             break;
         case 3:
             err = (object->*func)(ARG32(input[0]), ARG32(input[1]), ARG32(input[2]), inputStruct,
-                                  (void *)inputStructCount, 0);
+                                  (void *)(uintptr_t)inputStructCount, 0);
             break;
         case 2:
             err = (object->*func)(ARG32(input[0]), ARG32(input[1]), inputStruct,
-                                  (void *)inputStructCount, 0, 0);
+                                  (void *)(uintptr_t)inputStructCount, 0, 0);
             break;
         case 1:
-            err = (object->*func)(ARG32(input[0]), inputStruct, (void *)inputStructCount, 0, 0, 0);
+            err = (object->*func)(ARG32(input[0]), inputStruct, (void *)(uintptr_t)inputStructCount,
+                                  0, 0, 0);
             break;
         case 0:
-            err = (object->*func)(inputStruct, (void *)inputStructCount, 0, 0, 0, 0);
+            err = (object->*func)(inputStruct, (void *)(uintptr_t)inputStructCount, 0, 0, 0, 0);
             break;
 
         default:
@@ -3288,23 +3293,25 @@ kern_return_t shim_io_async_method_scalarI_structureI(
                                   ARG32(input[3]), ARG32(input[4]), inputStruct);
             break;
         case 4:
-            err = (object->*func)(reference, ARG32(input[0]), ARG32(input[1]), ARG32(input[2]),
-                                  ARG32(input[3]), inputStruct, (void *)inputStructCount);
+            err =
+                (object->*func)(reference, ARG32(input[0]), ARG32(input[1]), ARG32(input[2]),
+                                ARG32(input[3]), inputStruct, (void *)(uintptr_t)inputStructCount);
             break;
         case 3:
             err = (object->*func)(reference, ARG32(input[0]), ARG32(input[1]), ARG32(input[2]),
-                                  inputStruct, (void *)inputStructCount, 0);
+                                  inputStruct, (void *)(uintptr_t)inputStructCount, 0);
             break;
         case 2:
             err = (object->*func)(reference, ARG32(input[0]), ARG32(input[1]), inputStruct,
-                                  (void *)inputStructCount, 0, 0);
+                                  (void *)(uintptr_t)inputStructCount, 0, 0);
             break;
         case 1:
-            err = (object->*func)(reference, ARG32(input[0]), inputStruct, (void *)inputStructCount,
-                                  0, 0, 0);
+            err = (object->*func)(reference, ARG32(input[0]), inputStruct,
+                                  (void *)(uintptr_t)inputStructCount, 0, 0, 0);
             break;
         case 0:
-            err = (object->*func)(reference, inputStruct, (void *)inputStructCount, 0, 0, 0, 0);
+            err = (object->*func)(reference, inputStruct, (void *)(uintptr_t)inputStructCount, 0, 0,
+                                  0, 0);
             break;
 
         default:
@@ -3350,12 +3357,13 @@ kern_return_t shim_io_connect_method_structureI_structureO(
 
         if (method->count1) {
             if (method->count0) {
-                err = (object->*func)(input, output, (void *)inputCount, outputCount, 0, 0);
+                err = (object->*func)(input, output, (void *)(uintptr_t)inputCount, outputCount, 0,
+                                      0);
             } else {
                 err = (object->*func)(output, outputCount, 0, 0, 0, 0);
             }
         } else {
-            err = (object->*func)(input, (void *)inputCount, 0, 0, 0, 0);
+            err = (object->*func)(input, (void *)(uintptr_t)inputCount, 0, 0, 0, 0);
         }
     } while (false);
 
@@ -3391,13 +3399,13 @@ kern_return_t shim_io_async_method_structureI_structureO(
 
         if (method->count1) {
             if (method->count0) {
-                err = (object->*func)(reference, input, output, (void *)inputCount, outputCount, 0,
-                                      0);
+                err = (object->*func)(reference, input, output, (void *)(uintptr_t)inputCount,
+                                      outputCount, 0, 0);
             } else {
                 err = (object->*func)(reference, output, outputCount, 0, 0, 0, 0);
             }
         } else {
-            err = (object->*func)(reference, input, (void *)inputCount, 0, 0, 0, 0);
+            err = (object->*func)(reference, input, (void *)(uintptr_t)inputCount, 0, 0, 0, 0);
         }
     } while (false);
 

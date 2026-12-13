@@ -161,7 +161,7 @@ IOThread IOCreateThread(IOThreadFunc fcn, void *arg)
     kern_return_t result;
     thread_t thread;
 
-    result = kernel_thread_start((thread_continue_t)fcn, arg, &thread);
+    result = kernel_thread_start((thread_continue_t)(void *)fcn, arg, &thread);
     if (result != KERN_SUCCESS)
         return (NULL);
 

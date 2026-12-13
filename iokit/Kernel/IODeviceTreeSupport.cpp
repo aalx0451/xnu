@@ -248,7 +248,7 @@ int IODTGetLoaderInfo(const char *key, void **infoAddr, int *infoSize)
     if (propPtr == 0)
         return -1;
 
-    *infoAddr = (void *)propPtr[0];
+    *infoAddr = (void *)(uintptr_t)propPtr[0];
     *infoSize = (int)propPtr[1];
 
     return 0;
@@ -750,7 +750,7 @@ static const char *CompareKey(OSString *key, const IORegistryEntry *table, const
     const char *names;
     const char *lastName;
     bool wild;
-    bool matched;
+    __unused bool matched;
     const char *result = 0;
 
     if (0 == (prop = table->getProperty(propName)))
@@ -789,7 +789,7 @@ static const char *CompareKey(OSString *key, const IORegistryEntry *table, const
 bool IODTCompareNubName(const IORegistryEntry *regEntry, OSString *name, OSString **matchingName)
 {
     const char *result;
-    bool matched;
+    __unused bool matched;
 
     matched = (0 != (result = CompareKey(name, regEntry, gIODTNameKey))) ||
               (0 != (result = CompareKey(name, regEntry, gIODTCompatibleKey))) ||

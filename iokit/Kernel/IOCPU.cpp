@@ -191,7 +191,8 @@ static kern_return_t IOServicePlatformAction(void *refcon0, void *refcon1, uint3
 
     kprintf("%s -> %s\n", function->getCStringNoCopy(), service_name);
 
-    ret = service->callPlatformFunction(function, false, (void *)priority, param1, param2, param3);
+    ret = service->callPlatformFunction(function, false, (void *)(uintptr_t)priority, param1,
+                                        param2, param3);
 
     return (ret);
 }

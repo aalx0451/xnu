@@ -562,7 +562,7 @@ void IOService::PMinit(void)
         fSettleTimer = thread_call_allocate(&settle_timer_expired, (thread_call_param_t)this);
         fIdleTimer = thread_call_allocate(&idle_timer_expired, (thread_call_param_t)this);
         fDriverCallEntry =
-            thread_call_allocate((thread_call_func_t)&IOService::pmDriverCallout, this);
+            thread_call_allocate((thread_call_func_t)(void *)&IOService::pmDriverCallout, this);
         assert(fDriverCallEntry);
 
         // Check for powerChangeDone override.
@@ -1712,7 +1712,7 @@ void IOService::handlePowerDomainWillChangeTo(IOPMRequest *request)
     IOPowerConnection *connection;
     IOPMPowerStateIndex maxPowerState;
     IOPMPowerFlags combinedPowerFlags;
-    bool savedParentsKnowState;
+    __unused bool savedParentsKnowState;
     IOReturn result = IOPMAckImplied;
 
     PM_ASSERT_IN_GATE();
@@ -2265,7 +2265,7 @@ IOReturn IOService::requestPowerState(const OSSymbol *client, uint32_t state)
         return kIOReturnNoMemory;
 
     client->retain();
-    request->fArg0 = (void *)state;
+    request->fArg0 = (void *)(uintptr_t)state;
     request->fArg1 = (void *)client;
     request->fArg2 = 0;
 #if NOT_READY
@@ -2682,8 +2682,8 @@ bool IOService::activityTickle(unsigned long type, unsigned long stateNumber)
             request = acquirePMRequest(this, kIOPMRequestTypeActivityTickle);
             if (request) {
                 request->fArg0 = (void *)stateNumber;
-                request->fArg1 = (void *)tickleFlags;
-                request->fArg2 = (void *)gIOPMTickleGeneration;
+                request->fArg1 = (void *)(uintptr_t)tickleFlags;
+                request->fArg2 = (void *)(uintptr_t)gIOPMTickleGeneration;
                 submitPMRequest(request);
             }
         }
@@ -2705,8 +2705,8 @@ bool IOService::activityTickle(unsigned long type, unsigned long stateNumber)
             request = acquirePMRequest(this, kIOPMRequestTypeActivityTickle);
             if (request) {
                 request->fArg0 = (void *)stateNumber;
-                request->fArg1 = (void *)tickleFlags;
-                request->fArg2 = (void *)gIOPMTickleGeneration;
+                request->fArg1 = (void *)(uintptr_t)tickleFlags;
+                request->fArg2 = (void *)(uintptr_t)gIOPMTickleGeneration;
                 submitPMRequest(request);
             }
         }
@@ -2972,8 +2972,8 @@ void IOService::idleTimerExpired(void)
         request = acquirePMRequest(this, kIOPMRequestTypeActivityTickle);
         if (request) {
             request->fArg0 = (void *)0; // irrelevant
-            request->fArg1 = (void *)tickleFlags;
-            request->fArg2 = (void *)gIOPMTickleGeneration;
+            request->fArg1 = (void *)(uintptr_t)tickleFlags;
+            request->fArg2 = (void *)(uintptr_t)gIOPMTickleGeneration;
             submitPMRequest(request);
 
             // Do not restart timer until after the tickle request has been
@@ -2993,8 +2993,8 @@ void IOService::idleTimerExpired(void)
         request = acquirePMRequest(this, kIOPMRequestTypeActivityTickle);
         if (request) {
             request->fArg0 = (void *)0; // irrelevant
-            request->fArg1 = (void *)tickleFlags;
-            request->fArg2 = (void *)gIOPMTickleGeneration;
+            request->fArg1 = (void *)(uintptr_t)tickleFlags;
+            request->fArg2 = (void *)(uintptr_t)gIOPMTickleGeneration;
             submitPMRequest(request);
 
             // Do not restart timer until after the tickle request has been
@@ -3721,7 +3721,7 @@ bool IOService::notifyChild(IOPowerConnection *theNub)
         theNub->retain();
         childRequest->fArg0 = (void *)fHeadNotePowerArrayEntry->outputPowerFlags;
         childRequest->fArg1 = (void *)theNub;
-        childRequest->fArg2 = (void *)requestArg2;
+        childRequest->fArg2 = (void *)(uintptr_t)requestArg2;
         theChild->submitPMRequest(childRequest);
         ret = IOPMWillAckLater;
     } else {
@@ -5275,7 +5275,7 @@ void IOService::pmTellAppWithResponse(OSObject *object, void *arg)
     if (context->notifyClients)
         context->notifyClients->setObject(msgIndex, object);
 
-    context->us->messageClient(msgType, object, (void *)msgRef);
+    context->us->messageClient(msgType, object, (void *)(uintptr_t)msgRef);
 }
 
 //*********************************************************************************
@@ -5820,7 +5820,7 @@ IOReturn IOService::allowPowerChange(unsigned long refcon)
         return kIOReturnNoMemory;
 
     request->fArg0 = (void *)refcon;
-    request->fArg1 = (void *)proc_selfpid();
+    request->fArg1 = (void *)(intptr_t)proc_selfpid();
     request->fArg2 = (void *)0;
     submitPMRequest(request);
 
@@ -5864,7 +5864,7 @@ IOReturn IOService::cancelPowerChange(unsigned long refcon)
     }
 
     request->fArg0 = (void *)refcon;
-    request->fArg1 = (void *)proc_selfpid();
+    request->fArg1 = (void *)(intptr_t)proc_selfpid();
     request->fArg2 = (void *)name;
     submitPMRequest(request);
 
@@ -7026,7 +7026,7 @@ IOPMRequestQueue *IOPMRequestQueue::create(IOService *inOwner, Action inAction)
 
 bool IOPMRequestQueue::init(IOService *inOwner, Action inAction)
 {
-    if (!inAction || !IOEventSource::init(inOwner, (IOEventSourceAction)inAction))
+    if (!inAction || !IOEventSource::init(inOwner, (IOEventSourceAction)(void *)inAction))
         return false;
 
     queue_init(&fQueue);
@@ -7071,7 +7071,7 @@ void IOPMRequestQueue::queuePMRequestChain(IOPMRequest **requests, IOItemCount c
 
 bool IOPMRequestQueue::checkForWork(void)
 {
-    Action dqAction = (Action)action;
+    Action dqAction = (Action)(void *)action;
     IOPMRequest *request;
     IOService *target;
     bool more = false;
@@ -7287,7 +7287,7 @@ IOPMCompletionQueue *IOPMCompletionQueue::create(IOService *inOwner, Action inAc
 
 bool IOPMCompletionQueue::init(IOService *inOwner, Action inAction)
 {
-    if (!inAction || !IOEventSource::init(inOwner, (IOEventSourceAction)inAction))
+    if (!inAction || !IOEventSource::init(inOwner, (IOEventSourceAction)(void *)inAction))
         return false;
 
     queue_init(&fQueue);
@@ -7307,7 +7307,7 @@ bool IOPMCompletionQueue::queuePMRequest(IOPMRequest *request)
 
 bool IOPMCompletionQueue::checkForWork(void)
 {
-    Action dqAction = (Action)action;
+    Action dqAction = (Action)(void *)action;
     IOPMRequest *request;
     IOPMRequest *next;
     IOService *target;

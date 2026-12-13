@@ -73,7 +73,7 @@ class IOInterruptController : public IOService
 
     struct ExpansionData {
     };
-    ExpansionData *reserved;
+    ExpansionData *reserved __unused;
 
   public:
     virtual IOReturn registerInterrupt(IOService *nub, int source, void *target,
@@ -120,7 +120,7 @@ class IOSharedInterruptController : public IOInterruptController
 
     struct ExpansionData {
     };
-    ExpansionData *reserved;
+    ExpansionData *reserved __unused;
 
   public:
     virtual IOReturn initInterruptController(IOInterruptController *parentController,

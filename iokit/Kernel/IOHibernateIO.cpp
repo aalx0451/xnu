@@ -1849,7 +1849,7 @@ static void hibernate_setup_for_wake(void) {}
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-#define C_ASSERT(e) typedef char __C_ASSERT__[(e) ? 1 : -1]
+#define C_ASSERT(e) typedef char __C_ASSERT__[(e) ? 1 : -1] __unused
 
 static bool no_encrypt_page(vm_offset_t ppnum)
 {
