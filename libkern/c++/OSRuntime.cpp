@@ -391,7 +391,7 @@ kern_return_t OSRuntimeInitializeCPP(kmod_info_t *kmodInfo, void *data __unused)
     kernel_segment_command_t *segment = NULL;         // do not free
     kernel_segment_command_t *failure_segment = NULL; // do not free
 
-    if (!kmodInfo || !kmodInfo->address || !kmodInfo->name) {
+    if (!kmodInfo || !kmodInfo->address) {
         result = kOSKextReturnInvalidArgument;
         goto finish;
     }

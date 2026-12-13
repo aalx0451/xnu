@@ -235,7 +235,7 @@ bool OSString::isEqualTo(const OSData *obj) const
 
     unsigned int dataLen = obj->getLength();
     ;
-    char *dataPtr = (char *)obj->getBytesNoCopy();
+    const char *dataPtr = (const char *)obj->getBytesNoCopy();
 
     if (dataLen != length) {
 

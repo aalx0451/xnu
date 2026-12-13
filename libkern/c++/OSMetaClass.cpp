@@ -464,7 +464,7 @@ OSMetaClass::~OSMetaClass()
         if (myKext) {
             sAllClassesDict->removeObject(className);
         } else {
-            sAllClassesDict->removeObject((char *)className);
+            sAllClassesDict->removeObject((const char *)className);
         }
     }
     IOLockUnlock(sAllClassesLock);
@@ -506,7 +506,7 @@ OSMetaClass::~OSMetaClass()
 /*********************************************************************
 * Empty overrides.
 *********************************************************************/
-void *OSMetaClass::operator new(__unused size_t size)
+void *OSMetaClass::operator new(__unused size_t size) throw()
 {
     return 0;
 }

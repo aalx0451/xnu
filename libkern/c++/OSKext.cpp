@@ -545,7 +545,7 @@ void OSKext::initialize(void)
     OSNumber *kernelCPUType = NULL;       // must release
     OSNumber *kernelCPUSubtype = NULL;    // must release
     OSKextLogSpec bootLogFilter = kOSKextLogSilentFilter;
-    bool setResult = false;
+    __unused bool setResult = false;
     uint64_t *timestamp = 0;
     char bootArgBuffer[16]; // for PE_parse_boot_argn w/strings
 
@@ -1447,7 +1447,7 @@ bool OSKext::initWithBooterData(OSString *deviceTreeName, OSData *booterData)
         goto finish;
     }
 
-    kextFileInfo = (_BooterKextFileInfo *)booterData->getBytesNoCopy();
+    kextFileInfo = (_BooterKextFileInfo *)const_cast<void *>(booterData->getBytesNoCopy());
     if (!kextFileInfo) {
         OSKextLog(this, kOSKextLogErrorLevel | kOSKextLogGeneralFlag,
                   "No booter-provided data for kext device tree entry %s.",
@@ -2055,7 +2055,7 @@ OSReturn OSKext::readMkextArchive(OSData *mkextData, uint32_t *checksumPtr)
         goto finish;
     }
 
-    mkextHeader = (mkext_header *)mkextData->getBytesNoCopy();
+    mkextHeader = (mkext_header *)const_cast<void *>(mkextData->getBytesNoCopy());
 
     if (MKEXT_GET_MAGIC(mkextHeader) != MKEXT_MAGIC ||
         MKEXT_GET_SIGNATURE(mkextHeader) != MKEXT_SIGN) {
@@ -2104,7 +2104,7 @@ OSReturn OSKext::readMkext1Archive(OSData *mkextData, uint32_t *checksumPtr)
     uint32_t mkextLength;
     mkext1_header *mkextHeader = 0; // do not free
     void *mkextEnd = 0;             // do not free
-    uint32_t mkextVersion;
+    __unused uint32_t mkextVersion;
     uint8_t *crc_address = 0;
     uint32_t checksum;
     uint32_t numKexts = 0;
@@ -2117,7 +2117,7 @@ OSReturn OSKext::readMkext1Archive(OSData *mkextData, uint32_t *checksumPtr)
     OSKext *theKext = NULL;             // must release
 
     mkextLength = mkextData->getLength();
-    mkextHeader = (mkext1_header *)mkextData->getBytesNoCopy();
+    mkextHeader = (mkext1_header *)const_cast<void *>(mkextData->getBytesNoCopy());
     mkextEnd = (char *)mkextHeader + mkextLength;
     mkextVersion = OSSwapBigToHostInt32(mkextHeader->version);
 
@@ -2317,7 +2317,7 @@ OSData *OSKext::extractMkext1Entry(const void *mkextFileBase, const void *entry)
     size_t uncompressed_size = 0;
     kern_return_t kern_result;
 
-    fileinfo = (mkext_file *)entry;
+    fileinfo = (mkext_file *)const_cast<void *>(entry);
 
     size_t offset = OSSwapBigToHostInt32(fileinfo->offset);
     size_t compressed_size = OSSwapBigToHostInt32(fileinfo->compsize);
@@ -2358,12 +2358,13 @@ OSData *OSKext::extractMkext1Entry(const void *mkextFileBase, const void *entry)
         errmsg = "OSKext::uncompressMkext - "
                  "uncompressed file shorter than expected";
         uncompressed_size = decompress_lzss(uncompressedDataBuffer, expected_size,
-                                            ((uint8_t *)mkextFileBase) + offset, compressed_size);
+                                            ((uint8_t *)const_cast<void *>(mkextFileBase)) + offset,
+                                            compressed_size);
         if (uncompressed_size != expected_size) {
             goto finish;
         }
     } else {
-        memcpy(uncompressedDataBuffer, ((uint8_t *)mkextFileBase) + offset, expected_size);
+        memcpy(uncompressedDataBuffer, ((const uint8_t *)mkextFileBase) + offset, expected_size);
     }
 
     // Add a terminating nul character in case the data is XML.
@@ -2401,7 +2402,7 @@ OSReturn OSKext::readMkext2Archive(OSData *mkextData, OSDictionary **mkextPlistO
     uint32_t mkextLength;
     mkext2_header *mkextHeader = NULL; // do not free
     void *mkextEnd = NULL;             // do not free
-    uint32_t mkextVersion;
+    __unused uint32_t mkextVersion;
     uint8_t *crc_address = NULL;
     uint32_t checksum;
     uint32_t mkextPlistOffset;
@@ -2417,7 +2418,7 @@ OSReturn OSKext::readMkext2Archive(OSData *mkextData, OSDictionary **mkextPlistO
     uint32_t count, i;
 
     mkextLength = mkextData->getLength();
-    mkextHeader = (mkext2_header *)mkextData->getBytesNoCopy();
+    mkextHeader = (mkext2_header *)const_cast<void *>(mkextData->getBytesNoCopy());
     mkextEnd = (char *)mkextHeader + mkextLength;
     mkextVersion = MKEXT_GET_VERSION(mkextHeader);
 
@@ -2613,7 +2614,7 @@ OSData *OSKext::createMkext2FileEntry(OSData *mkextData, OSNumber *offsetNum, co
 {
     OSData *result = NULL;
     MkextEntryRef entryRef;
-    uint8_t *mkextBuffer = (uint8_t *)mkextData->getBytesNoCopy();
+    uint8_t *mkextBuffer = (uint8_t *)const_cast<void *>(mkextData->getBytesNoCopy());
     uint32_t entryOffset = offsetNum->unsigned32BitValue();
 
     result = OSData::withCapacity(sizeof(entryRef));
@@ -3380,7 +3381,8 @@ OSData *OSKext::getExecutable(void)
 
     if (mkextExecutableRef) {
 
-        MkextEntryRef *mkextEntryRef = (MkextEntryRef *)mkextExecutableRef->getBytesNoCopy();
+        MkextEntryRef *mkextEntryRef =
+            (MkextEntryRef *)const_cast<void *>(mkextExecutableRef->getBytesNoCopy());
         uint32_t mkextVersion = MKEXT_GET_VERSION(mkextEntryRef->mkext);
         if (mkextVersion == MKEXT_VERS_2) {
             mkext2_file_entry *fileinfo = (mkext2_file_entry *)mkextEntryRef->fileinfo;
@@ -3586,11 +3588,11 @@ OSData *OSKext::copyUUID(void)
 
     for (i = 0; i < header->ncmds; i++) {
         if (load_cmd->cmd == LC_UUID) {
-            uuid_cmd = (struct uuid_command *)load_cmd;
+            uuid_cmd = (struct uuid_command *)const_cast<struct load_command *>(load_cmd);
             result = OSData::withBytes(uuid_cmd->uuid, sizeof(uuid_cmd->uuid));
             goto finish;
         }
-        load_cmd = (struct load_command *)((caddr_t)load_cmd + load_cmd->cmdsize);
+        load_cmd = (const struct load_command *)((const char *)load_cmd + load_cmd->cmdsize);
     }
 
 finish:
@@ -4133,7 +4135,7 @@ OSReturn OSKext::slidePrelinkedExecutable()
         goto finish;
     }
 
-    mh = (kernel_mach_header_t *)linkedExecutable->getBytesNoCopy();
+    mh = (kernel_mach_header_t *)const_cast<void *>(linkedExecutable->getBytesNoCopy());
 
     for (seg = firstsegfromheader(mh); seg != NULL; seg = nextsegfromheader(mh, seg)) {
         seg->vmaddr += vm_kernel_slide;
@@ -4441,15 +4443,17 @@ OSReturn OSKext::loadExecutable()
             * it will be useful to have them in the debugger.
             * strdup() failing isn't critical right here so we don't check that.
             */
-            kxlddeps[i].kext = (u_char *)interfaceTarget->getBytesNoCopy();
+            kxlddeps[i].kext = (u_char *)const_cast<void *>(interfaceTarget->getBytesNoCopy());
             kxlddeps[i].kext_size = interfaceTarget->getLength();
             kxlddeps[i].kext_name = strdup(interfaceTargetKext->getIdentifierCString());
 
-            kxlddeps[i].interface = (u_char *)dependency->linkedExecutable->getBytesNoCopy();
+            kxlddeps[i].interface =
+                (u_char *)const_cast<void *>(dependency->linkedExecutable->getBytesNoCopy());
             kxlddeps[i].interface_size = dependency->linkedExecutable->getLength();
             kxlddeps[i].interface_name = strdup(dependency->getIdentifierCString());
         } else {
-            kxlddeps[i].kext = (u_char *)dependency->linkedExecutable->getBytesNoCopy();
+            kxlddeps[i].kext =
+                (u_char *)const_cast<void *>(dependency->linkedExecutable->getBytesNoCopy());
             kxlddeps[i].kext_size = dependency->linkedExecutable->getLength();
             kxlddeps[i].kext_name = strdup(dependency->getIdentifierCString());
         }
@@ -4474,9 +4478,10 @@ OSReturn OSKext::loadExecutable()
     /* After this call, the linkedExecutable instance variable
     * should exist.
     */
-    kxldResult = kxld_link_file(sKxldContext, (u_char *)theExecutable->getBytesNoCopy(),
-                                theExecutable->getLength(), getIdentifierCString(), this, kxlddeps,
-                                num_kxlddeps, (u_char **)kxldHeaderPtr, (kxld_addr_t *)&kmod_info);
+    kxldResult =
+        kxld_link_file(sKxldContext, (u_char *)const_cast<void *>(theExecutable->getBytesNoCopy()),
+                       theExecutable->getLength(), getIdentifierCString(), this, kxlddeps,
+                       num_kxlddeps, (u_char **)kxldHeaderPtr, (kxld_addr_t *)&kmod_info);
 
     if (kxldResult != KERN_SUCCESS) {
         // xxx - add kxldResult here?
@@ -6501,9 +6506,9 @@ OSReturn OSKext::handleRequest(host_priv_t hostPriv, OSKextLogSpec clientLogFilt
     OSString *kextIdentifier = NULL; // do not release
     OSArray *kextIdentifiers = NULL; // do not release
     OSKext *theKext = NULL;          // do not release
-    OSBoolean *boolArg = NULL;       // do not release
+    __unused OSBoolean *boolArg = NULL; // do not release
 
-    bool hideTheSlide = false;
+    __unused bool hideTheSlide = false;
 
     IORecursiveLockLock(sKextLock);
 
@@ -6734,7 +6739,7 @@ OSReturn OSKext::handleRequest(host_priv_t hostPriv, OSKextLogSpec clientLogFilt
 
     if (responseData && responseData->getLength() && responseOut) {
 
-        response = (char *)responseData->getBytesNoCopy();
+        response = (char *)const_cast<void *>(responseData->getBytesNoCopy());
         responseLength = responseData->getLength();
     } else if (responseOut && responseObject) {
         serializer = OSSerialize::withCapacity(0);
@@ -6929,7 +6934,7 @@ OSDictionary *OSKext::copyInfo(OSArray *infoKeys)
         if (linkedExecutable && !isInterface()) {
 
             kernel_mach_header_t *kext_mach_hdr =
-                (kernel_mach_header_t *)linkedExecutable->getBytesNoCopy();
+                (kernel_mach_header_t *)const_cast<void *>(linkedExecutable->getBytesNoCopy());
 
             if (!infoKeys || _OSArrayContainsCString(infoKeys, kOSBundleMachOHeadersKey)) {
                 kernel_mach_header_t *temp_kext_mach_hdr;
@@ -6942,7 +6947,8 @@ OSDictionary *OSKext::copyInfo(OSArray *infoKeys)
                 }
 
                 // unslide any vmaddrs we return to userspace - 10726716
-                temp_kext_mach_hdr = (kernel_mach_header_t *)headerData->getBytesNoCopy();
+                temp_kext_mach_hdr =
+                    (kernel_mach_header_t *)const_cast<void *>(headerData->getBytesNoCopy());
                 if (temp_kext_mach_hdr == NULL) {
                     goto finish;
                 }
@@ -7863,7 +7869,7 @@ static void *_OSKextExtractPointer(OSData *wrapper)
         goto finish;
     }
     resultPtr = wrapper->getBytesNoCopy();
-    result = *(void **)resultPtr;
+    result = *(void *const *)resultPtr;
 finish:
     return result;
 }
@@ -8914,7 +8920,8 @@ static void compactIdentifier(const char *identifier, char *identifier_out,
 static void compactIdentifier(const char *identifier, char *identifier_out,
                               char **identifier_out_end)
 {
-    uint32_t from_index, to_index;
+    __unused uint32_t from_index;
+    uint32_t to_index;
     uint32_t scan_from_index = 0;
     uint32_t scan_to_index = 0;
     subs_entry_t *subs_entry = NULL;
@@ -9210,7 +9217,8 @@ void OSKext::updateLoadedKextSummaries(void)
     OSKextLoadedKextSummaryHeader *summaryHeader = NULL;
     OSKextLoadedKextSummaryHeader *summaryHeaderAlloc = NULL;
     OSKext *aKext;
-    vm_map_offset_t start, end;
+    vm_map_offset_t start;
+    __unused vm_map_offset_t end;
     size_t summarySize = 0;
     size_t size;
     u_int count;
@@ -9479,7 +9487,7 @@ static void *GetAppleTEXTHashForKext(OSKext *theKext, OSDictionary *theInfoDict)
     memcpy(my_athp, &my_ath, sizeof(my_ath));
     my_athp->ath_length = segmentHash->getLength();
     if (my_athp->ath_length > 0) {
-        my_athp->ath_hash = (void *)segmentHash->getBytesNoCopy();
+        my_athp->ath_hash = const_cast<void *>(segmentHash->getBytesNoCopy());
     }
 
     #if 0

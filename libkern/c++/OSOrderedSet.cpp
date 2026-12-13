@@ -83,7 +83,7 @@ bool OSOrderedSet::initWithCapacity(unsigned int inCapacity, OSOrderFunction inO
     bzero(array, size);
     ACCUMSIZE(size);
 
-    return this;
+    return true;
 }
 
 OSOrderedSet *OSOrderedSet::withCapacity(unsigned int capacity, OSOrderFunction ordering,

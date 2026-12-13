@@ -981,7 +981,7 @@ static const KXLDSym *
 get_metaclass_symbol_from_super_meta_class_pointer_symbol(KXLDKext *kext,
                                                           KXLDSym *super_metaclass_pointer_sym)
 {
-    kern_return_t rval = KERN_FAILURE;
+    __unused kern_return_t rval = KERN_FAILURE;
     const KXLDReloc *reloc = NULL;
     const KXLDSect *sect = NULL;
     const KXLDSym *metaclass = NULL;

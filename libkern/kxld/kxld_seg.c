@@ -745,12 +745,7 @@ finish:
 *******************************************************************************/
 void kxld_seg_set_vm_protections(KXLDSeg *seg, boolean_t strict_protections)
 {
-    /* This is unnecessary except to make the clang analyzer happy.  When
-     * the analyzer no longer ignores nonnull attributes for if statements,
-     * we can remove this line.
-     */
-    if (!seg)
-        return;
+    /* seg is marked nonnull */
 
     if (strict_protections) {
         if (streq_safe(seg->segname, SEG_TEXT, const_strlen(SEG_TEXT))) {

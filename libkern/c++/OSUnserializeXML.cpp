@@ -1062,7 +1062,7 @@ int yyparse()
     YYSTYPE yylval;
 
     /* Number of syntax errors so far.  */
-    int yynerrs;
+    __unused int yynerrs;
 
     int yystate;
     int yyn;

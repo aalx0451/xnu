@@ -844,7 +844,7 @@ class OSMetaClass : private OSMetaClassBase
 
   private:
     // Can never be allocated must be created at compile time
-    static void *operator new(size_t size);
+    static void *operator new(size_t size) throw();
 
     /* Reserved for future use.  (Internal use only) */
     struct ExpansionData *reserved;

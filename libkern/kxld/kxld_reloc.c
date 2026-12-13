@@ -599,7 +599,7 @@ static kxld_addr_t get_pointer_at_addr_32(const KXLDRelocator *relocator, const 
 
     check(relocator);
 
-    addr = *(const uint32_t *)((void *)(data + offset));
+    addr = *(const uint32_t *)((const void *)(data + offset));
     #if !KERNEL
     if (relocator->swap) {
         addr = OSSwapInt32(addr);
@@ -620,7 +620,7 @@ static kxld_addr_t get_pointer_at_addr_64(const KXLDRelocator *relocator, const 
 
     check(relocator);
 
-    addr = *(const uint64_t *)((void *)(data + offset));
+    addr = *(const uint64_t *)((const void *)(data + offset));
     #if !KERNEL
     if (relocator->swap) {
         addr = OSSwapInt64(addr);

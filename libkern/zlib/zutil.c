@@ -51,12 +51,12 @@ const char *const z_errmsg[10] = {"need dictionary",      /* Z_NEED_DICT       2
                                   "incompatible version", /* Z_VERSION_ERROR (-6) */
                                   ""};
 
-const char *ZEXPORT zlibVersion()
+const char *ZEXPORT zlibVersion(void)
 {
     return ZLIB_VERSION;
 }
 
-uLong ZEXPORT zlibCompileFlags()
+uLong ZEXPORT zlibCompileFlags(void)
 {
     uLong flags;
 
