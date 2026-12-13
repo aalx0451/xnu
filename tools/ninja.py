@@ -6,6 +6,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import glob
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -75,10 +76,16 @@ def split_lines(text):
         yield " ".join(parts).strip()
 
 
+_DQ_TOK_RE = re.compile(r'(?:[^\s"]+|"[^"]*")+')
+
+
 def fast_split(line):
-    "use C str.split when shell quoting/escaping is absent"
-    if "'" not in line and '"' not in line and "\\" not in line:
-        return line.split()
+    "use C str.split or regex when shell escaping/single-quotes are absent"
+    if "'" not in line and "\\" not in line:
+        if '"' not in line:
+            return line.split()
+        if line.count('"') % 2 == 0:
+            return [t.replace('"', "") if '"' in t else t for t in _DQ_TOK_RE.findall(line)]
     try:
         return shlex.split(line)
     except ValueError:
@@ -209,30 +216,76 @@ def query_make_vars(srcroot, makefile, extra_args, env, names):
     return result
 
 
+def _newest_mtime(paths):
+    newest = 0.0
+    for p in paths:
+        try:
+            mt = os.stat(p).st_mtime
+            if mt > newest:
+                newest = mt
+        except OSError:
+            pass
+    return newest
+
+
+def _headers_newer_than(srcroot, stamp_mtime):
+    "return True if any .h or Makefile under component dirs is newer than stamp_mtime"
+    for comp in COMPONENTS:
+        stack = [os.path.join(srcroot, comp)]
+        while stack:
+            d = stack.pop()
+            try:
+                with os.scandir(d) as it:
+                    for e in it:
+                        name = e.name
+                        if e.is_dir(follow_symlinks=False):
+                            stack.append(e.path)
+                        elif name.endswith(".h") or name == "Makefile":
+                            if e.stat(follow_symlinks=False).st_mtime > stamp_mtime:
+                                return True
+            except OSError:
+                pass
+    return False
+
+
 def run_doconf(srcroot, objpath, kcfg, make_args, env, comp):
-    "run doconf for a single component"
+    "run doconf for a single component if its generated Makefile is stale"
     comp_obj = os.path.join(objpath, comp)
     conf_obj = os.path.join(comp_obj, "conf")
-    os.makedirs(conf_obj, exist_ok=True)
-    print("  DOCONF  %s" % comp)
+    out_mk = os.path.join(comp_obj, kcfg, "Makefile")
+    conf_dir = os.path.join(srcroot, comp, "conf")
 
-    run(
-        [
-            "make",
-            "-s",
-            "-C",
-            conf_obj,
-            "MAKEFILES=%s/%s/conf/Makefile" % (srcroot, comp),
-            "SOURCE=%s/%s/conf/" % (srcroot, comp),
-            "RELATIVE_SOURCE_PATH=./%s/conf" % comp,
-            "TARGET=%s/" % comp_obj,
-            "COMPOBJROOT=%s" % comp_obj,
-            "COMPONENT=%s" % comp,
-        ]
-        + make_args
-        + [os.path.join(comp_obj, kcfg, "Makefile")],
-        env=env,
-    )
+    need_doconf = not os.path.exists(out_mk)
+    if not need_doconf:
+        out_mt = os.stat(out_mk).st_mtime
+        deps = (
+            glob.glob(os.path.join(conf_dir, "MASTER*"))
+            + glob.glob(os.path.join(conf_dir, "files*"))
+            + glob.glob(os.path.join(conf_dir, "Makefile*"))
+        )
+        if _newest_mtime(deps) > out_mt:
+            need_doconf = True
+
+    if need_doconf:
+        os.makedirs(conf_obj, exist_ok=True)
+        print("  DOCONF  %s" % comp, flush=True)
+        run(
+            [
+                "make",
+                "-s",
+                "-C",
+                conf_obj,
+                "MAKEFILES=%s/%s/conf/Makefile" % (srcroot, comp),
+                "SOURCE=%s/%s/conf/" % (srcroot, comp),
+                "RELATIVE_SOURCE_PATH=./%s/conf" % comp,
+                "TARGET=%s/" % comp_obj,
+                "COMPOBJROOT=%s" % comp_obj,
+                "COMPONENT=%s" % comp,
+            ]
+            + make_args
+            + [out_mk],
+            env=env,
+        )
 
     # osfmk expects compatibility symlinks in its build directory
     if comp == "osfmk":
@@ -243,15 +296,40 @@ def run_doconf(srcroot, objpath, kcfg, make_args, env, comp):
 
 
 def prepare_and_query(srcroot, objpath, kcfg, acfg, make_args, env, workers):
-    "run setup/exporthdrs, then parallel doconf and Make variable queries"
+    "run setup/exporthdrs only when stale, then parallel doconf and Make variable queries"
     cpus = os.cpu_count() or 1
     makeflags = env.get("MAKEFLAGS", "")
     has_jobs = ("-j" in makeflags) or any(a.startswith("-j") for a in make_args)
     j_args = ["-j%d" % cpus] if (cpus > 1 and not has_jobs) else []
 
-    for step in ("setup", "exporthdrs"):
-        print("  MAKE    %s" % step)
-        run(["make", "-C", srcroot] + j_args + make_args + [step], env=env)
+    setup_root = os.path.join(srcroot, "BUILD", "obj", "SETUP")
+    setup_bins = [
+        os.path.join(setup_root, rel)
+        for rel in (
+            "config/config",
+            "decomment/decomment",
+            "kextsymboltool/kextsymboltool",
+            "md/md",
+            "setsegname/setsegname",
+        )
+    ]
+    if not all(os.path.exists(b) for b in setup_bins):
+        print("  MAKE    setup", flush=True)
+        run(["make", "-C", srcroot] + j_args + make_args + ["setup"], env=env)
+
+    exp_dir = os.path.join(srcroot, "BUILD", "obj", "EXPORT_HDRS")
+    exp_stamp = os.path.join(exp_dir, ".stamp_%s" % acfg)
+    need_export = (
+        env.get("FORCE_EXPORTHDRS") == "1"
+        or not os.path.exists(exp_stamp)
+        or _headers_newer_than(srcroot, os.stat(exp_stamp).st_mtime)
+    )
+    if need_export:
+        print("  MAKE    exporthdrs", flush=True)
+        run(["make", "-C", srcroot] + j_args + make_args + ["exporthdrs"], env=env)
+        os.makedirs(exp_dir, exist_ok=True)
+        with open(exp_stamp, "w") as fp:
+            fp.write("%s\n" % acfg)
 
     top_var_names = [
         "CC",
@@ -390,11 +468,31 @@ def scan_mig_subdir(srcroot, osfmk_rel, make_args, env, sub):
     return mig_rules, mig_hdrs
 
 
-def scan_component(srcroot, objpath, kcfg, make_args, env, base_incs_str, comp):
+def scan_component(srcroot, objpath, kcfg, make_args, env, base_incs_str, comp, mig_c_outs=()):
     "scan a single component for syscall, assym, and compile rules"
     comp_dir = os.path.join(objpath, comp, kcfg)
     if not os.path.exists(os.path.join(comp_dir, "Makefile")):
         return comp, [], [], [], []
+
+    comp_obj = os.path.join(objpath, comp)
+    comp_src = os.path.join(srcroot, comp)
+
+    mig_stdin = None
+    extra_f = []
+    mig_canon = {}
+    if comp == "osfmk" and mig_c_outs:
+        stub_lines = []
+        for p in mig_c_outs:
+            rel = os.path.relpath(p, comp_dir)
+            stub_lines.append("./%s:;\n" % rel)
+            stub_lines.append("%s:;\n" % rel)
+            mig_canon[os.path.normpath(p)] = p
+            mig_canon[os.path.normpath(os.path.join(comp_obj, rel))] = p
+            if "/" not in rel:
+                stub_lines.append("./mach/%s:;\n" % rel)
+                mig_canon[os.path.normpath(os.path.join(comp_dir, "mach", rel))] = p
+        mig_stdin = "".join(stub_lines)
+        extra_f = ["-f", "Makefile", "-f", "-"]
 
     out = run(
         [
@@ -406,6 +504,9 @@ def scan_component(srcroot, objpath, kcfg, make_args, env, base_incs_str, comp):
             "INCL_MAKEDEP=FALSE",
             "-C",
             comp_dir,
+        ]
+        + extra_f
+        + [
             "SOURCE=%s/%s/" % (srcroot, comp),
             "TARGET=%s/%s/" % (objpath, comp),
             "COMPONENT=%s" % comp,
@@ -414,20 +515,24 @@ def scan_component(srcroot, objpath, kcfg, make_args, env, base_incs_str, comp):
         + ["do_build_all"],
         cwd=comp_dir,
         env=env,
+        stdin_data=mig_stdin,
         check=False,
     )
 
     exists_fn = make_exists_checker()
     format_cmd = make_cmd_formatter()
-    comp_obj = os.path.join(objpath, comp)
-    comp_src = os.path.join(srcroot, comp)
 
     sys_rules, assym_rules, cc_rules, comp_objs = [], [], [], []
     local_seen_objs = set()
     local_seen_sys = set()
 
     for line in split_lines(out):
-        has_cc_flag = (" -c " in line) or line.endswith(" -c")
+        has_cc_flag = (
+            (" -c " in line)
+            or line.endswith(" -c")
+            or (" -S " in line)
+            or line.endswith(" -S")
+        )
         if not has_cc_flag and "makesyscalls.sh" not in line:
             continue
 
@@ -446,10 +551,11 @@ def scan_component(srcroot, objpath, kcfg, make_args, env, base_incs_str, comp):
                 )
             continue
 
-        if not (is_compiler(tool) and "-c" in toks):
+        if not (is_compiler(tool) and ("-c" in toks or "-S" in toks)):
             continue
 
         src = resolve_src(toks[-1], exists_fn, comp_dir, comp_obj, comp_src)
+        src = mig_canon.get(src, src)
         out_obj = None
         has_export_hdrs = False
         cmd_toks = [toks[0], "-I%s" % comp_dir]
@@ -525,7 +631,7 @@ def scan_all_parallel(srcroot, objpath, kcfg, make_args, env, incflags, workers)
             pool.submit(scan_mig_subdir, srcroot, osfmk_rel, make_args, env, sub)
             for sub in OSFMK_MIG_SUBDIRS
         ]
-        comp_futs = [
+        other_futs = [
             pool.submit(
                 scan_component,
                 srcroot,
@@ -537,6 +643,7 @@ def scan_all_parallel(srcroot, objpath, kcfg, make_args, env, incflags, workers)
                 comp,
             )
             for comp in COMPONENTS
+            if comp != "osfmk"
         ]
 
         mig_rules, mig_hdrs = [], []
@@ -549,6 +656,20 @@ def scan_all_parallel(srcroot, objpath, kcfg, make_args, env, incflags, workers)
                     seen_mig_out.update(outputs)
                     mig_rules.append(rule)
             mig_hdrs.extend(hdrs)
+
+        mig_c_outs = sorted(o for o in seen_mig_out if o.endswith(".c"))
+        osfmk_fut = pool.submit(
+            scan_component,
+            srcroot,
+            objpath,
+            kcfg,
+            make_args,
+            env,
+            base_incs_str,
+            "osfmk",
+            mig_c_outs,
+        )
+        comp_futs = [osfmk_fut] + other_futs
 
         sys_rules, assym_rules, cc_rules, all_objs = [], [], [], []
         objs_by_comp = dict((c, []) for c in COMPONENTS)
@@ -812,8 +933,24 @@ rule symbolset
     assym_ninja = dict(
         (comp, " " + ninja_path(path)) for comp, path in assym_by_comp.items()
     )
+    mig_c_srcs = set()
+    for outs, _defs, _cdir, _cmd_s, _label in mig_rules:
+        for o in outs:
+            if o.endswith(".c"):
+                mig_c_srcs.add(o)
+    mig_warn_flags = (
+        " -Wno-unused-local-typedef -Wno-shorten-64-to-32"
+        " -Wno-tautological-overlap-compare"
+    )
     for obj, src, rule, cmd_s, label, comp in cc_rules:
         extra = assym_ninja.get(comp, "") if rule == "as" else ""
+        if src in mig_c_srcs:
+            # Inject MIG-specific warning suppressions before trailing -MD/-o/src
+            md_idx = cmd_s.rfind(" -MD ")
+            if md_idx != -1:
+                cmd_s = cmd_s[:md_idx] + mig_warn_flags + cmd_s[md_idx:]
+            else:
+                cmd_s = cmd_s + mig_warn_flags
         chunks.append(
             "build %s: %s %s || mig_headers%s\n  cmd = %s\n  label = %s\n\n"
             % (ninja_path(obj), rule, ninja_path(src), extra, cmd_s, label)
@@ -965,6 +1102,10 @@ def main():
             "MakeInc_rule": "%s/makedefs/MakeInc.rule" % srcroot,
             "MakeInc_dir": "%s/makedefs/MakeInc.dir" % srcroot,
             "NO_DTRACE_PLEASE": env.get("NO_DTRACE_PLEASE", "1"),
+            "ARCH_CONFIG_LC": acfg.lower(),
+            "COMPONENT_LIST_UC": "OSFMK BSD LIBKERN IOKIT PEXPORT LIBSA SECURITY",
+            "TARGET_CONFIGS_UC": "%s %s %s" % (kcfg, acfg, mcfg),
+            "MAKEJOBS": env.get("MAKEJOBS", "-j%d" % (os.cpu_count() or 4)),
         }
     )
     make_args = [

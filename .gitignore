@@ -1,2 +1,3 @@
 BUILD
 build.ninja
+tools/__pycache__
