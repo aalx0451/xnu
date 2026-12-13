@@ -94,21 +94,20 @@ export DEFINES = -DAPPLE -DKERNEL -DKERNEL_PRIVATE -DXNU_KERNEL_PRIVATE \
 KCC  := $(CC)
 KC++ := $(CXX)
 
-# Warnings relaxed for modern Clang
+# Strict warnings (restored from Apple XNU defaults)
 CWARNFLAGS_STD := \
-	-Wall -Wno-error -Wno-format-y2k -Wextra -Wpointer-arith \
-	-Wno-strict-prototypes -Wno-missing-prototypes -Wno-cast-qual \
-	-Wno-write-strings -Wswitch -Wno-shadow -Wno-cast-align \
-	-Wno-char-subscripts -Wno-inline -Wno-nested-externs -Wno-redundant-decls \
-	-Wno-implicit-function-declaration -Wno-int-conversion \
-	-Wno-incompatible-function-pointer-types -Wno-deprecated-non-prototype
+	-Wall -Werror -Wno-format-y2k -Wextra -Wstrict-prototypes \
+	-Wmissing-prototypes -Wpointer-arith -Wreturn-type -Wcast-qual \
+	-Wwrite-strings -Wswitch -Wshadow -Wno-cast-align -Wchar-subscripts \
+	-Winline -Wnested-externs -Wredundant-decls -Wextra-tokens \
+	-Wno-deprecated-non-prototype
 
 export CWARNFLAGS ?= $(CWARNFLAGS_STD)
 
 CXXWARNFLAGS_STD := \
-	-Wall -Wno-error -Wno-format-y2k -Wextra -Wpointer-arith \
-	-Wno-cast-qual -Wno-write-strings -Wswitch -Wno-cast-align \
-	-Wno-char-subscripts -Wno-redundant-decls -Wno-overloaded-virtual
+	-Wall -Werror -Wno-format-y2k -Wextra -Wpointer-arith -Wreturn-type \
+	-Wcast-qual -Wwrite-strings -Wswitch -Wno-cast-align -Wchar-subscripts \
+	-Wredundant-decls -Wextra-tokens
 
 export CXXWARNFLAGS ?= $(CXXWARNFLAGS_STD)
 
