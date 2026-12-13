@@ -194,7 +194,7 @@ struct dlil_main_threading_info {
             #define DLIL_PROTO_WAITING 0x10000000
             #define DLIL_INPUT_TERMINATE 0x08000000
 
-__private_extern__ struct dlil_threading_info *dlil_main_input_thread;
+extern __attribute__((visibility("hidden"))) struct dlil_threading_info *dlil_main_input_thread;
 
 extern void dlil_init(void);
 

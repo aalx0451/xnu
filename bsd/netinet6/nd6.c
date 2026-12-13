@@ -231,7 +231,7 @@ static struct zone *llinfo_nd6_zone;
 #define LLINFO_ND6_ZONE_MAX 256           /* maximum elements in zone */
 #define LLINFO_ND6_ZONE_NAME "llinfo_nd6" /* name for zone */
 
-void nd6_init()
+void nd6_init(void)
 {
     static int nd6_init_done = 0;
     int i;
@@ -619,7 +619,7 @@ void nd6_drain(__unused void *ignored_arg)
     struct nd_prefix *pr;
     struct ifnet *ifp = NULL;
     struct in6_ifaddr *ia6, *nia6;
-    struct in6_addrlifetime *lt6;
+    struct in6_addrlifetime *lt6 __unused;
     struct timeval timenow;
 
     getmicrotime(&timenow);

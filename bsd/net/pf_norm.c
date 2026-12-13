@@ -1444,7 +1444,7 @@ int pf_normalize_ip(struct mbuf **m0, int dir, struct pfi_kif *kif, u_short *rea
     u_int16_t fragoff = (ntohs(h->ip_off) & IP_OFFMASK) << 3;
     u_int16_t fr_max;
     int ip_len;
-    int ip_off;
+    int ip_off __unused;
     int asd = 0;
     struct pf_ruleset *ruleset = NULL;
 
@@ -1725,11 +1725,11 @@ int pf_normalize_ip6(struct mbuf **m0, int dir, struct pfi_kif *kif, u_short *re
 		else if (r->proto && r->proto != h->ip6_nxt)
 			r = r->skip[PF_SKIP_PROTO].ptr;
     #endif
-        else if (PF_MISMATCHAW(&r->src.addr, (struct pf_addr *)&h->ip6_src, AF_INET6, r->src.neg,
-                               kif))
+        else if (PF_MISMATCHAW(&r->src.addr, (struct pf_addr *)(void *)&h->ip6_src, AF_INET6,
+                               r->src.neg, kif))
             r = r->skip[PF_SKIP_SRC_ADDR].ptr;
-        else if (PF_MISMATCHAW(&r->dst.addr, (struct pf_addr *)&h->ip6_dst, AF_INET6, r->dst.neg,
-                               NULL))
+        else if (PF_MISMATCHAW(&r->dst.addr, (struct pf_addr *)(void *)&h->ip6_dst, AF_INET6,
+                               r->dst.neg, NULL))
             r = r->skip[PF_SKIP_DST_ADDR].ptr;
         else {
             if (r->anchor == NULL)

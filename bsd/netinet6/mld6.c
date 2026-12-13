@@ -218,7 +218,8 @@ static int sysctl_mld_ifinfo SYSCTL_HANDLER_ARGS;
  *  when MLDv2 is in use.
  */
 
-#define MLD_EMBEDSCOPE(pin6, zoneid) (pin6)->s6_addr16[1] = htons((zoneid) & 0xFFFF)
+#define MLD_EMBEDSCOPE(pin6, zoneid) \
+    (((struct in6_addr *)(void *)(pin6))->s6_addr16[1] = htons((zoneid) & 0xFFFF))
 
 static struct timeval mld_gsrdelay = {10, 0};
 static LIST_HEAD(, mld_ifinfo) mli_head;
@@ -713,8 +714,8 @@ static int mld_v1_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6,
     is_general_query = 0;
 
     if (!mld_v1enable) {
-        MLD_PRINTF(("ignore v1 query %s on ifp %p(%s%d)\n", ip6_sprintf(&mld->mld_addr), ifp,
-                    ifp->if_name, ifp->if_unit));
+        MLD_PRINTF(("ignore v1 query %s on ifp %p(%s%d)\n", ip6_sprintf((void *)&mld->mld_addr),
+                    ifp, ifp->if_name, ifp->if_unit));
         return (0);
     }
 
@@ -723,8 +724,8 @@ static int mld_v1_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6,
 	 * a router's link-local address.
 	 */
     if (!IN6_IS_SCOPE_LINKLOCAL(&ip6->ip6_src)) {
-        MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n", ip6_sprintf(&ip6->ip6_src), ifp,
-                    ifp->if_name, ifp->if_unit));
+        MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n",
+                    ip6_sprintf((const void *)&ip6->ip6_src), ifp, ifp->if_name, ifp->if_unit));
         return (0);
     }
 
@@ -749,7 +750,7 @@ static int mld_v1_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6,
 		 * Embed scope ID of receiving interface in MLD query for
 		 * lookup whilst we don't hold other locks.
 		 */
-        in6_setscope(&mld->mld_addr, ifp, NULL);
+        in6_setscope((void *)&mld->mld_addr, ifp, NULL);
     }
 
     /*
@@ -796,14 +797,14 @@ static int mld_v1_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6,
 
         if (inm != NULL) {
             IN6M_LOCK(inm);
-            MLD_PRINTF(("process v1 query %s on ifp %p(%s%d)\n", ip6_sprintf(&mld->mld_addr), ifp,
-                        ifp->if_name, ifp->if_unit));
+            MLD_PRINTF(("process v1 query %s on ifp %p(%s%d)\n",
+                        ip6_sprintf((void *)&mld->mld_addr), ifp, ifp->if_name, ifp->if_unit));
             mld_v1_update_group(inm, timer);
             IN6M_UNLOCK(inm);
             IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
         }
         /* XXX Clear embedded scope ID as userland won't expect it. */
-        in6_clearscope(&mld->mld_addr);
+        in6_clearscope((void *)&mld->mld_addr);
     }
 
     return (0);
@@ -888,8 +889,8 @@ static int mld_v2_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6, stru
 	 * a router's link-local address.
 	 */
     if (!IN6_IS_SCOPE_LINKLOCAL(&ip6->ip6_src)) {
-        MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n", ip6_sprintf(&ip6->ip6_src), ifp,
-                    ifp->if_name, ifp->if_unit));
+        MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n",
+                    ip6_sprintf((const void *)&ip6->ip6_src), ifp, ifp->if_name, ifp->if_unit));
         return (0);
     }
 
@@ -945,7 +946,7 @@ static int mld_v2_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6, stru
 		 * lookup whilst we don't hold other locks (due to KAME
 		 * locking lameness). We own this mbuf chain just now.
 		 */
-        in6_setscope(&mld->mld_addr, ifp, NULL);
+        in6_setscope((void *)&mld->mld_addr, ifp, NULL);
     }
 
     mli = MLD_IFINFO(ifp);
@@ -1033,7 +1034,7 @@ static int mld_v2_input_query(struct ifnet *ifp, const struct ip6_hdr *ip6, stru
         IN6M_UNLOCK(inm);
         IN6M_REMREF(inm); /* from IN6_LOOKUP_MULTI */
         /* XXX Clear embedded scope ID as userland won't expect it. */
-        in6_clearscope(&mld->mld_addr);
+        in6_clearscope((void *)&mld->mld_addr);
     }
 
     return (0);
@@ -1163,8 +1164,8 @@ static int mld_v1_input_report(struct ifnet *ifp, const struct ip6_hdr *ip6,
     struct in6_multi *inm;
 
     if (!mld_v1enable) {
-        MLD_PRINTF(("ignore v1 report %s on ifp %p(%s%d)\n", ip6_sprintf(&mld->mld_addr), ifp,
-                    ifp->if_name, ifp->if_unit));
+        MLD_PRINTF(("ignore v1 report %s on ifp %p(%s%d)\n", ip6_sprintf((void *)&mld->mld_addr),
+                    ifp, ifp->if_name, ifp->if_unit));
         return (0);
     }
 
@@ -1178,8 +1179,8 @@ static int mld_v1_input_report(struct ifnet *ifp, const struct ip6_hdr *ip6,
     src = ip6->ip6_src;
     in6_clearscope(&src);
     if (!IN6_IS_SCOPE_LINKLOCAL(&src) && !IN6_IS_ADDR_UNSPECIFIED(&src)) {
-        MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n", ip6_sprintf(&ip6->ip6_src), ifp,
-                    ifp->if_name, ifp->if_unit));
+        MLD_PRINTF(("ignore v1 query src %s on ifp %p(%s%d)\n",
+                    ip6_sprintf((const void *)&ip6->ip6_src), ifp, ifp->if_name, ifp->if_unit));
         return (EINVAL);
     }
 
@@ -1190,8 +1191,8 @@ static int mld_v1_input_report(struct ifnet *ifp, const struct ip6_hdr *ip6,
     dst = ip6->ip6_dst;
     in6_clearscope(&dst);
     if (!IN6_IS_ADDR_MULTICAST(&mld->mld_addr) || !IN6_ARE_ADDR_EQUAL(&mld->mld_addr, &dst)) {
-        MLD_PRINTF(("ignore v1 query dst %s on ifp %p(%s%d)\n", ip6_sprintf(&ip6->ip6_dst), ifp,
-                    ifp->if_name, ifp->if_unit));
+        MLD_PRINTF(("ignore v1 query dst %s on ifp %p(%s%d)\n",
+                    ip6_sprintf((const void *)&ip6->ip6_dst), ifp, ifp->if_name, ifp->if_unit));
         return (EINVAL);
     }
 
@@ -1219,7 +1220,7 @@ static int mld_v1_input_report(struct ifnet *ifp, const struct ip6_hdr *ip6,
         return (0);
     }
 
-    MLD_PRINTF(("process v1 report %s on ifp %p(%s%d)\n", ip6_sprintf(&mld->mld_addr), ifp,
+    MLD_PRINTF(("process v1 report %s on ifp %p(%s%d)\n", ip6_sprintf((void *)&mld->mld_addr), ifp,
                 ifp->if_name, ifp->if_unit));
 
     /*
@@ -1227,7 +1228,7 @@ static int mld_v1_input_report(struct ifnet *ifp, const struct ip6_hdr *ip6,
 	 * whilst we don't hold other locks (due to KAME locking lameness).
 	 */
     if (!IN6_IS_ADDR_UNSPECIFIED(&mld->mld_addr))
-        in6_setscope(&mld->mld_addr, ifp, NULL);
+        in6_setscope((void *)&mld->mld_addr, ifp, NULL);
 
     /*
 	 * MLDv1 report suppression.
@@ -1269,8 +1270,8 @@ static int mld_v1_input_report(struct ifnet *ifp, const struct ip6_hdr *ip6,
         case MLD_REPORTING_MEMBER:
         case MLD_IDLE_MEMBER:
         case MLD_AWAKENING_MEMBER:
-            MLD_PRINTF(("report suppressed for %s on ifp %p(%s%d)\n", ip6_sprintf(&mld->mld_addr),
-                        ifp, ifp->if_name, ifp->if_unit));
+            MLD_PRINTF(("report suppressed for %s on ifp %p(%s%d)\n",
+                        ip6_sprintf((void *)&mld->mld_addr), ifp, ifp->if_name, ifp->if_unit));
         case MLD_LAZY_MEMBER:
             inm->in6m_state = MLD_LAZY_MEMBER;
             break;
@@ -1285,7 +1286,7 @@ static int mld_v1_input_report(struct ifnet *ifp, const struct ip6_hdr *ip6,
 
 out:
     /* XXX Clear embedded scope ID as userland won't expect it. */
-    in6_clearscope(&mld->mld_addr);
+    in6_clearscope((void *)&mld->mld_addr);
 
     return (0);
 }
@@ -1910,7 +1911,7 @@ static int mld_v1_transmit_report(struct in6_multi *in6m, const int type)
     mld->mld_maxdelay = 0;
     mld->mld_reserved = 0;
     mld->mld_addr = in6m->in6m_addr;
-    in6_clearscope(&mld->mld_addr);
+    in6_clearscope((void *)&mld->mld_addr);
     mld->mld_cksum = in6_cksum(mh, IPPROTO_ICMPV6, sizeof(struct ip6_hdr), sizeof(struct mld_hdr));
 
     mh->m_flags |= M_MLDV1;
@@ -2275,7 +2276,7 @@ static void mld_final_leave(struct in6_multi *inm, struct mld_ifinfo *mli)
                 inm->in6m_state = MLD_NOT_MEMBER;
                 inm->in6m_sctimer = 0;
             } else {
-                int retval;
+                int retval __unused;
                 /*
 				 * Stick around in the in6_multihead list;
 				 * the final detach will be issued by
@@ -2354,7 +2355,7 @@ static int mld_v2_enqueue_group_record(struct ifqueue *ifq, struct in6_multi *in
     struct ifnet *ifp;
     struct ip6_msource *ims, *nims;
     struct mbuf *m0, *m, *md;
-    int error, is_filter_list_change;
+    int error __unused, is_filter_list_change;
     int minrec0len, m0srcs, msrcs, nbytes, off;
     int record_has_sources;
     int now;
@@ -2513,7 +2514,7 @@ static int mld_v2_enqueue_group_record(struct ifqueue *ifq, struct in6_multi *in
     mr.mr_datalen = 0;
     mr.mr_numsrc = 0;
     mr.mr_addr = inm->in6m_addr;
-    in6_clearscope(&mr.mr_addr);
+    in6_clearscope((void *)&mr.mr_addr);
     if (!m_append(m, sizeof(struct mldv2_record), (void *)&mr)) {
         if (m != m0)
             m_freem(m);
@@ -2769,7 +2770,7 @@ static int mld_v2_enqueue_filter_change(struct ifqueue *ifq, struct in6_multi *i
 			 */
             memset(&mr, 0, sizeof(mr));
             mr.mr_addr = inm->in6m_addr;
-            in6_clearscope(&mr.mr_addr);
+            in6_clearscope((void *)&mr.mr_addr);
             if (!m_append(m, sizeof(mr), (void *)&mr)) {
                 if (m != m0)
                     m_freem(m);

@@ -1133,8 +1133,8 @@ routefound:
 	 * clear embedded scope identifiers if necessary.
 	 * in6_clearscope will touch the addresses only when necessary.
 	 */
-    in6_clearscope(&ip6->ip6_src);
-    in6_clearscope(&ip6->ip6_dst);
+    in6_clearscope((void *)&ip6->ip6_src);
+    in6_clearscope((void *)&ip6->ip6_dst);
 
 #if IPFW2
     /*
@@ -3402,8 +3402,8 @@ void ip6_mloopback(struct ifnet *ifp, struct mbuf *m, struct sockaddr_in6 *dst)
 	 * clear embedded scope identifiers if necessary.
 	 * in6_clearscope will touch the addresses only when necessary.
 	 */
-    in6_clearscope(&ip6->ip6_src);
-    in6_clearscope(&ip6->ip6_dst);
+    in6_clearscope((void *)&ip6->ip6_src);
+    in6_clearscope((void *)&ip6->ip6_dst);
 
 #ifdef __APPLE__
 

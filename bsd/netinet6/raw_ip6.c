@@ -273,10 +273,10 @@ unlock:
 
 void rip6_ctlinput(int cmd, struct sockaddr *sa, void *d)
 {
-    struct ip6_hdr *ip6;
-    struct mbuf *m;
+    struct ip6_hdr *ip6 __unused;
+    struct mbuf *m __unused;
     void *cmdarg = NULL;
-    int off = 0;
+    int off __unused = 0;
     struct ip6ctlparam *ip6cp = NULL;
     const struct sockaddr_in6 *sa6_src = NULL;
     void (*notify)(struct inpcb *, int) = in6_rtchange;

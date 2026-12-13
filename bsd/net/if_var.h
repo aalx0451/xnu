@@ -872,16 +872,16 @@ struct ifmultiaddr {
 
     #define IFMA_REMREF(_ifma) ifma_remref(_ifma)
 
-__private_extern__ struct ifnethead ifnet_head;
-__private_extern__ struct ifnet **ifindex2ifnet;
-__private_extern__ u_int32_t if_sndq_maxlen;
-__private_extern__ u_int32_t if_rcvq_maxlen;
-__private_extern__ int if_index;
-__private_extern__ struct ifaddr **ifnet_addrs;
-__private_extern__ lck_attr_t *ifa_mtx_attr;
-__private_extern__ lck_grp_t *ifa_mtx_grp;
-__private_extern__ lck_grp_t *ifnet_lock_group;
-__private_extern__ lck_attr_t *ifnet_lock_attr;
+extern __attribute__((visibility("hidden"))) struct ifnethead ifnet_head;
+extern __attribute__((visibility("hidden"))) struct ifnet **ifindex2ifnet;
+extern __attribute__((visibility("hidden"))) u_int32_t if_sndq_maxlen;
+extern __attribute__((visibility("hidden"))) u_int32_t if_rcvq_maxlen;
+extern __attribute__((visibility("hidden"))) int if_index;
+extern __attribute__((visibility("hidden"))) struct ifaddr **ifnet_addrs;
+extern __attribute__((visibility("hidden"))) lck_attr_t *ifa_mtx_attr;
+extern __attribute__((visibility("hidden"))) lck_grp_t *ifa_mtx_grp;
+extern __attribute__((visibility("hidden"))) lck_grp_t *ifnet_lock_group;
+extern __attribute__((visibility("hidden"))) lck_attr_t *ifnet_lock_attr;
 extern ifnet_t lo_ifp;
 extern uint32_t if_bw_measure_size;
 extern u_int32_t if_bw_smoothing_val;

@@ -211,7 +211,7 @@ static int udp_output(struct inpcb *, struct mbuf *, struct sockaddr *, struct m
                       struct proc *);
 extern int ChkAddressOK(__uint32_t dstaddr, __uint32_t srcaddr);
 
-void udp_init()
+void udp_init(void)
 {
     vm_size_t str_size;
     struct inpcbinfo *pcbinfo;
@@ -1802,7 +1802,7 @@ lck_mtx_t *udp_getlock(struct socket *so, __unused int locktype)
     }
 }
 
-void udp_slowtimo()
+void udp_slowtimo(void)
 {
     struct inpcb *inp, *inpnxt;
     struct socket *so;

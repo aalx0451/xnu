@@ -172,7 +172,7 @@ static int tcp_usr_attach(struct socket *so, __unused int proto, struct proc *p)
 {
     int error;
     struct inpcb *inp = sotoinpcb(so);
-    struct tcpcb *tp = 0;
+    struct tcpcb *tp __unused = 0;
     TCPDEBUG0;
 
     TCPDEBUG1();
@@ -260,7 +260,7 @@ static int tcp_usr_bind(struct socket *so, struct sockaddr *nam, struct proc *p)
 {
     int error = 0;
     struct inpcb *inp = sotoinpcb(so);
-    struct tcpcb *tp;
+    struct tcpcb *tp __unused;
     struct sockaddr_in *sinp;
 
     COMMON_START();
@@ -290,7 +290,7 @@ static int tcp6_usr_bind(struct socket *so, struct sockaddr *nam, struct proc *p
 {
     int error = 0;
     struct inpcb *inp = sotoinpcb(so);
-    struct tcpcb *tp;
+    struct tcpcb *tp __unused;
     struct sockaddr_in6 *sin6p;
 
     COMMON_START();
@@ -511,7 +511,7 @@ static int tcp_usr_accept(struct socket *so, struct sockaddr **nam)
 {
     int error = 0;
     struct inpcb *inp = sotoinpcb(so);
-    struct tcpcb *tp = NULL;
+    struct tcpcb *tp __unused = NULL;
     TCPDEBUG0;
 
     in_setpeeraddr(so, nam);
@@ -536,7 +536,7 @@ static int tcp6_usr_accept(struct socket *so, struct sockaddr **nam)
 {
     int error = 0;
     struct inpcb *inp = sotoinpcb(so);
-    struct tcpcb *tp = NULL;
+    struct tcpcb *tp __unused = NULL;
     TCPDEBUG0;
 
     if (so->so_state & SS_ISDISCONNECTED) {

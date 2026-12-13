@@ -173,9 +173,10 @@ struct kev_in_portinuse {
 /*
  * Hash table for IPv4 addresses.
  */
-__private_extern__ TAILQ_HEAD(in_ifaddrhead, in_ifaddr) in_ifaddrhead;
-__private_extern__ TAILQ_HEAD(in_ifaddrhashhead, in_ifaddr) * in_ifaddrhashtbl;
-__private_extern__ lck_rw_t *in_ifaddr_rwlock;
+extern __attribute__((visibility("hidden"))) TAILQ_HEAD(in_ifaddrhead, in_ifaddr) in_ifaddrhead;
+extern __attribute__((visibility("hidden"))) TAILQ_HEAD(in_ifaddrhashhead, in_ifaddr) *
+    in_ifaddrhashtbl;
+extern __attribute__((visibility("hidden"))) lck_rw_t *in_ifaddr_rwlock;
 
     #define INADDR_HASH(x) (&in_ifaddrhashtbl[inaddr_hashval(x)])
 

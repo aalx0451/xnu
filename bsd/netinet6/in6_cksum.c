@@ -193,7 +193,7 @@ u_int16_t inet6_cksum(struct mbuf *m, unsigned int nxt, unsigned int off, unsign
 		 * First create IP6 pseudo header and calculate a summary.
 		 */
         ip6 = mtod(m, struct ip6_hdr *);
-        w = (u_int16_t *)&ip6->ip6_src;
+        w = (u_int16_t *)(void *)&ip6->ip6_src;
         uph.ph.ph_len = htonl(len);
         uph.ph.ph_nxt = nxt;
 

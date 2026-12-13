@@ -94,7 +94,7 @@
 
 #include <net/net_osdep.h>
 
-static __inline__ void *_cast_non_const(const void *ptr)
+static __inline__ __unused void *_cast_non_const(const void *ptr)
 {
     union {
         const void *cval;
@@ -242,7 +242,7 @@ int in6_gif_input(struct mbuf **mp, int *offp, int proto)
     struct mbuf *m = *mp;
     struct ifnet *gifp = NULL;
     struct ip6_hdr *ip6;
-    int af = 0;
+    int af __unused = 0;
     u_int32_t otos;
 
     ip6 = mtod(m, struct ip6_hdr *);
@@ -288,9 +288,9 @@ int in6_gif_input(struct mbuf **mp, int *offp, int proto)
         }
         ip6 = mtod(m, struct ip6_hdr *);
         if (gifp->if_flags & IFF_LINK1)
-            ip6_ecn_egress(ECN_ALLOWED, &otos, &ip6->ip6_flow);
+            ip6_ecn_egress(ECN_ALLOWED, &otos, (void *)&ip6->ip6_flow);
         else
-            ip6_ecn_egress(ECN_NOCARE, &otos, &ip6->ip6_flow);
+            ip6_ecn_egress(ECN_NOCARE, &otos, (void *)&ip6->ip6_flow);
         break;
     }
 #endif

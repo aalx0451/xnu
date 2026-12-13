@@ -266,7 +266,7 @@ int tcp_output(struct tcpcb *tp)
     int flags, error;
     register struct mbuf *m;
     struct ip *ip = NULL;
-    register struct ipovly *ipov = NULL;
+    register struct ipovly *ipov __unused = NULL;
 #if INET6
     struct ip6_hdr *ip6 = NULL;
 #endif /* INET6 */

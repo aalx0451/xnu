@@ -1655,7 +1655,7 @@ static int qfq_request_ifclassq(struct ifclassq *ifq, cqrq_t req, void *arg)
         break;
 
     case CLASSQRQ_EVENT:
-        qfq_event(qif, (cqev_t)arg);
+        qfq_event(qif, (cqev_t)(uintptr_t)arg);
         break;
 
     case CLASSQRQ_THROTTLE:
@@ -1808,7 +1808,7 @@ static int qfq_throttle(struct qfq_if *qif, cqrq_throttle_t *tr)
 {
     struct ifclassq *ifq = qif->qif_ifq;
     struct qfq_class *cl;
-    int err;
+    int err = 0;
 
     IFCQ_LOCK_ASSERT_HELD(ifq);
     VERIFY(!(qif->qif_flags & QFQIFF_ALTQ));

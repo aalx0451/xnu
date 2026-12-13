@@ -2178,7 +2178,7 @@ int nfsm_chain_get_sattr(struct nfsrv_descript *nd, struct nfsm_chain *nmc, stru
 {
     int error = 0;
     uint32_t val = 0;
-    uint64_t val64;
+    uint64_t val64 = 0;
     struct timespec now;
 
     if (nd->nd_vers == NFS_VER2) {

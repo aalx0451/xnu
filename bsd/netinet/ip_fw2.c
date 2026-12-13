@@ -383,7 +383,7 @@ static int is_icmp_query(struct ip *ip)
 }
     #undef TT
 
-static int Get32static_len()
+static int Get32static_len(void)
 {
     int diff;
     int len = static_len_32;
@@ -407,7 +407,7 @@ static int Get32static_len()
     return len;
 }
 
-static int Get64static_len()
+static int Get64static_len(void)
 {
     int diff;
     int len = static_len_64;
@@ -507,7 +507,7 @@ static void copyto64fw_insn(struct ip_fw_64 *fw64, struct ip_fw *user_ip_fw, int
 
 static void copyto32fw(struct ip_fw *user_ip_fw, struct ip_fw_32 *fw32, __unused size_t copysize)
 {
-    size_t rulesize, cmdsize;
+    size_t rulesize __unused, cmdsize;
 
     fw32->version = user_ip_fw->version;
     fw32->context = CAST_DOWN_EXPLICIT(user32_addr_t, user_ip_fw->context);
@@ -3390,7 +3390,7 @@ static int ipfw_ctl(struct sockopt *sopt)
                     }
                 }
             if (last != NULL) /* mark last dynamic rule */
-                bzero(last, sizeof(last));
+                bzero(last, is64user ? sizeof(user64_addr_t) : sizeof(user32_addr_t));
         }
         lck_mtx_unlock(ipfw_mutex);
 

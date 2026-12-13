@@ -435,7 +435,7 @@ static void igmp_dispatch_queue(struct igmp_ifinfo *igi, struct ifqueue *ifq, in
                                 const int loop, struct ifnet *ifp)
 {
     struct mbuf *m;
-    struct ip *ip;
+    struct ip *ip __unused;
 
     if (igi != NULL)
         IGI_LOCK_ASSERT_HELD(igi);
@@ -494,7 +494,7 @@ static struct mbuf *igmp_ra_alloc(void)
     MGET(m, M_WAITOK, MT_DATA);
     p = mtod(m, struct ipoption *);
     p->ipopt_dst.s_addr = INADDR_ANY;
-    p->ipopt_list[0] = IPOPT_RA;  /* Router Alert Option */
+    p->ipopt_list[0] = (char)IPOPT_RA; /* Router Alert Option */
     p->ipopt_list[1] = 0x04;      /* 4 bytes long */
     p->ipopt_list[2] = IPOPT_EOL; /* End of IP option list */
     p->ipopt_list[3] = 0x00;      /* pad byte */
@@ -2288,7 +2288,7 @@ static void igmp_v1v2_process_querier_timers(struct igmp_ifinfo *igi)
  */
 static int igmp_v1v2_queue_report(struct in_multi *inm, const int type)
 {
-    struct ifnet *ifp;
+    struct ifnet *ifp __unused;
     struct igmp *igmp;
     struct ip *ip;
     struct mbuf *m;
@@ -2676,7 +2676,7 @@ static void igmp_final_leave(struct in_multi *inm, struct igmp_ifinfo *igi)
                 inm->inm_state = IGMP_NOT_MEMBER;
                 inm->inm_sctimer = 0;
             } else {
-                int retval;
+                int retval __unused;
                 /*
 				 * Stick around in the in_multihead list;
 				 * the final detach will be issued by
@@ -2754,7 +2754,7 @@ static int igmp_v3_enqueue_group_record(struct ifqueue *ifq, struct in_multi *in
     struct ifnet *ifp;
     struct ip_msource *ims, *nims;
     struct mbuf *m0, *m, *md;
-    int error, is_filter_list_change;
+    int error __unused, is_filter_list_change;
     int minrec0len, m0srcs, msrcs, nbytes, off;
     int record_has_sources;
     int now;

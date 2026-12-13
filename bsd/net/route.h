@@ -484,11 +484,11 @@ extern void ctrace_record(ctrace_t *);
 
 extern struct route_cb route_cb;
 extern struct radix_node_head *rt_tables[AF_MAX + 1];
-__private_extern__ lck_mtx_t *rnh_lock;
-__private_extern__ int use_routegenid;
-__private_extern__ uint32_t route_generation;
-__private_extern__ int rttrash;
-__private_extern__ unsigned int rte_debug;
+extern __attribute__((visibility("hidden"))) lck_mtx_t *rnh_lock;
+extern __attribute__((visibility("hidden"))) int use_routegenid;
+extern __attribute__((visibility("hidden"))) uint32_t route_generation;
+extern __attribute__((visibility("hidden"))) int rttrash;
+extern __attribute__((visibility("hidden"))) unsigned int rte_debug;
 
 struct ifmultiaddr;
 struct proc;

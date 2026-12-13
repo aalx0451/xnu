@@ -2676,7 +2676,7 @@ static void bridge_ifstop(struct ifnet *ifp, __unused int disable)
 static int bridge_enqueue(struct bridge_softc *sc, struct ifnet *dst_ifp, struct mbuf *m)
 {
     int len, error = 0;
-    short mflags;
+    short mflags __unused;
     struct mbuf *m0;
 
     VERIFY(dst_ifp != NULL);

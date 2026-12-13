@@ -108,7 +108,7 @@ extern lck_mtx_t *inet6_domain_mutex;
 /*
  * Initialise reassembly queue and fragment identifier.
  */
-void frag6_init()
+void frag6_init(void)
 {
     struct timeval tv;
 
@@ -695,7 +695,7 @@ void frag6_remque(p6) struct ip6q *p6;
  * if a timer expires on a reassembly
  * queue, discard it.
  */
-void frag6_slowtimo()
+void frag6_slowtimo(void)
 {
     struct ip6q *q6;
     lck_mtx_lock(inet6_domain_mutex);
@@ -729,7 +729,7 @@ void frag6_slowtimo()
 /*
  * Drain off all datagram fragments.
  */
-void frag6_drain()
+void frag6_drain(void)
 {
     if (frag6_doing_reass)
         return;

@@ -262,7 +262,7 @@ int ip_output_list(struct mbuf *m0, int packetchain, struct mbuf *opt, struct ro
     struct ipf_pktopts *ippo = NULL, ipf_pktopts;
 #if IPSEC
     struct ipsec_output_state ipsec_state;
-    struct route *ipsec_saved_route = NULL;
+    struct route *ipsec_saved_route __unused = NULL;
     struct socket *so = NULL;
     struct secpolicy *sp = NULL;
 #endif

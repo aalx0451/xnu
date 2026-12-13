@@ -223,7 +223,7 @@ SYSCTL_INT(_vfs_generic_nfs_server, OID_AUTO, upcall_queue_limit, CTLFLAG_RW | C
 SYSCTL_INT(_vfs_generic_nfs_server, OID_AUTO, upcall_queue_max_seen, CTLFLAG_RW | CTLFLAG_LOCKED,
            &nfsrv_uc_queue_max_seen, 0, "");
 SYSCTL_INT(_vfs_generic_nfs_server, OID_AUTO, upcall_queue_count, CTLFLAG_RD | CTLFLAG_LOCKED,
-           (int *)&nfsrv_uc_queue_count, 0, "");
+           (int *)(uintptr_t)&nfsrv_uc_queue_count, 0, "");
     #endif
 #endif /* NFSSERVER */
 
@@ -285,7 +285,7 @@ void nfsiod_terminate(struct nfsiod *niod)
 void nfsiod_thread(void)
 {
     struct nfsiod *niod;
-    int error;
+    int error __unused;
 
     MALLOC(niod, struct nfsiod *, sizeof(struct nfsiod), M_TEMP, M_WAITOK);
     if (!niod) {
@@ -340,7 +340,7 @@ int nfsiod_start(void)
  *
  * Grab an nfsiod struct to work on, do some work, then drop it
  */
-int nfsiod_continue(int error)
+int nfsiod_continue(__unused int error)
 {
     struct nfsiod *niod;
     struct nfsmount *nmp;

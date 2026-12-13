@@ -589,7 +589,7 @@ static void in6_mtutimo(void *rock)
     timeout(in6_mtutimo, rock, tvtohz(&atv));
 }
 
-void in6_rtqdrain()
+void in6_rtqdrain(void)
 {
     struct radix_node_head *rnh = rt_tables[AF_INET6];
     struct rtqk_arg arg;

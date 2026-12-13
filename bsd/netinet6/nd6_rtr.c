@@ -273,7 +273,8 @@ void nd6_rs_input(struct mbuf *m, int off, int icmp6len)
     /* Sanity checks */
     if (ip6->ip6_hlim != 255) {
         nd6log((LOG_ERR, "nd6_rs_input: invalid hlim (%d) from %s to %s on %s\n", ip6->ip6_hlim,
-                ip6_sprintf(&ip6->ip6_src), ip6_sprintf(&ip6->ip6_dst), if_name(ifp)));
+                ip6_sprintf((void *)&ip6->ip6_src), ip6_sprintf((void *)&ip6->ip6_dst),
+                if_name(ifp)));
         goto bad;
     }
 
@@ -392,7 +393,8 @@ void nd6_ra_input(struct mbuf *m, int off, int icmp6len)
 
     if (ip6->ip6_hlim != 255) {
         nd6log((LOG_ERR, "nd6_ra_input: invalid hlim (%d) from %s to %s on %s\n", ip6->ip6_hlim,
-                ip6_sprintf(&ip6->ip6_src), ip6_sprintf(&ip6->ip6_dst), if_name(ifp)));
+                ip6_sprintf((void *)&ip6->ip6_src), ip6_sprintf((void *)&ip6->ip6_dst),
+                if_name(ifp)));
         goto bad;
     }
 
@@ -501,7 +503,7 @@ void nd6_ra_input(struct mbuf *m, int off, int icmp6len)
                 nd6log((LOG_INFO,
                         "nd6_ra_input: invalid prefix "
                         "%s, ignored\n",
-                        ip6_sprintf(&pi->nd_opt_pi_prefix)));
+                        ip6_sprintf((void *)&pi->nd_opt_pi_prefix)));
                 continue;
             }
 
@@ -529,13 +531,13 @@ void nd6_ra_input(struct mbuf *m, int off, int icmp6len)
                 nd6log((LOG_INFO,
                         "nd6_ra_input: no SLAAC on prefix %s "
                         "[not RFC 4193]\n",
-                        ip6_sprintf(&pi->nd_opt_pi_prefix)));
+                        ip6_sprintf((void *)&pi->nd_opt_pi_prefix)));
                 pr.ndpr_raf_auto = 0;
             } else if (!nd6_accept_6to4 && IN6_IS_ADDR_6TO4(&pi->nd_opt_pi_prefix)) {
                 nd6log((LOG_INFO,
                         "nd6_ra_input: no SLAAC on prefix %s "
                         "[6to4]\n",
-                        ip6_sprintf(&pi->nd_opt_pi_prefix)));
+                        ip6_sprintf((void *)&pi->nd_opt_pi_prefix)));
                 pr.ndpr_raf_auto = 0;
             }
 
@@ -593,7 +595,7 @@ void nd6_ra_input(struct mbuf *m, int off, int icmp6len)
             nd6log((LOG_INFO,
                     "nd6_ra_input: bogus mtu option "
                     "mtu=%d sent from %s, ignoring\n",
-                    mtu, ip6_sprintf(&ip6->ip6_src)));
+                    mtu, ip6_sprintf((void *)&ip6->ip6_src)));
             goto skip;
         }
 
@@ -620,7 +622,7 @@ void nd6_ra_input(struct mbuf *m, int off, int icmp6len)
                         "nd6_ra_input: bogus mtu "
                         "mtu=%d sent from %s; "
                         "exceeds maxmtu %d, ignoring\n",
-                        mtu, ip6_sprintf(&ip6->ip6_src), ndi->maxmtu));
+                        mtu, ip6_sprintf((void *)&ip6->ip6_src), ndi->maxmtu));
                 lck_mtx_unlock(&ndi->lock);
                 lck_rw_done(nd_if_rwlock);
             }
@@ -631,7 +633,7 @@ void nd6_ra_input(struct mbuf *m, int off, int icmp6len)
                     "nd6_ra_input: mtu option "
                     "mtu=%d sent from %s; maxmtu unknown, "
                     "ignoring\n",
-                    mtu, ip6_sprintf(&ip6->ip6_src)));
+                    mtu, ip6_sprintf((void *)&ip6->ip6_src)));
         }
         ndi = NULL;
     }
@@ -2157,7 +2159,7 @@ int prelist_update(struct nd_prefix *new, struct nd_defrouter *dr, /* may be NUL
     struct ifnet *ifp = new->ndpr_ifp;
     struct nd_prefix *pr;
     int error = 0;
-    int newprefix = 0;
+    int newprefix __unused = 0;
     int auth;
     struct in6_addrlifetime lt6_tmp;
     struct timeval timenow;

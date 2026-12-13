@@ -2334,9 +2334,9 @@ static size_t dn_calc_size(int is64user)
     struct dn_flow_set *set;
     struct dn_pipe *p;
     size_t size = 0;
-    size_t pipesize;
-    size_t queuesize;
-    size_t setsize;
+    size_t pipesize __unused;
+    size_t queuesize __unused;
+    size_t setsize __unused;
     int i;
 
     lck_mtx_assert(dn_mutex, LCK_MTX_ASSERT_OWNED);

@@ -149,7 +149,7 @@ ip_dn_ctl_t *ip_dn_ctl_ptr;
 /*
  * Initialize raw connection block q.
  */
-void rip_init()
+void rip_init(void)
 {
     struct inpcbinfo *pcbinfo;
 

@@ -99,8 +99,8 @@ extern "C" {
 
             #define be64toh(x) htobe64(x)
 
-__private_extern__ lck_rw_t *pf_perim_lock;
-__private_extern__ lck_mtx_t *pf_lock;
+extern __attribute__((visibility("hidden"))) lck_rw_t *pf_perim_lock;
+extern __attribute__((visibility("hidden"))) lck_mtx_t *pf_lock;
 
 struct pool {
     struct zone *pool_zone;  /* pointer to backend zone */
@@ -1369,8 +1369,8 @@ RB_PROTOTYPE_SC(__private_extern__, pf_state_tree_ext_gwy, pf_state_key, entry_e
 RB_HEAD(pfi_ifhead, pfi_kif);
 
 /* state tables */
-__private_extern__ struct pf_state_tree_lan_ext pf_statetbl_lan_ext;
-__private_extern__ struct pf_state_tree_ext_gwy pf_statetbl_ext_gwy;
+extern __attribute__((visibility("hidden"))) struct pf_state_tree_lan_ext pf_statetbl_lan_ext;
+extern __attribute__((visibility("hidden"))) struct pf_state_tree_ext_gwy pf_statetbl_ext_gwy;
 
 /* keep synced with pfi_kif, used in RB_FIND */
 struct pfi_kif_cmp {
@@ -2117,17 +2117,17 @@ struct pf_ifspeed {
         #ifdef KERNEL
 RB_HEAD(pf_src_tree, pf_src_node);
 RB_PROTOTYPE_SC(__private_extern__, pf_src_tree, pf_src_node, entry, pf_src_compare);
-__private_extern__ struct pf_src_tree tree_src_tracking;
+extern __attribute__((visibility("hidden"))) struct pf_src_tree tree_src_tracking;
 
 RB_HEAD(pf_state_tree_id, pf_state);
 RB_PROTOTYPE_SC(__private_extern__, pf_state_tree_id, pf_state, entry_id, pf_state_compare_id);
-__private_extern__ struct pf_state_tree_id tree_id;
-__private_extern__ struct pf_state_queue state_list;
+extern __attribute__((visibility("hidden"))) struct pf_state_tree_id tree_id;
+extern __attribute__((visibility("hidden"))) struct pf_state_queue state_list;
 
 TAILQ_HEAD(pf_poolqueue, pf_pool);
-__private_extern__ struct pf_poolqueue pf_pools[2];
-__private_extern__ struct pf_palist pf_pabuf;
-__private_extern__ u_int32_t ticket_pabuf;
+extern __attribute__((visibility("hidden"))) struct pf_poolqueue pf_pools[2];
+extern __attribute__((visibility("hidden"))) struct pf_palist pf_pabuf;
+extern __attribute__((visibility("hidden"))) u_int32_t ticket_pabuf;
             #if PF_ALTQ
 TAILQ_HEAD(pf_altqqueue, pf_altq);
 __private_extern__ struct pf_altqqueue pf_altqs[2];
@@ -2137,8 +2137,8 @@ __private_extern__ int altqs_inactive_open;
 __private_extern__ struct pf_altqqueue *pf_altqs_active;
 __private_extern__ struct pf_altqqueue *pf_altqs_inactive;
             #endif /* PF_ALTQ */
-__private_extern__ struct pf_poolqueue *pf_pools_active;
-__private_extern__ struct pf_poolqueue *pf_pools_inactive;
+extern __attribute__((visibility("hidden"))) struct pf_poolqueue *pf_pools_active;
+extern __attribute__((visibility("hidden"))) struct pf_poolqueue *pf_pools_inactive;
 
 __private_extern__ int pf_tbladdr_setup(struct pf_ruleset *, struct pf_addr_wrap *);
 __private_extern__ void pf_tbladdr_remove(struct pf_addr_wrap *);
@@ -2146,15 +2146,16 @@ __private_extern__ void pf_tbladdr_copyout(struct pf_addr_wrap *);
 __private_extern__ void pf_calc_skip_steps(struct pf_rulequeue *);
 __private_extern__ u_int32_t pf_calc_state_key_flowhash(struct pf_state_key *);
 
-__private_extern__ struct pool pf_src_tree_pl, pf_rule_pl;
-__private_extern__ struct pool pf_state_pl, pf_state_key_pl, pf_pooladdr_pl;
-__private_extern__ struct pool pf_state_scrub_pl;
+extern __attribute__((visibility("hidden"))) struct pool pf_src_tree_pl, pf_rule_pl;
+extern __attribute__((visibility("hidden"))) struct pool pf_state_pl, pf_state_key_pl,
+    pf_pooladdr_pl;
+extern __attribute__((visibility("hidden"))) struct pool pf_state_scrub_pl;
             #if PF_ALTQ
 __private_extern__ struct pool pf_altq_pl;
             #endif /* PF_ALTQ */
-__private_extern__ struct pool pf_app_state_pl;
+extern __attribute__((visibility("hidden"))) struct pool pf_app_state_pl;
 
-__private_extern__ struct thread *pf_purge_thread;
+extern __attribute__((visibility("hidden"))) struct thread *pf_purge_thread;
 
 __private_extern__ void pfinit(void);
 __private_extern__ void pf_purge_thread_fn(void *, wait_result_t);
@@ -2172,8 +2173,8 @@ __private_extern__ void pf_print_state(struct pf_state *);
 __private_extern__ void pf_print_flags(u_int8_t);
 __private_extern__ u_int16_t pf_cksum_fixup(u_int16_t, u_int16_t, u_int16_t, u_int8_t);
 
-__private_extern__ struct ifnet *sync_ifp;
-__private_extern__ struct pf_rule pf_default_rule;
+extern __attribute__((visibility("hidden"))) struct ifnet *sync_ifp;
+extern __attribute__((visibility("hidden"))) struct pf_rule pf_default_rule;
 __private_extern__ void pf_addrcpy(struct pf_addr *, struct pf_addr *, u_int8_t);
 __private_extern__ void pf_rm_rule(struct pf_rulequeue *, struct pf_rule *);
 
@@ -2264,7 +2265,7 @@ __private_extern__ int pfr_ina_commit(struct pfr_table *, u_int32_t, int *, int 
 __private_extern__ int pfr_ina_define(struct pfr_table *, user_addr_t, int, int *, int *, u_int32_t,
                                       int);
 
-__private_extern__ struct pfi_kif *pfi_all;
+extern __attribute__((visibility("hidden"))) struct pfi_kif *pfi_all;
 
 __private_extern__ void pfi_initialize(void);
 __private_extern__ struct pfi_kif *pfi_kif_get(const char *);
@@ -2296,14 +2297,14 @@ __private_extern__ u_int32_t pf_qname2qid(char *);
 __private_extern__ void pf_qid2qname(u_int32_t, char *);
 __private_extern__ void pf_qid_unref(u_int32_t);
 
-__private_extern__ struct pf_status pf_status;
-__private_extern__ struct pool pf_frent_pl, pf_frag_pl;
+extern __attribute__((visibility("hidden"))) struct pf_status pf_status;
+extern __attribute__((visibility("hidden"))) struct pool pf_frent_pl, pf_frag_pl;
 
 struct pf_pool_limit {
     void *pp;
     unsigned limit;
 };
-__private_extern__ struct pf_pool_limit pf_pool_limits[PF_LIMIT_MAX];
+extern __attribute__((visibility("hidden"))) struct pf_pool_limit pf_pool_limits[PF_LIMIT_MAX];
 
 __private_extern__ int pf_af_hook(struct ifnet *, struct mbuf **, struct mbuf **, unsigned int, int,
                                   struct ip_fw_args *);
@@ -2314,13 +2315,13 @@ __private_extern__ void pf_ifnet_hook(struct ifnet *, int);
  * The following are defined with "private extern" storage class for
  * kernel, and "extern" for user-space.
  */
-__private_extern__ struct pf_anchor_global pf_anchors;
-__private_extern__ struct pf_anchor pf_main_anchor;
+extern __attribute__((visibility("hidden"))) struct pf_anchor_global pf_anchors;
+extern __attribute__((visibility("hidden"))) struct pf_anchor pf_main_anchor;
             #define pf_main_ruleset pf_main_anchor.ruleset
 
-__private_extern__ int pf_is_enabled;
+extern __attribute__((visibility("hidden"))) int pf_is_enabled;
             #define PF_IS_ENABLED (pf_is_enabled != 0)
-__private_extern__ u_int32_t pf_hash_seed;
+extern __attribute__((visibility("hidden"))) u_int32_t pf_hash_seed;
 
             #if PF_ALTQ
 __private_extern__ u_int32_t altq_allowed;

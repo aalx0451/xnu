@@ -166,7 +166,7 @@ static int ni6_addrs(struct icmp6_nodeinfo *, struct ifnet **, char *);
 static int ni6_store_addrs(struct icmp6_nodeinfo *, struct icmp6_nodeinfo *, struct ifnet *, int);
 static int icmp6_notify_error(struct mbuf *, int, int, int);
 
-void icmp6_init()
+void icmp6_init(void)
 {
     mld_init();
 }
@@ -250,9 +250,9 @@ void icmp6_error2(struct mbuf *m, int type, int code, int param, struct ifnet *i
 
     ip6 = mtod(m, struct ip6_hdr *);
 
-    if (in6_setscope(&ip6->ip6_src, ifp, NULL) != 0)
+    if (in6_setscope((void *)&ip6->ip6_src, ifp, NULL) != 0)
         return;
-    if (in6_setscope(&ip6->ip6_dst, ifp, NULL) != 0)
+    if (in6_setscope((void *)&ip6->ip6_dst, ifp, NULL) != 0)
         return;
 
     icmp6_error(m, type, code, param);
@@ -352,7 +352,7 @@ void icmp6_error(struct mbuf *m, int type, int code, int param)
     oip6 = mtod(m, struct ip6_hdr *); /* adjust pointer */
 
     /* Finally, do rate limitation check. */
-    if (icmp6_ratelimit(&oip6->ip6_src, type, code)) {
+    if (icmp6_ratelimit((void *)&oip6->ip6_src, type, code)) {
         icmp6stat.icp6s_toofreq++;
         goto freeit;
     }
@@ -377,8 +377,8 @@ void icmp6_error(struct mbuf *m, int type, int code, int param)
     nip6->ip6_src = oip6->ip6_src;
     nip6->ip6_dst = oip6->ip6_dst;
 
-    in6_clearscope(&oip6->ip6_src);
-    in6_clearscope(&oip6->ip6_dst);
+    in6_clearscope((void *)&oip6->ip6_src);
+    in6_clearscope((void *)&oip6->ip6_dst);
 
     icmp6 = (struct icmp6_hdr *)(nip6 + 1);
     icmp6->icmp6_type = type;
@@ -482,7 +482,7 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
 
     if ((sum = in6_cksum(m, IPPROTO_ICMPV6, off, icmp6len)) != 0) {
         nd6log((LOG_ERR, "ICMP6 checksum error(%d|%x) %s\n", icmp6->icmp6_type, sum,
-                ip6_sprintf(&ip6->ip6_src)));
+                ip6_sprintf((void *)&ip6->ip6_src)));
         icmp6stat.icp6s_checksum++;
         goto freeit;
     }
@@ -584,7 +584,7 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
         if (code != 0)
             goto badcode;
 
-        if (icmp6_ratelimit(&ip6->ip6_dst, icmp6->icmp6_type, code)) {
+        if (icmp6_ratelimit((void *)&ip6->ip6_dst, icmp6->icmp6_type, code)) {
             icmp6stat.icp6s_toofreq++;
             goto freeit;
         }
@@ -675,7 +675,7 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
         else
             icmp6_ifstat_inc(m->m_pkthdr.rcvif, ifs6_in_mldreport);
 
-        if (icmp6_ratelimit(&ip6->ip6_dst, icmp6->icmp6_type, code)) {
+        if (icmp6_ratelimit((void *)&ip6->ip6_dst, icmp6->icmp6_type, code)) {
             icmp6stat.icp6s_toofreq++;
             goto freeit;
         }
@@ -709,7 +709,8 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
             break;
         //### LD 10/20 Check fbsd differences here. Not sure we're more advanced or not.
         /* By RFC 4620 refuse to answer queries from global scope addresses */
-        if ((icmp6_nodeinfo & 8) != 8 && in6_addrscope(&ip6->ip6_src) == IPV6_ADDR_SCOPE_GLOBAL)
+        if ((icmp6_nodeinfo & 8) != 8 &&
+            in6_addrscope((void *)&ip6->ip6_src) == IPV6_ADDR_SCOPE_GLOBAL)
             break;
 
         if (icmp6len < sizeof(struct icmp6_nodeinfo))
@@ -718,7 +719,7 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
 #ifndef PULLDOWN_TEST
         IP6_EXTHDR_CHECK(m, off, sizeof(struct icmp6_nodeinfo), return IPPROTO_DONE);
 #endif
-        if (icmp6_ratelimit(&ip6->ip6_dst, icmp6->icmp6_type, code)) {
+        if (icmp6_ratelimit((void *)&ip6->ip6_dst, icmp6->icmp6_type, code)) {
             icmp6stat.icp6s_toofreq++;
             goto freeit;
         }
@@ -747,7 +748,7 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
         if (icmp6len < sizeof(struct nd_router_solicit))
             goto badlen;
 
-        if (icmp6_ratelimit(&ip6->ip6_dst, icmp6->icmp6_type, code)) {
+        if (icmp6_ratelimit((void *)&ip6->ip6_dst, icmp6->icmp6_type, code)) {
             icmp6stat.icp6s_toofreq++;
             goto freeit;
         }
@@ -770,7 +771,7 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
         if (icmp6len < sizeof(struct nd_router_advert))
             goto badlen;
 
-        if (icmp6_ratelimit(&ip6->ip6_dst, icmp6->icmp6_type, code)) {
+        if (icmp6_ratelimit((void *)&ip6->ip6_dst, icmp6->icmp6_type, code)) {
             icmp6stat.icp6s_toofreq++;
             goto freeit;
         }
@@ -793,7 +794,7 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
         if (icmp6len < sizeof(struct nd_neighbor_solicit))
             goto badlen;
 
-        if (icmp6_ratelimit(&ip6->ip6_dst, icmp6->icmp6_type, code)) {
+        if (icmp6_ratelimit((void *)&ip6->ip6_dst, icmp6->icmp6_type, code)) {
             icmp6stat.icp6s_toofreq++;
             goto freeit;
         }
@@ -816,7 +817,7 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
         if (icmp6len < sizeof(struct nd_neighbor_advert))
             goto badlen;
 
-        if (icmp6_ratelimit(&ip6->ip6_dst, icmp6->icmp6_type, code)) {
+        if (icmp6_ratelimit((void *)&ip6->ip6_dst, icmp6->icmp6_type, code)) {
             icmp6stat.icp6s_toofreq++;
             goto freeit;
         }
@@ -839,7 +840,7 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
         if (icmp6len < sizeof(struct nd_redirect))
             goto badlen;
 
-        if (icmp6_ratelimit(&ip6->ip6_dst, icmp6->icmp6_type, code)) {
+        if (icmp6_ratelimit((void *)&ip6->ip6_dst, icmp6->icmp6_type, code)) {
             icmp6stat.icp6s_toofreq++;
             goto freeit;
         }
@@ -863,13 +864,14 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
         break;
 
     default:
-        if (icmp6_ratelimit(&ip6->ip6_dst, icmp6->icmp6_type, code)) {
+        if (icmp6_ratelimit((void *)&ip6->ip6_dst, icmp6->icmp6_type, code)) {
             icmp6stat.icp6s_toofreq++;
             goto freeit;
         }
 
         nd6log((LOG_DEBUG, "icmp6_input: unknown type %d(src=%s, dst=%s, ifid=%d)\n",
-                icmp6->icmp6_type, ip6_sprintf(&ip6->ip6_src), ip6_sprintf(&ip6->ip6_dst),
+                icmp6->icmp6_type, ip6_sprintf((void *)&ip6->ip6_src),
+                ip6_sprintf((void *)&ip6->ip6_dst),
                 m->m_pkthdr.rcvif ? m->m_pkthdr.rcvif->if_index : 0));
         if (icmp6->icmp6_type < ICMP6_ECHO_REQUEST) {
             /* ICMPv6 error: MUST deliver it by spec... */
@@ -881,7 +883,7 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
             break;
         }
     deliver:
-        if (icmp6_ratelimit(&ip6->ip6_dst, icmp6->icmp6_type, code)) {
+        if (icmp6_ratelimit((void *)&ip6->ip6_dst, icmp6->icmp6_type, code)) {
             icmp6stat.icp6s_toofreq++;
             goto freeit;
         }
@@ -901,7 +903,7 @@ int icmp6_input(struct mbuf **mp, int *offp, int proto)
         break;
     }
 
-    if (icmp6_ratelimit(&ip6->ip6_dst, icmp6->icmp6_type, code)) {
+    if (icmp6_ratelimit((void *)&ip6->ip6_dst, icmp6->icmp6_type, code)) {
         icmp6stat.icp6s_toofreq++;
         goto freeit;
     }
@@ -1101,7 +1103,7 @@ int off, icmp6len, code;
         icmp6src.sin6_flowinfo = (eip6->ip6_flow & IPV6_FLOWLABEL_MASK);
 
         if (finaldst == NULL)
-            finaldst = &eip6->ip6_dst;
+            finaldst = (void *)&eip6->ip6_dst;
         ip6cp.ip6c_m = m;
         ip6cp.ip6c_icmp6 = icmp6;
         ip6cp.ip6c_ip6 = (struct ip6_hdr *)(icmp6 + 1);
@@ -1325,7 +1327,7 @@ int off;
             sin6_d.sin6_family = AF_INET6;    /* not used, actually */
             sin6_d.sin6_len = sizeof(sin6_d); /* ditto */
             sin6_d.sin6_addr = ip6->ip6_dst;
-            sin6_d.sin6_scope_id = in6_addr2scopeid(m->m_pkthdr.rcvif, &ip6->ip6_dst);
+            sin6_d.sin6_scope_id = in6_addr2scopeid(m->m_pkthdr.rcvif, (void *)&ip6->ip6_dst);
             in6_embedscope(&sin6_d.sin6_addr, &sin6_d, NULL, NULL, NULL);
             subj = (char *)&sin6;
             if (SA6_ARE_ADDR_EQUAL(&sin6, &sin6_d))
@@ -2148,8 +2150,8 @@ size_t off;
     sa6_src.sin6_family = AF_INET6;
     sa6_src.sin6_len = sizeof(sa6_src);
     sa6_src.sin6_addr = ip6->ip6_dst;
-    in6_recoverscope(&sa6_src, &ip6->ip6_dst, m->m_pkthdr.rcvif);
-    in6_embedscope(&ip6->ip6_dst, &sa6_src, NULL, NULL, NULL);
+    in6_recoverscope(&sa6_src, (void *)&ip6->ip6_dst, m->m_pkthdr.rcvif);
+    in6_embedscope((void *)&ip6->ip6_dst, &sa6_src, NULL, NULL, NULL);
     bzero(&sa6_dst, sizeof(sa6_dst));
     sa6_dst.sin6_family = AF_INET6;
     sa6_dst.sin6_len = sizeof(sa6_dst);
@@ -2300,8 +2302,8 @@ int off;
     int icmp6len = ntohs(ip6->ip6_plen);
     char *lladdr = NULL;
     int lladdrlen = 0;
-    u_char *redirhdr = NULL;
-    int redirhdrlen = 0;
+    u_char *redirhdr __unused = NULL;
+    int redirhdrlen __unused = 0;
     struct rtentry *rt = NULL;
     int is_router;
     int is_onlink;
@@ -2548,7 +2550,7 @@ struct rtentry *rt;
     src_sa.sin6_len = sizeof(src_sa);
     src_sa.sin6_addr = sip6->ip6_src;
     /* we don't currently use sin6_scope_id, but eventually use it */
-    src_sa.sin6_scope_id = in6_addr2scopeid(ifp, &sip6->ip6_src);
+    src_sa.sin6_scope_id = in6_addr2scopeid(ifp, (void *)&sip6->ip6_src);
     RT_UNLOCK(rt);
     if (nd6_is_addr_neighbor(&src_sa, ifp, 0) == 0) {
         /* already unlocked */
@@ -2560,7 +2562,7 @@ struct rtentry *rt;
         goto fail; /* what should we do here? */
 
     /* rate limit */
-    if (icmp6_ratelimit(&sip6->ip6_src, ND_REDIRECT, 0))
+    if (icmp6_ratelimit((void *)&sip6->ip6_src, ND_REDIRECT, 0))
         goto fail;
 
     /*
@@ -2766,10 +2768,10 @@ nolladdropt:;
 noredhdropt:;
 
     /* XXX: clear embedded link IDs in the inner header */
-    in6_clearscope(&sip6->ip6_src);
-    in6_clearscope(&sip6->ip6_dst);
-    in6_clearscope(&nd_rd->nd_rd_target);
-    in6_clearscope(&nd_rd->nd_rd_dst);
+    in6_clearscope((void *)&sip6->ip6_src);
+    in6_clearscope((void *)&sip6->ip6_dst);
+    in6_clearscope((void *)&nd_rd->nd_rd_target);
+    in6_clearscope((void *)&nd_rd->nd_rd_dst);
 
     ip6->ip6_plen = htons(m->m_pkthdr.len - sizeof(struct ip6_hdr));
 
@@ -2949,7 +2951,7 @@ __private_extern__ int icmp6_dgram_send(struct socket *so, int flags, struct mbu
     int error = 0;
     struct inpcb *inp = sotoinpcb(so);
     struct sockaddr_in6 tmp;
-    struct sockaddr_in6 *dst = (struct sockaddr_in6 *)(void *)nam;
+    struct sockaddr_in6 *dst __unused = (struct sockaddr_in6 *)(void *)nam;
     struct icmp6_hdr *icmp6;
 
     if (kauth_cred_issuser(so->so_cred))

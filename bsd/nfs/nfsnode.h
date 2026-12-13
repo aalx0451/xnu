@@ -197,11 +197,13 @@ TAILQ_HEAD(nfsbuffreehead, nfsbuf);
 
     #define NFSNOLIST ((void *)0xdeadbeef)
 
-__private_extern__ lck_mtx_t *nfs_buf_mutex;
-__private_extern__ int nfsbufcnt, nfsbufmin, nfsbufmax, nfsbufmetacnt, nfsbufmetamax;
-__private_extern__ int nfsbuffreecnt, nfsbuffreemetacnt, nfsbufdelwricnt, nfsneedbuffer;
-__private_extern__ int nfs_nbdwrite;
-__private_extern__ struct nfsbuffreehead nfsbuffree, nfsbufdelwri;
+extern __attribute__((visibility("hidden"))) lck_mtx_t *nfs_buf_mutex;
+extern __attribute__((visibility("hidden"))) int nfsbufcnt, nfsbufmin, nfsbufmax, nfsbufmetacnt,
+    nfsbufmetamax;
+extern __attribute__((visibility("hidden"))) int nfsbuffreecnt, nfsbuffreemetacnt, nfsbufdelwricnt,
+    nfsneedbuffer;
+extern __attribute__((visibility("hidden"))) int nfs_nbdwrite;
+extern __attribute__((visibility("hidden"))) struct nfsbuffreehead nfsbuffree, nfsbufdelwri;
 
     #ifdef NFSBUFDEBUG
         #define NFSBUFCNTCHK()                                                                    \
@@ -385,8 +387,8 @@ struct nfs_vattr {
                 NFS_COPY_TIME(&(NP)->n_ncmtime, (NVAP), MODIFY); \
         } while (0)
 
-__private_extern__ lck_grp_t *nfs_open_grp;
-__private_extern__ uint32_t nfs_open_owner_seqnum, nfs_lock_owner_seqnum;
+extern __attribute__((visibility("hidden"))) lck_grp_t *nfs_open_grp;
+extern __attribute__((visibility("hidden"))) uint32_t nfs_open_owner_seqnum, nfs_lock_owner_seqnum;
 
 /*
  * NFSv4 open owner structure - one per cred per mount
@@ -747,7 +749,7 @@ struct nfsnode {
     #define NFSTOV(np) ((np)->n_vnode)
 
 /* nfsnode hash table mutex */
-__private_extern__ lck_mtx_t *nfs_node_hash_mutex;
+extern __attribute__((visibility("hidden"))) lck_mtx_t *nfs_node_hash_mutex;
 
     /*
  * printf-like helper macro that also outputs node name.
@@ -769,9 +771,9 @@ struct nfsiod {
 };
 TAILQ_HEAD(nfsiodlist, nfsiod);
 TAILQ_HEAD(nfsiodmountlist, nfsmount);
-__private_extern__ struct nfsiodlist nfsiodfree, nfsiodwork;
-__private_extern__ struct nfsiodmountlist nfsiodmounts;
-__private_extern__ lck_mtx_t *nfsiod_mutex;
+extern __attribute__((visibility("hidden"))) struct nfsiodlist nfsiodfree, nfsiodwork;
+extern __attribute__((visibility("hidden"))) struct nfsiodmountlist nfsiodmounts;
+extern __attribute__((visibility("hidden"))) lck_mtx_t *nfsiod_mutex;
 
     #if defined(KERNEL)
 

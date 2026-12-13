@@ -319,7 +319,7 @@ static errno_t ipf_injectv4_out(mbuf_t data, ipfilter_t filter_ref, ipf_pktopts_
 static errno_t ipf_injectv6_out(mbuf_t data, ipfilter_t filter_ref, ipf_pktopts_t options)
 {
     struct route_in6 ro;
-    struct ip6_hdr *ip6;
+    struct ip6_hdr *ip6 __unused;
     struct mbuf *m = (struct mbuf *)data;
     errno_t error = 0;
     struct m_tag *mtag = NULL;

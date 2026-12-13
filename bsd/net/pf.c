@@ -318,8 +318,8 @@ struct mbuf *pf_lazy_makewritable(struct pf_pdesc *pd, struct mbuf *m, int len)
 #if INET6
             case AF_INET6: {
                 struct ip6_hdr *h = mtod(m, struct ip6_hdr *);
-                pd->src = (struct pf_addr *)&h->ip6_src;
-                pd->dst = (struct pf_addr *)&h->ip6_dst;
+                pd->src = (struct pf_addr *)(void *)&h->ip6_src;
+                pd->dst = (struct pf_addr *)(void *)&h->ip6_dst;
                 break;
             }
 #endif /* INET6 */
@@ -4713,7 +4713,7 @@ static int pf_test_dummynet(struct pf_rule **rm, int direction, struct pfi_kif *
     struct pf_ruleset *ruleset = NULL;
     struct tcphdr *th = pd->hdr.tcp;
     u_short reason;
-    int hdrlen = 0;
+    int hdrlen __unused = 0;
     int tag = -1;
     unsigned int rtableid = IFSCOPE_NONE;
     int asd = 0;
@@ -7217,7 +7217,7 @@ static void pf_route6(struct mbuf **m, struct pf_rule *r, int dir, struct ifnet 
     struct ifnet *ifp = NULL;
     struct pf_addr naddr;
     struct pf_src_node *sn = NULL;
-    int error = 0;
+    int error __unused = 0;
 
     if (m == NULL || *m == NULL || r == NULL || (dir != PF_IN && dir != PF_OUT) || oifp == NULL)
         panic("pf_route6: invalid parameters");
@@ -7266,7 +7266,7 @@ static void pf_route6(struct mbuf **m, struct pf_rule *r, int dir, struct ifnet 
         goto bad;
     }
     if (s == NULL) {
-        pf_map_addr(AF_INET6, r, (struct pf_addr *)&ip6->ip6_src, &naddr, NULL, &sn);
+        pf_map_addr(AF_INET6, r, (struct pf_addr *)(void *)&ip6->ip6_src, &naddr, NULL, &sn);
         if (!PF_AZERO(&naddr, AF_INET6))
             PF_ACPY((struct pf_addr *)&dst->sin6_addr, &naddr, AF_INET6);
         ifp = r->rpool.cur->kif ? r->rpool.cur->kif->pfik_ifp : NULL;
@@ -7429,7 +7429,7 @@ int pf_test(int dir, struct ifnet *ifp, struct mbuf **m0, struct ether_header *e
     struct pf_state_key *sk = NULL;
     struct pf_ruleset *ruleset = NULL;
     struct pf_pdesc pd;
-    int off, dirndx, pqid = 0;
+    int off, dirndx, pqid __unused = 0;
 
     lck_mtx_assert(pf_lock, LCK_MTX_ASSERT_OWNED);
 
@@ -7970,8 +7970,8 @@ int pf_test6(int dir, struct ifnet *ifp, struct mbuf **m0, struct ether_header *
     pd.mp = m;
     pd.lmw = 0;
     pd.pf_mtag = pf_get_mtag(m);
-    pd.src = (struct pf_addr *)&h->ip6_src;
-    pd.dst = (struct pf_addr *)&h->ip6_dst;
+    pd.src = (struct pf_addr *)(void *)&h->ip6_src;
+    pd.dst = (struct pf_addr *)(void *)&h->ip6_dst;
     PF_ACPY(&pd.baddr, dir == PF_OUT ? pd.src : pd.dst, AF_INET6);
     pd.ip_sum = NULL;
     pd.af = AF_INET6;
@@ -8024,8 +8024,8 @@ nonormalize:
     }
     #endif
 
-    pd.src = (struct pf_addr *)&h->ip6_src;
-    pd.dst = (struct pf_addr *)&h->ip6_dst;
+    pd.src = (struct pf_addr *)(void *)&h->ip6_src;
+    pd.dst = (struct pf_addr *)(void *)&h->ip6_dst;
     PF_ACPY(&pd.baddr, dir == PF_OUT ? pd.src : pd.dst, AF_INET6);
     pd.ip_sum = NULL;
     pd.af = AF_INET6;

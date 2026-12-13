@@ -156,7 +156,7 @@ int ether_del_proto(ifnet_t ifp, protocol_family_t protocol_family)
 {
     struct ether_desc_blk_str *desc_blk = (struct ether_desc_blk_str *)ifp->if_family_cookie;
     u_int32_t current = 0;
-    int found = 0;
+    int found __unused = 0;
 
     if (desc_blk == NULL)
         return 0;
@@ -485,7 +485,7 @@ int ether_frameout(struct ifnet *ifp, struct mbuf **m, const struct sockaddr *nd
 )
 {
     struct ether_header *eh;
-    int hlen; /* link layer header length */
+    int hlen __unused; /* link layer header length */
 
     hlen = ETHER_HDR_LEN;
 

@@ -239,12 +239,12 @@ typedef struct utun_crypto_keys_ipsec_state {
     u_int8_t ifamily;
     u_int8_t mode;
     u_int8_t unused;
-} __attribute__((packed)) utun_crypto_keys_ipsec_state_t;
+} utun_crypto_keys_ipsec_state_t;
 
 typedef struct utun_crypto_keys_dtls_state {
     // stub for kernel's DTLS keying material state
     u_int32_t unused; // place holder
-} __attribute__((packed)) utun_crypto_keys_dtls_state_t;
+} utun_crypto_keys_dtls_state_t;
 
 // kernel's parent structure for keying material state
 typedef struct utun_crypto_keys_state {
@@ -252,7 +252,7 @@ typedef struct utun_crypto_keys_state {
         utun_crypto_keys_ipsec_state_t ipsec;
         utun_crypto_keys_dtls_state_t dtls;
     } u;
-} __attribute__((aligned(4), packed)) utun_crypto_keys_state_t;
+} utun_crypto_keys_state_t;
 
 // kernel's parent structure for keying material
 typedef struct utun_crypto_keys {
@@ -261,7 +261,7 @@ typedef struct utun_crypto_keys {
     u_int16_t unused;
     utun_crypto_keys_state_t state; // runtime state
     LIST_ENTRY(utun_crypto_keys) chain;
-} __attribute__((aligned(4), packed)) utun_crypto_keys_t;
+} utun_crypto_keys_t;
 
 // kernel's parent structure for all crypto stuff
 typedef struct utun_crypto_ctx {
@@ -269,7 +269,7 @@ typedef struct utun_crypto_ctx {
     utun_crypto_type_t type;
     u_int16_t unused;
     LIST_HEAD(chain, utun_crypto_keys) keys_listhead;
-} __attribute__((aligned(4), packed)) utun_crypto_ctx_t;
+} utun_crypto_ctx_t;
 
     #define UTUN_CRYPTO_KEYS_IDX_ARGS_HDR_SIZE ((size_t)(&((utun_crypto_keys_idx_args_t *)0)->u))
     #define UTUN_CRYPTO_KEYS_IDX_ARGS_VARARGS_BUF(args) \

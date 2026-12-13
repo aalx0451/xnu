@@ -1106,7 +1106,8 @@ static void *nstat_idle_check(__unused thread_call_param_t p0, __unused thread_c
 
     if (nstat_controls) {
         clock_interval_to_deadline(60, NSEC_PER_SEC, &nstat_idle_time);
-        thread_call_func_delayed((thread_call_func_t)nstat_idle_check, NULL, nstat_idle_time);
+        thread_call_func_delayed((thread_call_func_t)(void *)nstat_idle_check, NULL,
+                                 nstat_idle_time);
     }
 
     lck_mtx_unlock(&nstat_mtx);
@@ -1173,7 +1174,8 @@ static errno_t nstat_control_connect(kern_ctl_ref kctl, struct sockaddr_ctl *sac
 
     if (nstat_idle_time == 0) {
         clock_interval_to_deadline(60, NSEC_PER_SEC, &nstat_idle_time);
-        thread_call_func_delayed((thread_call_func_t)nstat_idle_check, NULL, nstat_idle_time);
+        thread_call_func_delayed((thread_call_func_t)(void *)nstat_idle_check, NULL,
+                                 nstat_idle_time);
     }
 
     lck_mtx_unlock(&nstat_mtx);

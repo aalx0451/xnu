@@ -105,7 +105,7 @@ void raw_input(struct mbuf *m0, struct sockproto *proto, struct sockaddr *src, s
 {
     struct rawcb *rp;
     struct mbuf *m = m0;
-    int sockets = 0;
+    int sockets __unused = 0;
     struct socket *last;
     int error;
 

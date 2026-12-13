@@ -228,8 +228,7 @@ struct pf_ruleset *pf_find_ruleset_with_owner(const char *path, const char *owne
         *error = EINVAL;
         return (NULL);
     } else {
-        if ((owner && anchor->owner && (!strcmp(owner, anchor->owner))) ||
-            (is_anchor && !strcmp(anchor->owner, "")))
+        if ((owner && (!strcmp(owner, anchor->owner))) || (is_anchor && !strcmp(anchor->owner, "")))
             return (&anchor->ruleset);
         *error = EPERM;
         return NULL;

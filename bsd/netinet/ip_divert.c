@@ -202,7 +202,7 @@ void div_input(struct mbuf *m, __unused int off)
  */
 void divert_packet(struct mbuf *m, int incoming, int port, int rule)
 {
-    struct ip *ip;
+    struct ip *ip __unused;
     struct inpcb *inp;
     struct socket *sa;
     u_int16_t nport;

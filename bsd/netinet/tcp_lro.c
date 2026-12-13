@@ -127,7 +127,7 @@ static int tcp_lro_matching_tuple(struct ip *ip_hdr, struct tcphdr *tcp_hdr, int
     struct lro_flow *flow;
     tcp_seq seqnum;
     unsigned int off = 0;
-    int payload_len = 0;
+    int payload_len __unused = 0;
 
     *hash = LRO_HASH(ip_hdr->ip_src.s_addr, ip_hdr->ip_dst.s_addr, tcp_hdr->th_sport,
                      tcp_hdr->th_dport, (TCP_LRO_FLOW_MAP - 1));
@@ -567,8 +567,8 @@ static void tcp_lro_flush_flows(void)
     int i = 0;
     struct mbuf *mb;
     struct lro_flow *flow;
-    int active_flows = 0;
-    int outstanding_flows = 0;
+    int active_flows __unused = 0;
+    int outstanding_flows __unused = 0;
     int tcpclock_updated = 0;
 
     lck_mtx_lock(&tcp_lro_lock);
@@ -810,7 +810,7 @@ int tcp_start_coalescing(struct ip *ip_hdr, struct tcphdr *tcp_hdr, int tlen)
 {
     int hash;
     int flow_id;
-    struct mbuf *eject_mb;
+    struct mbuf *eject_mb __unused;
     struct lro_flow *lf;
 
     hash = LRO_HASH(ip_hdr->ip_src.s_addr, ip_hdr->ip_dst.s_addr, tcp_hdr->th_sport,

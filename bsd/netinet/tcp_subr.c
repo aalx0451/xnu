@@ -341,7 +341,7 @@ void tcp_cc_init(void)
 /*
  * Tcp initialization
  */
-void tcp_init()
+void tcp_init(void)
 {
     vm_size_t str_size;
     int i;
@@ -706,7 +706,7 @@ void tcp_respond(struct tcpcb *tp, void *ipgen, register struct tcphdr *th, regi
     if (isipv6) {
         nth->th_sum = 0;
         nth->th_sum =
-            in6_cksum_phdr(&ip6->ip6_src, &ip6->ip6_dst,
+            in6_cksum_phdr((void *)&ip6->ip6_src, (void *)&ip6->ip6_dst,
                            htons((u_short)(tlen - sizeof(struct ip6_hdr))), htonl(IPPROTO_TCP));
         m->m_pkthdr.csum_flags = CSUM_TCPIPV6;
         m->m_pkthdr.csum_data = offsetof(struct tcphdr, th_sum);
@@ -1152,7 +1152,7 @@ struct tcpcb *tp;
     return (rv);
 }
 
-void tcp_drain()
+void tcp_drain(void)
 {
     if (do_tcpdrain) {
         struct inpcb *inpb;
@@ -2251,7 +2251,7 @@ struct inpcb *inp;
  * routing tables are initialized at the same time when TCP, so there is
  * nothing in the cache left over.
  */
-static void tcp_cleartaocache() {}
+static void tcp_cleartaocache(void) {}
 
 int tcp_lock(struct socket *so, int refcount, void *lr)
 {
@@ -2416,7 +2416,7 @@ struct ifnet *ifp;
  *
  */
 
-void calculate_tcp_clock()
+void calculate_tcp_clock(void)
 {
     struct timeval tv = tcp_uptime;
     struct timeval interval = {0, TCP_RETRANSHZ_TO_USEC};

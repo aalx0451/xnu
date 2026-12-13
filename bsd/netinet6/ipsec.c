@@ -1191,7 +1191,7 @@ struct secpolicyindex *spidx;
 }
 #endif
 
-static struct inpcbpolicy *ipsec_newpcbpolicy()
+static struct inpcbpolicy *ipsec_newpcbpolicy(void)
 {
     struct inpcbpolicy *p;
 
@@ -2392,7 +2392,7 @@ struct secasvar *sav;
 
     /* construct new IPv6 header. see RFC 2401 5.1.2.2 */
     /* ECN consideration. */
-    ip6_ecn_ingress(ip6_ipsec_ecn, &ip6->ip6_flow, &oip6->ip6_flow);
+    ip6_ecn_ingress(ip6_ipsec_ecn, (void *)&ip6->ip6_flow, (void *)&oip6->ip6_flow);
     if (plen < IPV6_MAXPACKET - sizeof(struct ip6_hdr))
         ip6->ip6_plen = htons(plen);
     else {
@@ -2801,10 +2801,10 @@ u_int32_t spi;
     snprintf(buf, sizeof(buf), "packet(SPI=%u ", (u_int32_t)ntohl(spi));
     while (p && *p)
         p++;
-    snprintf(p, sizeof(buf) - (p - buf), "src=%s", ip6_sprintf(&ip6->ip6_src));
+    snprintf(p, sizeof(buf) - (p - buf), "src=%s", ip6_sprintf((void *)&ip6->ip6_src));
     while (p && *p)
         p++;
-    snprintf(p, sizeof(buf) - (p - buf), " dst=%s", ip6_sprintf(&ip6->ip6_dst));
+    snprintf(p, sizeof(buf) - (p - buf), " dst=%s", ip6_sprintf((void *)&ip6->ip6_dst));
     while (p && *p)
         p++;
     snprintf(p, sizeof(buf) - (p - buf), ")");

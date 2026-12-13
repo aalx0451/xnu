@@ -468,7 +468,7 @@ struct in6_ndifreq_64 {
 /*
  * Protects nd_ifinfo[]
  */
-__private_extern__ lck_rw_t *nd_if_rwlock;
+extern __attribute__((visibility("hidden"))) lck_rw_t *nd_if_rwlock;
 
     #define ND_IFINFO(ifp) \
         ((ifp)->if_index < nd_ifinfo_indexlim ? &nd_ifinfo[(ifp)->if_index] : NULL)

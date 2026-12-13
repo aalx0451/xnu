@@ -661,8 +661,8 @@ extern lck_rw_t in6_ifs_rwlock;
             lck_rw_done(&in6_ifs_rwlock);                                                 \
         } while (0)
 
-__private_extern__ lck_rw_t in6_ifaddr_rwlock;
-__private_extern__ lck_mtx_t proxy6_lock;
+extern __attribute__((visibility("hidden"))) lck_rw_t in6_ifaddr_rwlock;
+extern __attribute__((visibility("hidden"))) lck_mtx_t proxy6_lock;
 
 extern struct ifqueue ip6intrq; /* IP6 packet input queue */
 extern struct in6_addr zeroin6_addr;

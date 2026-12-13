@@ -192,8 +192,8 @@ struct mbuf *ip6_forward(struct mbuf *m, struct route_in6 *ip6forward_rt, int sr
             log(LOG_DEBUG,
                 "cannot forward "
                 "from %s to %s nxt %d received on %s\n",
-                ip6_sprintf(&ip6->ip6_src), ip6_sprintf(&ip6->ip6_dst), ip6->ip6_nxt,
-                if_name(m->m_pkthdr.rcvif));
+                ip6_sprintf((void *)&ip6->ip6_src), ip6_sprintf((void *)&ip6->ip6_dst),
+                ip6->ip6_nxt, if_name(m->m_pkthdr.rcvif));
         }
         m_freem(m);
         return (NULL);
@@ -467,8 +467,8 @@ skip_ipsec:
             log(LOG_DEBUG,
                 "cannot forward "
                 "src %s, dst %s, nxt %d, rcvif %s, outif %s\n",
-                ip6_sprintf(&ip6->ip6_src), ip6_sprintf(&ip6->ip6_dst), ip6->ip6_nxt,
-                if_name(m->m_pkthdr.rcvif), if_name(rt->rt_ifp));
+                ip6_sprintf((void *)&ip6->ip6_src), ip6_sprintf((void *)&ip6->ip6_dst),
+                ip6->ip6_nxt, if_name(m->m_pkthdr.rcvif), if_name(rt->rt_ifp));
         }
         /* Release extra ref */
         RT_REMREF_LOCKED(rt);
@@ -624,8 +624,8 @@ skip_ipsec:
         {
             printf("ip6_forward: outgoing interface is loopback. "
                    "src %s, dst %s, nxt %d, rcvif %s, outif %s\n",
-                   ip6_sprintf(&ip6->ip6_src), ip6_sprintf(&ip6->ip6_dst), ip6->ip6_nxt,
-                   if_name(m->m_pkthdr.rcvif), if_name(rt->rt_ifp));
+                   ip6_sprintf((void *)&ip6->ip6_src), ip6_sprintf((void *)&ip6->ip6_dst),
+                   ip6->ip6_nxt, if_name(m->m_pkthdr.rcvif), if_name(rt->rt_ifp));
         }
 
         /* we can just use rcvif in forwarding. */
@@ -636,8 +636,8 @@ skip_ipsec:
 	 * clear embedded scope identifiers if necessary.
 	 * in6_clearscope will touch the addresses only when necessary.
 	 */
-    in6_clearscope(&ip6->ip6_src);
-    in6_clearscope(&ip6->ip6_dst);
+    in6_clearscope((void *)&ip6->ip6_src);
+    in6_clearscope((void *)&ip6->ip6_dst);
 
     ifp = rt->rt_ifp;
     /* Drop the lock but retain the extra ref */

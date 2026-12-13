@@ -888,7 +888,7 @@ no_mbtc:
                 islocal = 1;
         } else
 #if INET6
-            if (isipv6 && in6addr_local(&ip6->ip6_dst)) {
+            if (isipv6 && in6addr_local((void *)&ip6->ip6_dst)) {
             islocal = 1;
         } else
 #endif /* INET6 */

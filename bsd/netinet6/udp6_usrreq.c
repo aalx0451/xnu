@@ -453,8 +453,8 @@ int udp6_input(struct mbuf **mp, int *offp, int proto)
     /*
 	 * Locate pcb for datagram.
 	 */
-    in6p = in6_pcblookup_hash(&udbinfo, &ip6->ip6_src, uh->uh_sport, &ip6->ip6_dst, uh->uh_dport, 1,
-                              m->m_pkthdr.rcvif);
+    in6p = in6_pcblookup_hash(&udbinfo, (void *)&ip6->ip6_src, uh->uh_sport, (void *)&ip6->ip6_dst,
+                              uh->uh_dport, 1, m->m_pkthdr.rcvif);
     if (in6p == NULL) {
 
         if (ifp->if_udp_stat != NULL)
@@ -463,14 +463,14 @@ int udp6_input(struct mbuf **mp, int *offp, int proto)
         if (log_in_vain) {
             char buf[INET6_ADDRSTRLEN];
 
-            strlcpy(buf, ip6_sprintf(&ip6->ip6_dst), sizeof(buf));
+            strlcpy(buf, ip6_sprintf((void *)&ip6->ip6_dst), sizeof(buf));
             if (log_in_vain != 3)
                 log(LOG_INFO, "Connection attempt to UDP %s:%d from %s:%d\n", buf,
-                    ntohs(uh->uh_dport), ip6_sprintf(&ip6->ip6_src), ntohs(uh->uh_sport));
+                    ntohs(uh->uh_dport), ip6_sprintf((void *)&ip6->ip6_src), ntohs(uh->uh_sport));
             else if (!(m->m_flags & (M_BCAST | M_MCAST)) &&
                      !IN6_ARE_ADDR_EQUAL(&ip6->ip6_dst, &ip6->ip6_src))
                 log_in_vain_log((LOG_INFO, "Connection attempt to UDP %s:%d from %s:%d\n", buf,
-                                 ntohs(uh->uh_dport), ip6_sprintf(&ip6->ip6_src),
+                                 ntohs(uh->uh_dport), ip6_sprintf((void *)&ip6->ip6_src),
                                  ntohs(uh->uh_sport)));
         }
         udpstat.udps_noport++;

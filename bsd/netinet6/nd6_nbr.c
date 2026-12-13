@@ -276,7 +276,8 @@ void nd6_ns_input(struct mbuf *m, int off, int icmp6len)
 
     if (ip6->ip6_hlim != IPV6_MAXHLIM) {
         nd6log((LOG_ERR, "nd6_ns_input: invalid hlim (%d) from %s to %s on %s\n", ip6->ip6_hlim,
-                ip6_sprintf(&ip6->ip6_src), ip6_sprintf(&ip6->ip6_dst), if_name(ifp)));
+                ip6_sprintf((void *)&ip6->ip6_src), ip6_sprintf((void *)&ip6->ip6_dst),
+                if_name(ifp)));
         goto bad;
     }
 
@@ -602,7 +603,7 @@ void nd6_ns_output(struct ifnet *ifp, const struct in6_addr *daddr6, const struc
         ip6->ip6_dst.s6_addr32[2] = IPV6_ADDR_INT32_ONE;
         ip6->ip6_dst.s6_addr32[3] = taddr6->s6_addr32[3];
         ip6->ip6_dst.s6_addr8[12] = 0xff;
-        if (in6_setscope(&ip6->ip6_dst, ifp, NULL) != 0)
+        if (in6_setscope((void *)&ip6->ip6_dst, ifp, NULL) != 0)
             goto bad;
     }
     if (!dad) {
@@ -635,7 +636,7 @@ void nd6_ns_output(struct ifnet *ifp, const struct in6_addr *daddr6, const struc
                 hip6 = mtod(ln->ln_hold, struct ip6_hdr *);
                 /* XXX pullup? */
                 if (sizeof(*hip6) < ln->ln_hold->m_len)
-                    hsrc = &hip6->ip6_src;
+                    hsrc = (void *)&hip6->ip6_src;
                 else
                     hsrc = NULL;
             }
@@ -701,7 +702,7 @@ void nd6_ns_output(struct ifnet *ifp, const struct in6_addr *daddr6, const struc
     nd_ns->nd_ns_code = 0;
     nd_ns->nd_ns_reserved = 0;
     nd_ns->nd_ns_target = *taddr6;
-    in6_clearscope(&nd_ns->nd_ns_target); /* XXX */
+    in6_clearscope((void *)&nd_ns->nd_ns_target); /* XXX */
 
     /*
 	 * Add source link-layer address option.
@@ -829,7 +830,8 @@ void nd6_na_input(struct mbuf *m, int off, int icmp6len)
 
     if (ip6->ip6_hlim != IPV6_MAXHLIM) {
         nd6log((LOG_ERR, "nd6_na_input: invalid hlim (%d) from %s to %s on %s\n", ip6->ip6_hlim,
-                ip6_sprintf(&ip6->ip6_src), ip6_sprintf(&ip6->ip6_dst), if_name(ifp)));
+                ip6_sprintf((void *)&ip6->ip6_src), ip6_sprintf((void *)&ip6->ip6_dst),
+                if_name(ifp)));
         goto bad;
     }
 
@@ -1134,7 +1136,7 @@ void nd6_na_input(struct mbuf *m, int off, int icmp6len)
 					 * destinations (e.g. redirect case).
 					 * So we must call rt6_flush explicitly.
 					 */
-                    rt6_flush(&ip6->ip6_src, rt_ifp);
+                    rt6_flush((void *)&ip6->ip6_src, rt_ifp);
                 }
             }
             RT_LOCK(rt);
@@ -1322,7 +1324,7 @@ void nd6_na_output(struct ifnet *ifp, const struct in6_addr *daddr6_0,
     nd_na->nd_na_type = ND_NEIGHBOR_ADVERT;
     nd_na->nd_na_code = 0;
     nd_na->nd_na_target = *taddr6;
-    in6_clearscope(&nd_na->nd_na_target); /* XXX */
+    in6_clearscope((void *)&nd_na->nd_na_target); /* XXX */
 
     /*
 	 * "tlladdr" indicates NS's condition for adding tlladdr or not.
@@ -1868,7 +1870,7 @@ static void nd6_dad_ns_input(struct ifaddr *ifa)
 {
     struct dadq *dp;
     int duplicate;
-    struct ifnet *ifp;
+    struct ifnet *ifp __unused;
 
     if (ifa == NULL)
         panic("ifa == NULL in nd6_dad_ns_input");

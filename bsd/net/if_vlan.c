@@ -249,7 +249,7 @@ static __inline__ void vlan_parent_flags_set_supports_vlan_mtu(vlan_parent_ref v
     return;
 }
 
-static __inline__ void vlan_parent_flags_clear_supports_vlan_mtu(vlan_parent_ref vlp)
+static __inline__ __unused void vlan_parent_flags_clear_supports_vlan_mtu(vlan_parent_ref vlp)
 {
     vlp->vlp_flags &= ~VLPF_SUPPORTS_VLAN_MTU;
     return;
@@ -314,7 +314,7 @@ static __inline__ void ifvlan_flags_set_ready(ifvlan_ref ifv)
     return;
 }
 
-static __inline__ void ifvlan_flags_clear_ready(ifvlan_ref ifv)
+static __inline__ __unused void ifvlan_flags_clear_ready(ifvlan_ref ifv)
 {
     ifv->ifv_flags &= ~IFVF_READY;
     return;
@@ -1665,7 +1665,7 @@ static int vlan_ioctl(ifnet_t ifp, u_long cmd, void *data)
 {
     struct ifdevmtu *devmtu_p;
     int error = 0;
-    struct ifaddr *ifa;
+    struct ifaddr *ifa __unused;
     struct ifmediareq *ifmr;
     struct ifreq *ifr;
     ifvlan_ref ifv;

@@ -2955,7 +2955,7 @@ static int nfs_gss_token_get(gss_key_info *ki, u_char *alg, u_char *p, int initi
 {
     u_char d, plain[8];
     u_char *psave = p;
-    int seqnum, i;
+    int seqnum __unused, i;
 
     /*
 	 * Check that we have a valid token header
@@ -2967,7 +2967,7 @@ static int nfs_gss_token_get(gss_key_info *ki, u_char *alg, u_char *p, int initi
     /*
 	 * Check that we have the DER encoded Kerberos v5 mech OID
 	 */
-    if (bcmp(p, krb5_mech, sizeof(krb5_mech) != 0))
+    if (bcmp(p, krb5_mech, sizeof(krb5_mech)) != 0)
         return (AUTH_BADCRED);
     p += sizeof(krb5_mech);
 

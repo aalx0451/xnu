@@ -149,7 +149,7 @@
     #include <security/mac_framework.h>
 #endif
 
-#define GET_V4(x) ((const struct in_addr *)(const void *)(&(x)->s6_addr16[1]))
+#define GET_V4(x) ((const struct in_addr *)(const void *)((const u_int8_t *)(const void *)(x) + 2))
 
 static lck_grp_t *stf_mtx_grp;
 
@@ -727,8 +727,8 @@ static void in_stf_input(struct mbuf *m, int off)
 	 * perform sanity check against inner src/dst.
 	 * for source, perform ingress filter as well.
 	 */
-    if (stf_checkaddr6(sc, &ip6.ip6_dst, NULL) < 0 ||
-        stf_checkaddr6(sc, &ip6.ip6_src, m->m_pkthdr.rcvif) < 0) {
+    if (stf_checkaddr6(sc, (void *)&ip6.ip6_dst, NULL) < 0 ||
+        stf_checkaddr6(sc, (void *)&ip6.ip6_src, m->m_pkthdr.rcvif) < 0) {
         m_freem(m);
         return;
     }

@@ -58,7 +58,7 @@ MALLOC_DEFINE(M_SECA, "key mgmt", "security associations, key management");
 /*
  * secpolicy management
  */
-struct secpolicy *keydb_newsecpolicy()
+struct secpolicy *keydb_newsecpolicy(void)
 {
     struct secpolicy *p;
 
@@ -80,7 +80,7 @@ void keydb_delsecpolicy(p) struct secpolicy *p;
 /*
  * secashead management
  */
-struct secashead *keydb_newsecashead()
+struct secashead *keydb_newsecashead(void)
 {
     struct secashead *p;
     int i;

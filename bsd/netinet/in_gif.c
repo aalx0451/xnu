@@ -225,7 +225,7 @@ int off;
 {
     struct ifnet *gifp = NULL;
     struct ip *ip;
-    int af, proto;
+    int af __unused, proto;
     u_int8_t otos;
 
     ip = mtod(m, struct ip *);
@@ -296,7 +296,7 @@ int off;
     return;
 }
 
-static __inline__ void *_cast_non_const(const void *ptr)
+static __inline__ __unused void *_cast_non_const(const void *ptr)
 {
     union {
         const void *cval;

@@ -563,7 +563,7 @@ found_name:
 int if_clone_attach(struct if_clone *ifc)
 {
     int bytoff, bitoff;
-    int err;
+    int err __unused;
     int len, maxclone;
     u_int32_t unit;
 

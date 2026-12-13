@@ -246,7 +246,7 @@ struct nfs_client_id {
     int nci_idlen;                       /* length of client id buffer */
 };
 TAILQ_HEAD(nfsclientidlist, nfs_client_id);
-__private_extern__ struct nfsclientidlist nfsclientids;
+extern __attribute__((visibility("hidden"))) struct nfsclientidlist nfsclientids;
 
 /*
  * Mount structure.

@@ -130,7 +130,7 @@ LIST_HEAD(, encaptab) encaptab;
 LIST_HEAD(, encaptab) encaptab = LIST_HEAD_INITIALIZER(&encaptab);
 #endif
 
-void encap_init()
+void encap_init(void)
 {
     static int initialized = 0;
 
@@ -341,7 +341,7 @@ const struct protosw *psw;
 void *arg;
 {
     struct encaptab *ep;
-    int error;
+    int error __unused;
 
     /* sanity check on args */
     if (sp->sa_len > sizeof(ep->src) || dp->sa_len > sizeof(ep->dst)) {
@@ -407,7 +407,7 @@ const struct protosw *psw;
 void *arg;
 {
     struct encaptab *ep;
-    int error;
+    int error __unused;
 
     /* sanity check on args */
     if (!func) {

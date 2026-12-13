@@ -90,7 +90,7 @@ void ipcomp4_input(struct mbuf *m, int off)
     const struct ipcomp_algorithm *algo;
     u_int16_t cpi; /* host order */
     u_int16_t nxt;
-    size_t hlen;
+    size_t hlen __unused;
     int error;
     size_t newlen, olen;
     struct secasvar *sav = NULL;

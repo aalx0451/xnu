@@ -297,7 +297,7 @@ static void ip6_proto_input(__unused protocol_family_t protocol, mbuf_t packet)
  * IP6 initialization: fill in IP6 protocol switch table.
  * All protocols not implemented in kernel go to raw IP6 protocol handler.
  */
-void ip6_init()
+void ip6_init(void)
 {
     struct ip6protosw *pr;
     int i;
@@ -709,7 +709,7 @@ void ip6_input(struct mbuf *m)
 	 * account for forwarded tcp traffic.
 	 */
     if (nstat_collect) {
-        struct rtentry *rte = ifnet_cached_rtlookup_inet6(m->m_pkthdr.rcvif, &ip6->ip6_src);
+        struct rtentry *rte = ifnet_cached_rtlookup_inet6(m->m_pkthdr.rcvif, (void *)&ip6->ip6_src);
         if (rte != NULL) {
             nstat_route_rx(rte, 1, m->m_pkthdr.len, 0);
             rtfree(rte);
@@ -866,7 +866,7 @@ check_with_pf:
         RT_UNLOCK(ip6_forward_rt.ro_rt);
         /* address is not ready, so discard the packet. */
         nd6log((LOG_INFO, "ip6_input: packet to an unready address %s->%s\n",
-                ip6_sprintf(&ip6->ip6_src), ip6_sprintf(&ip6->ip6_dst)));
+                ip6_sprintf((void *)&ip6->ip6_src), ip6_sprintf((void *)&ip6->ip6_dst)));
         ia6 = NULL;
         goto bad;
     }
@@ -891,7 +891,7 @@ hbhcheck:
 	 * as our interface address (e.g. multicast addresses, etc.)
 	 */
     if (deliverifp && (ia6 = ip6_getdstifaddr(m)) == NULL) {
-        ia6 = in6_ifawithifp(deliverifp, &ip6->ip6_dst);
+        ia6 = in6_ifawithifp(deliverifp, (void *)&ip6->ip6_dst);
         if (ia6) {
             if (!ip6_setdstifaddr(m, ia6)) {
                 /*
@@ -1212,7 +1212,7 @@ static int ip6_hopopts_input(uint32_t *plenp, uint32_t *rtalertp, struct mbuf **
     struct mbuf *m = *mp;
     int off = *offp, hbhlen;
     struct ip6_hbh *hbh;
-    u_int8_t *opt;
+    u_int8_t *opt __unused;
 
     /* validation of the length of the header */
 #ifndef PULLDOWN_TEST
@@ -1660,7 +1660,7 @@ int ip6_savecontrol(struct inpcb *in6p, struct mbuf *m, struct mbuf **mp)
                 }
                 break;
             case IPPROTO_ROUTING:
-                if (!in6p->inp_flags & IN6P_RTHDR)
+                if (!(in6p->inp_flags & IN6P_RTHDR))
                     break;
 
                 mp = sbcreatecontrol_mbuf((caddr_t)ip6e, elen,

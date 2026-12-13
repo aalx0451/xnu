@@ -891,7 +891,7 @@ static int tcq_request_ifclassq(struct ifclassq *ifq, cqrq_t req, void *arg)
         break;
 
     case CLASSQRQ_EVENT:
-        tcq_event(tif, (cqev_t)arg);
+        tcq_event(tif, (cqev_t)(uintptr_t)arg);
         break;
 
     case CLASSQRQ_THROTTLE:
@@ -1028,7 +1028,7 @@ static int tcq_throttle(struct tcq_if *tif, cqrq_throttle_t *tr)
 {
     struct ifclassq *ifq = tif->tif_ifq;
     struct tcq_class *cl;
-    int err;
+    int err = 0;
 
     IFCQ_LOCK_ASSERT_HELD(ifq);
     VERIFY(!(tif->tif_flags & TCQIFF_ALTQ));

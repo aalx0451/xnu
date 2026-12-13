@@ -1411,7 +1411,7 @@ void nfs_buf_itercomplete(nfsnode_t np, struct nfsbuflists *iterheadp, int flags
 int nfs_buf_read(struct nfsbuf *bp)
 {
     int error = 0;
-    nfsnode_t np;
+    nfsnode_t np __unused;
     thread_t thd;
     kauth_cred_t cred;
 
@@ -1852,7 +1852,7 @@ int nfs_bioread(nfsnode_t np, uio_t uio, int ioflag, vfs_context_t ctx)
     daddr64_t lbn, rabn = 0, lastrabn, maxrabn = -1;
     off_t diff;
     int error = 0, n = 0, on = 0;
-    int nfsvers, biosize, modified, readaheads = 0;
+    int nfsvers __unused, biosize, modified, readaheads = 0;
     thread_t thd;
     kauth_cred_t cred;
     int64_t io_resid;

@@ -155,7 +155,7 @@ int nfs3_vnop_symlink(struct vnop_symlink_args *);
 
 vnop_t **nfsv2_vnodeop_p;
 static struct vnodeopv_entry_desc nfsv2_vnodeop_entries[] = {
-    {&vnop_default_desc, (vnop_t *)vn_default_error},
+    {&vnop_default_desc, (vnop_t *)(void *)vn_default_error},
     {&vnop_lookup_desc, (vnop_t *)nfs_vnop_lookup},     /* lookup */
     {&vnop_create_desc, (vnop_t *)nfs3_vnop_create},    /* create */
     {&vnop_mknod_desc, (vnop_t *)nfs3_vnop_mknod},      /* mknod */
@@ -198,7 +198,7 @@ struct vnodeopv_desc nfsv2_vnodeop_opv_desc = {&nfsv2_vnodeop_p, nfsv2_vnodeop_e
 
 vnop_t **nfsv4_vnodeop_p;
 static struct vnodeopv_entry_desc nfsv4_vnodeop_entries[] = {
-    {&vnop_default_desc, (vnop_t *)vn_default_error},
+    {&vnop_default_desc, (vnop_t *)(void *)vn_default_error},
     {&vnop_lookup_desc, (vnop_t *)nfs_vnop_lookup},            /* lookup */
     {&vnop_create_desc, (vnop_t *)nfs4_vnop_create},           /* create */
     {&vnop_mknod_desc, (vnop_t *)nfs4_vnop_mknod},             /* mknod */
@@ -253,7 +253,7 @@ struct vnodeopv_desc nfsv4_vnodeop_opv_desc = {&nfsv4_vnodeop_p, nfsv4_vnodeop_e
  */
 vnop_t **spec_nfsv2nodeop_p;
 static struct vnodeopv_entry_desc spec_nfsv2nodeop_entries[] = {
-    {&vnop_default_desc, (vnop_t *)vn_default_error},
+    {&vnop_default_desc, (vnop_t *)(void *)vn_default_error},
     {&vnop_lookup_desc, (vnop_t *)spec_lookup},         /* lookup */
     {&vnop_create_desc, (vnop_t *)spec_create},         /* create */
     {&vnop_mknod_desc, (vnop_t *)spec_mknod},           /* mknod */
@@ -292,7 +292,7 @@ static struct vnodeopv_entry_desc spec_nfsv2nodeop_entries[] = {
 struct vnodeopv_desc spec_nfsv2nodeop_opv_desc = {&spec_nfsv2nodeop_p, spec_nfsv2nodeop_entries};
 vnop_t **spec_nfsv4nodeop_p;
 static struct vnodeopv_entry_desc spec_nfsv4nodeop_entries[] = {
-    {&vnop_default_desc, (vnop_t *)vn_default_error},
+    {&vnop_default_desc, (vnop_t *)(void *)vn_default_error},
     {&vnop_lookup_desc, (vnop_t *)spec_lookup},                /* lookup */
     {&vnop_create_desc, (vnop_t *)spec_create},                /* create */
     {&vnop_mknod_desc, (vnop_t *)spec_mknod},                  /* mknod */
@@ -342,7 +342,7 @@ struct vnodeopv_desc spec_nfsv4nodeop_opv_desc = {&spec_nfsv4nodeop_p, spec_nfsv
 #if FIFO
 vnop_t **fifo_nfsv2nodeop_p;
 static struct vnodeopv_entry_desc fifo_nfsv2nodeop_entries[] = {
-    {&vnop_default_desc, (vnop_t *)vn_default_error},
+    {&vnop_default_desc, (vnop_t *)(void *)vn_default_error},
     {&vnop_lookup_desc, (vnop_t *)fifo_lookup},         /* lookup */
     {&vnop_create_desc, (vnop_t *)fifo_create},         /* create */
     {&vnop_mknod_desc, (vnop_t *)fifo_mknod},           /* mknod */
@@ -382,7 +382,7 @@ struct vnodeopv_desc fifo_nfsv2nodeop_opv_desc = {&fifo_nfsv2nodeop_p, fifo_nfsv
 
 vnop_t **fifo_nfsv4nodeop_p;
 static struct vnodeopv_entry_desc fifo_nfsv4nodeop_entries[] = {
-    {&vnop_default_desc, (vnop_t *)vn_default_error},
+    {&vnop_default_desc, (vnop_t *)(void *)vn_default_error},
     {&vnop_lookup_desc, (vnop_t *)fifo_lookup},                /* lookup */
     {&vnop_create_desc, (vnop_t *)fifo_create},                /* create */
     {&vnop_mknod_desc, (vnop_t *)fifo_mknod},                  /* mknod */
@@ -2157,7 +2157,7 @@ int nfs_vnop_readlink(struct vnop_readlink_args /* {
     vfs_context_t ctx = ap->a_context;
     nfsnode_t np = VTONFS(ap->a_vp);
     struct nfsmount *nmp;
-    int error = 0, nfsvers;
+    int error = 0, nfsvers __unused;
     uint32_t buflen;
     uio_t uio = ap->a_uio;
     struct nfsbuf *bp = NULL;
@@ -3241,7 +3241,7 @@ int nfs3_vnop_mknod(struct vnop_mknod_args /* {
     int error = 0, lockerror = ENOENT, busyerror = ENOENT, status, wccpostattr = 0;
     struct timespec premtime = {0, 0};
     u_int32_t rdev;
-    u_int64_t xid, dxid;
+    u_int64_t xid = 0, dxid;
     int nfsvers, gotuid, gotgid;
     struct nfsm_chain nmreq, nmrep;
     struct nfsreq rq, *req = &rq;
@@ -3568,7 +3568,7 @@ int nfs_vnop_remove(struct vnop_remove_args /* {
     struct componentname *cnp = ap->a_cnp;
     nfsnode_t dnp = VTONFS(dvp);
     nfsnode_t np = VTONFS(vp);
-    int error = 0, nfsvers, namedattrs, inuse, gotattr = 0, flushed = 0, setsize = 0;
+    int error = 0, nfsvers __unused, namedattrs, inuse, gotattr = 0, flushed = 0, setsize = 0;
     struct nfs_vattr nvattr;
     struct nfsmount *nmp;
     struct nfs_dulookup dul;
@@ -3811,7 +3811,7 @@ int nfs_vnop_rename(struct vnop_rename_args /* {
     nfsnode_t fdnp, fnp, tdnp, tnp;
     struct componentname *tcnp = ap->a_tcnp;
     struct componentname *fcnp = ap->a_fcnp;
-    int error, nfsvers, inuse = 0, tvprecycle = 0, locked = 0;
+    int error, nfsvers __unused, inuse = 0, tvprecycle = 0, locked = 0;
     mount_t fmp, tdmp, tmp;
     struct nfs_vattr nvattr;
     struct nfsmount *nmp;
@@ -4145,7 +4145,7 @@ int nfs3_vnop_symlink(struct vnop_symlink_args /* {
     struct timespec premtime = {0, 0};
     vnode_t newvp = NULL;
     int nfsvers, gotuid, gotgid;
-    u_int64_t xid, dxid;
+    u_int64_t xid = 0, dxid;
     nfsnode_t np = NULL;
     nfsnode_t dnp = VTONFS(dvp);
     struct nfsmount *nmp;
@@ -4302,7 +4302,7 @@ int nfs3_vnop_mkdir(struct vnop_mkdir_args /* {
     int error = 0, lockerror = ENOENT, busyerror = ENOENT, status, wccpostattr = 0;
     struct timespec premtime = {0, 0};
     int nfsvers, gotuid, gotgid;
-    u_int64_t xid, dxid;
+    u_int64_t xid = 0, dxid;
     fhandle_t fh;
     struct nfsm_chain nmreq, nmrep;
     struct nfsreq rq, *req = &rq;
@@ -6503,7 +6503,7 @@ int nfs_vnop_pagein(struct vnop_pagein_args /* {
     uio_t uio;
     char uio_buf[UIO_SIZEOF(1)];
     int nofreeupl = flags & UPL_NOCOMMIT;
-    upl_page_info_t *plinfo;
+    upl_page_info_t *plinfo __unused;
 #define MAXPAGINGREQS 16 /* max outstanding RPCs for pagein/pageout */
     struct nfsreq *req[MAXPAGINGREQS];
     int nextsend, nextwait;

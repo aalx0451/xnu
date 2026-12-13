@@ -3043,7 +3043,7 @@ void nfs_file_lock_destroy(struct nfs_file_lock *nflp)
         FREE(nflp, M_TEMP);
     } else {
         lck_mtx_lock(&nlop->nlo_lock);
-        bzero(nflp, sizeof(nflp));
+        bzero(nflp, sizeof(*nflp));
         lck_mtx_unlock(&nlop->nlo_lock);
     }
     nfs_lock_owner_rele(nlop);

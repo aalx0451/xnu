@@ -973,7 +973,7 @@ noreplaycheck:
         }
         ip6 = mtod(m, struct ip6_hdr *);
         /* ECN consideration. */
-        ip6_ecn_egress(ip6_ipsec_ecn, &flowinfo, &ip6->ip6_flow);
+        ip6_ecn_egress(ip6_ipsec_ecn, &flowinfo, (void *)&ip6->ip6_flow);
         if (!key_checktunnelsanity(sav, AF_INET6, (caddr_t)&ip6->ip6_src, (caddr_t)&ip6->ip6_dst)) {
             ipseclog((LOG_ERR,
                       "ipsec tunnel address mismatch "

@@ -292,18 +292,18 @@ struct bondport_s {
 
 static int bond_get_status(ifbond_ref ifb, struct if_bond_req *ibr_p, user_addr_t datap);
 
-static __inline__ int ifbond_flags_promisc(ifbond_ref ifb)
+static __inline__ __unused int ifbond_flags_promisc(ifbond_ref ifb)
 {
     return ((ifb->ifb_flags & IFBF_PROMISC) != 0);
 }
 
-static __inline__ void ifbond_flags_set_promisc(ifbond_ref ifb)
+static __inline__ __unused void ifbond_flags_set_promisc(ifbond_ref ifb)
 {
     ifb->ifb_flags |= IFBF_PROMISC;
     return;
 }
 
-static __inline__ void ifbond_flags_clear_promisc(ifbond_ref ifb)
+static __inline__ __unused void ifbond_flags_clear_promisc(ifbond_ref ifb)
 {
     ifb->ifb_flags &= ~IFBF_PROMISC;
     return;
@@ -325,13 +325,13 @@ static __inline__ int ifbond_flags_lladdr(ifbond_ref ifb)
     return ((ifb->ifb_flags & IFBF_LLADDR) != 0);
 }
 
-static __inline__ void ifbond_flags_set_lladdr(ifbond_ref ifb)
+static __inline__ __unused void ifbond_flags_set_lladdr(ifbond_ref ifb)
 {
     ifb->ifb_flags |= IFBF_LLADDR;
     return;
 }
 
-static __inline__ void ifbond_flags_clear_lladdr(ifbond_ref ifb)
+static __inline__ __unused void ifbond_flags_clear_lladdr(ifbond_ref ifb)
 {
     ifb->ifb_flags &= ~IFBF_LLADDR;
     return;
@@ -2481,7 +2481,7 @@ static int bond_ioctl(struct ifnet *ifp, u_long cmd, void *data)
 {
     int error = 0;
     struct if_bond_req ibr;
-    struct ifaddr *ifa;
+    struct ifaddr *ifa __unused;
     ifbond_ref ifb;
     struct ifreq *ifr;
     struct ifmediareq *ifmr;
@@ -3759,9 +3759,10 @@ static void bondport_receive_machine_port_disabled(bondport_ref p, LAEvent event
             }
             tv.tv_sec = 1;
             tv.tv_usec = 0;
-            devtimer_set_relative(p->po_current_while_timer, tv,
-                                  (devtimer_timeout_func)bondport_receive_machine_port_disabled,
-                                  (void *)LAEventTimeout, NULL);
+            devtimer_set_relative(
+                p->po_current_while_timer, tv,
+                (devtimer_timeout_func)(void *)bondport_receive_machine_port_disabled,
+                (void *)LAEventTimeout, NULL);
         } else if (p->po_selected == SelectedState_STANDBY) {
             bondport_set_selected(p, SelectedState_UNSELECTED);
         }
@@ -3807,7 +3808,7 @@ static void bondport_receive_machine_expired(bondport_ref p, LAEvent event,
         tv.tv_sec = LACP_SHORT_TIMEOUT_TIME;
         tv.tv_usec = 0;
         devtimer_set_relative(p->po_current_while_timer, tv,
-                              (devtimer_timeout_func)bondport_receive_machine_expired,
+                              (devtimer_timeout_func)(void *)bondport_receive_machine_expired,
                               (void *)LAEventTimeout, NULL);
 
         break;
@@ -3889,7 +3890,7 @@ static void bondport_receive_machine_current(bondport_ref p, LAEvent event, void
         }
         tv.tv_usec = 0;
         devtimer_set_relative(p->po_current_while_timer, tv,
-                              (devtimer_timeout_func)bondport_receive_machine_current,
+                              (devtimer_timeout_func)(void *)bondport_receive_machine_current,
                               (void *)LAEventTimeout, NULL);
         break;
     case LAEventTimeout:
@@ -3952,7 +3953,7 @@ static void bondport_periodic_transmit_machine(bondport_ref p, LAEvent event,
             tv.tv_usec = 0;
             tv.tv_sec = interval;
             devtimer_set_relative(p->po_periodic_timer, tv,
-                                  (devtimer_timeout_func)bondport_periodic_transmit_machine,
+                                  (devtimer_timeout_func)(void *)bondport_periodic_transmit_machine,
                                   (void *)LAEventTimeout, NULL);
             if (g_bond->verbose) {
                 timestamp_printf("[%s] Periodic Transmission Timer: %d secs\n",
@@ -3965,7 +3966,7 @@ static void bondport_periodic_transmit_machine(bondport_ref p, LAEvent event,
         tv.tv_sec = p->po_periodic_interval;
         tv.tv_usec = 0;
         devtimer_set_relative(p->po_periodic_timer, tv,
-                              (devtimer_timeout_func)bondport_periodic_transmit_machine,
+                              (devtimer_timeout_func)(void *)bondport_periodic_transmit_machine,
                               (void *)LAEventTimeout, NULL);
         if (g_bond->verbose > 1) {
             timestamp_printf("[%s] Periodic Transmission Timer: %d secs\n", bondport_get_name(p),
@@ -4022,7 +4023,7 @@ static void bondport_transmit_machine(bondport_ref p, LAEvent event, void *event
                 }
             } else {
                 devtimer_set_absolute(p->po_transmit_timer, next_tick_time,
-                                      (devtimer_timeout_func)bondport_transmit_machine,
+                                      (devtimer_timeout_func)(void *)bondport_transmit_machine,
                                       (void *)LAEventTimeout, NULL);
                 if (g_bond->verbose > 0) {
                     timestamp_printf("[%s] Transmit Timer Deadline %d secs\n", bondport_get_name(p),
@@ -4208,7 +4209,7 @@ static void bondport_mux_machine_waiting(bondport_ref p, LAEvent event, __unused
         tv.tv_sec = LACP_AGGREGATE_WAIT_TIME;
         tv.tv_usec = 0;
         devtimer_set_relative(p->po_wait_while_timer, tv,
-                              (devtimer_timeout_func)bondport_mux_machine_waiting,
+                              (devtimer_timeout_func)(void *)bondport_mux_machine_waiting,
                               (void *)LAEventTimeout, NULL);
         break;
     case LAEventTimeout:

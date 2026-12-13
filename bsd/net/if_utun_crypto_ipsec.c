@@ -392,10 +392,11 @@ static errno_t utun_ctl_config_crypto_keys_ipsec_v1(struct utun_pcb *pcb,
         proto = utun_ipsec_proto_to_sadb_proto(args_ipsec_v1->proto);
         mode = utun_ipsec_mode_to_sadb_mode(args_ipsec_v1->mode);
 
+        struct sockaddr_storage src_addr = args_ipsec_v1->src_addr;
+        struct sockaddr_storage dst_addr = args_ipsec_v1->dst_addr;
         if ((err = utun_ipsec_set_sah(&IF_UTUN_GET_CRYPTO_KEYS_IPSEC_SAH(crypto_keys),
                                       UTUN_CRYPTO_DIR_TO_IPSEC_DIR(args->dir), proto, mode,
-                                      args_ipsec_v1->reqid, &args_ipsec_v1->src_addr,
-                                      &args_ipsec_v1->dst_addr))) {
+                                      args_ipsec_v1->reqid, &src_addr, &dst_addr))) {
             return err;
         }
         sah = IF_UTUN_GET_CRYPTO_KEYS_IPSEC_SAH(crypto_keys);
@@ -480,10 +481,12 @@ static errno_t utun_ctl_generate_crypto_keys_idx_ipsec_v1(utun_crypto_keys_idx_a
     proto = utun_ipsec_proto_to_sadb_proto(args_ipsec_v1->proto);
     mode = utun_ipsec_mode_to_sadb_mode(args_ipsec_v1->mode);
 
+    struct sockaddr_storage src_addr = args_ipsec_v1->src_addr;
+    struct sockaddr_storage dst_addr = args_ipsec_v1->dst_addr;
     args_ipsec_v1->spi = 0;
-    if ((args_ipsec_v1->spi = utun_ipsec_get_spi(
-             &args_ipsec_v1->src_addr, &args_ipsec_v1->dst_addr, proto, mode, args_ipsec_v1->reqid,
-             args_ipsec_v1->spirange_min, args_ipsec_v1->spirange_max)) == 0) {
+    if ((args_ipsec_v1->spi =
+             utun_ipsec_get_spi(&src_addr, &dst_addr, proto, mode, args_ipsec_v1->reqid,
+                                args_ipsec_v1->spirange_min, args_ipsec_v1->spirange_max)) == 0) {
         return ENOBUFS;
     }
     return 0;

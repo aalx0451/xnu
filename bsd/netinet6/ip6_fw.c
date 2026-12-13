@@ -450,22 +450,22 @@ static void ip6fw_report(struct ip6_fw *f, struct ip6_hdr *ip6, struct ifnet *ri
 
     switch (nxt) {
     case IPPROTO_TCP:
-        len = snprintf(SNPARGS(proto, 0), "TCP [%s]", ip6_sprintf(&ip6->ip6_src));
+        len = snprintf(SNPARGS(proto, 0), "TCP [%s]", ip6_sprintf((void *)&ip6->ip6_src));
         if (off > 0)
             len += snprintf(SNPARGS(proto, len), ":%d ", ntohs(tcp6->th_sport));
         else
             len += snprintf(SNPARGS(proto, len), " ");
-        len += snprintf(SNPARGS(proto, len), "[%s]", ip6_sprintf(&ip6->ip6_dst));
+        len += snprintf(SNPARGS(proto, len), "[%s]", ip6_sprintf((void *)&ip6->ip6_dst));
         if (off > 0)
             snprintf(SNPARGS(proto, len), ":%d", ntohs(tcp6->th_dport));
         break;
     case IPPROTO_UDP:
-        len = snprintf(SNPARGS(proto, 0), "UDP [%s]", ip6_sprintf(&ip6->ip6_src));
+        len = snprintf(SNPARGS(proto, 0), "UDP [%s]", ip6_sprintf((void *)&ip6->ip6_src));
         if (off > 0)
             len += snprintf(SNPARGS(proto, len), ":%d ", ntohs(udp->uh_sport));
         else
             len += snprintf(SNPARGS(proto, len), " ");
-        len += snprintf(SNPARGS(proto, len), "[%s]", ip6_sprintf(&ip6->ip6_dst));
+        len += snprintf(SNPARGS(proto, len), "[%s]", ip6_sprintf((void *)&ip6->ip6_dst));
         if (off > 0)
             snprintf(SNPARGS(proto, len), ":%d", ntohs(udp->uh_dport));
         break;
@@ -475,12 +475,12 @@ static void ip6fw_report(struct ip6_fw *f, struct ip6_hdr *ip6, struct ifnet *ri
                            icmp6->icmp6_code);
         else
             len = snprintf(SNPARGS(proto, 0), "IPV6-ICMP ");
-        len += snprintf(SNPARGS(proto, len), "[%s]", ip6_sprintf(&ip6->ip6_src));
-        snprintf(SNPARGS(proto, len), " [%s]", ip6_sprintf(&ip6->ip6_dst));
+        len += snprintf(SNPARGS(proto, len), "[%s]", ip6_sprintf((void *)&ip6->ip6_src));
+        snprintf(SNPARGS(proto, len), " [%s]", ip6_sprintf((void *)&ip6->ip6_dst));
         break;
     default:
-        len = snprintf(SNPARGS(proto, 0), "P:%d [%s]", nxt, ip6_sprintf(&ip6->ip6_src));
-        snprintf(SNPARGS(proto, len), " [%s]", ip6_sprintf(&ip6->ip6_dst));
+        len = snprintf(SNPARGS(proto, 0), "P:%d [%s]", nxt, ip6_sprintf((void *)&ip6->ip6_src));
+        snprintf(SNPARGS(proto, len), " [%s]", ip6_sprintf((void *)&ip6->ip6_dst));
         break;
     }
 
@@ -565,11 +565,15 @@ static int ip6_fw_chk(struct ip6_hdr **pip6, struct ifnet *oif, u_int16_t *cooki
                 continue;
         }
 
-#define IN6_ARE_ADDR_MASKEQUAL(x, y, z)                                \
-    ((((x)->s6_addr32[0] & (y)->s6_addr32[0]) == (z)->s6_addr32[0]) && \
-     (((x)->s6_addr32[1] & (y)->s6_addr32[1]) == (z)->s6_addr32[1]) && \
-     (((x)->s6_addr32[2] & (y)->s6_addr32[2]) == (z)->s6_addr32[2]) && \
-     (((x)->s6_addr32[3] & (y)->s6_addr32[3]) == (z)->s6_addr32[3]))
+#define IN6_ARE_ADDR_MASKEQUAL(x, y, z)                                                     \
+    ((((((const struct in6_addr *)(const void *)(x))->s6_addr32[0]) & (y)->s6_addr32[0]) == \
+      (z)->s6_addr32[0]) &&                                                                 \
+     (((((const struct in6_addr *)(const void *)(x))->s6_addr32[1]) & (y)->s6_addr32[1]) == \
+      (z)->s6_addr32[1]) &&                                                                 \
+     (((((const struct in6_addr *)(const void *)(x))->s6_addr32[2]) & (y)->s6_addr32[2]) == \
+      (z)->s6_addr32[2]) &&                                                                 \
+     (((((const struct in6_addr *)(const void *)(x))->s6_addr32[3]) & (y)->s6_addr32[3]) == \
+      (z)->s6_addr32[3]))
 
         /* If src-addr doesn't match, not this rule. */
         if (((f->fw_flg & IPV6_FW_F_INVSRC) != 0) ^

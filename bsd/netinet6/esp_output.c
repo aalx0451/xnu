@@ -338,7 +338,7 @@ struct secasvar *sav;
 #endif
         size_t esplen;   /* sizeof(struct esp/newesp) */
         size_t esphlen;  /* sizeof(struct esp/newesp) + ivlen */
-        size_t hlen = 0; /* ip header len */
+        size_t hlen __unused = 0; /* ip header len */
 
         if (sav->flags & SADB_X_EXT_OLD) {
             /* RFC 1827 */

@@ -4566,7 +4566,7 @@ nfsmout:
 int nfs_vfs_quotactl(mount_t mp, int cmds, uid_t uid, caddr_t datap, vfs_context_t ctx)
 {
     struct nfsmount *nmp;
-    int cmd, type, error, nfsvers;
+    int cmd, type, error, nfsvers __unused;
     uid_t euid = kauth_cred_getuid(vfs_context_ucred(ctx));
     struct dqblk *dqb = (struct dqblk *)datap;
 

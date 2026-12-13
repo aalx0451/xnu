@@ -330,11 +330,11 @@ extern const struct in6_addr in6addr_linklocal_allv2routers;
  */
     #ifdef KERNEL
         #define IN6_ARE_ADDR_EQUAL(a, b) \
-            (bcmp(&(a)->s6_addr[0], &(b)->s6_addr[0], sizeof(struct in6_addr)) == 0)
+            (bcmp((const void *)(a), (const void *)(b), sizeof(struct in6_addr)) == 0)
     #else
         #if !defined(_POSIX_C_SOURCE) || defined(_DARWIN_C_SOURCE)
             #define IN6_ARE_ADDR_EQUAL(a, b) \
-                (memcmp(&(a)->s6_addr[0], &(b)->s6_addr[0], sizeof(struct in6_addr)) == 0)
+                (memcmp((const void *)(a), (const void *)(b), sizeof(struct in6_addr)) == 0)
         #endif /* (_POSIX_C_SOURCE && !_DARWIN_C_SOURCE) */
     #endif
 
@@ -349,43 +349,46 @@ extern const struct in6_addr in6addr_linklocal_allv2routers;
     /*
  * Unspecified
  */
-    #define IN6_IS_ADDR_UNSPECIFIED(a)                                   \
-        ((*(const __uint32_t *)(const void *)(&(a)->s6_addr[0]) == 0) && \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[4]) == 0) && \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[8]) == 0) && \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[12]) == 0))
+    #define IN6_IS_ADDR_UNSPECIFIED(a)                                                           \
+        ((*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 0) == 0) && \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 4) == 0) && \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 8) == 0) && \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 12) == 0))
 
     /*
  * Loopback
  */
-    #define IN6_IS_ADDR_LOOPBACK(a)                                      \
-        ((*(const __uint32_t *)(const void *)(&(a)->s6_addr[0]) == 0) && \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[4]) == 0) && \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[8]) == 0) && \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[12]) == ntohl(1)))
+    #define IN6_IS_ADDR_LOOPBACK(a)                                                              \
+        ((*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 0) == 0) && \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 4) == 0) && \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 8) == 0) && \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 12) ==      \
+          ntohl(1)))
 
     /*
  * IPv4 compatible
  */
-    #define IN6_IS_ADDR_V4COMPAT(a)                                       \
-        ((*(const __uint32_t *)(const void *)(&(a)->s6_addr[0]) == 0) &&  \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[4]) == 0) &&  \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[8]) == 0) &&  \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[12]) != 0) && \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[12]) != ntohl(1)))
+    #define IN6_IS_ADDR_V4COMPAT(a)                                                               \
+        ((*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 0) == 0) &&  \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 4) == 0) &&  \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 8) == 0) &&  \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 12) != 0) && \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 12) !=       \
+          ntohl(1)))
 
     /*
  * Mapped
  */
-    #define IN6_IS_ADDR_V4MAPPED(a)                                      \
-        ((*(const __uint32_t *)(const void *)(&(a)->s6_addr[0]) == 0) && \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[4]) == 0) && \
-         (*(const __uint32_t *)(const void *)(&(a)->s6_addr[8]) == ntohl(0x0000ffff)))
+    #define IN6_IS_ADDR_V4MAPPED(a)                                                              \
+        ((*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 0) == 0) && \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 4) == 0) && \
+         (*(const __uint32_t *)(const void *)((const __uint8_t *)(const void *)(a) + 8) ==       \
+          ntohl(0x0000ffff)))
 
     /*
  * 6to4
  */
-    #define IN6_IS_ADDR_6TO4(x) (ntohs((x)->s6_addr16[0]) == 0x2002)
+    #define IN6_IS_ADDR_6TO4(x) (ntohs(*(const __uint16_t *)(const void *)(x)) == 0x2002)
 
 /*
  * KAME Scope Values
@@ -411,25 +414,29 @@ extern const struct in6_addr in6addr_linklocal_allv2routers;
  * Unicast Scope
  * Note that we must check topmost 10 bits only, not 16 bits (see RFC2373).
  */
-    #define IN6_IS_ADDR_LINKLOCAL(a) \
-        (((a)->s6_addr[0] == 0xfe) && (((a)->s6_addr[1] & 0xc0) == 0x80))
-    #define IN6_IS_ADDR_SITELOCAL(a) \
-        (((a)->s6_addr[0] == 0xfe) && (((a)->s6_addr[1] & 0xc0) == 0xc0))
+    #define IN6_IS_ADDR_LINKLOCAL(a)                            \
+        ((((const __uint8_t *)(const void *)(a))[0] == 0xfe) && \
+         ((((const __uint8_t *)(const void *)(a))[1] & 0xc0) == 0x80))
+    #define IN6_IS_ADDR_SITELOCAL(a)                            \
+        ((((const __uint8_t *)(const void *)(a))[0] == 0xfe) && \
+         ((((const __uint8_t *)(const void *)(a))[1] & 0xc0) == 0xc0))
 
     /*
  * Multicast
  */
-    #define IN6_IS_ADDR_MULTICAST(a) ((a)->s6_addr[0] == 0xff)
+    #define IN6_IS_ADDR_MULTICAST(a) (((const __uint8_t *)(const void *)(a))[0] == 0xff)
 
     /*
  * Unique Local IPv6 Unicast Addresses (per RFC 4193)
  */
-    #define IN6_IS_ADDR_UNIQUE_LOCAL(a) (((a)->s6_addr[0] == 0xfc) || ((a)->s6_addr[0] == 0xfd))
+    #define IN6_IS_ADDR_UNIQUE_LOCAL(a)                         \
+        ((((const __uint8_t *)(const void *)(a))[0] == 0xfc) || \
+         (((const __uint8_t *)(const void *)(a))[0] == 0xfd))
 
     #ifdef KERNEL /*XXX nonstandard*/
-        #define IPV6_ADDR_MC_SCOPE(a) ((a)->s6_addr[1] & 0x0f)
+        #define IPV6_ADDR_MC_SCOPE(a) (((const __uint8_t *)(const void *)(a))[1] & 0x0f)
     #else
-        #define __IPV6_ADDR_MC_SCOPE(a) ((a)->s6_addr[1] & 0x0f)
+        #define __IPV6_ADDR_MC_SCOPE(a) (((const __uint8_t *)(const void *)(a))[1] & 0x0f)
     #endif
 
     /*

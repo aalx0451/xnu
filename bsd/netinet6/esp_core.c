@@ -217,7 +217,7 @@ int idx;
     }
 }
 
-int esp_max_ivlen()
+int esp_max_ivlen(void)
 {
     int idx;
     int ivlen;
@@ -508,7 +508,7 @@ int ivlen;
     int scutoff;
     int i, result = 0;
     int blocklen;
-    int derived;
+    int derived __unused;
 
     if (ivlen != sav->ivlen || ivlen > sizeof(iv)) {
         ipseclog((LOG_ERR,
@@ -713,7 +713,7 @@ int ivlen;
 
     /* just in case */
     bzero(iv, sizeof(iv));
-    bzero(sbuf, sizeof(sbuf));
+    bzero(sbuf, blocklen);
 end:
     if (sbuf != NULL)
         FREE(sbuf, M_SECA);
@@ -942,7 +942,7 @@ static int esp_cbc_encrypt(struct mbuf *m, size_t off, __unused size_t plen, str
 
     /* just in case */
     bzero(iv, sizeof(iv));
-    bzero(sbuf, sizeof(sbuf));
+    bzero(sbuf, blocklen);
 
     key_sa_stir_iv(sav);
 end:

@@ -241,7 +241,7 @@ struct secasvar *sav;
 #if INET6
         struct ip6_hdr *ip6 = NULL;
 #endif
-        size_t hlen = 0; /*ip header len*/
+        size_t hlen __unused = 0; /*ip header len*/
         size_t complen = sizeof(struct ipcomp);
 
         switch (af) {

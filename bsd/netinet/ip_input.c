@@ -521,7 +521,7 @@ u_int32_t inaddr_hashval(u_int32_t key)
 static void ip_proto_input(protocol_family_t __unused protocol, mbuf_t packet_list)
 {
     mbuf_t packet;
-    int how_many = 0;
+    int how_many __unused = 0;
 
     /* ip_input should handle a list of packets but does not yet */
 

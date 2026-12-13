@@ -1416,8 +1416,8 @@ findpcb:
     {
 #if INET6
         if (isipv6)
-            inp = in6_pcblookup_hash(&tcbinfo, &ip6->ip6_src, th->th_sport, &ip6->ip6_dst,
-                                     th->th_dport, 1, m->m_pkthdr.rcvif);
+            inp = in6_pcblookup_hash(&tcbinfo, (void *)&ip6->ip6_src, th->th_sport,
+                                     (void *)&ip6->ip6_dst, th->th_dport, 1, m->m_pkthdr.rcvif);
         else
 #endif /* INET6 */
             inp = in_pcblookup_hash(&tcbinfo, ip->ip_src, th->th_sport, ip->ip_dst, th->th_dport, 1,
