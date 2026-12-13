@@ -193,6 +193,9 @@ typedef struct cpu_data {
     vm_offset_t cpu_physwindow_base;
     uint64_t *cpu_physwindow_ptep;
 #endif
+#ifdef __i386__
+    void *cpu_hi_iss;
+#endif
 
 #define HWINTCNT_SIZE 256
     uint32_t cpu_hwIntCnt[HWINTCNT_SIZE]; /* Interrupt counts */

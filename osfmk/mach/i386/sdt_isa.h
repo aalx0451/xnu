@@ -53,7 +53,7 @@
                                                                "1:"
     #else
         #define DTRACE_LAB(p, n) \
-            "__dtrace_probe$" DTRACE_TOSTRING(%= __LINE__) DTRACE_STRINGIFY(_##p##___##n)
+            "__dtrace_probe$%=" DTRACE_TOSTRING(__LINE__) DTRACE_STRINGIFY(_##p##___##n)
 
         #define DTRACE_LABEL(p, n)                                        \
             ".section __DATA, __data\n\t"                                 \
@@ -65,9 +65,9 @@
                                                                "1:"
     #endif
 #else /* !KERNEL */
-    #define DTRACE_LABEL(p, n)                                                            \
-        "__dtrace_probe$" DTRACE_TOSTRING(%= __LINE__) DTRACE_STRINGIFY(_##p##___##n) ":" \
-                                                                                      "\n\t"
+    #define DTRACE_LABEL(p, n)                                                           \
+        "__dtrace_probe$%=" DTRACE_TOSTRING(__LINE__) DTRACE_STRINGIFY(_##p##___##n) ":" \
+                                                                                     "\n\t"
 #endif /* !KERNEL */
 
 #ifdef DTRACE_CALL_TEST

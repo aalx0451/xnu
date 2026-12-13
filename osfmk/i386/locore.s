@@ -378,6 +378,20 @@ ENTRY(rdmsr_carefully)
 	movl	$0, %eax
 	ret
 
+/*
+ * int rdmsr64_carefully(uint32_t msr, uint64_t *val)
+ */
+ENTRY(rdmsr64_carefully)
+	movl	S_ARG0, %ecx
+	RECOVERY_SECTION
+	RECOVER(rdmsr_fail)
+	rdmsr
+	movl	S_ARG1, %ecx
+	movl	%eax, (%ecx)
+	movl	%edx, 4(%ecx)
+	movl	$0, %eax
+	ret
+
 rdmsr_fail:
 	movl	$1, %eax
 	ret

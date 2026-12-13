@@ -77,9 +77,9 @@ extern void acpi_wake_prot_entry(void);
 
 static inline uint64_t rdtsc64(void)
 {
-    uint64_t lo, hi;
+    uint32_t lo, hi;
     rdtsc(lo, hi);
-    return ((hi) << 32) | (lo);
+    return (((uint64_t)hi) << 32) | ((uint64_t)lo);
 }
 
 #else

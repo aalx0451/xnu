@@ -273,6 +273,30 @@ Lslow:
 
 
 /*
+ * extern uint64_t _rtc_tsc_to_nanoseconds(
+ *          uint64_t            value,
+ *          pal_rtc_nanotime_t  *rntp);
+ */
+ENTRY(_rtc_tsc_to_nanoseconds)
+	pushl	%ebx
+	movl	8(%esp),%eax
+	movl	12(%esp),%edx
+	movl	16(%esp),%ebx
+	movl	RNT_SHIFT(%ebx),%ecx
+	shldl	%cl,%eax,%edx
+	shll	%cl,%eax
+	movl	RNT_SCALE(%ebx),%ecx
+	movl	%edx,%ebx
+	mull	%ecx
+	movl	%ebx,%eax
+	movl	%edx,%ebx
+	mull	%ecx
+	addl	%ebx,%eax
+	adcl	$0,%edx
+	popl	%ebx
+	ret
+
+/*
  * Timing routines.
  */
 Entry(timer_update)

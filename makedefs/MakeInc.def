@@ -188,7 +188,9 @@ export CFLAGS = $(CFLAGS_GEN) \
 	$($(addsuffix $(ARCH_CONFIG),$(addsuffix $(KERNEL_CONFIG),CFLAGS_))) \
 	$(DEPLOYMENT_TARGET_FLAGS) $(DEFINES)
 
-export CXXFLAGS_GEN = -fapple-kext -fno-rtti -fno-exceptions -std=gnu++03 $(OTHER_CXXFLAGS)
+export CXXFLAGS_GEN = -fno-rtti -fno-exceptions -std=gnu++03 $(OTHER_CXXFLAGS)
+export CXXFLAGS_X86_64 := -fapple-kext
+export CXXFLAGS_ARM    := -fapple-kext
 export CXXFLAGS     = $(CXXFLAGS_GEN) \
 	$($(addsuffix $(ARCH_CONFIG),CXXFLAGS_)) \
 	$($(addsuffix $(KERNEL_CONFIG),CXXFLAGS_))
@@ -239,6 +241,7 @@ export LDFLAGS_KERNEL_DEBUG       :=
 export LDFLAGS_KERNEL_PROFILE     :=
 
 export LDFLAGS_KERNEL_RELEASEI386 := \
+	-static -Wl,-no_pie \
 	-Wl,-segaddr,__INITPT,0x00100000 -Wl,-segaddr,__INITGDT,0x00106000 \
 	-Wl,-segaddr,__SLEEP,0x00107000  -Wl,-segaddr,__HIB,0x00108000 \
 	-Wl,-image_base,0x200000 -Wl,-seg_page_size,__TEXT,0x200000

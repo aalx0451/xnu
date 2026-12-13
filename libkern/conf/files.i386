@@ -1,4 +1,5 @@
 libkern/i386/OSAtomic.s			standard
+libkern/i386/divdi3.c			standard
 libkern/zlib/intel/inffastS.s	optional zlib
 libkern/zlib/intel/adler32vec.s	optional zlib
 
