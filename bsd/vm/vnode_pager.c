@@ -81,7 +81,7 @@
 
 #include <vm/vm_protos.h>
 
-void vnode_pager_throttle()
+void vnode_pager_throttle(void)
 {
     struct uthread *ut;
 

@@ -129,7 +129,7 @@ extern d_select_t cttyselect;
 extern d_read_t mmread;
 extern d_write_t mmwrite;
 extern d_ioctl_t mmioctl;
-#define mmselect (select_fcn_t *)seltrue
+#define mmselect (select_fcn_t *)(void *)seltrue
 #define mmmmap eno_mmap
 
 #include <pty.h>
@@ -172,14 +172,14 @@ extern d_write_t fdesc_write;
 extern d_ioctl_t fdesc_ioctl;
 extern d_select_t fdesc_select;
 
-#define nullopen (d_open_t *)&nulldev
-#define nullclose (d_close_t *)&nulldev
-#define nullread (d_read_t *)&nulldev
-#define nullwrite (d_write_t *)&nulldev
-#define nullioctl (d_ioctl_t *)&nulldev
-#define nullselect (d_select_t *)&nulldev
-#define nullstop (d_stop_t *)&nulldev
-#define nullreset (d_reset_t *)&nulldev
+#define nullopen (d_open_t *)(void *)&nulldev
+#define nullclose (d_close_t *)(void *)&nulldev
+#define nullread (d_read_t *)(void *)&nulldev
+#define nullwrite (d_write_t *)(void *)&nulldev
+#define nullioctl (d_ioctl_t *)(void *)&nulldev
+#define nullselect (d_select_t *)(void *)&nulldev
+#define nullstop (d_stop_t *)(void *)&nulldev
+#define nullreset (d_reset_t *)(void *)&nulldev
 
 struct cdevsw cdevsw[] = {
     /*
@@ -255,8 +255,8 @@ struct cdevsw cdevsw[] = {
     NO_CDEVICE,                               /*40*/
     NO_CDEVICE,                               /*41*/
     {volopen, volclose, eno_rdwrt, eno_rdwrt, /*42*/
-     volioctl, eno_stop, eno_reset, 0, (select_fcn_t *)seltrue, eno_mmap, eno_strat, eno_getc,
-     eno_putc, 0},
+     volioctl, eno_stop, eno_reset, 0, (select_fcn_t *)(void *)seltrue, eno_mmap, eno_strat,
+     eno_getc, eno_putc, 0},
 };
 int nchrdev = sizeof(cdevsw) / sizeof(cdevsw[0]);
 

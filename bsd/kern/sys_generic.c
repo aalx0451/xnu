@@ -1103,7 +1103,7 @@ int selcontinue(int error)
  */
 int selprocess(int error, int sel_pass)
 {
-    int ncoll;
+    int ncoll __unused;
     u_int ni, nw;
     thread_t th_act;
     struct uthread *uth;
@@ -1372,7 +1372,7 @@ int poll_nocancel(struct proc *p, struct poll_nocancel_args *uap, int32_t *retva
     struct pollfd *fds;
     struct kqueue *kq;
     struct timeval atv;
-    int ncoll, error = 0;
+    int ncoll __unused, error = 0;
     u_int nfds = uap->nfds;
     u_int rfds = 0;
     u_int i;
@@ -1601,7 +1601,7 @@ static int selcount(struct proc *p, u_int32_t *ibits, int nfd, int *countp)
     u_int32_t *iptr;
     u_int nw;
     int error = 0;
-    int dropcount;
+    int dropcount __unused;
     int need_wakeup = 0;
 
     /*

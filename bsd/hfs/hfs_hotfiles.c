@@ -507,8 +507,8 @@ int hfs_recording_init(struct hfsmount *hfsmp)
     u_int32_t cnid;
     int error = 0;
 
-    int inserted = 0; /* debug variables */
-    int filecount = 0;
+    int inserted __unused = 0; /* debug variables */
+    int filecount __unused = 0;
 
     /*
 	 * For now, only the boot volume is supported.
@@ -922,7 +922,7 @@ static int update_callback(const HotFileKey *key, u_int32_t *data, u_int32_t *st
 static int hotfiles_refine(struct hfsmount *hfsmp)
 {
     BTreeIterator *iterator = NULL;
-    struct mount *mp;
+    struct mount *mp __unused;
     filefork_t *filefork;
     hotfilelist_t *listp;
     FSBufferDescriptor record;
@@ -1466,7 +1466,7 @@ static int hotfiles_age(struct hfsmount *hfsmp)
     int error;
     int i;
     int numrecs;
-    int aged = 0;
+    int aged __unused = 0;
     u_int16_t reclen;
 
     MALLOC(iterator, BTreeIterator *, 2 * sizeof(*iterator), M_TEMP, M_WAITOK);
@@ -1645,7 +1645,7 @@ static int hotextents(struct hfsmount *hfsmp, HFSPlusExtentDescriptor *extents)
  */
 static int hfc_btree_open(struct hfsmount *hfsmp, struct vnode **vpp)
 {
-    proc_t p;
+    proc_t p __unused;
     struct vnode *vp;
     struct cat_desc cdesc;
     struct cat_attr cattr;

@@ -81,7 +81,7 @@ int dead_lookup(struct vnop_lookup_args *);
 #define dead_create (int (*)(struct vnop_create_args *)) dead_badop
 #define dead_mknod (int (*)(struct vnop_mknod_args *)) dead_badop
 int dead_open(struct vnop_open_args *);
-#define dead_close (int (*)(struct vnop_close_args *)) nullop
+#define dead_close (int (*)(struct vnop_close_args *))(void *) nullop
 #define dead_access (int (*)(struct vnop_access_args *)) dead_ebadf
 #define dead_getattr (int (*)(struct vnop_getattr_args *)) dead_ebadf
 #define dead_setattr (int (*)(struct vnop_setattr_args *)) dead_ebadf
@@ -90,8 +90,8 @@ int dead_write(struct vnop_write_args *);
 int dead_ioctl(struct vnop_ioctl_args *);
 int dead_select(struct vnop_select_args *);
 #define dead_mmap (int (*)(struct vnop_mmap_args *)) dead_badop
-#define dead_fsync (int (*)(struct vnop_fsync_args *)) nullop
-#define dead_remove (int (*)(struct vnop_remove_args)) dead_badop
+#define dead_fsync (int (*)(struct vnop_fsync_args *))(void *) nullop
+#define dead_remove (int (*)(struct vnop_remove_args *)) dead_badop
 #define dead_link (int (*)(struct vnop_link_args *)) dead_badop
 #define dead_rename (int (*)(struct vnop_rename_args *)) dead_badop
 #define dead_mkdir (int (*)(struct vnop_mkdir_args *)) dead_badop
@@ -99,12 +99,12 @@ int dead_select(struct vnop_select_args *);
 #define dead_symlink (int (*)(struct vnop_symlink_args *)) dead_badop
 #define dead_readdir (int (*)(struct vnop_readdir_args *)) dead_ebadf
 #define dead_readlink (int (*)(struct vnop_readlink_args *)) dead_ebadf
-#define dead_inactive (int (*)(struct vnop_inactive_args *)) nullop
-#define dead_reclaim (int (*)(struct vnop_reclaim_args *)) nullop
+#define dead_inactive (int (*)(struct vnop_inactive_args *))(void *) nullop
+#define dead_reclaim (int (*)(struct vnop_reclaim_args *))(void *) nullop
 int dead_strategy(struct vnop_strategy_args *);
 #define dead_pathconf (int (*)(struct vnop_pathconf_args *)) dead_ebadf
 #define dead_advlock (int (*)(struct vnop_advlock_args *)) dead_ebadf
-#define dead_bwrite (int (*)(struct vnop_bwrite_args *)) nullop
+#define dead_bwrite (int (*)(struct vnop_bwrite_args *))(void *) nullop
 int dead_pagein(struct vnop_pagein_args *);
 int dead_pageout(struct vnop_pageout_args *);
 int dead_blktooff(struct vnop_blktooff_args *);
@@ -114,7 +114,7 @@ int dead_blockmap(struct vnop_blockmap_args *);
 #define VOPFUNC int (*)(void *)
 int (**dead_vnodeop_p)(void *);
 struct vnodeopv_entry_desc dead_vnodeop_entries[] = {
-    {&vnop_default_desc, (VOPFUNC)vn_default_error},
+    {&vnop_default_desc, (VOPFUNC)(void *)vn_default_error},
     {&vnop_lookup_desc, (VOPFUNC)dead_lookup},     /* lookup */
     {&vnop_create_desc, (VOPFUNC)dead_create},     /* create */
     {&vnop_open_desc, (VOPFUNC)dead_open},         /* open */

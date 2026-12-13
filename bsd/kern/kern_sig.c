@@ -1718,7 +1718,7 @@ static void psignal_internal(proc_t p, task_t task, thread_t thread, int flavor,
     }
 
     if (flavor & PSIG_VFORK) {
-        action = SIG_DFL;
+        action = (sig_t)SIG_DFL;
         act_set_astbsd(sig_thread);
         kret = KERN_SUCCESS;
     } else if (flavor & PSIG_THREAD) {
@@ -1743,7 +1743,7 @@ static void psignal_internal(proc_t p, task_t task, thread_t thread, int flavor,
 
     if ((flavor & PSIG_VFORK) == 0) {
         if (sig_proc->p_lflag & P_LTRACED)
-            action = SIG_DFL;
+            action = (sig_t)SIG_DFL;
         else {
             /*
 			 * If the signal is being ignored,
@@ -1761,7 +1761,7 @@ static void psignal_internal(proc_t p, task_t task, thread_t thread, int flavor,
             else if (sig_proc->p_sigcatch & mask)
                 action = KERN_SIG_CATCH;
             else
-                action = SIG_DFL;
+                action = (sig_t)SIG_DFL;
         }
     }
 

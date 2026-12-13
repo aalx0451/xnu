@@ -132,7 +132,7 @@ static void fdesc_unlock(void)
 /*
  * Initialise cache headers, create the devfs node
  */
-int devfs_fdesc_init()
+int devfs_fdesc_init(void)
 {
     int error = 0;
     devnode_t *rootdir = dev_root->de_dnp;
@@ -154,7 +154,7 @@ int devfs_fdesc_init()
 /*
  * Called during early startup, no need to synchronize
  */
-int devfs_fdesc_makelinks()
+int devfs_fdesc_makelinks(void)
 {
     int error = 0;
     devdirent_t *stdin_ent = NULL, *stdout_ent = NULL, *stderr_ent = NULL;
@@ -677,64 +677,64 @@ int fdesc_badop(void)
 
 #define VOPFUNC int (*)(void *)
 
-#define fdesc_create (int (*)(struct vnop_create_args *)) eopnotsupp
-#define fdesc_mknod (int (*)(struct vnop_mknod_args *)) eopnotsupp
-#define fdesc_close (int (*)(struct vnop_close_args *)) nullop
-#define fdesc_access (int (*)(struct vnop_access_args *)) nullop
-#define fdesc_mmap (int (*)(struct vnop_mmap_args *)) eopnotsupp
+#define fdesc_create (int (*)(struct vnop_create_args *))(void *) eopnotsupp
+#define fdesc_mknod (int (*)(struct vnop_mknod_args *))(void *) eopnotsupp
+#define fdesc_close (int (*)(struct vnop_close_args *))(void *) nullop
+#define fdesc_access (int (*)(struct vnop_access_args *))(void *) nullop
+#define fdesc_mmap (int (*)(struct vnop_mmap_args *))(void *) eopnotsupp
 #define fdesc_revoke nop_revoke
-#define fdesc_fsync (int (*)(struct vnop_fsync_args *)) nullop
-#define fdesc_remove (int (*)(struct vnop_remove_args *)) eopnotsupp
-#define fdesc_link (int (*)(struct vnop_link_args *)) eopnotsupp
-#define fdesc_rename (int (*)(struct vnop_rename_args *)) eopnotsupp
-#define fdesc_mkdir (int (*)(struct vnop_mkdir_args *)) eopnotsupp
-#define fdesc_rmdir (int (*)(struct vnop_rmdir_args *)) eopnotsupp
-#define fdesc_symlink (int (*)(struct vnop_symlink_args *)) eopnotsupp
-#define fdesc_strategy (int (*)(struct vnop_strategy_args *)) fdesc_badop
-#define fdesc_advlock (int (*)(struct vnop_advlock_args *)) eopnotsupp
-#define fdesc_bwrite (int (*)(struct vnop_bwrite_args *)) eopnotsupp
-#define fdesc_blktooff (int (*)(struct vnop_blktooff_args *)) eopnotsupp
-#define fdesc_offtoblk (int (*)(struct vnop_offtoblk_args *)) eopnotsupp
-#define fdesc_blockmap (int (*)(struct vnop_blockmap_args *)) eopnotsupp
+#define fdesc_fsync (int (*)(struct vnop_fsync_args *))(void *) nullop
+#define fdesc_remove (int (*)(struct vnop_remove_args *))(void *) eopnotsupp
+#define fdesc_link (int (*)(struct vnop_link_args *))(void *) eopnotsupp
+#define fdesc_rename (int (*)(struct vnop_rename_args *))(void *) eopnotsupp
+#define fdesc_mkdir (int (*)(struct vnop_mkdir_args *))(void *) eopnotsupp
+#define fdesc_rmdir (int (*)(struct vnop_rmdir_args *))(void *) eopnotsupp
+#define fdesc_symlink (int (*)(struct vnop_symlink_args *))(void *) eopnotsupp
+#define fdesc_strategy (int (*)(struct vnop_strategy_args *))(void *) fdesc_badop
+#define fdesc_advlock (int (*)(struct vnop_advlock_args *))(void *) eopnotsupp
+#define fdesc_bwrite (int (*)(struct vnop_bwrite_args *))(void *) eopnotsupp
+#define fdesc_blktooff (int (*)(struct vnop_blktooff_args *))(void *) eopnotsupp
+#define fdesc_offtoblk (int (*)(struct vnop_offtoblk_args *))(void *) eopnotsupp
+#define fdesc_blockmap (int (*)(struct vnop_blockmap_args *))(void *) eopnotsupp
 
 int (**fdesc_vnodeop_p)(void *);
 struct vnodeopv_entry_desc devfs_fdesc_vnodeop_entries[] = {
-    {&vnop_default_desc, (VOPFUNC)vn_default_error},
-    {&vnop_lookup_desc, (VOPFUNC)vn_default_error},  /* lookup */
-    {&vnop_create_desc, (VOPFUNC)fdesc_create},      /* create */
-    {&vnop_mknod_desc, (VOPFUNC)fdesc_mknod},        /* mknod */
-    {&vnop_open_desc, (VOPFUNC)fdesc_open},          /* open */
-    {&vnop_close_desc, (VOPFUNC)fdesc_close},        /* close */
-    {&vnop_access_desc, (VOPFUNC)fdesc_access},      /* access */
-    {&vnop_getattr_desc, (VOPFUNC)fdesc_getattr},    /* getattr */
-    {&vnop_setattr_desc, (VOPFUNC)fdesc_setattr},    /* setattr */
-    {&vnop_read_desc, (VOPFUNC)fdesc_read},          /* read */
-    {&vnop_write_desc, (VOPFUNC)fdesc_write},        /* write */
-    {&vnop_ioctl_desc, (VOPFUNC)fdesc_ioctl},        /* ioctl */
-    {&vnop_select_desc, (VOPFUNC)fdesc_select},      /* select */
-    {&vnop_revoke_desc, (VOPFUNC)fdesc_revoke},      /* revoke */
-    {&vnop_mmap_desc, (VOPFUNC)fdesc_mmap},          /* mmap */
-    {&vnop_fsync_desc, (VOPFUNC)fdesc_fsync},        /* fsync */
-    {&vnop_remove_desc, (VOPFUNC)fdesc_remove},      /* remove */
-    {&vnop_link_desc, (VOPFUNC)fdesc_link},          /* link */
-    {&vnop_rename_desc, (VOPFUNC)fdesc_rename},      /* rename */
-    {&vnop_mkdir_desc, (VOPFUNC)fdesc_mkdir},        /* mkdir */
-    {&vnop_rmdir_desc, (VOPFUNC)fdesc_rmdir},        /* rmdir */
-    {&vnop_symlink_desc, (VOPFUNC)fdesc_symlink},    /* symlink */
-    {&vnop_readdir_desc, (VOPFUNC)vn_default_error}, /* readdir */
-    {&vnop_readlink_desc, (VOPFUNC)err_readlink},    /* readlink */
-    {&vnop_inactive_desc, (VOPFUNC)fdesc_inactive},  /* inactive */
-    {&vnop_reclaim_desc, (VOPFUNC)fdesc_reclaim},    /* reclaim */
-    {&vnop_strategy_desc, (VOPFUNC)fdesc_strategy},  /* strategy */
-    {&vnop_pathconf_desc, (VOPFUNC)fdesc_pathconf},  /* pathconf */
-    {&vnop_advlock_desc, (VOPFUNC)fdesc_advlock},    /* advlock */
-    {&vnop_bwrite_desc, (VOPFUNC)fdesc_bwrite},      /* bwrite */
-    {&vnop_pagein_desc, (VOPFUNC)err_pagein},        /* pagein */
-    {&vnop_pageout_desc, (VOPFUNC)err_pageout},      /* pageout */
-    {&vnop_copyfile_desc, (VOPFUNC)err_copyfile},    /* Copyfile */
-    {&vnop_blktooff_desc, (VOPFUNC)fdesc_blktooff},  /* blktooff */
-    {&vnop_blktooff_desc, (VOPFUNC)fdesc_offtoblk},  /* offtoblk */
-    {&vnop_blockmap_desc, (VOPFUNC)fdesc_blockmap},  /* blockmap */
+    {&vnop_default_desc, (VOPFUNC)(void *)vn_default_error},
+    {&vnop_lookup_desc, (VOPFUNC)(void *)vn_default_error},  /* lookup */
+    {&vnop_create_desc, (VOPFUNC)fdesc_create},              /* create */
+    {&vnop_mknod_desc, (VOPFUNC)fdesc_mknod},                /* mknod */
+    {&vnop_open_desc, (VOPFUNC)fdesc_open},                  /* open */
+    {&vnop_close_desc, (VOPFUNC)fdesc_close},                /* close */
+    {&vnop_access_desc, (VOPFUNC)fdesc_access},              /* access */
+    {&vnop_getattr_desc, (VOPFUNC)fdesc_getattr},            /* getattr */
+    {&vnop_setattr_desc, (VOPFUNC)fdesc_setattr},            /* setattr */
+    {&vnop_read_desc, (VOPFUNC)fdesc_read},                  /* read */
+    {&vnop_write_desc, (VOPFUNC)fdesc_write},                /* write */
+    {&vnop_ioctl_desc, (VOPFUNC)fdesc_ioctl},                /* ioctl */
+    {&vnop_select_desc, (VOPFUNC)fdesc_select},              /* select */
+    {&vnop_revoke_desc, (VOPFUNC)fdesc_revoke},              /* revoke */
+    {&vnop_mmap_desc, (VOPFUNC)fdesc_mmap},                  /* mmap */
+    {&vnop_fsync_desc, (VOPFUNC)fdesc_fsync},                /* fsync */
+    {&vnop_remove_desc, (VOPFUNC)fdesc_remove},              /* remove */
+    {&vnop_link_desc, (VOPFUNC)fdesc_link},                  /* link */
+    {&vnop_rename_desc, (VOPFUNC)fdesc_rename},              /* rename */
+    {&vnop_mkdir_desc, (VOPFUNC)fdesc_mkdir},                /* mkdir */
+    {&vnop_rmdir_desc, (VOPFUNC)fdesc_rmdir},                /* rmdir */
+    {&vnop_symlink_desc, (VOPFUNC)fdesc_symlink},            /* symlink */
+    {&vnop_readdir_desc, (VOPFUNC)(void *)vn_default_error}, /* readdir */
+    {&vnop_readlink_desc, (VOPFUNC)err_readlink},            /* readlink */
+    {&vnop_inactive_desc, (VOPFUNC)fdesc_inactive},          /* inactive */
+    {&vnop_reclaim_desc, (VOPFUNC)fdesc_reclaim},            /* reclaim */
+    {&vnop_strategy_desc, (VOPFUNC)fdesc_strategy},          /* strategy */
+    {&vnop_pathconf_desc, (VOPFUNC)fdesc_pathconf},          /* pathconf */
+    {&vnop_advlock_desc, (VOPFUNC)fdesc_advlock},            /* advlock */
+    {&vnop_bwrite_desc, (VOPFUNC)fdesc_bwrite},              /* bwrite */
+    {&vnop_pagein_desc, (VOPFUNC)err_pagein},                /* pagein */
+    {&vnop_pageout_desc, (VOPFUNC)err_pageout},              /* pageout */
+    {&vnop_copyfile_desc, (VOPFUNC)err_copyfile},            /* Copyfile */
+    {&vnop_blktooff_desc, (VOPFUNC)fdesc_blktooff},          /* blktooff */
+    {&vnop_blktooff_desc, (VOPFUNC)fdesc_offtoblk},          /* offtoblk */
+    {&vnop_blockmap_desc, (VOPFUNC)fdesc_blockmap},          /* blockmap */
     {(struct vnodeop_desc *)NULL, (VOPFUNC)NULL}};
 
 struct vnodeopv_desc devfs_fdesc_vnodeop_opv_desc = {&fdesc_vnodeop_p, devfs_fdesc_vnodeop_entries};

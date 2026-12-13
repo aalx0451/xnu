@@ -792,7 +792,7 @@ int psynch_mutexwait(__unused proc_t p, struct psynch_mutexwait_args *uap, uint3
     int flags = uap->flags;
     ksyn_wait_queue_t kwq;
     int error = 0;
-    int ins_flags, retry;
+    int ins_flags, retry __unused;
     uthread_t uth;
     int firstfit = flags & _PTHREAD_MUTEX_POLICY_FIRSTFIT;
     uint32_t lockseq, updatebits = 0;
@@ -1111,7 +1111,7 @@ int psynch_cvsignal(__unused proc_t p, struct psynch_cvsignal_args *uap, uint32_
     int error = 0;
     thread_t th = THREAD_NULL;
     uint32_t updatebits = 0;
-    kern_return_t kret;
+    kern_return_t kret __unused;
     struct ksyn_queue kfreeq;
 
     csgen = (uint32_t)((cvlsgen >> 32) & 0xffffffff);
@@ -1655,7 +1655,7 @@ int psynch_rw_rdlock(__unused proc_t p, struct psynch_rw_rdlock_args *uap, uint3
     ksyn_wait_queue_t kwq;
     uthread_t uth;
     int isinit = lgen & PTHRW_RWL_INIT;
-    uint32_t returnbits = 0;
+    uint32_t returnbits __unused = 0;
     ksyn_waitq_element_t kwe;
     kern_return_t kret;
 
@@ -1990,7 +1990,7 @@ int psynch_rw_wrlock(__unused proc_t p, struct psynch_rw_wrlock_args *uap, uint3
     uthread_t uth;
     uint32_t lockseq = 0, updatebits = 0, preseq = 0, prerw_wc = 0;
     int isinit = lgen & PTHRW_RWL_INIT;
-    uint32_t returnbits = 0;
+    uint32_t returnbits __unused = 0;
     ksyn_waitq_element_t kwe;
     kern_return_t kret;
 
@@ -2131,7 +2131,7 @@ int
     #ifdef NOTYET
 psynch_rw_yieldwrlock(__unused proc_t p, __unused struct  psynch_rw_yieldwrlock_args * uap, __unused uint32_t * retval)
     #else  /* NOTYET */
-psynch_rw_yieldwrlock(__unused proc_t p, __unused struct  __unused psynch_rw_yieldwrlock_args * uap, __unused uint32_t * retval)
+psynch_rw_yieldwrlock(__unused proc_t p, __unused struct psynch_rw_yieldwrlock_args * uap, __unused uint32_t * retval)
     #endif /* NOTYET */
 {
     #ifdef NOTYET
@@ -2575,7 +2575,7 @@ int psynch_rw_unlock(__unused proc_t p, struct psynch_rw_unlock_args *uap, uint3
     uint32_t curgen;
     //uint64_t tid = uap->tid;
     int flags = uap->flags;
-    uthread_t uth;
+    uthread_t uth __unused;
     ksyn_wait_queue_t kwq;
     uint32_t updatebits = 0;
     int error = 0, diff;
@@ -2703,7 +2703,7 @@ int psynch_rw_unlock2(__unused proc_t p, __unused struct psynch_rw_unlock2_args 
 }
 
 /* ************************************************************************** */
-void pth_global_hashinit()
+void pth_global_hashinit(void)
 {
     int arg;
 
@@ -2836,7 +2836,7 @@ int ksyn_wqfind(user_addr_t mutex, uint32_t mgen, uint32_t ugen, uint32_t rw_wc,
     ksyn_wait_queue_t nkwq;
     struct pthhashhead *hashptr;
     uint64_t object = 0, offset = 0;
-    uint64_t hashhint;
+    uint64_t hashhint __unused;
     proc_t p = current_proc();
     int retry = mgen & PTH_RWL_RETRYBIT;
     struct ksyn_queue kfreeq;
@@ -3130,7 +3130,7 @@ void psynch_wq_cleanup(__unused void *param, __unused void *param1)
     ksyn_wait_queue_t kwq;
     struct timeval t;
     LIST_HEAD(, ksyn_wait_queue) freelist = {NULL};
-    int count = 0, delayed = 0, diff;
+    int count __unused = 0, delayed = 0, diff;
     uint64_t deadline = 0;
 
     //pthread_list_lock_spin();
@@ -4459,7 +4459,7 @@ uint32_t ksyn_queue_count_tolowest(ksyn_queue_t kq, uint32_t upto)
 /* handles the cond broadcast of cvar and returns number of woken threads and bits for syscall return */
 void ksyn_handle_cvbroad(ksyn_wait_queue_t ckwq, uint32_t upto, uint32_t *updatep)
 {
-    kern_return_t kret;
+    kern_return_t kret __unused;
     ksyn_queue_t kq;
     ksyn_waitq_element_t kwe, newkwe;
     uint32_t updatebits = 0;

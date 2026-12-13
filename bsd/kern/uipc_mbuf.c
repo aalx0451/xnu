@@ -1850,7 +1850,7 @@ static void slab_free(mbuf_class_t class, mcache_obj_t *buf)
  */
 static unsigned int mbuf_slab_alloc(void *arg, mcache_obj_t ***plist, unsigned int num, int wait)
 {
-    mbuf_class_t class = (mbuf_class_t)arg;
+    mbuf_class_t class = (mbuf_class_t)(uintptr_t)arg;
     unsigned int need = num;
     mcache_obj_t **list = *plist;
 
@@ -1927,7 +1927,7 @@ static unsigned int mbuf_slab_alloc(void *arg, mcache_obj_t ***plist, unsigned i
  */
 static void mbuf_slab_free(void *arg, mcache_obj_t *list, __unused int purged)
 {
-    mbuf_class_t class = (mbuf_class_t)arg;
+    mbuf_class_t class = (mbuf_class_t)(uintptr_t)arg;
     mcache_obj_t *nlist;
     unsigned int num = 0;
     int w;
@@ -1965,7 +1965,7 @@ static void mbuf_slab_free(void *arg, mcache_obj_t *list, __unused int purged)
  */
 static void mbuf_slab_audit(void *arg, mcache_obj_t *list, boolean_t alloc)
 {
-    mbuf_class_t class = (mbuf_class_t)arg;
+    mbuf_class_t class = (mbuf_class_t)(uintptr_t)arg;
     mcache_audit_t *mca;
 
     ASSERT(MBUF_CLASS_VALID(class) && !MBUF_CLASS_COMPOSITE(class));
@@ -2006,7 +2006,7 @@ static void mbuf_slab_audit(void *arg, mcache_obj_t *list, boolean_t alloc)
  */
 static void mbuf_slab_notify(void *arg, u_int32_t reason)
 {
-    mbuf_class_t class = (mbuf_class_t)arg;
+    mbuf_class_t class = (mbuf_class_t)(uintptr_t)arg;
     int w;
 
     ASSERT(MBUF_CLASS_VALID(class));
@@ -2219,7 +2219,7 @@ static unsigned int cslab_free(mbuf_class_t class, mcache_obj_t *list, int purge
 static unsigned int mbuf_cslab_alloc(void *arg, mcache_obj_t ***plist, unsigned int needed,
                                      int wait)
 {
-    mbuf_class_t class = (mbuf_class_t)arg;
+    mbuf_class_t class = (mbuf_class_t)(uintptr_t)arg;
     mbuf_class_t cl_class = 0;
     unsigned int num = 0, cnum = 0, want = needed;
     mcache_obj_t *ref_list = NULL;
@@ -2409,7 +2409,7 @@ fail:
  */
 static void mbuf_cslab_free(void *arg, mcache_obj_t *list, int purged)
 {
-    mbuf_class_t class = (mbuf_class_t)arg;
+    mbuf_class_t class = (mbuf_class_t)(uintptr_t)arg;
     unsigned int num;
     int w;
 
@@ -2439,7 +2439,7 @@ static void mbuf_cslab_free(void *arg, mcache_obj_t *list, int purged)
  */
 static void mbuf_cslab_audit(void *arg, mcache_obj_t *list, boolean_t alloc)
 {
-    mbuf_class_t class = (mbuf_class_t)arg;
+    mbuf_class_t class = (mbuf_class_t)(uintptr_t)arg;
     mcache_audit_t *mca;
     struct mbuf *m, *ms;
     mcl_slab_t *clsp, *nsp;
@@ -6349,7 +6349,7 @@ static void mleak_free(mcache_obj_t *addr)
     }
 }
 
-static void mleak_sort_traces()
+static void mleak_sort_traces(void)
 {
     int i, j, k;
     struct mtrace *swap;
@@ -6391,7 +6391,7 @@ static void mleak_sort_traces()
     }
 }
 
-static void mleak_update_stats()
+static void mleak_update_stats(void)
 {
     mleak_trace_stat_t *mltr;
     int i;

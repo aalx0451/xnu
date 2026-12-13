@@ -492,7 +492,7 @@ static OSErr InsertNode(BTreeControlBlockPtr btreePtr, InsertKey *key,
                         BlockDescriptor *leftNode, Boolean *updateParent, Boolean *insertParent,
                         Boolean *rootSplit)
 {
-    BlockDescriptor *targetNode;
+    BlockDescriptor *targetNode = NULL;
     u_int32_t leftNodeNum;
     u_int16_t recsRotated;
     OSErr err;
@@ -1111,7 +1111,7 @@ static OSStatus AddNewRootNode(BTreeControlBlockPtr btreePtr, NodeDescPtr leftNo
     BlockDescriptor rootNode;
     u_int32_t rootNum;
     KeyPtr keyPtr;
-    Boolean didItFit;
+    Boolean didItFit __unused;
     u_int16_t keyLength;
 
     rootNode.buffer = nil;

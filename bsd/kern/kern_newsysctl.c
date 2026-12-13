@@ -368,7 +368,7 @@ void sysctl_unregister_set(const char *set)
  * Register the kernel's oids on startup.
  */
 
-void sysctl_register_all()
+void sysctl_register_all(void)
 {
     sysctl_register_set("__sysctl_set");
 }

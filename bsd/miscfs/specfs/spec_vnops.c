@@ -111,7 +111,7 @@ char devcls[] = "devcls";
 
 int (**spec_vnodeop_p)(void *);
 struct vnodeopv_entry_desc spec_vnodeop_entries[] = {
-    {&vnop_default_desc, (VOPFUNC)vn_default_error},
+    {&vnop_default_desc, (VOPFUNC)(void *)vn_default_error},
     {&vnop_lookup_desc, (VOPFUNC)spec_lookup},     /* lookup */
     {&vnop_create_desc, (VOPFUNC)err_create},      /* create */
     {&vnop_mknod_desc, (VOPFUNC)err_mknod},        /* mknod */
@@ -147,7 +147,7 @@ struct vnodeopv_entry_desc spec_vnodeop_entries[] = {
     {&vnop_blktooff_desc, (VOPFUNC)spec_blktooff}, /* blktooff */
     {&vnop_offtoblk_desc, (VOPFUNC)spec_offtoblk}, /* offtoblk */
     {&vnop_blockmap_desc, (VOPFUNC)spec_blockmap}, /* blockmap */
-    {(struct vnodeop_desc *)NULL, (int (*)())NULL}};
+    {(struct vnodeop_desc *)NULL, (int (*)(void *))NULL}};
 struct vnodeopv_desc spec_vnodeop_opv_desc = {&spec_vnodeop_p, spec_vnodeop_entries};
 
 static void set_blocksize(vnode_t, dev_t);
@@ -394,7 +394,7 @@ int spec_read(struct vnop_read_args *ap)
     int devBlockSize = 0;
     int n, on;
     int error = 0;
-    dev_t dev;
+    dev_t dev __unused;
 
 #if DIAGNOSTIC
     if (uio->uio_rw != UIO_READ)
@@ -488,7 +488,7 @@ int spec_write(struct vnop_write_args *ap)
     int devBlockSize = 0;
     int n, on;
     int error = 0;
-    dev_t dev;
+    dev_t dev __unused;
 
 #if DIAGNOSTIC
     if (uio->uio_rw != UIO_WRITE)
@@ -985,8 +985,8 @@ void throttle_init(void)
         info = &_throttle_io_info[i];
 
         lck_mtx_init(&info->throttle_lock, throttle_mtx_grp, throttle_mtx_attr);
-        info->throttle_timer_call =
-            thread_call_allocate((thread_call_func_t)throttle_timer, (thread_call_param_t)info);
+        info->throttle_timer_call = thread_call_allocate((thread_call_func_t)(void *)throttle_timer,
+                                                         (thread_call_param_t)info);
 
         TAILQ_INIT(&info->throttle_uthlist);
     }
@@ -1040,7 +1040,7 @@ void *throttle_info_create(void)
 
     lck_mtx_init(&info->throttle_lock, throttle_mtx_grp, throttle_mtx_attr);
     info->throttle_timer_call =
-        thread_call_allocate((thread_call_func_t)throttle_timer, (thread_call_param_t)info);
+        thread_call_allocate((thread_call_func_t)(void *)throttle_timer, (thread_call_param_t)info);
 
     TAILQ_INIT(&info->throttle_uthlist);
 
@@ -1678,7 +1678,7 @@ int spec_strategy(struct vnop_strategy_args *ap)
 #define IO_SHOULD_BE_THROTTLED ((int)0xcafebeef)
     typedef int strategy_fcn_ret_t(struct buf * bp);
 
-    strategy_ret = (*(strategy_fcn_ret_t *)bdevsw[major(bdev)].d_strategy)(bp);
+    strategy_ret = (*(strategy_fcn_ret_t *)(void *)bdevsw[major(bdev)].d_strategy)(bp);
 
     if (IO_SATISFIED_BY_CACHE == strategy_ret) {
         /*

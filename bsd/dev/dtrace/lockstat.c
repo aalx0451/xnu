@@ -344,20 +344,20 @@ int _lockstat_open(dev_t dev, int flags, int devtype, struct proc *p)
  * actions.
  */
 static struct cdevsw lockstat_cdevsw = {
-    _lockstat_open,         /* open */
-    eno_opcl,               /* close */
-    eno_rdwrt,              /* read */
-    eno_rdwrt,              /* write */
-    eno_ioctl,              /* ioctl */
-    (stop_fcn_t *)nulldev,  /* stop */
-    (reset_fcn_t *)nulldev, /* reset */
-    NULL,                   /* tty's */
-    eno_select,             /* select */
-    eno_mmap,               /* mmap */
-    eno_strat,              /* strategy */
-    eno_getc,               /* getc */
-    eno_putc,               /* putc */
-    0                       /* type */
+    _lockstat_open,                 /* open */
+    eno_opcl,                       /* close */
+    eno_rdwrt,                      /* read */
+    eno_rdwrt,                      /* write */
+    eno_ioctl,                      /* ioctl */
+    (stop_fcn_t *)(void *)nulldev,  /* stop */
+    (reset_fcn_t *)(void *)nulldev, /* reset */
+    NULL,                           /* tty's */
+    eno_select,                     /* select */
+    eno_mmap,                       /* mmap */
+    eno_strat,                      /* strategy */
+    eno_getc,                       /* getc */
+    eno_putc,                       /* putc */
+    0                               /* type */
 };
 
 static int gLockstatInited = 0;

@@ -388,7 +388,7 @@ static load_return_t parse_machfile(struct vnode *vp, vm_map_t map, thread_t thr
     int error;
     int resid = 0;
     size_t mach_header_sz = sizeof(struct mach_header);
-    boolean_t abi64;
+    boolean_t abi64 __unused;
     boolean_t got_code_signatures = FALSE;
     int64_t slide = 0;
 

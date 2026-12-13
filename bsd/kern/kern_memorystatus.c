@@ -762,11 +762,11 @@ kern_return_t memorystatus_on_track_dirty(int pid, boolean_t track)
         return KERN_FAILURE;
     }
 
-    if (track & !(node->state & kProcessSupportsIdleExit)) {
+    if (track && !(node->state & kProcessSupportsIdleExit)) {
         node->state |= kProcessSupportsIdleExit;
         node->clean_time = mach_absolute_time() + memorystatus_idle_delay_time;
         ret = KERN_SUCCESS;
-    } else if (!track & (node->state & kProcessSupportsIdleExit)) {
+    } else if (!track && (node->state & kProcessSupportsIdleExit)) {
         node->state &= ~kProcessSupportsIdleExit;
         node->clean_time = 0;
         ret = KERN_SUCCESS;
@@ -917,7 +917,7 @@ static void memorystatus_thread(void *param __unused, wait_result_t wr __unused)
             proc_dirty_end(p);
             if (TRUE == kill) {
                 printf("memorystatus_thread: idle exiting pid %d [%s]\n", victim_pid,
-                       (p->p_comm ? p->p_comm : "(unknown)"));
+                       (p->p_comm[0] ? p->p_comm : "(unknown)"));
                 psignal(p, SIGKILL);
             }
             proc_rele(p);
@@ -1173,7 +1173,7 @@ int memorystatus_kill_top_proc(boolean_t any, uint32_t cause)
                     MEMORYSTATUS_DEBUG(1,
                                        "jetsam: suspending pid %d [%s] (active) for diagnosis - "
                                        "memory_status_level: %d\n",
-                                       aPid, (p->p_comm ? p->p_comm : "(unknown)"),
+                                       aPid, (p->p_comm[0] ? p->p_comm : "(unknown)"),
                                        memorystatus_level);
                     memorystatus_mark_pid_in_snapshot(aPid, kMemorystatusFlagsSuspForDiagnosis);
                     node->state |= kProcessSuspendedForDiag;
@@ -1190,7 +1190,7 @@ int memorystatus_kill_top_proc(boolean_t any, uint32_t cause)
                 {
                     printf("memorystatus: jetsam killing pid %d [%s] - "
                            "memorystatus_available_pages: %d\n",
-                           aPid, (p->p_comm ? p->p_comm : "(unknown)"),
+                           aPid, (p->p_comm[0] ? p->p_comm : "(unknown)"),
                            memorystatus_available_pages);
                     /* Shift queue, update stats */
                     memorystatus_move_node_to_exit_list(node);
@@ -1295,7 +1295,7 @@ static int memorystatus_kill_hiwat_proc(void)
                 {
                     printf("memorystatus: jetsam killing pid %d [%s] (highwater) - "
                            "memorystatus_available_pages: %d\n",
-                           aPid, (p->p_comm ? p->p_comm : "(unknown)"),
+                           aPid, (p->p_comm[0] ? p->p_comm : "(unknown)"),
                            memorystatus_available_pages);
                     /* Shift queue, update stats */
                     memorystatus_move_node_to_exit_list(node);
@@ -1484,8 +1484,8 @@ static int memorystatus_freeze_top_proc(boolean_t *memorystatus_freeze_swap_low)
                                "memorystatus_pages: %d, purgeable: %d, wired: %d, clean: %d, "
                                "dirty: %d, shared %d, free swap: %d\n",
                                (kr == KERN_SUCCESS) ? "SUCCEEDED" : "FAILED", aPid,
-                               (p->p_comm ? p->p_comm : "(unknown)"), memorystatus_available_pages,
-                               purgeable, wired, clean, dirty, shared,
+                               (p->p_comm[0] ? p->p_comm : "(unknown)"),
+                               memorystatus_available_pages, purgeable, wired, clean, dirty, shared,
                                default_pager_swap_pages_free());
 
             proc_rele(p);

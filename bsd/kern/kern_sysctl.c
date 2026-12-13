@@ -531,9 +531,9 @@ int __sysctl(proc_t p, struct __sysctl_args *uap, __unused int32_t *retval)
 /*
  * Attributes stored in the kernel.
  */
-__private_extern__ char corefilename[MAXPATHLEN + 1];
-__private_extern__ int do_coredump;
-__private_extern__ int sugid_coredump;
+extern __attribute__((visibility("hidden"))) char corefilename[MAXPATHLEN + 1];
+extern __attribute__((visibility("hidden"))) int do_coredump;
+extern __attribute__((visibility("hidden"))) int sugid_coredump;
 
 #if COUNT_SYSCALLS
 __private_extern__ int do_count_syscalls;

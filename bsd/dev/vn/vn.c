@@ -271,8 +271,8 @@ static int vnread_shadow(struct vn_softc *vn, struct uio *uio, int ioflag, vfs_c
     int error = 0;
     off_t offset;
     user_ssize_t resid;
-    off_t orig_offset;
-    user_ssize_t orig_resid;
+    off_t orig_offset __unused;
+    user_ssize_t orig_resid __unused;
 
     orig_resid = resid = uio_resid(uio);
     orig_offset = offset = uio_offset(uio);
@@ -450,7 +450,7 @@ static int vnread(dev_t dev, struct uio *uio, int ioflag)
     int error = 0;
     boolean_t funnel_state;
     off_t offset;
-    proc_t p;
+    proc_t p __unused;
     user_ssize_t resid;
     struct vn_softc *vn;
     int unit;
@@ -525,7 +525,7 @@ static int vnwrite(dev_t dev, struct uio *uio, int ioflag)
     int error;
     boolean_t funnel_state;
     off_t offset;
-    proc_t p;
+    proc_t p __unused;
     user_ssize_t resid;
     struct vn_softc *vn;
     int unit;

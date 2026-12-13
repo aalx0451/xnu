@@ -597,7 +597,7 @@ struct user64_extern_proc {
  */
 extern int nprocs, maxproc;          /* Current and max number of procs. */
 extern int maxprocperuid;            /* Current number of procs per uid */
-__private_extern__ int hard_maxproc; /* hard limit */
+extern __attribute__((visibility("hidden"))) int hard_maxproc; /* hard limit */
 extern unsigned int proc_shutdown_exitcount;
 
 #define PID_MAX 99999

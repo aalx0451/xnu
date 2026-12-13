@@ -121,7 +121,7 @@ __private_extern__ u_int32_t CountFilenameExtensionChars(const unsigned char *fi
     UniChar c;
     u_int32_t extChars; /* number of extension chars (excluding dot) */
     u_int16_t maxExtChars;
-    Boolean foundExtension;
+    Boolean foundExtension __unused;
 
     if (length < 3)
         return 0; /* "x.y" is smallest possible extension	*/
@@ -243,7 +243,7 @@ int32_t FastRelString(ConstStr255Param str1, ConstStr255Param str2)
     u_int16_t *compareTable;
     int32_t bestGuess;
     u_int8_t length, length2;
-    u_int8_t delta;
+    u_int8_t delta __unused;
 
     delta = 0;
     length = *(str1++);

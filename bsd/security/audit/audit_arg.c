@@ -656,7 +656,7 @@ void audit_arg_vnpath(struct kaudit_record *ar, struct vnode *vp, u_int64_t flag
     int len;
     char **pathp;
     struct vnode_au_info *vnp;
-    proc_t p;
+    proc_t p __unused;
     #if CONFIG_MACF
     char **vnode_mac_labelp;
     struct mac mac;

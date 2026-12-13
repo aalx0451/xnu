@@ -346,7 +346,7 @@ extern struct vnodeop_desc *vnodeop_descs[];
  * Crays, so if you decide to port this to such a serious machine,
  * you might want to consult Intrisics.h's XtOffset{,Of,To}.
  */
-#define VOPARG_OFFSET(p_type, field) ((int)(((char *)(&(((p_type)NULL)->field))) - ((char *)NULL)))
+#define VOPARG_OFFSET(p_type, field) ((int)__builtin_offsetof(__typeof__(*(p_type)0), field))
 #define VOPARG_OFFSETOF(s_type, field) VOPARG_OFFSET(s_type *, field)
 #define VOPARG_OFFSETTO(S_TYPE, S_OFFSET, STRUCT_P) ((S_TYPE)(((char *)(STRUCT_P)) + (S_OFFSET)))
 

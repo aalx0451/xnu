@@ -305,7 +305,7 @@ __private_extern__ void mcache_audit_free_verify_set(mcache_audit_t *, void *, s
 __private_extern__ char *mcache_dump_mca(mcache_audit_t *);
 __private_extern__ void mcache_audit_panic(mcache_audit_t *, void *, size_t, int64_t, int64_t);
 
-__private_extern__ mcache_t *mcache_audit_cache;
+extern __attribute__((visibility("hidden"))) mcache_t *mcache_audit_cache;
 
     #ifdef __cplusplus
 }

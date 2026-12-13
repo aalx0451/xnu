@@ -438,7 +438,7 @@ void socantrcvmore(struct socket *so)
 int sbwait(struct sockbuf *sb)
 {
     int error = 0;
-    uintptr_t lr_saved;
+    uintptr_t lr_saved __unused;
     struct socket *so = sb->sb_so;
     lck_mtx_t *mutex_held;
     struct timespec ts;

@@ -738,7 +738,7 @@ kauth_cred_t proc_ucred(proc_t p)
     return (p->p_ucred);
 }
 
-struct uthread *current_uthread()
+struct uthread *current_uthread(void)
 {
     thread_t th = current_thread();
 
@@ -2666,7 +2666,7 @@ pid_t proc_pgrpid(proc_t p)
     return p->p_pgrpid;
 }
 
-pid_t proc_selfpgrpid()
+pid_t proc_selfpgrpid(void)
 {
     return current_proc()->p_pgrpid;
 }

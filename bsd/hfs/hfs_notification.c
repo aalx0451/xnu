@@ -58,7 +58,7 @@ void hfs_generate_volume_notifications(struct hfsmount *hfsmp)
     u_int32_t freeblks, state = 999;
     char *volname = NULL;
 
-    if (hfsmp->vcbVN) {
+    if (hfsmp->vcbVN[0] != '\0') {
         if (strlen((char *)hfsmp->vcbVN) < 256) {
             volname = (char *)hfsmp->vcbVN;
         }

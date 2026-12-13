@@ -196,7 +196,7 @@ int bsdthread_create(__unused struct proc *p, struct bsdthread_create_args *uap,
     mach_vm_size_t th_allocsize = 0;
     mach_vm_size_t user_stacksize;
     mach_vm_size_t th_stacksize;
-    mach_vm_offset_t th_stackaddr;
+    mach_vm_offset_t th_stackaddr __unused;
     mach_vm_offset_t th_stack;
     mach_vm_offset_t th_pthread;
     mach_port_name_t th_thport;
@@ -1176,8 +1176,8 @@ int workq_open(struct proc *p, __unused struct workq_open_args *uap, __unused in
         TAILQ_INIT(&wq->wq_thrunlist);
         TAILQ_INIT(&wq->wq_thidlelist);
 
-        wq->wq_atimer_call =
-            thread_call_allocate((thread_call_func_t)workqueue_add_timer, (thread_call_param_t)wq);
+        wq->wq_atimer_call = thread_call_allocate((thread_call_func_t)(void *)workqueue_add_timer,
+                                                  (thread_call_param_t)wq);
 
         workqueue_lock_spin(p);
 
@@ -1875,9 +1875,9 @@ pick_up_work:
     }
     if (kdebug_enable) {
         int lpri = -1;
-        int laffinity = -1;
+        int laffinity __unused = -1;
         int first = -1;
-        uint32_t code = 0xefffd02c | DBG_FUNC_START;
+        uint32_t code __unused = 0xefffd02c | DBG_FUNC_START;
 
         for (n = 0; n < WORKQUEUE_NUMPRIOS; n++) {
             for (i = 0; i < wq->wq_affinity_max; i++) {

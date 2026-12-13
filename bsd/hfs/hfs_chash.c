@@ -86,7 +86,7 @@ lck_attr_t *chash_lck_attr;
 /*
  * Initialize cnode hash table.
  */
-__private_extern__ void hfs_chashinit()
+__private_extern__ void hfs_chashinit(void)
 {
     chash_lck_grp_attr = lck_grp_attr_alloc_init();
     chash_lck_grp = lck_grp_alloc_init("cnode_hash", chash_lck_grp_attr);

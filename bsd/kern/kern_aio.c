@@ -2061,12 +2061,12 @@ static int aio_validate(aio_workq_entry *entryp)
 
 } /* aio_validate */
 
-static int aio_increment_total_count()
+static int aio_increment_total_count(void)
 {
     return OSIncrementAtomic(&aio_anchor.aio_total_count);
 }
 
-static int aio_decrement_total_count()
+static int aio_decrement_total_count(void)
 {
     int old = OSDecrementAtomic(&aio_anchor.aio_total_count);
     if (old <= 0) {

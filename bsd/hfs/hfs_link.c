@@ -1225,7 +1225,7 @@ static int getfirstlink(struct hfsmount *hfsmp, cnid_t fileid, cnid_t *firstlink
     u_int8_t attrdata[FIRST_LINK_XATTR_REC_SIZE];
     HFSPlusAttrData *dataptr;
     int result;
-    u_int16_t datasize;
+    u_int16_t datasize __unused;
 
     if (hfsmp->hfs_attribute_cp == NULL) {
         return (EPERM);

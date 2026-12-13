@@ -133,7 +133,7 @@ void timeout(timeout_fcn_t fcn, void *param, int interval)
     uint64_t deadline;
 
     clock_interval_to_deadline(interval, NSEC_PER_SEC / hz, &deadline);
-    thread_call_func_delayed((thread_call_func_t)fcn, param, deadline);
+    thread_call_func_delayed((thread_call_func_t)(void *)fcn, param, deadline);
 }
 
 /*
@@ -141,7 +141,7 @@ void timeout(timeout_fcn_t fcn, void *param, int interval)
  */
 void untimeout(timeout_fcn_t fcn, void *param)
 {
-    thread_call_func_cancel((thread_call_func_t)fcn, param, FALSE);
+    thread_call_func_cancel((thread_call_func_t)(void *)fcn, param, FALSE);
 }
 
 /*
@@ -159,7 +159,7 @@ void bsd_timeout(timeout_fcn_t fcn, void *param, struct timespec *ts)
         nanoseconds_to_absolutetime((uint64_t)ts->tv_sec * NSEC_PER_SEC + ts->tv_nsec, &deadline);
         clock_absolutetime_interval_to_deadline(deadline, &deadline);
     }
-    thread_call_func_delayed((thread_call_func_t)fcn, param, deadline);
+    thread_call_func_delayed((thread_call_func_t)(void *)fcn, param, deadline);
 }
 
 /*
@@ -167,7 +167,7 @@ void bsd_timeout(timeout_fcn_t fcn, void *param, struct timespec *ts)
  */
 void bsd_untimeout(timeout_fcn_t fcn, void *param)
 {
-    thread_call_func_cancel((thread_call_func_t)fcn, param, FALSE);
+    thread_call_func_cancel((thread_call_func_t)(void *)fcn, param, FALSE);
 }
 
 /*

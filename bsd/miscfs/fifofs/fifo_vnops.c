@@ -84,7 +84,7 @@ extern int soo_select(struct fileproc *fp, int which, void *wql, vfs_context_t c
 
 int (**fifo_vnodeop_p)(void *);
 struct vnodeopv_entry_desc fifo_vnodeop_entries[] = {
-    {&vnop_default_desc, (VOPFUNC)vn_default_error},
+    {&vnop_default_desc, (VOPFUNC)(void *)vn_default_error},
     {&vnop_lookup_desc, (VOPFUNC)fifo_lookup},     /* lookup */
     {&vnop_create_desc, (VOPFUNC)err_create},      /* create */
     {&vnop_mknod_desc, (VOPFUNC)err_mknod},        /* mknod */
@@ -120,7 +120,7 @@ struct vnodeopv_entry_desc fifo_vnodeop_entries[] = {
     {&vnop_blktooff_desc, (VOPFUNC)err_blktooff},  /* blktooff */
     {&vnop_offtoblk_desc, (VOPFUNC)err_offtoblk},  /* offtoblk */
     {&vnop_blockmap_desc, (VOPFUNC)err_blockmap},  /* blockmap */
-    {(struct vnodeop_desc *)NULL, (int (*)())NULL}};
+    {(struct vnodeop_desc *)NULL, (int (*)(void *))NULL}};
 struct vnodeopv_desc fifo_vnodeop_opv_desc = {&fifo_vnodeop_p, fifo_vnodeop_entries};
 
 /*

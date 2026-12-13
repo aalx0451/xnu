@@ -183,7 +183,7 @@ static void profile_fire(void *arg)
 {
     profile_probe_percpu_t *pcpu = arg;
     profile_probe_t *prof = pcpu->profc_probe;
-    hrtime_t late;
+    hrtime_t late __unused;
 
     late = dtrace_gethrtime() - pcpu->profc_expected;
     pcpu->profc_expected += pcpu->profc_interval;
@@ -784,20 +784,20 @@ int _profile_open(dev_t dev, int flags, int devtype, struct proc *p)
  * actions.
  */
 static struct cdevsw profile_cdevsw = {
-    _profile_open,          /* open */
-    eno_opcl,               /* close */
-    eno_rdwrt,              /* read */
-    eno_rdwrt,              /* write */
-    eno_ioctl,              /* ioctl */
-    (stop_fcn_t *)nulldev,  /* stop */
-    (reset_fcn_t *)nulldev, /* reset */
-    NULL,                   /* tty's */
-    eno_select,             /* select */
-    eno_mmap,               /* mmap */
-    eno_strat,              /* strategy */
-    eno_getc,               /* getc */
-    eno_putc,               /* putc */
-    0                       /* type */
+    _profile_open,                  /* open */
+    eno_opcl,                       /* close */
+    eno_rdwrt,                      /* read */
+    eno_rdwrt,                      /* write */
+    eno_ioctl,                      /* ioctl */
+    (stop_fcn_t *)(void *)nulldev,  /* stop */
+    (reset_fcn_t *)(void *)nulldev, /* reset */
+    NULL,                           /* tty's */
+    eno_select,                     /* select */
+    eno_mmap,                       /* mmap */
+    eno_strat,                      /* strategy */
+    eno_getc,                       /* getc */
+    eno_putc,                       /* putc */
+    0                               /* type */
 };
 
 static int gProfileInited = 0;

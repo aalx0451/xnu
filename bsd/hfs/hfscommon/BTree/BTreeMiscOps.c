@@ -558,7 +558,7 @@ OSStatus TrySimpleReplace(BTreeControlBlockPtr btreePtr, NodeDescPtr nodePtr,
     u_int16_t index;
     u_int16_t keySize;
     Boolean foundIt;
-    Boolean didItFit;
+    Boolean didItFit __unused;
 
     *recordInserted = false; // we'll assume this won't work...
 

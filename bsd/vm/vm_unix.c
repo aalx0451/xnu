@@ -145,7 +145,7 @@ static int shared_region_unnest_log_count = 0;
 void log_unnest_badness(vm_map_t m, vm_map_offset_t s, vm_map_offset_t e)
 {
     struct timeval tv;
-    const char *pcommstr;
+    const char *pcommstr __unused;
 
     if (shared_region_unnest_logging == 0)
         return;

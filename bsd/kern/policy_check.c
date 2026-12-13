@@ -33,8 +33,8 @@ int get_thread_lock_count(thread_t th); /* forced forward */
 
 static int policy_flags = 0;
 
-#define CHECK_SET_INT_HOOK(x) .mpo_##x = (mpo_##x##_t *)common_int_hook,
-#define CHECK_SET_VOID_HOOK(x) .mpo_##x = (mpo_##x##_t *)common_void_hook,
+#define CHECK_SET_INT_HOOK(x) .mpo_##x = (mpo_##x##_t *)(void *)common_int_hook,
+#define CHECK_SET_VOID_HOOK(x) .mpo_##x = (mpo_##x##_t *)(void *)common_void_hook,
 
 /*
  * Init; currently, we only print our arrival notice.

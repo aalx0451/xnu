@@ -321,7 +321,7 @@ int bsd_hostname(char *buf, int bufsize, int *len)
 void devsw_lock(dev_t dev, int mode)
 {
     devsw_lock_t newlock, tmplock;
-    int res;
+    int res __unused;
 
     assert(0 <= major(dev) && major(dev) < nchrdev);
     assert(mode == S_IFCHR || mode == S_IFBLK);
@@ -374,7 +374,7 @@ void devsw_unlock(dev_t dev, int mode)
     FREE(tmplock, M_TEMP);
 }
 
-void devsw_init()
+void devsw_init(void)
 {
     devsw_lock_grp = lck_grp_alloc_init("devsw", NULL);
     assert(devsw_lock_grp != NULL);

@@ -662,7 +662,7 @@ struct pr_usrreqs uipc_usrreqs = {
 int uipc_ctloutput(struct socket *so, struct sockopt *sopt)
 {
     struct unpcb *unp = sotounpcb(so);
-    int error;
+    int error = 0;
 
     switch (sopt->sopt_dir) {
     case SOPT_GET:

@@ -327,7 +327,7 @@ static void fasttrap_pid_cleanup_cb(void *ignored, void *ignored2)
     dtrace_provider_id_t provid;
     unsigned int i, later = 0;
 
-    static volatile int in = 0;
+    static volatile int in __unused = 0;
     ASSERT(in == 0);
     in = 1;
 
@@ -2513,20 +2513,20 @@ static int gFasttrapInited = 0;
  */
 
 static struct cdevsw fasttrap_cdevsw = {
-    _fasttrap_open,         /* open */
-    eno_opcl,               /* close */
-    eno_rdwrt,              /* read */
-    eno_rdwrt,              /* write */
-    _fasttrap_ioctl,        /* ioctl */
-    (stop_fcn_t *)nulldev,  /* stop */
-    (reset_fcn_t *)nulldev, /* reset */
-    NULL,                   /* tty's */
-    eno_select,             /* select */
-    eno_mmap,               /* mmap */
-    eno_strat,              /* strategy */
-    eno_getc,               /* getc */
-    eno_putc,               /* putc */
-    0                       /* type */
+    _fasttrap_open,                 /* open */
+    eno_opcl,                       /* close */
+    eno_rdwrt,                      /* read */
+    eno_rdwrt,                      /* write */
+    _fasttrap_ioctl,                /* ioctl */
+    (stop_fcn_t *)(void *)nulldev,  /* stop */
+    (reset_fcn_t *)(void *)nulldev, /* reset */
+    NULL,                           /* tty's */
+    eno_select,                     /* select */
+    eno_mmap,                       /* mmap */
+    eno_strat,                      /* strategy */
+    eno_getc,                       /* getc */
+    eno_putc,                       /* putc */
+    0                               /* type */
 };
 
 void fasttrap_init(void);

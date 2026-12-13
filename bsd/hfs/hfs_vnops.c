@@ -4832,7 +4832,7 @@ struct vnop_pathconf_args /* {
 int hfs_update(struct vnode *vp, __unused int waitfor)
 {
     struct cnode *cp = VTOC(vp);
-    struct proc *p;
+    struct proc *p __unused;
     struct cat_fork *dataforkp = NULL;
     struct cat_fork *rsrcforkp = NULL;
     struct cat_fork datafork;
@@ -4987,7 +4987,7 @@ int hfs_makenode(struct vnode *dvp, struct vnode **vpp, struct componentname *cn
     int mode;
     int newvnode_flags = 0;
     u_int32_t gnv_flags = 0;
-    int protectable_target = 0;
+    int protectable_target __unused = 0;
 
 #if CONFIG_PROTECT
     struct cprotect *entry = NULL;
@@ -5849,7 +5849,7 @@ static int hfs_readonly_op(__unused void *ap)
  */
 
 struct vnodeopv_entry_desc hfs_standard_vnodeop_entries[] = {
-    {&vnop_default_desc, (VOPFUNC)vn_default_error},
+    {&vnop_default_desc, (VOPFUNC)(void *)vn_default_error},
     {&vnop_lookup_desc, (VOPFUNC)hfs_vnop_lookup},           /* lookup */
     {&vnop_create_desc, (VOPFUNC)hfs_readonly_op},           /* create (READONLY) */
     {&vnop_mknod_desc, (VOPFUNC)hfs_readonly_op},            /* mknod (READONLY) */
@@ -5908,7 +5908,7 @@ struct vnodeopv_desc hfs_std_vnodeop_opv_desc = {&hfs_std_vnodeop_p, hfs_standar
 
 /* VNOP table for HFS+ */
 struct vnodeopv_entry_desc hfs_vnodeop_entries[] = {
-    {&vnop_default_desc, (VOPFUNC)vn_default_error},
+    {&vnop_default_desc, (VOPFUNC)(void *)vn_default_error},
     {&vnop_lookup_desc, (VOPFUNC)hfs_vnop_lookup},           /* lookup */
     {&vnop_create_desc, (VOPFUNC)hfs_vnop_create},           /* create */
     {&vnop_mknod_desc, (VOPFUNC)hfs_vnop_mknod},             /* mknod */
@@ -5968,7 +5968,7 @@ struct vnodeopv_desc hfs_vnodeop_opv_desc = {&hfs_vnodeop_p, hfs_vnodeop_entries
 /* Spec Op vnop table for HFS+ */
 int (**hfs_specop_p)(void *);
 struct vnodeopv_entry_desc hfs_specop_entries[] = {
-    {&vnop_default_desc, (VOPFUNC)vn_default_error},
+    {&vnop_default_desc, (VOPFUNC)(void *)vn_default_error},
     {&vnop_lookup_desc, (VOPFUNC)spec_lookup},         /* lookup */
     {&vnop_create_desc, (VOPFUNC)spec_create},         /* create */
     {&vnop_mknod_desc, (VOPFUNC)spec_mknod},           /* mknod */
@@ -6009,7 +6009,7 @@ struct vnodeopv_desc hfs_specop_opv_desc = {&hfs_specop_p, hfs_specop_entries};
 /* HFS+ FIFO VNOP table  */
 int (**hfs_fifoop_p)(void *);
 struct vnodeopv_entry_desc hfs_fifoop_entries[] = {
-    {&vnop_default_desc, (VOPFUNC)vn_default_error},
+    {&vnop_default_desc, (VOPFUNC)(void *)vn_default_error},
     {&vnop_lookup_desc, (VOPFUNC)fifo_lookup},         /* lookup */
     {&vnop_create_desc, (VOPFUNC)fifo_create},         /* create */
     {&vnop_mknod_desc, (VOPFUNC)fifo_mknod},           /* mknod */

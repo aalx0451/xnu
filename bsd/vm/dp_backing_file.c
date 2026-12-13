@@ -108,7 +108,7 @@ int macx_backing_store_recovery(struct macx_backing_store_recovery_args *args)
     int pid = args->pid;
     int error;
     struct proc *p = current_proc();
-    boolean_t funnel_state;
+    boolean_t funnel_state __unused;
 
     funnel_state = thread_funnel_set(kernel_flock, TRUE);
     if ((error = suser(kauth_cred_get(), 0)))
@@ -139,7 +139,7 @@ int macx_backing_store_suspend(struct macx_backing_store_suspend_args *args)
 {
     boolean_t suspend = args->suspend;
     int error;
-    boolean_t funnel_state;
+    boolean_t funnel_state __unused;
 
     funnel_state = thread_funnel_set(kernel_flock, TRUE);
     if ((error = suser(kauth_cred_get(), 0)))
@@ -217,7 +217,7 @@ int macx_swapon(struct macx_swapon_args *args)
     mach_port_t backing_store;
     memory_object_default_t default_pager;
     int i;
-    boolean_t funnel_state;
+    boolean_t funnel_state __unused;
     off_t file_size;
     vfs_context_t ctx = vfs_context_current();
     struct proc *p = current_proc();
@@ -403,9 +403,9 @@ int macx_swapoff(struct macx_swapoff_args *args)
     struct proc *p = current_proc();
     int i;
     int error;
-    boolean_t funnel_state;
+    boolean_t funnel_state __unused;
     vfs_context_t ctx = vfs_context_current();
-    struct uthread *ut;
+    struct uthread *ut __unused;
     int orig_iopol_disk;
 
     AUDIT_MACH_SYSCALL_ENTER(AUE_SWAPOFF);

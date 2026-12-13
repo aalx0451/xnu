@@ -1483,7 +1483,7 @@ static int devfs_update(struct vnode *vp, struct timeval *access, struct timeval
 /* The following ops are used by directories and symlinks */
 int (**devfs_vnodeop_p)(void *);
 static struct vnodeopv_entry_desc devfs_vnodeop_entries[] = {
-    {&vnop_default_desc, (VOPFUNC)vn_default_error},
+    {&vnop_default_desc, (VOPFUNC)(void *)vn_default_error},
     {&vnop_lookup_desc, (VOPFUNC)devfs_lookup},         /* lookup */
     {&vnop_create_desc, (VOPFUNC)err_create},           /* create */
     {&vnop_whiteout_desc, (VOPFUNC)err_whiteout},       /* whiteout */
@@ -1522,13 +1522,13 @@ static struct vnodeopv_entry_desc devfs_vnodeop_entries[] = {
 #if CONFIG_MACF
     {&vnop_setlabel_desc, (VOPFUNC)devfs_setlabel}, /* setlabel */
 #endif
-    {(struct vnodeop_desc *)NULL, (int (*)())NULL}};
+    {(struct vnodeop_desc *)NULL, (int (*)(void *))NULL}};
 struct vnodeopv_desc devfs_vnodeop_opv_desc = {&devfs_vnodeop_p, devfs_vnodeop_entries};
 
 /* The following ops are used by the device nodes */
 int (**devfs_spec_vnodeop_p)(void *);
 static struct vnodeopv_entry_desc devfs_spec_vnodeop_entries[] = {
-    {&vnop_default_desc, (VOPFUNC)vn_default_error},
+    {&vnop_default_desc, (VOPFUNC)(void *)vn_default_error},
     {&vnop_lookup_desc, (VOPFUNC)spec_lookup},       /* lookup */
     {&vnop_create_desc, (VOPFUNC)spec_create},       /* create */
     {&vnop_mknod_desc, (VOPFUNC)spec_mknod},         /* mknod */
@@ -1566,14 +1566,14 @@ static struct vnodeopv_entry_desc devfs_spec_vnodeop_entries[] = {
 #if CONFIG_MACF
     {&vnop_setlabel_desc, (VOPFUNC)devfs_setlabel}, /* setlabel */
 #endif
-    {(struct vnodeop_desc *)NULL, (int (*)())NULL}};
+    {(struct vnodeop_desc *)NULL, (int (*)(void *))NULL}};
 struct vnodeopv_desc devfs_spec_vnodeop_opv_desc = {&devfs_spec_vnodeop_p,
                                                     devfs_spec_vnodeop_entries};
 
 #if FDESC
 int (**devfs_devfd_vnodeop_p)(void *);
 static struct vnodeopv_entry_desc devfs_devfd_vnodeop_entries[] = {
-    {&vnop_default_desc, (VOPFUNC)vn_default_error},
+    {&vnop_default_desc, (VOPFUNC)(void *)vn_default_error},
     {&vnop_lookup_desc, (VOPFUNC)devfs_devfd_lookup},   /* lookup */
     {&vnop_open_desc, (VOPFUNC)nop_open},               /* open */
     {&vnop_close_desc, (VOPFUNC)devfs_close},           /* close */
@@ -1588,7 +1588,7 @@ static struct vnodeopv_entry_desc devfs_devfd_vnodeop_entries[] = {
     #if CONFIG_MACF
     {&vnop_setlabel_desc, (VOPFUNC)devfs_setlabel}, /* setlabel */
     #endif
-    {(struct vnodeop_desc *)NULL, (int (*)())NULL}};
+    {(struct vnodeop_desc *)NULL, (int (*)(void *))NULL}};
 struct vnodeopv_desc devfs_devfd_vnodeop_opv_desc = {&devfs_devfd_vnodeop_p,
                                                      devfs_devfd_vnodeop_entries};
 #endif /* FDESC */

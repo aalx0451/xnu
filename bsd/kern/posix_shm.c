@@ -947,7 +947,7 @@ int shm_unlink(__unused proc_t p, struct shm_unlink_args *uap, __unused int32_t 
     char *nameptr;
     char *cp;
     size_t pathlen, plen;
-    int incache = 0;
+    int incache __unused = 0;
     struct pshmcache *pcache = PSHMCACHE_NULL;
     struct pshmobj *pshmobj, *pshmobj_next;
 

@@ -1436,7 +1436,7 @@ static int cat_update_internal(struct hfsmount *hfsmp, int update_hardlink, stru
     FCB *fcb;
     BTreeIterator *iterator;
     struct update_state state;
-    int std_hfs;
+    int std_hfs __unused;
     int result;
 
     fcb = hfsmp->hfs_catalog_cp->c_datafork;

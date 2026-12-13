@@ -1855,7 +1855,7 @@ int proc_dirtycontrol(int pid, int flavor, uint64_t arg, int32_t *retval)
             if (pcontrol && !(target_p->p_dirty & flag)) {
                 target_p->p_dirty |= flag;
             } else if ((pcontrol == 0) && (target_p->p_dirty & flag)) {
-                if ((flag == P_DIRTY_SHUTDOWN) && (!target_p->p_dirty & P_DIRTY)) {
+                if ((flag == P_DIRTY_SHUTDOWN) && !(target_p->p_dirty & P_DIRTY)) {
                     /* Clearing the dirty shutdown flag, and the process is otherwise clean - kill */
                     target_p->p_dirty |= P_DIRTY_TERMINATED;
                     kill = true;

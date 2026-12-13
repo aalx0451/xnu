@@ -425,7 +425,7 @@ void bufattr_setcpoff(__unused bufattr_t bap, __unused uint64_t foffset)
 }
 #endif /* CONFIG_PROTECT */
 
-bufattr_t bufattr_alloc()
+bufattr_t bufattr_alloc(void)
 {
     bufattr_t bap;
     MALLOC(bap, bufattr_t, sizeof(struct bufattr), M_TEMP, M_WAITOK);

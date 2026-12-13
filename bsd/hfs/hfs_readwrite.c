@@ -116,7 +116,7 @@ int hfs_vnop_read(struct vnop_read_args *ap)
     struct filefork *fp;
     struct hfsmount *hfsmp;
     off_t filesize;
-    off_t filebytes;
+    off_t filebytes __unused;
     off_t start_resid = uio_resid(uio);
     off_t offset = uio_offset(uio);
     int retval = 0;

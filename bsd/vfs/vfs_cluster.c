@@ -1629,7 +1629,7 @@ static int cluster_io(vnode_t vp, upl_t upl, vm_offset_t upl_offset, off_t f_off
                 wakeup((caddr_t)&iostate->io_wanted);
         }
         if (flags & CL_COMMIT) {
-            int upl_flags;
+            int upl_flags __unused;
 
             pg_offset = upl_offset & PAGE_MASK;
             abort_size = (upl_end_offset - upl_offset + PAGE_MASK) & ~PAGE_MASK;
@@ -2730,7 +2730,7 @@ static int cluster_write_copy(vnode_t vp, struct uio *uio, u_int32_t io_req_size
     vm_offset_t upl_offset = 0;
     vm_size_t upl_size;
     off_t upl_f_offset;
-    int pages_in_upl;
+    int pages_in_upl __unused;
     int start_offset;
     int xfer_resid;
     int io_size;

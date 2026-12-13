@@ -2531,7 +2531,7 @@ static int getfsstat64_callback(mount_t mp, void *arg)
 int getfsstat64(__unused proc_t p, struct getfsstat64_args *uap, int *retval)
 {
     user_addr_t sfsp;
-    int count, maxcount;
+    int count __unused, maxcount;
     struct getfsstat_struct fst;
 
     maxcount = uap->bufsize / sizeof(struct statfs64);
@@ -6251,7 +6251,7 @@ static int mkdir1(vfs_context_t ctx, user_addr_t path, struct vnode_attr *vap)
     vnode_t vp, dvp;
     int error;
     int update_flags = 0;
-    int batched;
+    int batched __unused;
     struct nameidata nd;
 
     AUDIT_ARG(mode, vap->va_mode);
@@ -8205,7 +8205,7 @@ static int fsctl_internal(proc_t p, vnode_t *arg_vp, u_long cmd, user_addr_t uda
     } else if (IOCBASECMD(cmd) == FSCTL_TRACKED_HANDLER_GET) {
         error = process_namespace_fsctl(NSPACE_HANDLER_TRACK, is64bit, size, data);
     } else if (IOCBASECMD(cmd) == FSCTL_NAMESPACE_HANDLER_UPDATE) {
-        uint32_t token, val;
+        uint32_t token, val __unused;
         int i;
 
         if ((error = suser(kauth_cred_get(), &(p->p_acflag)))) {

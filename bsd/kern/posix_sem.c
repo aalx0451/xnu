@@ -641,7 +641,7 @@ int sem_unlink(__unused proc_t p, struct sem_unlink_args *uap, __unused int32_t 
     char *nameptr;
     char *cp;
     size_t pathlen, plen;
-    int incache = 0;
+    int incache __unused = 0;
     struct psemcache *pcache = PSEMCACHE_NULL;
 
     pinfo = PSEMINFO_NULL;

@@ -2804,7 +2804,7 @@ errno_t VNOP_LOOKUP(vnode_t dvp, vnode_t *vpp, struct componentname *cnp, vfs_co
 {
     int _err;
     struct vnop_lookup_args a;
-    vnode_t vp;
+    vnode_t vp __unused;
 #if CONFIG_VFS_FUNNEL
     int thread_safe;
     int funnel_state = 0;

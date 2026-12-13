@@ -102,7 +102,7 @@ __private_extern__ d_read_t ptsread;
 __private_extern__ d_write_t ptswrite;
 __private_extern__ d_ioctl_t ptyioctl;
 __private_extern__ d_stop_t ptsstop;
-__private_extern__ d_devtotty_t ptydevtotty;
+extern __attribute__((visibility("hidden"))) d_devtotty_t ptydevtotty;
 __private_extern__ d_open_t ptcopen;
 __private_extern__ d_close_t ptcclose;
 __private_extern__ d_read_t ptcread;

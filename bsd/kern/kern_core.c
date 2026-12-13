@@ -206,7 +206,7 @@ int coredump(proc_t core_proc)
     mach_vm_size_t vmsize;
     vm_prot_t prot;
     vm_prot_t maxprot;
-    vm_inherit_t inherit;
+    vm_inherit_t inherit __unused;
     int error1 = 0;
     char stack_name[MAXCOMLEN + 6];
     char *alloced_name = NULL;

@@ -692,7 +692,7 @@ static void audit_session_remove(au_sentry_t *se)
  */
 static void audit_ref_session(au_sentry_t *se)
 {
-    long old_val;
+    long old_val __unused;
 
     if (se == NULL || se == &audit_default_se)
         return;
@@ -726,7 +726,7 @@ static void audit_unref_session(au_sentry_t *se)
  */
 static void audit_inc_procount(au_sentry_t *se)
 {
-    long old_val;
+    long old_val __unused;
 
     if (se == NULL || se == &audit_default_se)
         return;

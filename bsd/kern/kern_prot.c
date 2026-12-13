@@ -939,7 +939,7 @@ int setreuid(proc_t p, struct setreuid_args *uap, __unused int32_t *retval)
 	 */
     for (;;) {
         uid_t new_euid;
-        uid_t new_ruid;
+        uid_t new_ruid __unused;
         uid_t svuid = KAUTH_UID_NONE;
 
         new_euid = my_pcred->cr_uid;
@@ -1282,7 +1282,7 @@ int setregid(proc_t p, struct setregid_args *uap, __unused int32_t *retval)
     /* get current credential and take a reference while we muck with it */
     for (;;) {
         uid_t new_egid = my_pcred->cr_gid;
-        uid_t new_rgid = my_pcred->cr_rgid;
+        uid_t new_rgid __unused = my_pcred->cr_rgid;
         uid_t svgid = KAUTH_UID_NONE;
 
         /* 

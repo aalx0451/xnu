@@ -187,7 +187,7 @@ static int hfs_cnode_teardown(struct vnode *vp, vfs_context_t ctx, int reclaim)
     cat_cookie_t cookie;
     int cat_reserve = 0;
     int lockflags;
-    int ea_error = 0;
+    int ea_error __unused = 0;
 
     v_type = vnode_vtype(vp);
     cp = VTOC(vp);
@@ -835,8 +835,8 @@ int hfs_vnop_reclaim(struct vnop_reclaim_args *ap)
     struct hfsmount *hfsmp = VTOHFS(vp);
     vfs_context_t ctx = ap->a_context;
     int reclaim_cnode = 0;
-    int err = 0;
-    enum vtype v_type;
+    int err __unused = 0;
+    enum vtype v_type __unused;
 
     v_type = vnode_vtype(vp);
     cp = VTOC(vp);

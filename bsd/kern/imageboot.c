@@ -197,7 +197,7 @@ __private_extern__ int imageboot_mount_image(const char *root_path, int height)
     return 0;
 }
 
-static boolean_t imageboot_setup_new()
+static boolean_t imageboot_setup_new(void)
 {
     int error;
     char *root_path = NULL;
@@ -238,7 +238,7 @@ out:
     return done;
 }
 
-__private_extern__ void imageboot_setup()
+__private_extern__ void imageboot_setup(void)
 {
     int error = 0;
     char *root_path = NULL;

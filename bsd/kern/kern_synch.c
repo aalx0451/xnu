@@ -175,7 +175,8 @@ static int _sleep(caddr_t chan, int pri, const char *wmsg, u_int64_t abstime,
     ut->uu_wchan = chan;
     ut->uu_wmesg = wmsg ? wmsg : "unknown";
 
-    if (mtx != NULL && chan != NULL && (thread_continue_t)continuation == THREAD_CONTINUE_NULL) {
+    if (mtx != NULL && chan != NULL &&
+        (thread_continue_t)(void *)continuation == THREAD_CONTINUE_NULL) {
         int flags;
 
         if (dropmutex)
@@ -230,7 +231,7 @@ static int _sleep(caddr_t chan, int pri, const char *wmsg, u_int64_t abstime,
         }
 
     block:
-        if ((thread_continue_t)continuation != THREAD_CONTINUE_NULL) {
+        if ((thread_continue_t)(void *)continuation != THREAD_CONTINUE_NULL) {
             ut->uu_continuation = continuation;
             ut->uu_pri = pri;
             ut->uu_timo = abstime ? 1 : 0;

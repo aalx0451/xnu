@@ -2061,7 +2061,7 @@ static OSErr BlockAllocateKnown(ExtendedVCB *vcb, u_int32_t maxBlocks, u_int32_t
 
 OSErr BlockMarkAllocated(ExtendedVCB *vcb, u_int32_t startingBlock, register u_int32_t numBlocks)
 {
-    struct hfsmount *hfsmp;
+    struct hfsmount *hfsmp __unused;
 
     hfsmp = VCBTOHFS(vcb);
 #if CONFIG_HFS_ALLOC_RBTREE
@@ -2384,7 +2384,7 @@ static OSErr BlockMarkAllocatedRBTree(ExtendedVCB *vcb, u_int32_t startingBlock,
  */
 OSErr BlockMarkFree(ExtendedVCB *vcb, u_int32_t startingBlock, register u_int32_t numBlocks)
 {
-    struct hfsmount *hfsmp;
+    struct hfsmount *hfsmp __unused;
     hfsmp = VCBTOHFS(vcb);
 #if CONFIG_HFS_ALLOC_RBTREE
     if (hfs_isrbtree_active(hfsmp)) {
@@ -3780,7 +3780,7 @@ int hfs_isallocated_scan(struct hfsmount *hfsmp, u_int32_t startingBlock, u_int3
     u_int32_t numBits;      // Number of bits in word to allocate
     u_int32_t bitsPerBlock;
     uintptr_t blockRef;
-    u_int32_t wordsPerBlock;
+    u_int32_t wordsPerBlock __unused;
     u_int32_t numBlocks = 1;
     u_int32_t *buffer = NULL;
 

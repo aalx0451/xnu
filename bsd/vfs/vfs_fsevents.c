@@ -188,7 +188,7 @@ static int is_ignored_directory(const char *path)
         return 0;
     }
 
-    #define IS_TLD(x) strnstr((char *)path, x, MAXPATHLEN)
+    #define IS_TLD(x) strnstr((char *)(uintptr_t)path, x, MAXPATHLEN)
     if (IS_TLD("/.Spotlight-V100/") || IS_TLD("/.MobileBackups/") || IS_TLD("/Backups.backupdb/")) {
         return 1;
     }
@@ -357,7 +357,7 @@ int add_fsevent(int type, vfs_context_t ctx, ...)
     kfs_event *kfse, *kfse_dest = NULL, *cur;
     fs_event_watcher *watcher;
     va_list ap;
-    int error = 0, did_alloc = 0;
+    int error = 0, did_alloc __unused = 0;
     dev_t dev = 0;
     uint64_t now, elapsed;
     char *pathbuff = NULL;
@@ -1425,7 +1425,7 @@ restart_watch:
         if (watcher->event_list[kfse->type] == FSE_REPORT &&
             watcher_cares_about_dev(watcher, kfse->dev)) {
 
-            if (!(watcher->flags & WATCHER_APPLE_SYSTEM_SERVICE) &
+            if (!(watcher->flags & WATCHER_APPLE_SYSTEM_SERVICE) &&
                 is_ignored_directory(kfse->str)) {
                 // If this is not an Apple System Service, skip specified directories
                 // radar://12034844
@@ -2150,20 +2150,20 @@ static void fsevents_wakeup(fs_event_watcher *watcher)
  * actions.
  */
 static struct cdevsw fsevents_cdevsw = {
-    fseventsopen,            /* open */
-    fseventsclose,           /* close */
-    fseventsread,            /* read */
-    fseventswrite,           /* write */
-    fseventsioctl,           /* ioctl */
-    (stop_fcn_t *)&nulldev,  /* stop */
-    (reset_fcn_t *)&nulldev, /* reset */
-    NULL,                    /* tty's */
-    eno_select,              /* select */
-    eno_mmap,                /* mmap */
-    eno_strat,               /* strategy */
-    eno_getc,                /* getc */
-    eno_putc,                /* putc */
-    0                        /* type */
+    fseventsopen,                    /* open */
+    fseventsclose,                   /* close */
+    fseventsread,                    /* read */
+    fseventswrite,                   /* write */
+    fseventsioctl,                   /* ioctl */
+    (stop_fcn_t *)(void *)&nulldev,  /* stop */
+    (reset_fcn_t *)(void *)&nulldev, /* reset */
+    NULL,                            /* tty's */
+    eno_select,                      /* select */
+    eno_mmap,                        /* mmap */
+    eno_strat,                       /* strategy */
+    eno_getc,                        /* getc */
+    eno_putc,                        /* putc */
+    0                                /* type */
 };
 
 /*

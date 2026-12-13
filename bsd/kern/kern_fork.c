@@ -1097,7 +1097,8 @@ proc_t forkproc(proc_t parent_proc)
     }
 
     /* allocate a callout for use by interval timers */
-    child_proc->p_rcall = thread_call_allocate((thread_call_func_t)realitexpire, child_proc);
+    child_proc->p_rcall =
+        thread_call_allocate((thread_call_func_t)(void *)realitexpire, child_proc);
     if (child_proc->p_rcall == NULL) {
         FREE_ZONE(child_proc->p_sigacts, sizeof *child_proc->p_sigacts, M_SIGACTS);
         FREE_ZONE(child_proc->p_stats, sizeof *child_proc->p_stats, M_PSTATS);

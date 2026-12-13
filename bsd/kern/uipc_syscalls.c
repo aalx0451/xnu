@@ -186,7 +186,7 @@ int socket(struct proc *p, struct socket_args *uap, int32_t *retval)
         fp_free(p, fd, fp);
     } else {
         thread_t thread;
-        struct uthread *ut;
+        struct uthread *ut __unused;
 
         thread = current_thread();
         ut = get_bsdthread_info(thread);

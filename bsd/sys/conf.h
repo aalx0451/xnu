@@ -136,16 +136,16 @@ __END_DECLS
  * Versions of enodev() pointer, cast to appropriate function type. For use
  * in empty devsw slots.
  */
-        #define eno_opcl ((open_close_fcn_t *)&enodev)
-        #define eno_strat ((strategy_fcn_t *)&enodev_strat)
-        #define eno_ioctl ((ioctl_fcn_t *)&enodev)
-        #define eno_dump ((dump_fcn_t *)&enodev)
-        #define eno_psize ((psize_fcn_t *)&enodev)
-        #define eno_rdwrt ((read_write_fcn_t *)&enodev)
-        #define eno_stop ((stop_fcn_t *)&enodev)
-        #define eno_reset ((reset_fcn_t *)&enodev)
-        #define eno_mmap ((mmap_fcn_t *)&enodev)
-        #define eno_select ((select_fcn_t *)&enodev)
+        #define eno_opcl ((open_close_fcn_t *)(void *)&enodev)
+        #define eno_strat ((strategy_fcn_t *)(void *)&enodev_strat)
+        #define eno_ioctl ((ioctl_fcn_t *)(void *)&enodev)
+        #define eno_dump ((dump_fcn_t *)(void *)&enodev)
+        #define eno_psize ((psize_fcn_t *)(void *)&enodev)
+        #define eno_rdwrt ((read_write_fcn_t *)(void *)&enodev)
+        #define eno_stop ((stop_fcn_t *)(void *)&enodev)
+        #define eno_reset ((reset_fcn_t *)(void *)&enodev)
+        #define eno_mmap ((mmap_fcn_t *)(void *)&enodev)
+        #define eno_select ((select_fcn_t *)(void *)&enodev)
 
         /* For source backward compatibility only! */
         #define eno_getc ((void *)&enodev)
@@ -219,11 +219,11 @@ typedef struct devsw_lock {
  * Contents of empty cdevsw slot.
  */
 
-        #define NO_CDEVICE                                  \
-            {eno_opcl,  eno_opcl,  eno_rdwrt,               \
-             eno_rdwrt, eno_ioctl, eno_stop,                \
-             eno_reset, 0,         (select_fcn_t *)seltrue, \
-             eno_mmap,  eno_strat, eno_getc,                \
+        #define NO_CDEVICE                                          \
+            {eno_opcl,  eno_opcl,  eno_rdwrt,                       \
+             eno_rdwrt, eno_ioctl, eno_stop,                        \
+             eno_reset, 0,         (select_fcn_t *)(void *)seltrue, \
+             eno_mmap,  eno_strat, eno_getc,                        \
              eno_putc,  0}
 
     #endif /* KERNEL */

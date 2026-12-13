@@ -43,6 +43,7 @@
         #include <sys/time.h>
         #include <sys/proc.h>
 
+        #undef TARGET_OS_MAC
         #define TARGET_OS_MAC 0
         #define TARGET_OS_WIN32 0
         #define TARGET_OS_UNIX 0

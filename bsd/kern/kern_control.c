@@ -902,7 +902,7 @@ errno_t ctl_name_by_id(u_int32_t id, char *out_name, size_t maxsize)
             break;
     }
 
-    if (kctl && kctl->name) {
+    if (kctl) {
         if (maxsize > MAX_KCTL_NAME)
             maxsize = MAX_KCTL_NAME;
         strlcpy(out_name, kctl->name, maxsize);

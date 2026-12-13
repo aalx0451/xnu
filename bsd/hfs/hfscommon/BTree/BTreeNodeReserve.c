@@ -82,7 +82,7 @@ static void nr_update(struct vnode *, int);
 /*
  * BTReserveSetup - initialize the node reserve hash table
  */
-__private_extern__ void BTReserveSetup()
+__private_extern__ void BTReserveSetup(void)
 {
     if (sizeof(struct nreserve) != sizeof(cat_cookie_t))
         panic("hfs: BTReserveSetup: nreserve size != opaque struct size");

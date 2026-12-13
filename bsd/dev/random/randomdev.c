@@ -72,20 +72,20 @@ d_ioctl_t random_ioctl;
  * actions.
  */
 static struct cdevsw random_cdevsw = {
-    random_open,            /* open */
-    random_close,           /* close */
-    random_read,            /* read */
-    random_write,           /* write */
-    random_ioctl,           /* ioctl */
-    (stop_fcn_t *)nulldev,  /* stop */
-    (reset_fcn_t *)nulldev, /* reset */
-    NULL,                   /* tty's */
-    eno_select,             /* select */
-    eno_mmap,               /* mmap */
-    eno_strat,              /* strategy */
-    eno_getc,               /* getc */
-    eno_putc,               /* putc */
-    0                       /* type */
+    random_open,                    /* open */
+    random_close,                   /* close */
+    random_read,                    /* read */
+    random_write,                   /* write */
+    random_ioctl,                   /* ioctl */
+    (stop_fcn_t *)(void *)nulldev,  /* stop */
+    (reset_fcn_t *)(void *)nulldev, /* reset */
+    NULL,                           /* tty's */
+    eno_select,                     /* select */
+    eno_mmap,                       /* mmap */
+    eno_strat,                      /* strategy */
+    eno_getc,                       /* getc */
+    eno_putc,                       /* putc */
+    0                               /* type */
 };
 
 /*

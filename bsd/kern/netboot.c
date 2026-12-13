@@ -692,7 +692,7 @@ failed:
     return (error);
 }
 
-int netboot_setup()
+int netboot_setup(void)
 {
     int error = 0;
 

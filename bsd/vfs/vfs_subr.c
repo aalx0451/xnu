@@ -6492,7 +6492,7 @@ static int vnode_authorize_callback_int(__unused kauth_cred_t unused_cred, __unu
     vauth_ctx vcp;
     vfs_context_t ctx;
     vnode_t vp, dvp;
-    kauth_cred_t cred;
+    kauth_cred_t cred __unused;
     kauth_ace_rights_t rights;
     struct vnode_attr va, dva;
     int result;
@@ -7945,7 +7945,7 @@ static int vnode_resolver_create(mount_t mp, vnode_t vp, struct vnode_trigger_pa
 {
     vnode_resolve_t rp;
     int result;
-    char byte;
+    char byte __unused;
 
     #if 1
     /* minimum pointer test (debugging) */

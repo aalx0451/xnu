@@ -346,7 +346,7 @@ static int dtrace_enable_nullop(void)
 static dtrace_pops_t dtrace_provider_ops = {
     (void (*)(void *, const dtrace_probedesc_t *))dtrace_nullop,
     (void (*)(void *, struct modctl *))dtrace_nullop,
-    (int (*)(void *, dtrace_id_t, void *))dtrace_enable_nullop,
+    (int (*)(void *, dtrace_id_t, void *))(void *)dtrace_enable_nullop,
     (void (*)(void *, dtrace_id_t, void *))dtrace_nullop,
     (void (*)(void *, dtrace_id_t, void *))dtrace_nullop,
     (void (*)(void *, dtrace_id_t, void *))dtrace_nullop,
@@ -689,7 +689,7 @@ static lck_mtx_t dtrace_errlock;
     /* Avoid compiler warnings when assigning regs[rd] = NULL */
     #ifdef NULL
         #undef NULL
-        #define NULL (uintptr_t)0
+        #define NULL 0
     #endif
 #endif /* __APPLE__ */
 
@@ -1828,7 +1828,7 @@ top:
 
         if (free == NULL) {
             dtrace_dynvar_t *clean = dcpu->dtdsc_clean;
-            void *rval;
+            void *rval __unused;
 
             if (clean == NULL) {
                 /*
@@ -2674,7 +2674,7 @@ static void dtrace_speculation_clean(dtrace_state_t *state)
     int work = 0, rv;
 #else
     int work = 0;
-    uint32_t rv;
+    uint32_t rv __unused;
 #endif /* __APPLE__ */
     dtrace_specid_t i;
 
@@ -4798,7 +4798,7 @@ static void dtrace_dif_subr(uint_t subr, uint_t rd, uint64_t *regs, dtrace_key_t
     case DIF_SUBR_INET_NTOP: {
         size_t size;
         int af, argi, i;
-        char *base, *end;
+        char *base __unused, *end;
 
         if (subr == DIF_SUBR_INET_NTOP) {
             af = (int)tupregs[0].dttk_value;
@@ -7855,7 +7855,8 @@ int dtrace_unregister(dtrace_provider_id_t id)
     int i, self = 0;
     dtrace_probe_t *probe, *first = NULL;
 
-    if (old->dtpv_pops.dtps_enable == (int (*)(void *, dtrace_id_t, void *))dtrace_enable_nullop) {
+    if (old->dtpv_pops.dtps_enable ==
+        (int (*)(void *, dtrace_id_t, void *))(void *)dtrace_enable_nullop) {
         /*
 		 * If DTrace itself is the provider, we're called with locks
 		 * already held.
@@ -8003,7 +8004,7 @@ void dtrace_invalidate(dtrace_provider_id_t id)
     dtrace_provider_t *pvp = (dtrace_provider_t *)id;
 
     ASSERT(pvp->dtpv_pops.dtps_enable !=
-           (int (*)(void *, dtrace_id_t, void *))dtrace_enable_nullop);
+           (int (*)(void *, dtrace_id_t, void *))(void *)dtrace_enable_nullop);
 
     lck_mtx_lock(&dtrace_provider_lock);
     lck_mtx_lock(&dtrace_lock);
@@ -8042,7 +8043,7 @@ int dtrace_condense(dtrace_provider_id_t id)
 	 * Make sure this isn't the dtrace provider itself.
 	 */
     ASSERT(prov->dtpv_pops.dtps_enable !=
-           (int (*)(void *, dtrace_id_t, void *))dtrace_enable_nullop);
+           (int (*)(void *, dtrace_id_t, void *))(void *)dtrace_enable_nullop);
 
     lck_mtx_lock(&dtrace_provider_lock);
     lck_mtx_lock(&dtrace_lock);
@@ -9698,7 +9699,7 @@ static void dtrace_difo_destroy(dtrace_difo_t *dp, dtrace_vstate_t *vstate)
         dtrace_statvar_t **svarp = NULL;
         uint_t id;
         uint8_t scope = v->dtdv_scope;
-        int *np = NULL;
+        int *np __unused = NULL;
 #endif /* __APPLE__ */
 
         switch (scope) {
@@ -14104,7 +14105,7 @@ static void dtrace_anon_property(void)
     }
 
     if (dtrace_anon.dta_enabling != NULL) {
-        int rval;
+        int rval __unused;
 
         /*
 		 * dtrace_enabling_retain() can only fail because we are
@@ -16316,7 +16317,7 @@ static int dtrace_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
     dtrace_debugger_init = dtrace_suspend;
     dtrace_debugger_fini = dtrace_resume;
 
-    register_cpu_setup_func((cpu_setup_func_t *)dtrace_cpu_setup, NULL);
+    register_cpu_setup_func((cpu_setup_func_t *)(void *)dtrace_cpu_setup, NULL);
 
     lck_mtx_assert(&cpu_lock, LCK_MTX_ASSERT_OWNED);
 
@@ -18675,7 +18676,7 @@ static int dtrace_detach(dev_info_t *dip, ddi_detach_cmd_t cmd)
     }
 
     bzero(&dtrace_anon, sizeof(dtrace_anon_t));
-    unregister_cpu_setup_func((cpu_setup_func_t *)dtrace_cpu_setup, NULL);
+    unregister_cpu_setup_func((cpu_setup_func_t *)(void *)dtrace_cpu_setup, NULL);
     dtrace_cpu_init = NULL;
     dtrace_helpers_cleanup = NULL;
     dtrace_helpers_fork = NULL;
@@ -18899,20 +18900,20 @@ int helper_ioctl(dev_t dev, u_long cmd, caddr_t data, int fflag, struct proc *p)
  * actions.
  */
 static struct cdevsw helper_cdevsw = {
-    helper_open,            /* open */
-    helper_close,           /* close */
-    eno_rdwrt,              /* read */
-    eno_rdwrt,              /* write */
-    helper_ioctl,           /* ioctl */
-    (stop_fcn_t *)nulldev,  /* stop */
-    (reset_fcn_t *)nulldev, /* reset */
-    NULL,                   /* tty's */
-    eno_select,             /* select */
-    eno_mmap,               /* mmap */
-    eno_strat,              /* strategy */
-    eno_getc,               /* getc */
-    eno_putc,               /* putc */
-    0                       /* type */
+    helper_open,                    /* open */
+    helper_close,                   /* close */
+    eno_rdwrt,                      /* read */
+    eno_rdwrt,                      /* write */
+    helper_ioctl,                   /* ioctl */
+    (stop_fcn_t *)(void *)nulldev,  /* stop */
+    (reset_fcn_t *)(void *)nulldev, /* reset */
+    NULL,                           /* tty's */
+    eno_select,                     /* select */
+    eno_mmap,                       /* mmap */
+    eno_strat,                      /* strategy */
+    eno_getc,                       /* getc */
+    eno_putc,                       /* putc */
+    0                               /* type */
 };
 
 static int helper_majdevno = 0;
@@ -18980,20 +18981,20 @@ static int dtrace_clone_func(dev_t dev, int action)
     #define DTRACE_MAJOR -24 /* let the kernel pick the device number */
 
 static struct cdevsw dtrace_cdevsw = {
-    _dtrace_open,           /* open */
-    _dtrace_close,          /* close */
-    eno_rdwrt,              /* read */
-    eno_rdwrt,              /* write */
-    _dtrace_ioctl,          /* ioctl */
-    (stop_fcn_t *)nulldev,  /* stop */
-    (reset_fcn_t *)nulldev, /* reset */
-    NULL,                   /* tty's */
-    eno_select,             /* select */
-    eno_mmap,               /* mmap */
-    eno_strat,              /* strategy */
-    eno_getc,               /* getc */
-    eno_putc,               /* putc */
-    0                       /* type */
+    _dtrace_open,                   /* open */
+    _dtrace_close,                  /* close */
+    eno_rdwrt,                      /* read */
+    eno_rdwrt,                      /* write */
+    _dtrace_ioctl,                  /* ioctl */
+    (stop_fcn_t *)(void *)nulldev,  /* stop */
+    (reset_fcn_t *)(void *)nulldev, /* reset */
+    NULL,                           /* tty's */
+    eno_select,                     /* select */
+    eno_mmap,                       /* mmap */
+    eno_strat,                      /* strategy */
+    eno_getc,                       /* getc */
+    eno_putc,                       /* putc */
+    0                               /* type */
 };
 
 lck_attr_t *dtrace_lck_attr;

@@ -1318,7 +1318,7 @@ void semexit(struct proc *p)
     register struct sem_undo *suptr = NULL;
     int suidx;
     int *supidx;
-    int did_something;
+    int did_something __unused;
 
     /* If we have not allocated our semaphores yet there can't be
 	 * anything to undo, but we need the lock to prevent

@@ -362,7 +362,7 @@ static void timer_call_remove_cyclic(cyclic_id_t cyclic)
     wrap_timer_call_t *wrapTC = (wrap_timer_call_t *)cyclic;
 
     while (!timer_call_cancel(&(wrapTC->call))) {
-        int ret = assert_wait(wrapTC, THREAD_UNINT);
+        int ret __unused = assert_wait(wrapTC, THREAD_UNINT);
         ASSERT(ret == THREAD_WAITING);
 
         wrapTC->when.cyt_interval = WAKEUP_REAPER;
@@ -522,7 +522,7 @@ void cyclic_remove(cyclic_id_t cyclic)
     ASSERT(cyclic != CYCLIC_NONE);
 
     while (!thread_call_cancel(wrapTC->TChdl)) {
-        int ret = assert_wait(wrapTC, THREAD_UNINT);
+        int ret __unused = assert_wait(wrapTC, THREAD_UNINT);
         ASSERT(ret == THREAD_WAITING);
 
         wrapTC->when.cyt_interval = WAKEUP_REAPER;

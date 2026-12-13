@@ -1986,7 +1986,7 @@ static const char *add_name_internal(const char *name, uint32_t len, u_int hashv
 {
     struct stringhead *head;
     string_t *entry;
-    uint32_t chain_len = 0;
+    uint32_t chain_len __unused = 0;
     uint32_t hash_index;
     uint32_t lock_index;
     char *ptr;

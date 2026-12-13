@@ -975,19 +975,21 @@ extern void m_mclfree(caddr_t p);
         (c == SCVAL_BK_SYS || c == SCVAL_BK || c == SCVAL_BE || c == SCVAL_RD || c == SCVAL_OAM || \
          c == SCVAL_AV || c == SCVAL_RV || c == SCVAL_VI || c == SCVAL_VO || c == SCVAL_CTL)
 
-__private_extern__ union mbigcluster *mbutl;  /* start VA of mbuf pool */
-__private_extern__ union mbigcluster *embutl; /* end VA of mbuf pool */
-__private_extern__ unsigned int nmbclusters;  /* number of mapped clusters */
-__private_extern__ int njcl;                  /* # of jumbo clusters  */
-__private_extern__ int njclbytes;             /* size of a jumbo cluster */
-__private_extern__ int max_hdr;               /* largest link+protocol header */
-__private_extern__ int max_datalen;           /* MHLEN - max_hdr */
+    #pragma GCC visibility push(hidden)
+extern union mbigcluster *mbutl;  /* start VA of mbuf pool */
+extern union mbigcluster *embutl; /* end VA of mbuf pool */
+extern unsigned int nmbclusters;  /* number of mapped clusters */
+extern int njcl;                  /* # of jumbo clusters  */
+extern int njclbytes;             /* size of a jumbo cluster */
+extern int max_hdr;               /* largest link+protocol header */
+extern int max_datalen;           /* MHLEN - max_hdr */
 
 /* Use max_linkhdr instead of _max_linkhdr */
-__private_extern__ int _max_linkhdr; /* largest link-level header */
+extern int _max_linkhdr; /* largest link-level header */
 
 /* Use max_protohdr instead of _max_protohdr */
-__private_extern__ int _max_protohdr; /* largest protocol header */
+extern int _max_protohdr; /* largest protocol header */
+    #pragma GCC visibility pop
 
 __private_extern__ unsigned int mbuf_default_ncl(int, u_int64_t);
 __private_extern__ void mbinit(void);

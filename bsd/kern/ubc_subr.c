@@ -1474,7 +1474,7 @@ __private_extern__ int ubc_map(vnode_t vp, int flags)
 __private_extern__ void ubc_destroy_named(vnode_t vp)
 {
     memory_object_control_t control;
-    struct ubc_info *uip;
+    struct ubc_info *uip __unused;
     kern_return_t kret;
 
     if (UBCINFOEXISTS(vp)) {
@@ -2262,7 +2262,7 @@ int ubc_cs_blob_add(struct vnode *vp, cpu_type_t cputype, off_t base_offset, vm_
     struct cs_blob *blob, *oblob;
     int error;
     ipc_port_t blob_handle;
-    memory_object_size_t blob_size;
+    memory_object_size_t blob_size __unused;
     const CS_CodeDirectory *cd;
     off_t blob_start_offset, blob_end_offset;
     SHA1_CTX sha1ctxt;
@@ -2637,7 +2637,7 @@ boolean_t cs_validate_page(void *_blobs, memory_object_t pager, memory_object_of
             }
 
             codeLimit = ntohl(cd->codeLimit);
-            hash = hashes(cd, atop(offset), lower_bound, upper_bound);
+            hash = hashes(cd, (unsigned int)atop(offset), lower_bound, upper_bound);
             if (hash != NULL) {
                 bcopy(hash, expected_hash, sizeof(expected_hash));
                 found_hash = TRUE;

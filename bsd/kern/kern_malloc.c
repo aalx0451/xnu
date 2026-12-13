@@ -545,6 +545,7 @@ void *_MALLOC(size_t size, int type, int flags)
     if (size == 0)
         return (NULL);
 
+    hdr = NULL;
     if (flags & M_NOWAIT) {
         if (size > memsize) /* overflow detected */
             return (NULL);

@@ -2719,7 +2719,7 @@ int journal_modify_block_end(journal *jnl, struct buf *bp, void (*func)(buf_t bp
                              void *arg)
 {
     int i = 1;
-    int tbuffer_offset = 0;
+    int tbuffer_offset __unused = 0;
     block_list_header *blhdr, *prev = NULL;
     transaction *tr;
 
@@ -3656,7 +3656,7 @@ static int end_transaction(transaction *tr, int force_it, errno_t (*callback)(vo
 		 * unlock_condition... we can overlap the preparation of
 		 * the log and buffers during this time
 		 */
-        kernel_thread_start((thread_continue_t)write_header_thread, jnl, &thread);
+        kernel_thread_start((thread_continue_t)(void *)write_header_thread, jnl, &thread);
     } else
         jnl->write_header_failed = FALSE;
 
@@ -3803,7 +3803,7 @@ static int end_transaction(transaction *tr, int force_it, errno_t (*callback)(vo
 		 * asynchronously... when it finishes, it will call
 		 * unlock_condition
 		 */
-        kernel_thread_start((thread_continue_t)finish_end_thread, tr, &thread);
+        kernel_thread_start((thread_continue_t)(void *)finish_end_thread, tr, &thread);
     }
     KERNEL_DEBUG(0xbbbbc018 | DBG_FUNC_END, jnl, tr, ret_val, 0, 0);
 done:

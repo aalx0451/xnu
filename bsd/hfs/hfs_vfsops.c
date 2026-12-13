@@ -1015,7 +1015,7 @@ static void hfs_syncer(void *arg0, void *unused)
     clock_usec_t usecs;
     uint32_t delay = HFS_META_DELAY;
     uint64_t now;
-    static int no_max = 1;
+    static int no_max __unused = 1;
 
     clock_get_calendar_microtime(&secs, &usecs);
     now = ((uint64_t)secs * 1000000ULL) + (uint64_t)usecs;

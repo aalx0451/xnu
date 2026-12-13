@@ -142,7 +142,7 @@ int fbt_enable(void *arg, dtrace_id_t id, void *parg)
         }
 
         dtrace_casptr(&tempDTraceTrapHook, NULL, fbt_perfCallback);
-        if (tempDTraceTrapHook != (perfCallback)fbt_perfCallback) {
+        if (tempDTraceTrapHook != (perfCallback)(void *)fbt_perfCallback) {
             if (fbt_verbose) {
                 cmn_err(CE_NOTE,
                         "fbt_enable is failing for probe %s "
@@ -226,7 +226,7 @@ static void fbt_resume(void *arg, dtrace_id_t id, void *parg)
             continue;
 
         dtrace_casptr(&tempDTraceTrapHook, NULL, fbt_perfCallback);
-        if (tempDTraceTrapHook != (perfCallback)fbt_perfCallback) {
+        if (tempDTraceTrapHook != (perfCallback)(void *)fbt_perfCallback) {
             if (fbt_verbose) {
                 cmn_err(CE_NOTE,
                         "fbt_resume is failing for probe %s "
@@ -422,20 +422,20 @@ static int _fbt_open(dev_t dev, int flags, int devtype, struct proc *p)
  * actions.
  */
 static struct cdevsw fbt_cdevsw = {
-    _fbt_open,              /* open */
-    eno_opcl,               /* close */
-    eno_rdwrt,              /* read */
-    eno_rdwrt,              /* write */
-    eno_ioctl,              /* ioctl */
-    (stop_fcn_t *)nulldev,  /* stop */
-    (reset_fcn_t *)nulldev, /* reset */
-    NULL,                   /* tty's */
-    eno_select,             /* select */
-    eno_mmap,               /* mmap */
-    eno_strat,              /* strategy */
-    eno_getc,               /* getc */
-    eno_putc,               /* putc */
-    0                       /* type */
+    _fbt_open,                      /* open */
+    eno_opcl,                       /* close */
+    eno_rdwrt,                      /* read */
+    eno_rdwrt,                      /* write */
+    eno_ioctl,                      /* ioctl */
+    (stop_fcn_t *)(void *)nulldev,  /* stop */
+    (reset_fcn_t *)(void *)nulldev, /* reset */
+    NULL,                           /* tty's */
+    eno_select,                     /* select */
+    eno_mmap,                       /* mmap */
+    eno_strat,                      /* strategy */
+    eno_getc,                       /* getc */
+    eno_putc,                       /* putc */
+    0                               /* type */
 };
 
 int gIgnoreFBTBlacklist = 0;

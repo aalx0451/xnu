@@ -564,9 +564,9 @@ SYSCTL_NODE(_machdep, OID_AUTO, vectors, CTLFLAG_RD | CTLFLAG_LOCKED, 0,
             "Interrupt vector assignments");
 
 SYSCTL_UINT(_machdep_vectors, OID_AUTO, timer, CTLFLAG_RD | CTLFLAG_KERN | CTLFLAG_LOCKED,
-            (uint32_t *)&apic_timer_vector, 0, "");
+            (uint32_t *)(uintptr_t)&apic_timer_vector, 0, "");
 SYSCTL_UINT(_machdep_vectors, OID_AUTO, IPI, CTLFLAG_RD | CTLFLAG_KERN | CTLFLAG_LOCKED,
-            (uint32_t *)&apic_IPI_vector, 0, "");
+            (uint32_t *)(uintptr_t)&apic_IPI_vector, 0, "");
 
 uint64_t pmap_pv_hashlist_walks;
 uint64_t pmap_pv_hashlist_cnts;
@@ -629,15 +629,15 @@ SYSCTL_UINT(_machdep_tsc, OID_AUTO, deep_idle_rebase, CTLFLAG_RW | CTLFLAG_KERN 
 SYSCTL_NODE(_machdep_tsc, OID_AUTO, nanotime, CTLFLAG_RD | CTLFLAG_LOCKED, NULL,
             "TSC to ns conversion");
 SYSCTL_QUAD(_machdep_tsc_nanotime, OID_AUTO, tsc_base, CTLFLAG_RD | CTLFLAG_LOCKED,
-            (uint64_t *)&pal_rtc_nanotime_info.tsc_base, "");
+            (uint64_t *)(uintptr_t)&pal_rtc_nanotime_info.tsc_base, "");
 SYSCTL_QUAD(_machdep_tsc_nanotime, OID_AUTO, ns_base, CTLFLAG_RD | CTLFLAG_LOCKED,
-            (uint64_t *)&pal_rtc_nanotime_info.ns_base, "");
+            (uint64_t *)(uintptr_t)&pal_rtc_nanotime_info.ns_base, "");
 SYSCTL_UINT(_machdep_tsc_nanotime, OID_AUTO, scale, CTLFLAG_RD | CTLFLAG_LOCKED,
             (uint32_t *)&pal_rtc_nanotime_info.scale, 0, "");
 SYSCTL_UINT(_machdep_tsc_nanotime, OID_AUTO, shift, CTLFLAG_RD | CTLFLAG_LOCKED,
             (uint32_t *)&pal_rtc_nanotime_info.shift, 0, "");
 SYSCTL_UINT(_machdep_tsc_nanotime, OID_AUTO, generation, CTLFLAG_RD | CTLFLAG_LOCKED,
-            (uint32_t *)&pal_rtc_nanotime_info.generation, 0, "");
+            (uint32_t *)(uintptr_t)&pal_rtc_nanotime_info.generation, 0, "");
 
 SYSCTL_NODE(_machdep, OID_AUTO, misc, CTLFLAG_RW | CTLFLAG_LOCKED, 0,
             "Miscellaneous x86 kernel parameters");

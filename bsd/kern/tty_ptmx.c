@@ -104,7 +104,7 @@ FREE_BSDSTATIC d_write_t ptsd_write;
 FREE_BSDSTATIC d_ioctl_t cptyioctl; /* common ioctl */
 FREE_BSDSTATIC d_stop_t ptsd_stop;
 FREE_BSDSTATIC d_reset_t ptsd_reset;
-FREE_BSDSTATIC d_devtotty_t ptydevtotty;
+extern __attribute__((visibility("hidden"))) d_devtotty_t ptydevtotty;
 FREE_BSDSTATIC d_open_t ptmx_open;
 FREE_BSDSTATIC d_close_t ptmx_close;
 FREE_BSDSTATIC d_read_t ptmx_read;

@@ -963,7 +963,7 @@ void bsd_init(void)
 void bsdinit_task(void)
 {
     proc_t p = current_proc();
-    struct uthread *ut;
+    struct uthread *ut __unused;
     thread_t thread;
 
     process_name("init", p);
@@ -991,7 +991,7 @@ void bsdinit_task(void)
 
 void lightning_bolt(__unused void *dummy)
 {
-    boolean_t funnel_state;
+    boolean_t funnel_state __unused;
 
     funnel_state = thread_funnel_set(kernel_flock, TRUE);
 

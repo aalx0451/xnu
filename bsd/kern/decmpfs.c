@@ -1785,7 +1785,7 @@ static decmpfs_registration Type1Reg = {
 
     #pragma mark--- decmpfs initialization ---
 
-void decmpfs_init()
+void decmpfs_init(void)
 {
     static int done = 0;
     if (done)
