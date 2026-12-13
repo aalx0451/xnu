@@ -13,6 +13,11 @@
 #include <corecrypto/cc.h>
 #include <corecrypto/ccmode_impl.h>
 
+#if defined(__clang__) && defined(__cplusplus)
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Wvla-cxx-extension"
+#endif
+
 /* ECB mode. */
 
 /* Declare a ecb key named _name_.  Pass the size field of a struct ccmode_ecb
@@ -455,5 +460,9 @@ CC_INLINE int ccomac_one_shot(const struct ccmode_omac *mode, unsigned long twea
     ccomac_ctx_clear(mode->size, ctx);
     return result;
 }
+
+#if defined(__clang__) && defined(__cplusplus)
+    #pragma clang diagnostic pop
+#endif
 
 #endif /* _CORECRYPTO_CCMODE_H_ */

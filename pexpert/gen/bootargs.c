@@ -293,7 +293,7 @@ static int getval(char *s, int *val)
     return (NUM);
 }
 
-boolean_t PE_imgsrc_mount_supported()
+boolean_t PE_imgsrc_mount_supported(void)
 {
     return TRUE;
 }

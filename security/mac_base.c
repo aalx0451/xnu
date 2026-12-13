@@ -407,12 +407,6 @@ static __inline void mac_policy_grab_exclusive(void)
     }
 }
 
-static __inline void mac_policy_assert_exclusive(void)
-{
-    lck_mtx_assert(mac_policy_mtx, LCK_MTX_ASSERT_OWNED);
-    KASSERT(mac_policy_busy == 0, ("mac_policy_assert_exclusive(): not exclusive"));
-}
-
 static __inline void mac_policy_release_exclusive(void)
 {
 

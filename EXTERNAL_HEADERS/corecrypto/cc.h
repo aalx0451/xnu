@@ -47,8 +47,8 @@ CC_INLINE CC_NONNULL2 CC_NONNULL3 CC_NONNULL4 void cc_xor(size_t size, void *r, 
                                                           const void *t)
 {
     uint8_t *_r = (uint8_t *)r;
-    const uint8_t *_s = (uint8_t *)s;
-    const uint8_t *_t = (uint8_t *)t;
+    const uint8_t *_s = (const uint8_t *)s;
+    const uint8_t *_t = (const uint8_t *)t;
     while (size--) {
         _r[size] = _s[size] ^ _t[size];
     }

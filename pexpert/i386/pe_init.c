@@ -102,12 +102,6 @@ void PE_init_iokit(void)
 {
     enum { kMaxBootVar = 128 };
 
-    typedef struct {
-        char name[32];
-        unsigned long length;
-        unsigned long value[2];
-    } DriversPackageProp;
-
     boolean_t bootClutInitialized = FALSE;
     boolean_t noroot_rle_Initialized = FALSE;
 
