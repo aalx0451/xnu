@@ -299,8 +299,7 @@ int ledger_key_lookup(ledger_template_t template, const char *key)
 
     template_lock(template);
     for (idx = 0; idx < template->lt_cnt; idx++)
-        if (template->lt_entries[idx].et_key &&
-            (strcmp(key, template->lt_entries[idx].et_key) == 0))
+        if (strcmp(key, template->lt_entries[idx].et_key) == 0)
             break;
 
     if (idx >= template->lt_cnt)
@@ -455,11 +454,7 @@ static inline struct ledger_callback *entry_get_callback(ledger_t ledger, int en
  */
 static inline void ledger_limit_entry_wakeup(struct ledger_entry *le)
 {
-    uint32_t flags;
-
     if (!limit_exceeded(le)) {
-        flags = flag_clear(&le->le_flags, CALLED_BACK);
-
         while (le->le_flags & WAKE_NEEDED) {
             flag_clear(&le->le_flags, WAKE_NEEDED);
             thread_wakeup((event_t)le);
@@ -588,7 +583,8 @@ static void ledger_check_new_balance(ledger_t ledger, int entry)
  */
 kern_return_t ledger_credit(ledger_t ledger, int entry, ledger_amount_t amount)
 {
-    ledger_amount_t old, new;
+    ledger_amount_t old;
+    __unused ledger_amount_t new;
     struct ledger_entry *le;
 
     if (!ENTRY_VALID(ledger, entry) || (amount < 0))
@@ -742,7 +738,8 @@ void set_astledger(thread_t thread)
 kern_return_t ledger_debit(ledger_t ledger, int entry, ledger_amount_t amount)
 {
     struct ledger_entry *le;
-    ledger_amount_t old, new;
+    ledger_amount_t old;
+    __unused ledger_amount_t new;
 
     if (!ENTRY_VALID(ledger, entry) || (amount < 0))
         return (KERN_INVALID_ARGUMENT);

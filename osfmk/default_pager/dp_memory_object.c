@@ -1033,7 +1033,7 @@ kern_return_t default_pager_object_pages(default_pager_t default_pager, mach_por
 
         if (!VS_MAP_TRY_LOCK(entry)) {
             /* oh well bad luck */
-            int wresult;
+            __assert_only int wresult;
 
             VS_UNLOCK(entry);
 

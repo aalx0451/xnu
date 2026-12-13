@@ -2581,10 +2581,7 @@ thread_t sched_traditional_fairshare_dequeue(void)
 
 boolean_t sched_traditional_fairshare_queue_remove(thread_t thread)
 {
-    queue_t q;
-
     simple_lock(&fs_lock);
-    q = &fs_runq.queue;
 
     if (FS_RUNQ == thread->runq) {
         remqueue((queue_entry_t)thread);
@@ -3583,8 +3580,6 @@ boolean_t thread_run_queue_remove(thread_t thread)
 	 *	and removed.
 	 */
     if (processor != PROCESSOR_NULL) {
-        queue_t q;
-
         /*
 		 *	The processor run queues are locked by the
 		 *	processor set.  Real-time priorities use a
@@ -3599,7 +3594,6 @@ boolean_t thread_run_queue_remove(thread_t thread)
         }
 
         simple_lock(&rt_lock);
-        q = &rt_runq.queue;
 
         if (processor == thread->runq) {
             /*
@@ -3968,7 +3962,7 @@ void sched_startup(void)
     kern_return_t result;
     thread_t thread;
 
-    result = kernel_thread_start_priority((thread_continue_t)sched_init_thread,
+    result = kernel_thread_start_priority((thread_continue_t)(void *)sched_init_thread,
                                           (void *)SCHED(maintenance_continuation), MAXPRI_KERNEL,
                                           &thread);
     if (result != KERN_SUCCESS)

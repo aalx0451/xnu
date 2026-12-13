@@ -281,7 +281,7 @@ kern_return_t swapfile_pager_data_request(memory_object_t mem_obj, memory_object
     upl_size_t upl_size;
     upl_page_info_t *upl_pl = NULL;
     unsigned int pl_count;
-    vm_object_t dst_object;
+    __assert_only vm_object_t dst_object;
     kern_return_t kr, retval;
     vm_map_offset_t kernel_mapping;
     vm_offset_t dst_vaddr;
@@ -648,7 +648,7 @@ swapfile_pager_t swapfile_pager_create(struct vnode *vp)
 {
     swapfile_pager_t pager, pager2;
     memory_object_control_t control;
-    kern_return_t kr;
+    __assert_only kern_return_t kr;
 
     pager = (swapfile_pager_t)kalloc(sizeof(*pager));
     if (pager == SWAPFILE_PAGER_NULL) {

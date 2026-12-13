@@ -482,10 +482,7 @@ int proc_set_bgthreadpolicy(task_t task, uint64_t tid, int prio)
     int selfset = 0;
     thread_t self = current_thread();
     thread_t thread = THREAD_NULL;
-    int reset;
 
-    if (prio == 0)
-        reset = 1;
     if (tid == self->thread_id)
         selfset = 1;
 
@@ -542,10 +539,7 @@ int proc_add_bgthreadpolicy(task_t task, uint64_t tid, int val)
     int selfset = 0;
     thread_t self = current_thread();
     thread_t thread = THREAD_NULL;
-    int reset;
 
-    if (val == 0)
-        reset = 1;
     if (tid == self->thread_id)
         selfset = 1;
 
@@ -587,10 +581,7 @@ int proc_remove_bgthreadpolicy(task_t task, uint64_t tid, int val)
     int selfset = 0;
     thread_t self = current_thread();
     thread_t thread = THREAD_NULL;
-    int reset;
 
-    if (val == 0)
-        reset = 1;
     if (tid == self->thread_id)
         selfset = 1;
 

@@ -110,7 +110,10 @@ void ml_static_mfree(vm_offset_t vaddr, vm_size_t size)
 {
     addr64_t vaddr_cur;
     ppnum_t ppn;
-    uint32_t freed_pages = 0;
+#if !DEBUG
+    __unused
+#endif
+        uint32_t freed_pages = 0;
     assert(vaddr >= VM_MIN_KERNEL_ADDRESS);
 
     assert((vaddr & (PAGE_SIZE - 1)) == 0); /* must be page aligned */

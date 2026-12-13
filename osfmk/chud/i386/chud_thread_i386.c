@@ -213,7 +213,7 @@ static kern_return_t do_backtrace32(task_t task, thread_t thread, x86_saved_stat
     uint32_t tmpWord = 0UL;
     uint64_t currPC = (uint64_t)regs->eip;
     uint64_t currFP = (uint64_t)regs->ebp;
-    uint64_t prevPC = 0ULL;
+    __unused uint64_t prevPC = 0ULL;
     uint64_t prevFP = 0ULL;
     uint64_t kernStackMin = thread->kernel_stack;
     uint64_t kernStackMax = kernStackMin + kernel_stack_size;
@@ -286,7 +286,7 @@ static kern_return_t do_backtrace64(task_t task, thread_t thread, x86_saved_stat
 {
     uint64_t currPC = regs->isf.rip;
     uint64_t currFP = regs->rbp;
-    uint64_t prevPC = 0ULL;
+    __unused uint64_t prevPC = 0ULL;
     uint64_t prevFP = 0ULL;
     uint64_t kernStackMin = (uint64_t)thread->kernel_stack;
     uint64_t kernStackMax = (uint64_t)kernStackMin + kernel_stack_size;
@@ -363,7 +363,7 @@ static kern_return_t do_kernel_backtrace(thread_t thread, struct x86_kernel_stat
 #if __LP64__
     uint64_t currPC = 0ULL;
     uint64_t currFP = 0ULL;
-    uint64_t prevPC = 0ULL;
+    __unused uint64_t prevPC = 0ULL;
     uint64_t prevFP = 0ULL;
     if (KERN_SUCCESS !=
         chudxnu_kern_read(&currPC, (vm_offset_t) & (regs->k_rip), sizeof(uint64_t))) {
@@ -376,7 +376,7 @@ static kern_return_t do_kernel_backtrace(thread_t thread, struct x86_kernel_stat
 #else
     uint32_t currPC = 0U;
     uint32_t currFP = 0U;
-    uint32_t prevPC = 0U;
+    __unused uint32_t prevPC = 0U;
     uint32_t prevFP = 0U;
     if (KERN_SUCCESS !=
         chudxnu_kern_read(&currPC, (vm_offset_t) & (regs->k_eip), sizeof(uint32_t))) {

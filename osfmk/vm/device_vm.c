@@ -278,7 +278,7 @@ kern_return_t device_pager_data_request(memory_object_t mem_obj, memory_object_o
 void device_pager_reference(memory_object_t mem_obj)
 {
     device_pager_t device_object;
-    unsigned int new_ref_count;
+    __assert_only unsigned int new_ref_count;
 
     device_object = device_pager_lookup(mem_obj);
     new_ref_count = hw_atomic_add(&device_object->ref_count, 1);

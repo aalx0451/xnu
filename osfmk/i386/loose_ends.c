@@ -525,7 +525,7 @@ void fillPage(ppnum_t pa, unsigned int fill)
     mp_enable_preemption();
 }
 
-static inline void __sfence(void)
+static inline __unused void __sfence(void)
 {
     __asm__ volatile("sfence");
 }
@@ -533,7 +533,7 @@ static inline void __mfence(void)
 {
     __asm__ volatile("mfence");
 }
-static inline void __wbinvd(void)
+static inline __unused void __wbinvd(void)
 {
     __asm__ volatile("wbinvd");
 }

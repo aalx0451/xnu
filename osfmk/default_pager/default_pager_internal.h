@@ -110,7 +110,7 @@
 /*
  * Debug.
  */
-__private_extern__ char my_name[];
+extern __attribute__((visibility("hidden"))) char my_name[];
 
 #define DEFAULT_PAGER_DEBUG 0
 
@@ -658,7 +658,7 @@ struct vstruct_list_head {
     int vsl_count; /* saves code */
 };
 
-__private_extern__ struct vstruct_list_head vstruct_list;
+extern __attribute__((visibility("hidden"))) struct vstruct_list_head vstruct_list;
 
 __private_extern__ void vstruct_list_insert(vstruct_t vs);
 __private_extern__ void vstruct_list_delete(vstruct_t vs);
@@ -675,7 +675,7 @@ extern lck_attr_t default_pager_lck_attr;
 #define VSL_SLEEP(e, i) lck_mtx_sleep(&vstruct_list.vsl_lock, LCK_SLEEP_DEFAULT, (e), (i))
 
 #ifdef MACH_KERNEL
-__private_extern__ zone_t vstruct_zone;
+extern __attribute__((visibility("hidden"))) zone_t vstruct_zone;
 #endif
 
 /*

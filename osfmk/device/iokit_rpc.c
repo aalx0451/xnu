@@ -353,7 +353,7 @@ EXTERN mach_port_name_t iokit_make_send_right(task_t task, io_object_t obj, ipc_
             name = MACH_PORT_NULL;
     } else if (sendPort == IP_NULL)
         name = MACH_PORT_NULL;
-    else if (sendPort == IP_DEAD)
+    else
         name = MACH_PORT_DEAD;
 
     iokit_remove_reference(obj);

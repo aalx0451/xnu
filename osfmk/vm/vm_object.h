@@ -370,9 +370,11 @@ struct vm_object {
     __object->memq_hint = __page;                           \
     MACRO_END
 
-__private_extern__ vm_object_t kernel_object; /* the single kernel object */
+extern
+    __attribute__((visibility("hidden"))) vm_object_t kernel_object; /* the single kernel object */
 
-__private_extern__ unsigned int vm_object_absent_max; /* maximum number of absent pages
+extern __attribute__((
+    visibility("hidden"))) unsigned int vm_object_absent_max; /* maximum number of absent pages
 					   at a time for each object */
 
 #define VM_MSYNC_INITIALIZED 0
@@ -706,30 +708,20 @@ __private_extern__ kern_return_t vm_object_pagein(vm_object_t object);
     }                                                                        \
     MACRO_END
 
-#define vm_object_paging_wait(object, interruptible)                                          \
-    MACRO_BEGIN                                                                               \
-    vm_object_lock_assert_exclusive((object));                                                \
-    while ((object)->paging_in_progress != 0 || (object)->activity_in_progress != 0) {        \
-        wait_result_t _wr;                                                                    \
-                                                                                              \
-        _wr = vm_object_sleep((object), VM_OBJECT_EVENT_PAGING_IN_PROGRESS, (interruptible)); \
-                                                                                              \
-        /*XXX if ((interruptible) && (_wr != THREAD_AWAKENED))*/                              \
-        /*XXX break; */                                                                       \
-    }                                                                                         \
+#define vm_object_paging_wait(object, interruptible)                                    \
+    MACRO_BEGIN                                                                         \
+    vm_object_lock_assert_exclusive((object));                                          \
+    while ((object)->paging_in_progress != 0 || (object)->activity_in_progress != 0) {  \
+        vm_object_sleep((object), VM_OBJECT_EVENT_PAGING_IN_PROGRESS, (interruptible)); \
+    }                                                                                   \
     MACRO_END
 
-#define vm_object_paging_only_wait(object, interruptible)                                          \
-    MACRO_BEGIN                                                                                    \
-    vm_object_lock_assert_exclusive((object));                                                     \
-    while ((object)->paging_in_progress != 0) {                                                    \
-        wait_result_t _wr;                                                                         \
-                                                                                                   \
-        _wr = vm_object_sleep((object), VM_OBJECT_EVENT_PAGING_ONLY_IN_PROGRESS, (interruptible)); \
-                                                                                                   \
-        /*XXX if ((interruptible) && (_wr != THREAD_AWAKENED))*/                                   \
-        /*XXX break; */                                                                            \
-    }                                                                                              \
+#define vm_object_paging_only_wait(object, interruptible)                                    \
+    MACRO_BEGIN                                                                              \
+    vm_object_lock_assert_exclusive((object));                                               \
+    while ((object)->paging_in_progress != 0) {                                              \
+        vm_object_sleep((object), VM_OBJECT_EVENT_PAGING_ONLY_IN_PROGRESS, (interruptible)); \
+    }                                                                                        \
     MACRO_END
 
 #define vm_object_mapping_begin(object)        \
@@ -747,17 +739,13 @@ __private_extern__ kern_return_t vm_object_pagein(vm_object_t object);
     vm_object_wakeup((object), VM_OBJECT_EVENT_MAPPING_IN_PROGRESS); \
     MACRO_END
 
-#define vm_object_mapping_wait(object, interruptible)                                          \
-    MACRO_BEGIN                                                                                \
-    vm_object_lock_assert_exclusive((object));                                                 \
-    while ((object)->mapping_in_progress) {                                                    \
-        wait_result_t _wr;                                                                     \
-                                                                                               \
-        _wr = vm_object_sleep((object), VM_OBJECT_EVENT_MAPPING_IN_PROGRESS, (interruptible)); \
-        /*XXX if ((interruptible) && (_wr != THREAD_AWAKENED))*/                               \
-        /*XXX break; */                                                                        \
-    }                                                                                          \
-    assert(!(object)->mapping_in_progress);                                                    \
+#define vm_object_mapping_wait(object, interruptible)                                    \
+    MACRO_BEGIN                                                                          \
+    vm_object_lock_assert_exclusive((object));                                           \
+    while ((object)->mapping_in_progress) {                                              \
+        vm_object_sleep((object), VM_OBJECT_EVENT_MAPPING_IN_PROGRESS, (interruptible)); \
+    }                                                                                    \
+    assert(!(object)->mapping_in_progress);                                              \
     MACRO_END
 
 #define OBJECT_LOCK_SHARED 0

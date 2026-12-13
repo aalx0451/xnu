@@ -1093,7 +1093,6 @@ kern_return_t memory_object_change_attributes(memory_object_control_t control,
     kern_return_t result = KERN_SUCCESS;
     boolean_t temporary;
     boolean_t may_cache;
-    boolean_t invalidate;
     memory_object_copy_strategy_t copy_strategy;
     boolean_t silent_overwrite;
     boolean_t advisory_pageout;
@@ -1109,9 +1108,6 @@ kern_return_t memory_object_change_attributes(memory_object_control_t control,
     copy_strategy = object->copy_strategy;
     silent_overwrite = object->silent_overwrite;
     advisory_pageout = object->advisory_pageout;
-#if notyet
-    invalidate = object->invalidate;
-#endif
     vm_object_unlock(object);
 
     switch (flavor) {
@@ -1126,7 +1122,6 @@ kern_return_t memory_object_change_attributes(memory_object_control_t control,
         behave = (old_memory_object_behave_info_t)attributes;
 
         temporary = behave->temporary;
-        invalidate = behave->invalidate;
         copy_strategy = behave->copy_strategy;
 
         break;
@@ -1143,7 +1138,6 @@ kern_return_t memory_object_change_attributes(memory_object_control_t control,
         behave = (memory_object_behave_info_t)attributes;
 
         temporary = behave->temporary;
-        invalidate = behave->invalidate;
         copy_strategy = behave->copy_strategy;
         silent_overwrite = behave->silent_overwrite;
         advisory_pageout = behave->advisory_pageout;
@@ -1631,7 +1625,7 @@ __private_extern__ memory_object_default_t memory_manager_default_reference(void
     lck_mtx_lock(&memory_manager_default_lock);
     current_manager = memory_manager_default;
     while (current_manager == MEMORY_OBJECT_DEFAULT_NULL) {
-        wait_result_t res;
+        __assert_only wait_result_t res;
 
         res = lck_mtx_sleep(&memory_manager_default_lock, LCK_SLEEP_DEFAULT,
                             (event_t)&memory_manager_default, THREAD_UNINT);

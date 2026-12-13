@@ -743,6 +743,7 @@ extern void pmap_pagetable_corruption_msg_log(int (*)(const char *fmt, ...) __pr
             #if NCOPY_WINDOWS > 0
                 #define PMAP_SWITCH_USER(th, new_map, my_cpu) \
                     {                                         \
+                        (void)my_cpu;                         \
                         spl_t spl;                            \
                                                               \
                         spl = splhigh();                      \
@@ -755,6 +756,7 @@ extern void pmap_pagetable_corruption_msg_log(int (*)(const char *fmt, ...) __pr
             #else
                 #define PMAP_SWITCH_USER(th, new_map, my_cpu) \
                     {                                         \
+                        (void)my_cpu;                         \
                         spl_t spl;                            \
                                                               \
                         spl = splhigh();                      \

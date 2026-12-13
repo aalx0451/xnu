@@ -774,7 +774,7 @@ void *cpu_thread_alloc(int cpu)
     x86_die_t *die = NULL;
     x86_pkg_t *pkg = NULL;
     cpu_data_t *cpup;
-    uint32_t phys_cpu;
+    __unused uint32_t phys_cpu;
 
     /*
      * Only allow one to manipulate the topology at a time.

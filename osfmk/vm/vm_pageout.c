@@ -1131,7 +1131,6 @@ void vm_pageout_scan(void)
     mach_timespec_t ts;
     unsigned int msecs = 0;
     vm_object_t object;
-    vm_object_t last_object_tried;
     uint32_t catch_up_count = 0;
     uint32_t inactive_reclaim_run;
     boolean_t forced_reclaim;
@@ -1209,7 +1208,6 @@ Restart:
         VM_PAGE_SPECULATIVE_TARGET(vm_page_active_count + vm_page_inactive_count);
 
     object = NULL;
-    last_object_tried = NULL;
     try_failed = FALSE;
 
     if ((vm_page_inactive_count + vm_page_speculative_count) <
@@ -2830,7 +2828,7 @@ static void vm_pageout_iothread_continue(struct vm_pageout_queue *q)
     assert_wait((event_t)q, THREAD_UNINT);
     vm_page_unlock_queues();
 
-    thread_block_parameter((thread_continue_t)vm_pageout_iothread_continue,
+    thread_block_parameter((thread_continue_t)(void *)vm_pageout_iothread_continue,
                            (void *)&q->pgo_pending);
     /*NOTREACHED*/
 }
@@ -2989,7 +2987,7 @@ static void vm_pageout_garbage_collect(int collect)
     }
     assert_wait((event_t)&vm_pageout_garbage_collect, THREAD_UNINT);
 
-    thread_block_parameter((thread_continue_t)vm_pageout_garbage_collect, (void *)1);
+    thread_block_parameter((thread_continue_t)(void *)vm_pageout_garbage_collect, (void *)1);
     /*NOTREACHED*/
 }
 
@@ -3096,8 +3094,8 @@ void vm_pageout(void)
 
     thread_deallocate(vm_pageout_external_iothread);
 
-    result = kernel_thread_start_priority((thread_continue_t)vm_pageout_garbage_collect, NULL,
-                                          BASEPRI_DEFAULT, &thread);
+    result = kernel_thread_start_priority((thread_continue_t)(void *)vm_pageout_garbage_collect,
+                                          NULL, BASEPRI_DEFAULT, &thread);
     if (result != KERN_SUCCESS)
         panic("vm_pageout_garbage_collect: create failed");
 
@@ -3161,7 +3159,7 @@ static upl_t upl_create(int type, int flags, upl_size_t size)
     size = round_page_32(size);
 
     if (type & UPL_CREATE_LITE) {
-        page_field_size = (atop(size) + 7) >> 3;
+        page_field_size = (int)((atop(size) + 7) >> 3);
         page_field_size = (page_field_size + 3) & 0xFFFFFFFC;
 
         upl_flags |= UPL_LITE;
@@ -5273,7 +5271,7 @@ kern_return_t upl_abort_range(upl_t upl, upl_offset_t offset, upl_size_t size, i
     vm_object_t object;
     vm_object_offset_t target_offset;
     upl_offset_t subupl_offset = offset;
-    int entry;
+    __unused int entry;
     wpl_array_t lite_list;
     int occupied;
     struct vm_page_delayed_work dw_array[DEFAULT_DELAYED_WORK_LIMIT];
@@ -6651,7 +6649,7 @@ kern_return_t vm_paging_map_object(vm_map_offset_t *address, vm_page_t page, vm_
  */
 void vm_paging_unmap_object(vm_object_t object, vm_map_offset_t start, vm_map_offset_t end)
 {
-    kern_return_t kr;
+    __assert_only kern_return_t kr;
     int i;
 
     if ((vm_paging_base_address == 0) || (start < vm_paging_base_address) ||
@@ -7049,7 +7047,8 @@ unsigned long upl_encrypt_pages = 0;
  */
 void upl_encrypt(upl_t upl, upl_offset_t crypt_offset, upl_size_t crypt_size)
 {
-    upl_size_t upl_size, subupl_size = crypt_size;
+    __assert_only upl_size_t upl_size;
+    upl_size_t subupl_size = crypt_size;
     upl_offset_t offset_in_upl, subupl_offset = crypt_offset;
     vm_object_t upl_object;
     vm_object_offset_t upl_offset;

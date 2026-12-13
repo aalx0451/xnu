@@ -54,7 +54,14 @@
  */
     #include <mach/memory_object_default_server.h>
     #include <mach/memory_object_control.h>
+    #if defined(__clang__) && defined(__cplusplus)
+        #pragma clang diagnostic push
+        #pragma clang diagnostic ignored "-Wextern-c-compat"
+    #endif
     #include <mach/memory_object_name.h>
+    #if defined(__clang__) && defined(__cplusplus)
+        #pragma clang diagnostic pop
+    #endif
     #include <mach/upl.h>
 #endif
 

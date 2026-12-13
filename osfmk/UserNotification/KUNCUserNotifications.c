@@ -86,7 +86,7 @@ void UNDReply_deallocate(UNDReplyRef reply)
 static UNDServerRef UNDServer_reference(void)
 {
     UNDServerRef UNDServer;
-    kern_return_t kr;
+    __assert_only kern_return_t kr;
 
     kr = host_get_user_notification_port(host_priv_self(), &UNDServer);
     assert(kr == KERN_SUCCESS);

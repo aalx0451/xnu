@@ -122,7 +122,7 @@ int diagCall64(x86_saved_state_t *state)
     uint64_t selector, data;
     uint64_t currNap, durNap;
     x86_saved_state64_t *regs;
-    boolean_t diagflag;
+    __unused boolean_t diagflag;
     uint32_t rval = 0;
 
     assert(is_saved_state64(state));

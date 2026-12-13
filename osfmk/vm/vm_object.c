@@ -708,7 +708,6 @@ __private_extern__ void vm_object_deallocate(register vm_object_t object)
 
     if (object->ref_count > 2 || (!object->named && object->ref_count > 1)) {
         UInt32 original_ref_count;
-        volatile UInt32 *ref_count_p;
         Boolean atomic_swap;
 
         /*
@@ -721,7 +720,6 @@ __private_extern__ void vm_object_deallocate(register vm_object_t object)
 		 * anyone holding it "exclusive".
 		 */
         vm_object_lock_shared(object);
-        ref_count_p = (volatile UInt32 *)&object->ref_count;
         original_ref_count = object->ref_count;
         /*
 		 * Test again as "ref_count" could have changed.
@@ -4490,7 +4488,6 @@ __private_extern__ void vm_object_collapse(register vm_object_t object,
     register unsigned int rcount;
     register unsigned int size;
     vm_object_t original_object;
-    int object_lock_type;
     int backing_object_lock_type;
 
     vm_object_collapse_calls++;
@@ -4512,7 +4509,7 @@ __private_extern__ void vm_object_collapse(register vm_object_t object,
 	 * take a "shared" lock on the shadow objects.  If we can collapse,
 	 * we'll have to go down the chain again with exclusive locks.
 	 */
-    object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+    /* XXX object_lock_type = OBJECT_LOCK_EXCLUSIVE */
     backing_object_lock_type = OBJECT_LOCK_SHARED;
 
 retry:
@@ -4553,7 +4550,6 @@ retry:
                 vm_object_unlock(object);
             }
             object = backing_object;
-            object_lock_type = backing_object_lock_type;
             continue;
         }
 
@@ -4573,7 +4569,6 @@ retry:
                 vm_object_unlock(object);
             }
             object = backing_object;
-            object_lock_type = backing_object_lock_type;
             continue;
         }
 
@@ -4594,7 +4589,6 @@ retry:
                 vm_object_unlock(object);
             }
             object = backing_object;
-            object_lock_type = backing_object_lock_type;
             continue;
         }
 
@@ -4646,7 +4640,7 @@ retry:
                 vm_object_unlock(backing_object);
                 if (object != original_object)
                     vm_object_unlock(object);
-                object_lock_type = OBJECT_LOCK_EXCLUSIVE;
+                /* XXX object_lock_type = OBJECT_LOCK_EXCLUSIVE; */
                 backing_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
                 goto retry;
             }
@@ -4676,7 +4670,6 @@ retry:
                 vm_object_unlock(object);
             }
             object = backing_object;
-            object_lock_type = backing_object_lock_type;
             continue;
         }
 
@@ -4685,7 +4678,7 @@ retry:
 		 *	we have to make sure no pages in the backing object
 		 *	"show through" before bypassing it.
 		 */
-        size = atop(object->vo_size);
+        size = (unsigned)atop(object->vo_size);
         rcount = object->resident_page_count;
 
         if (rcount != size) {
@@ -4708,7 +4701,6 @@ retry:
                     vm_object_unlock(object);
                 }
                 object = backing_object;
-                object_lock_type = backing_object_lock_type;
                 continue;
             }
 
@@ -4727,7 +4719,6 @@ retry:
                     vm_object_unlock(object);
                 }
                 object = backing_object;
-                object_lock_type = backing_object_lock_type;
                 continue;
             }
 
@@ -4745,7 +4736,6 @@ retry:
                     vm_object_unlock(object);
                 }
                 object = backing_object;
-                object_lock_type = backing_object_lock_type;
                 continue;
             }
 
@@ -4791,7 +4781,6 @@ retry:
                     vm_object_unlock(object);
                 }
                 object = backing_object;
-                object_lock_type = backing_object_lock_type;
                 continue;
             }
 
@@ -4835,7 +4824,6 @@ retry:
                         vm_object_unlock(object);
                     }
                     object = backing_object;
-                    object_lock_type = backing_object_lock_type;
                     continue;
                 }
             }
@@ -4867,7 +4855,6 @@ retry:
                         vm_object_unlock(object);
                     }
                     object = backing_object;
-                    object_lock_type = backing_object_lock_type;
                     continue;
                 }
             }
@@ -4880,7 +4867,6 @@ retry:
             vm_object_unlock(backing_object);
             if (object != original_object)
                 vm_object_unlock(object);
-            object_lock_type = OBJECT_LOCK_EXCLUSIVE;
             backing_object_lock_type = OBJECT_LOCK_EXCLUSIVE;
             goto retry;
         }
@@ -5789,7 +5775,7 @@ kern_return_t vm_object_purgable_control(vm_object_t object, vm_purgable_t contr
             assert(old_queue);
 
             if (old_queue != queue) {
-                kern_return_t result;
+                __assert_only kern_return_t result;
 
                 /* Changing queue. Have to move token. */
                 vm_page_lock_queues();

@@ -374,8 +374,8 @@ void ipc_entry_dealloc(ipc_space_t space, mach_port_name_t name, ipc_entry_t ent
 
 void ipc_entry_modified(ipc_space_t space, mach_port_name_t name, __assert_only ipc_entry_t entry)
 {
-    ipc_entry_t table;
-    ipc_entry_num_t size;
+    __assert_only ipc_entry_t table;
+    __assert_only ipc_entry_num_t size;
     mach_port_index_t index;
 
     index = MACH_PORT_INDEX(name);
@@ -424,7 +424,8 @@ static uint64_t ipc_entry_grow_freelist_entries_max = 0;
 
 kern_return_t ipc_entry_grow_table(ipc_space_t space, ipc_table_elems_t target_size)
 {
-    ipc_entry_num_t osize, size, nsize, psize;
+    ipc_entry_num_t osize, size, psize;
+    __assert_only ipc_entry_num_t nsize;
 
     ipc_entry_t otable, table;
     ipc_table_size_t oits, its, nits;

@@ -140,7 +140,7 @@ extern void ikm_cache_init(void);
 
 void ipc_bootstrap(void)
 {
-    kern_return_t kr;
+    __assert_only kern_return_t kr;
 
     lck_grp_attr_setdefault(&ipc_lck_grp_attr);
     lck_grp_init(&ipc_lck_grp, "ipc", &ipc_lck_grp_attr);

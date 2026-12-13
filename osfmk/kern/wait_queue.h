@@ -238,8 +238,8 @@ __private_extern__ kern_return_t
 wait_queue_wakeup64_thread_locked(wait_queue_t wait_queue, event64_t wake_event, thread_t thread,
                                   wait_result_t result, boolean_t unlock);
 
-__private_extern__ uint32_t num_wait_queues;
-__private_extern__ struct wait_queue *wait_queues;
+extern __attribute__((visibility("hidden"))) uint32_t num_wait_queues;
+extern __attribute__((visibility("hidden"))) struct wait_queue *wait_queues;
 /* The Jenkins "one at a time" hash.
  * TBD: There may be some value to unrolling here,
  * depending on the architecture.

@@ -417,7 +417,7 @@ kern_return_t processor_start(processor_t processor)
 	 *	start up thread.
 	 */
     if (processor->active_thread == THREAD_NULL && processor->next_thread == THREAD_NULL) {
-        result = kernel_thread_create((thread_continue_t)processor_start_thread, NULL,
+        result = kernel_thread_create((thread_continue_t)(void *)processor_start_thread, NULL,
                                       MAXPRI_KERNEL, &thread);
         if (result != KERN_SUCCESS) {
             s = splsched();

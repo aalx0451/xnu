@@ -829,7 +829,8 @@ void pmap_remove_range(pmap_t pmap, vm_map_offset_t start_vaddr, pt_entry_t *spt
     pv_hashed_entry_t pvh_eh = PV_HASHED_ENTRY_NULL;
     pv_hashed_entry_t pvh_e;
     int pvh_cnt = 0;
-    int num_removed, num_unwired, num_found, num_invalid;
+    int num_removed, num_unwired, num_found;
+    __unused int num_invalid;
     ppnum_t pai;
     pmap_paddr_t pa;
     vm_map_offset_t vaddr;

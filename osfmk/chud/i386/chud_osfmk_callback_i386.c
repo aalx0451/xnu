@@ -427,7 +427,7 @@ __private_extern__ kern_return_t
 chudxnu_interrupt_callback_enter(chudxnu_interrupt_callback_func_t func)
 {
     if (OSCompareAndSwapPtr(chud_null_int, func, (void *volatile *)&interrupt_callback_fn)) {
-        lapic_set_pmi_func((i386_intr_func_t)chudxnu_private_interrupt_callback);
+        lapic_set_pmi_func((i386_intr_func_t)(void *)chudxnu_private_interrupt_callback);
         return KERN_SUCCESS;
     }
     return KERN_FAILURE;

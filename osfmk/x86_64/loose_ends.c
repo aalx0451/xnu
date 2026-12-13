@@ -217,7 +217,7 @@ void ovbcopy(const char *from, char *to, vm_size_t bytes) /* num bytes to copy *
 
 static inline unsigned int ml_phys_read_data(pmap_paddr_t paddr, int size)
 {
-    unsigned int result;
+    unsigned int result = 0;
 
     if (!physmap_enclosed(paddr))
         panic("%s: 0x%llx out of bounds\n", __FUNCTION__, paddr);
@@ -488,7 +488,7 @@ void fillPage(ppnum_t pa, unsigned int fill)
         *addr++ = fill;
 }
 
-static inline void __sfence(void)
+static inline __unused void __sfence(void)
 {
     __asm__ volatile("sfence");
 }
@@ -496,7 +496,7 @@ static inline void __mfence(void)
 {
     __asm__ volatile("mfence");
 }
-static inline void __wbinvd(void)
+static inline __unused void __wbinvd(void)
 {
     __asm__ volatile("wbinvd");
 }

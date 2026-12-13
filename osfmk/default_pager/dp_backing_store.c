@@ -3612,7 +3612,7 @@ kern_return_t vs_cluster_transfer(vstruct_t vs, dp_offset_t offset, dp_size_t cn
     paging_segment_t ps;
     struct clmap clmap;
     kern_return_t error = KERN_SUCCESS;
-    unsigned int size, size_wanted;
+    unsigned int size;
     int i;
     unsigned int residual = 0;
     unsigned int unavail_size;
@@ -3791,7 +3791,6 @@ kern_return_t vs_cluster_transfer(vstruct_t vs, dp_offset_t offset, dp_size_t cn
                 }
             }
         } else {
-            size_wanted = size;
             if (error == KERN_SUCCESS) {
                 if (residual == size) {
                     /*

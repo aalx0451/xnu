@@ -153,13 +153,11 @@ void vm_map_store_copy_reset_rb(vm_map_copy_t copy, vm_map_entry_t entry, int ne
     struct vm_map_header *mapHdr = &(copy->cpy_hdr);
     struct rb_head *rbh = &(mapHdr->rb_head_store);
     struct vm_map_store *store;
-    int deleted = 0;
 
     while (entry != vm_map_copy_to_entry(copy) && nentries > 0) {
         store = &(entry->store);
         RB_REMOVE(rb_head, rbh, store);
         entry = entry->vme_next;
-        deleted++;
         nentries--;
     }
 }

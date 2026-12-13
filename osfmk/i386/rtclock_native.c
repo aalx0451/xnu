@@ -168,5 +168,5 @@ void rtc_timer_init(void)
     }
 
     /* Point LAPIC interrupts to hardclock() */
-    lapic_set_timer_func((i386_intr_func_t)rtclock_intr);
+    lapic_set_timer_func((i386_intr_func_t)(void *)rtclock_intr);
 }

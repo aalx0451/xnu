@@ -693,7 +693,7 @@ uint32_t collision_backoffs[MAX_COLLISION] = {10, 50, 100, 200, 400, 600, 800, 1
 
 void mutex_pause(uint32_t collisions)
 {
-    wait_result_t wait_result;
+    __assert_only wait_result_t wait_result;
     uint32_t back_off;
 
     if (collisions >= MAX_COLLISION_COUNTS)

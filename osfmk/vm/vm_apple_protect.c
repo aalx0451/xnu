@@ -303,7 +303,8 @@ kern_return_t apple_protect_pager_data_request(memory_object_t mem_obj,
     upl_size_t upl_size;
     upl_page_info_t *upl_pl;
     unsigned int pl_count;
-    vm_object_t src_object, dst_object;
+    vm_object_t src_object;
+    __assert_only vm_object_t dst_object;
     kern_return_t kr, retval;
     vm_map_offset_t kernel_mapping;
     vm_offset_t src_vaddr, dst_vaddr;
@@ -533,7 +534,7 @@ done:
         if (retval != KERN_SUCCESS) {
             upl_abort(upl, 0);
             if (retval == KERN_ABORTED) {
-                wait_result_t wait_result;
+                __assert_only wait_result_t wait_result;
 
                 /*
 				 * We aborted the fault and did not provide
@@ -847,7 +848,7 @@ apple_protect_pager_t apple_protect_pager_create(vm_object_t backing_object,
 {
     apple_protect_pager_t pager, pager2;
     memory_object_control_t control;
-    kern_return_t kr;
+    __assert_only kern_return_t kr;
 
     pager = (apple_protect_pager_t)kalloc(sizeof(*pager));
     if (pager == APPLE_PROTECT_PAGER_NULL) {

@@ -423,7 +423,7 @@ __private_extern__ void vm_page_init_lck_grp(void)
                      &vm_page_lck_attr);
 }
 
-void vm_page_init_local_q()
+void vm_page_init_local_q(void)
 {
     unsigned int num_cpus;
     unsigned int i;
@@ -3434,8 +3434,15 @@ static vm_page_t vm_page_find_contiguous(unsigned int contig_pages, ppnum_t max_
 {
     vm_page_t m = NULL;
     ppnum_t prevcontaddr;
-    ppnum_t start_pnum;
-    unsigned int npages, considered, scanned;
+#if !DEBUG
+    __unused
+#endif
+        ppnum_t start_pnum;
+    unsigned int npages, considered;
+#if !DEBUG
+    __unused
+#endif
+        unsigned int scanned;
     unsigned int page_idx, start_idx, last_idx, orig_last_idx;
     unsigned int idx_last_contig_page_found = 0;
     int free_considered, free_available;
@@ -4480,7 +4487,7 @@ static int hibernate_flush_queue(queue_head_t *q, int qcount)
     return (retval);
 }
 
-static int hibernate_flush_dirty_pages()
+static int hibernate_flush_dirty_pages(void)
 {
     struct vm_speculative_age_q *aq;
     uint32_t i;
@@ -4533,7 +4540,7 @@ static int hibernate_flush_dirty_pages()
 extern void IOSleep(unsigned int);
 extern int sync_internal(void);
 
-int hibernate_flush_memory()
+int hibernate_flush_memory(void)
 {
     int retval;
 

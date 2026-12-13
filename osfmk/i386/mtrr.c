@@ -649,7 +649,7 @@ void mtrr_lapic_cached(void)
     uint64_t lapic_pbase;
     uint64_t base;
     uint64_t length;
-    uint32_t type;
+    __unused uint32_t type;
     unsigned int i;
 
     /* Find the local APIC physical base address */

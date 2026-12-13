@@ -125,7 +125,7 @@ static int copyin_update(uint64_t inaddr)
  * and is meant to re-apply a microcode update that got lost
  * by sleeping.
  */
-void ucode_update_wake()
+void ucode_update_wake(void)
 {
     if (global_update) {
         kprintf("ucode: Re-applying update after wake (CPU #%d)\n", cpu_number());

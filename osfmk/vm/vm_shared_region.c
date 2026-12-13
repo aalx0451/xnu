@@ -771,7 +771,7 @@ void vm_shared_region_undo_mappings(vm_map_t sr_map, mach_vm_offset_t sr_base_ad
 	 * Undo the mappings we've established so far.
 	 */
     for (j = 0; j < mappings_count; j++) {
-        kern_return_t kr2;
+        __assert_only kern_return_t kr2;
 
         if (mappings[j].sfm_size == 0) {
             /*

@@ -866,7 +866,7 @@ static inline boolean_t mp_call_head_lock(mp_call_queue_t *cqp)
     return intrs_enabled;
 }
 
-static inline boolean_t mp_call_head_is_locked(mp_call_queue_t *cqp)
+static inline __unused boolean_t mp_call_head_is_locked(mp_call_queue_t *cqp)
 {
     return !ml_get_interrupts_enabled() && hw_lock_held((hw_lock_t)&cqp->lock);
 }
@@ -996,7 +996,8 @@ static void mp_cpus_call_action(void)
  */
 cpu_t mp_cpus_call(cpumask_t cpus, mp_sync_t mode, void (*action_func)(void *), void *arg)
 {
-    return mp_cpus_call1(cpus, mode, (void (*)(void *, void *))action_func, arg, NULL, NULL, NULL);
+    return mp_cpus_call1(cpus, mode, (void (*)(void *, void *))(void *)action_func, arg, NULL, NULL,
+                         NULL);
 }
 
 static void mp_cpus_call_wait(boolean_t intrs_enabled, long mp_cpus_signals,
@@ -1477,7 +1478,7 @@ void mp_kdp_exit(void)
 }
 #endif /* MACH_KDP */
 
-boolean_t mp_recent_debugger_activity()
+boolean_t mp_recent_debugger_activity(void)
 {
     uint64_t abstime = mach_absolute_time();
     return (((abstime - debugger_entry_time) < LastDebuggerEntryAllowance) ||
@@ -1522,7 +1523,7 @@ int cpu_number(void)
     return get_cpu_number();
 }
 
-static void cpu_prewarm_init()
+static void cpu_prewarm_init(void)
 {
     int i;
 
@@ -1533,7 +1534,7 @@ static void cpu_prewarm_init()
     }
 }
 
-static timer_call_t grab_warm_timer_call()
+static timer_call_t grab_warm_timer_call(void)
 {
     spl_t x;
     timer_call_t call = NULL;

@@ -65,7 +65,7 @@ static inline boolean_t vmxon_is_enabled(void)
    vmx_is_cr0_valid()
 	Is CR0 valid for executing VMXON on this CPU?
    -------------------------------------------------------------------------- */
-static inline boolean_t vmx_is_cr0_valid(vmx_specs_t *specs)
+static inline __unused boolean_t vmx_is_cr0_valid(vmx_specs_t *specs)
 {
     uintptr_t cr0 = get_cr0();
     return (0 == ((~cr0 & specs->cr0_fixed_0) | (cr0 & ~specs->cr0_fixed_1)));
@@ -75,7 +75,7 @@ static inline boolean_t vmx_is_cr0_valid(vmx_specs_t *specs)
    vmx_is_cr4_valid()
 	Is CR4 valid for executing VMXON on this CPU?
    -------------------------------------------------------------------------- */
-static inline boolean_t vmx_is_cr4_valid(vmx_specs_t *specs)
+static inline __unused boolean_t vmx_is_cr4_valid(vmx_specs_t *specs)
 {
     uintptr_t cr4 = get_cr4();
     return (0 == ((~cr4 & specs->cr4_fixed_0) | (cr4 & ~specs->cr4_fixed_1)));
@@ -105,7 +105,7 @@ static void vmx_init(void)
 	disabled on this CPU, set vmx_present to false and return leaving
 	the remainder of the vmx_specs_t uninitialized. 
    -------------------------------------------------------------------------- */
-void vmx_get_specs()
+void vmx_get_specs(void)
 {
     vmx_specs_t *specs = &current_cpu_datap()->cpu_vmx.specs;
     uint64_t msr_image;
@@ -328,7 +328,7 @@ int host_vmxon(boolean_t exclusive)
    vmx_turn_off()
 	Turn off VT operation on all CPUs.
    -------------------------------------------------------------------------- */
-void host_vmxoff()
+void host_vmxoff(void)
 {
     boolean_t do_it = FALSE; /* do the cpu sync outside of the area holding the lock */
 
@@ -356,7 +356,7 @@ void host_vmxoff()
 	Turn off VT operation on this CPU if it was on.
 	Called when a CPU goes offline.
    -------------------------------------------------------------------------- */
-void vmx_suspend()
+void vmx_suspend(void)
 {
     VMX_KPRINTF("vmx_suspend\n");
     if (vmx_use_count)
@@ -367,7 +367,7 @@ void vmx_suspend()
    vmx_suspend()
 	Restore the previous VT state. Called when CPU comes back online.
    -------------------------------------------------------------------------- */
-void vmx_resume()
+void vmx_resume(void)
 {
     VMX_KPRINTF("vmx_resume\n");
     vmx_init(); /* init VMX on CPU #0 */

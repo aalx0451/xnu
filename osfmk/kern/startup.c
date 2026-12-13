@@ -433,7 +433,7 @@ void slave_main(void *machine_param)
 	 */
     if (processor->next_thread == THREAD_NULL) {
         thread = processor->idle_thread;
-        thread->continuation = (thread_continue_t)processor_start_thread;
+        thread->continuation = (thread_continue_t)(void *)processor_start_thread;
         thread->parameter = machine_param;
     } else {
         thread = processor->next_thread;
@@ -529,7 +529,7 @@ static void load_context(thread_t thread)
     /*NOTREACHED*/
 }
 
-void scale_setup()
+void scale_setup(void)
 {
     int scale = 0;
 #if defined(__LP64__)

@@ -52,7 +52,7 @@
 __private_extern__ chud_timer_t chudxnu_timer_alloc(chudxnu_timer_callback_func_t func,
                                                     thread_call_param_t param0)
 {
-    return (chud_timer_t)thread_call_allocate((thread_call_func_t)func, param0);
+    return (chud_timer_t)thread_call_allocate((thread_call_func_t)(void *)func, param0);
 }
 
 __private_extern__ kern_return_t chudxnu_timer_callback_enter(chud_timer_t timer,

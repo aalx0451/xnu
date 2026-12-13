@@ -239,7 +239,7 @@ static boolean_t dr7_is_valid(uint32_t *dr7)
     return (TRUE);
 }
 
-static inline void set_live_debug_state32(cpu_data_t *cdp, x86_debug_state32_t *ds)
+static inline __unused void set_live_debug_state32(cpu_data_t *cdp, x86_debug_state32_t *ds)
 {
     __asm__ volatile("movl %0,%%db0" : : "r"(ds->dr0));
     __asm__ volatile("movl %0,%%db1" : : "r"(ds->dr1));
@@ -251,7 +251,7 @@ static inline void set_live_debug_state32(cpu_data_t *cdp, x86_debug_state32_t *
 
 extern void set_64bit_debug_regs(x86_debug_state64_t *ds);
 
-static inline void set_live_debug_state64(cpu_data_t *cdp, x86_debug_state64_t *ds)
+static inline __unused void set_live_debug_state64(cpu_data_t *cdp, x86_debug_state64_t *ds)
 {
     /*
 	 * We need to enter 64-bit mode in order to set the full
@@ -1649,7 +1649,7 @@ static void dump_handlers(thread_t thr_act)
 void dump_regs(thread_t thr_act)
 {
     if (thread_is_64bit(thr_act)) {
-        x86_saved_state64_t *ssp;
+        __unused x86_saved_state64_t *ssp;
 
         ssp = USER_REGS64(thr_act);
 

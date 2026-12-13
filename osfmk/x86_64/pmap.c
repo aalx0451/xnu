@@ -158,9 +158,9 @@
 /* Compile time assert to ensure adjacency/alignment of per-CPU data fields used
  * in the trampolines for kernel/user boundary TLB coherency.
  */
-char pmap_cpu_data_assert[(((offsetof(cpu_data_t, cpu_tlb_invalid) -
-                             offsetof(cpu_data_t, cpu_active_cr3)) == 8) &&
-                           (offsetof(cpu_data_t, cpu_active_cr3) % 64 == 0))
+char pmap_cpu_data_assert[((((__builtin_offsetof(cpu_data_t, cpu_tlb_invalid) -
+                              __builtin_offsetof(cpu_data_t, cpu_active_cr3)) == 8) &&
+                            (__builtin_offsetof(cpu_data_t, cpu_active_cr3) % 64 == 0)))
                               ? 1
                               : -1];
 boolean_t pmap_trace = FALSE;
@@ -434,12 +434,12 @@ void pmap_bootstrap(__unused vm_offset_t load_start, __unused boolean_t IA32e)
 	 * them is possible at this point, in pmap_bootstrap().
 	 */
     if (PE_parse_boot_argn("-pmap_disable_kheap_nx", &ptmp, sizeof(ptmp))) {
-        boolean_t *pdknxp = (boolean_t *)&pmap_disable_kheap_nx;
+        boolean_t *pdknxp = (boolean_t *)(uintptr_t)&pmap_disable_kheap_nx;
         *pdknxp = TRUE;
     }
 
     if (PE_parse_boot_argn("-pmap_disable_kstack_nx", &ptmp, sizeof(ptmp))) {
-        boolean_t *pdknhp = (boolean_t *)&pmap_disable_kstack_nx;
+        boolean_t *pdknhp = (boolean_t *)(uintptr_t)&pmap_disable_kstack_nx;
         *pdknhp = TRUE;
     }
 
@@ -2063,7 +2063,7 @@ kern_return_t pmap_permissions_verify(pmap_t ipmap, vm_map_t ivmmap, vm_offset_t
 {
     vm_offset_t cv = sv;
     kern_return_t rv = KERN_SUCCESS;
-    uint64_t skip4 = 0, skip2 = 0;
+    __unused uint64_t skip4 = 0, skip2 = 0;
 
     sv &= ~PAGE_MASK_64;
     ev &= ~PAGE_MASK_64;

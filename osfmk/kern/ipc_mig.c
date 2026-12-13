@@ -233,7 +233,6 @@ mach_msg_return_t mach_msg_rpc_from_kernel_body(mach_msg_header_t *msg, mach_msg
     thread_t self = current_thread();
     ipc_port_t reply;
     ipc_kmsg_t kmsg;
-    mach_port_seqno_t seqno;
     mach_msg_return_t mr;
 
     assert(msg->msgh_local_port == MACH_PORT_NULL);
@@ -300,7 +299,6 @@ mach_msg_return_t mach_msg_rpc_from_kernel_body(mach_msg_header_t *msg, mach_msg
 
         mr = self->ith_state;
         kmsg = self->ith_kmsg;
-        seqno = self->ith_seqno;
 
         if (mr == MACH_MSG_SUCCESS) {
             break;

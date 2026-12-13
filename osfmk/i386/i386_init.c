@@ -230,7 +230,7 @@ static void physmap_init(void)
         IdlePML4[KERNEL_PHYSMAP_PML4_INDEX]);
 }
 
-static void descriptor_alias_init()
+static void descriptor_alias_init(void)
 {
     vm_offset_t master_gdt_phys;
     vm_offset_t master_gdt_alias_phys;

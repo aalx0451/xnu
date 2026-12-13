@@ -1229,11 +1229,8 @@ int vm_map_pmap_enter_enable = FALSE;
  */
 static void vm_map_pmap_enter(vm_map_t map, register vm_map_offset_t addr,
                               register vm_map_offset_t end_addr, register vm_object_t object,
-                              vm_object_offset_t offset, vm_prot_t protection)
+                              vm_object_offset_t offset, __unused vm_prot_t protection)
 {
-    int type_of_fault;
-    kern_return_t kr;
-
     if (map->pmap == 0)
         return;
 
@@ -1259,9 +1256,7 @@ static void vm_map_pmap_enter(vm_map_t map, register vm_map_offset_t addr,
             printf("map: %p, addr: %llx, object: %p, offset: %llx\n", map, (unsigned long long)addr,
                    object, (unsigned long long)offset);
         }
-        type_of_fault = DBG_CACHE_HIT_FAULT;
-        kr = vm_fault_enter(m, map->pmap, addr, protection, protection, VM_PAGE_WIRED(m), FALSE,
-                            FALSE, FALSE, NULL, &type_of_fault);
+        /* DBG_CACHE_HIT_FAULT */
 
         vm_object_unlock(object);
 
@@ -2173,10 +2168,8 @@ kern_return_t vm_map_enter_mem_object(vm_map_t target_map, vm_map_offset_t *addr
 
         } else if (named_entry->is_pager) {
             unsigned int access;
-            vm_prot_t protections;
             unsigned int wimg_mode;
 
-            protections = named_entry->protection & VM_PROT_ALL;
             access = GET_MAP_MEM(named_entry->protection);
 
             object = vm_object_enter(named_entry->backing.pager, named_entry->size,
@@ -2276,7 +2269,7 @@ kern_return_t vm_map_enter_mem_object(vm_map_t target_map, vm_map_offset_t *addr
         object->copy_strategy != MEMORY_OBJECT_COPY_NONE) {
         memory_object_t pager;
         vm_prot_t pager_prot;
-        kern_return_t kr;
+        __assert_only kern_return_t kr;
 
         /*
 		 * For "named" VM objects, let the pager know that the
@@ -2325,7 +2318,7 @@ kern_return_t vm_map_enter_mem_object(vm_map_t target_map, vm_map_offset_t *addr
             vm_object_copy_strategically(object, offset, size, &new_object, &new_offset, &copy);
 
         if (result == KERN_MEMORY_RESTART_COPY) {
-            boolean_t success;
+            __assert_only boolean_t success;
             boolean_t src_needs_copy;
 
             /*
@@ -2380,7 +2373,7 @@ kern_return_t vm_map_enter_mem_object_control(vm_map_t target_map, vm_map_offset
     kern_return_t result;
     memory_object_t pager;
     vm_prot_t pager_prot;
-    kern_return_t kr;
+    __assert_only kern_return_t kr;
 
     /*
 	 * Check arguments for validity
@@ -2450,7 +2443,7 @@ kern_return_t vm_map_enter_mem_object_control(vm_map_t target_map, vm_map_offset
             vm_object_copy_strategically(object, offset, size, &new_object, &new_offset, &copy);
 
         if (result == KERN_MEMORY_RESTART_COPY) {
-            boolean_t success;
+            __assert_only boolean_t success;
             boolean_t src_needs_copy;
 
             /*
@@ -3448,15 +3441,12 @@ static kern_return_t vm_map_wire_nested(register vm_map_t map, register vm_map_o
     register vm_map_offset_t s, e;
     kern_return_t rc;
     boolean_t need_wakeup;
-    boolean_t main_map = FALSE;
     wait_interrupt_t interruptible_state;
     thread_t cur_thread;
     unsigned int last_timestamp;
     vm_map_size_t size;
 
     vm_map_lock(map);
-    if (map_pmap == NULL)
-        main_map = TRUE;
     last_timestamp = map->timestamp;
 
     VM_MAP_RANGE_CHECK(map, start, end);
@@ -3567,7 +3557,6 @@ static kern_return_t vm_map_wire_nested(register vm_map_t map, register vm_map_o
             vm_map_offset_t sub_start;
             vm_map_offset_t sub_end;
             vm_map_offset_t local_start;
-            vm_map_offset_t local_end;
             pmap_t pmap;
 
             vm_map_clip_start(map, entry, s);
@@ -3577,7 +3566,6 @@ static kern_return_t vm_map_wire_nested(register vm_map_t map, register vm_map_o
             sub_end = entry->vme_end;
             sub_end += entry->offset - entry->vme_start;
 
-            local_end = entry->vme_end;
             if (map_pmap == NULL) {
                 vm_object_t object;
                 vm_object_offset_t offset;
@@ -3908,12 +3896,9 @@ static kern_return_t vm_map_unwire_nested(register vm_map_t map, register vm_map
     register vm_map_entry_t entry;
     struct vm_map_entry *first_entry, tmp_entry;
     boolean_t need_wakeup;
-    boolean_t main_map = FALSE;
     unsigned int last_timestamp;
 
     vm_map_lock(map);
-    if (map_pmap == NULL)
-        main_map = TRUE;
     last_timestamp = map->timestamp;
 
     VM_MAP_RANGE_CHECK(map, start, end);
@@ -3995,7 +3980,6 @@ static kern_return_t vm_map_unwire_nested(register vm_map_t map, register vm_map
         if (entry->is_sub_map) {
             vm_map_offset_t sub_start;
             vm_map_offset_t sub_end;
-            vm_map_offset_t local_end;
             pmap_t pmap;
 
             vm_map_clip_start(map, entry, start);
@@ -4004,7 +3988,6 @@ static kern_return_t vm_map_unwire_nested(register vm_map_t map, register vm_map
             sub_start = entry->offset;
             sub_end = entry->vme_end - entry->vme_start;
             sub_end += entry->offset;
-            local_end = entry->vme_end;
             if (map_pmap == NULL) {
                 if (entry->use_pmap) {
                     pmap = entry->object.sub_map->pmap;
@@ -4259,13 +4242,11 @@ static void vm_map_entry_delete(register vm_map_t map, register vm_map_entry_t e
 void vm_map_submap_pmap_clean(vm_map_t map, vm_map_offset_t start, vm_map_offset_t end,
                               vm_map_t sub_map, vm_map_offset_t offset)
 {
-    vm_map_offset_t submap_start;
     vm_map_offset_t submap_end;
     vm_map_size_t remove_size;
     vm_map_entry_t entry;
 
     submap_end = offset + (end - start);
-    submap_start = offset;
 
     vm_map_lock_read(sub_map);
     if (vm_map_lookup_entry(sub_map, offset, &entry)) {
@@ -6060,7 +6041,6 @@ static kern_return_t vm_map_copy_overwrite_aligned(vm_map_t dst_map, vm_map_entr
             entry->needs_copy) {
             vm_object_t old_object = entry->object.vm_object;
             vm_object_offset_t old_offset = entry->offset;
-            vm_object_offset_t offset;
 
             /*
 			 * Ensure that the source and destination aren't
@@ -6199,7 +6179,6 @@ static kern_return_t vm_map_copy_overwrite_aligned(vm_map_t dst_map, vm_map_entr
             entry->needs_copy = copy_entry->needs_copy;
             entry->wired_count = 0;
             entry->user_wired_count = 0;
-            offset = entry->offset = copy_entry->offset;
 
             vm_map_copy_entry_unlink(copy, copy_entry);
             vm_map_copy_entry_dispose(copy, copy_entry);
@@ -6375,9 +6354,7 @@ static kern_return_t vm_map_copyin_kernel_buffer(vm_map_t src_map, vm_map_offset
     if (src_destroy) {
         (void)vm_map_remove(src_map, vm_map_trunc_page(src_addr), vm_map_round_page(src_addr + len),
                             VM_MAP_REMOVE_INTERRUPTIBLE | VM_MAP_REMOVE_WAIT_FOR_KWIRE |
-                                    (src_map == kernel_map)
-                                ? VM_MAP_REMOVE_KUNWIRE
-                                : 0);
+                                ((src_map == kernel_map) ? VM_MAP_REMOVE_KUNWIRE : 0));
     }
     *copy_result = copy;
     return KERN_SUCCESS;
@@ -10785,7 +10762,6 @@ kern_return_t vm_map_page_info(vm_map_t map, vm_map_offset_t offset, vm_page_inf
     boolean_t top_object;
     int disposition;
     int ref_count;
-    vm_object_id_t object_id;
     vm_page_info_basic_t basic_info;
     int depth;
     vm_map_offset_t offset_in_page;
@@ -10808,7 +10784,6 @@ kern_return_t vm_map_page_info(vm_map_t map, vm_map_offset_t offset, vm_page_inf
 
     disposition = 0;
     ref_count = 0;
-    object_id = 0;
     top_object = TRUE;
     depth = 0;
 

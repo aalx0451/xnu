@@ -1280,8 +1280,9 @@ void zone_prio_refill_configure(zone_t z, vm_size_t low_water_mark)
 
     z->async_prio_refill = TRUE;
     OSMemoryBarrier();
-    kern_return_t tres = kernel_thread_start_priority((thread_continue_t)zone_replenish_thread, z,
-                                                      MAXPRI_KERNEL, &z->zone_replenish_thread);
+    kern_return_t tres =
+        kernel_thread_start_priority((thread_continue_t)(void *)zone_replenish_thread, z,
+                                     MAXPRI_KERNEL, &z->zone_replenish_thread);
 
     if (tres != KERN_SUCCESS) {
         panic("zone_prio_refill_configure, thread create: 0x%x", tres);
@@ -1603,7 +1604,10 @@ void *zalloc_canblock(register zone_t zone, boolean_t canblock)
     int numsaved = 0;
     int i;
     boolean_t zone_replenish_wakeup = FALSE;
-    boolean_t did_gzalloc;
+#if !ZONE_DEBUG
+    __unused
+#endif
+        boolean_t did_gzalloc;
 
     did_gzalloc = FALSE;
 #if CONFIG_ZLEAKS
@@ -3286,7 +3290,7 @@ extern unsigned int inuse_ptepages_count;
 extern long long alloc_ptepages_count;
 #endif
 
-void zone_display_zprint()
+void zone_display_zprint(void)
 {
     unsigned int i;
     zone_t the_zone;

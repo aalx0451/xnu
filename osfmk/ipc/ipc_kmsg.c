@@ -3095,7 +3095,7 @@ mach_msg_descriptor_t *ipc_kmsg_copyout_ool_ports_descriptor(mach_msg_ool_ports_
                                                              ipc_space_t space, ipc_kmsg_t kmsg,
                                                              mach_msg_return_t *mr)
 {
-    mach_vm_offset_t rcv_addr;
+    mach_vm_offset_t rcv_addr = 0;
     mach_msg_type_name_t disp;
     mach_msg_type_number_t count, i;
     vm_size_t ports_length, names_length;
@@ -3106,8 +3106,8 @@ mach_msg_descriptor_t *ipc_kmsg_copyout_ool_ports_descriptor(mach_msg_ool_ports_
 
     count = dsc->count;
     disp = dsc->disposition;
-    ports_length = count * sizeof(mach_port_t);
-    names_length = count * sizeof(mach_port_name_t);
+    ports_length = (vm_size_t)count * sizeof(mach_port_t);
+    names_length = (vm_size_t)count * sizeof(mach_port_name_t);
 
     if (ports_length != 0 && dsc->address != 0) {
 
@@ -3197,8 +3197,7 @@ mach_msg_descriptor_t *ipc_kmsg_copyout_ool_ports_descriptor(mach_msg_ool_ports_
         user_ool_dsc->count = count;
 
         user_dsc = (typeof(user_dsc))user_ool_dsc;
-    }
-    if (is_64bit) {
+    } else if (is_64bit) {
         mach_msg_ool_ports_descriptor64_t *user_ool_dsc = (typeof(user_ool_dsc))user_dsc;
         user_ool_dsc--;
 
@@ -3223,6 +3222,7 @@ mach_msg_descriptor_t *ipc_kmsg_copyout_ool_ports_descriptor(mach_msg_ool_ports_
 
         user_dsc = (typeof(user_dsc))user_ool_dsc;
     }
+
     return user_dsc;
 }
 
@@ -3250,8 +3250,7 @@ mach_msg_return_t ipc_kmsg_copyout_body(ipc_kmsg_t kmsg, ipc_space_t space, vm_m
 {
     mach_msg_body_t *body;
     mach_msg_descriptor_t *kern_dsc, *user_dsc;
-    mach_msg_descriptor_t *saddr;
-    mach_msg_type_number_t dsc_count, sdsc_count;
+    mach_msg_type_number_t dsc_count;
     int i;
     mach_msg_return_t mr = MACH_MSG_SUCCESS;
     boolean_t is_task_64bit = (map->max_offset > VM_MAX_ADDRESS);
@@ -3265,11 +3264,6 @@ mach_msg_return_t ipc_kmsg_copyout_body(ipc_kmsg_t kmsg, ipc_space_t space, vm_m
     /* Do scatter list setup */
     if (slist != MACH_MSG_BODY_NULL) {
         panic("Scatter lists disabled");
-        saddr = (mach_msg_descriptor_t *)(slist + 1);
-        sdsc_count = slist->msgh_descriptor_count;
-    } else {
-        saddr = MACH_MSG_DESCRIPTOR_NULL;
-        sdsc_count = 0;
     }
 
     /* Now process the descriptors */

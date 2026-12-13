@@ -321,7 +321,7 @@ void thread_call_initialize(void)
 
     enable_ints_and_unlock();
 
-    result = kernel_thread_start_priority((thread_continue_t)thread_call_daemon, NULL,
+    result = kernel_thread_start_priority((thread_continue_t)(void *)thread_call_daemon, NULL,
                                           BASEPRI_PREEMPT + 1, &thread);
     if (result != KERN_SUCCESS)
         panic("thread_call_initialize");
@@ -1219,7 +1219,7 @@ out:
 
     enable_ints_and_unlock();
 
-    thread_block_parameter((thread_continue_t)thread_call_daemon_continue, NULL);
+    thread_block_parameter((thread_continue_t)(void *)thread_call_daemon_continue, NULL);
     /* NOTREACHED */
 }
 

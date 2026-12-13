@@ -167,7 +167,7 @@ finish:
 
 void kext_free(vm_offset_t addr, vm_size_t size)
 {
-    kern_return_t rval;
+    __assert_only kern_return_t rval;
 
     rval = mach_vm_deallocate(g_kext_map, addr, size);
     assert(rval == KERN_SUCCESS);

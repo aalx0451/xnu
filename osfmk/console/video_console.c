@@ -1673,14 +1673,13 @@ static void vc_scroll_down(int num, unsigned int scrreg_top, unsigned int scrreg
 
 static void vc_scroll_up(int num, unsigned int scrreg_top, unsigned int scrreg_bottom)
 {
-    uint32_t *from, *to, linelongs, i, line, rowline, rowscanline;
+    uint32_t *from, *to, linelongs, i, line, rowline;
 
     if (!vinfo.v_depth)
         return;
 
     linelongs = vinfo.v_rowbytes * (ISO_CHAR_HEIGHT >> 2);
     rowline = vinfo.v_rowbytes >> 2;
-    rowscanline = vinfo.v_rowscanbytes >> 2;
 
     to = (uint32_t *)vinfo.v_baseaddr + (scrreg_top * linelongs);
     from = to + (linelongs * num); /* handle multiple line scroll (Michel Pollet) */
@@ -1796,7 +1795,8 @@ static void vc_blit_rect_8(int x, int y, __unused int bx, int width, int height,
     volatile unsigned short *dst;
     int line, col;
     unsigned int data = 0, out = 0;
-    int sx, sy, a, b, c, d;
+    __unused int sx, sy;
+    int a, b, c, d;
     int scale = 0x10000;
 
     a = vc_rotate_matr[kDataRotate & flags][0][0] * scale;
@@ -1850,7 +1850,8 @@ static void vc_blit_rect_16(int x, int y, int bx, int width, int height, int sou
     volatile unsigned short *dst;
     int line, col;
     unsigned int data = 0, out = 0, back = 0;
-    int sx, sy, a, b, c, d;
+    __unused int sx, sy;
+    int a, b, c, d;
     int scale = 0x10000;
 
     a = vc_rotate_matr[kDataRotate & flags][0][0] * scale;
@@ -1910,7 +1911,8 @@ static void vc_blit_rect_32(int x, int y, int bx, int width, int height, int sou
     volatile unsigned int *dst;
     int line, col;
     unsigned int data = 0, out = 0, back = 0;
-    int sx, sy, a, b, c, d;
+    __unused int sx, sy;
+    int a, b, c, d;
     int scale = 0x10000;
 
     a = vc_rotate_matr[kDataRotate & flags][0][0] * scale;
@@ -1967,7 +1969,8 @@ static void vc_blit_rect_30(int x, int y, int bx, int width, int height, int sou
     int line, col;
     unsigned int data = 0, out = 0, back = 0;
     unsigned long long exp;
-    int sx, sy, a, b, c, d;
+    __unused int sx, sy;
+    int a, b, c, d;
     int scale = 0x10000;
 
     a = vc_rotate_matr[kDataRotate & flags][0][0] * scale;

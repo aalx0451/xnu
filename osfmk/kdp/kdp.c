@@ -386,7 +386,6 @@ static boolean_t kdp_writemem(kdp_pkt_t *pkt, int *len, unsigned short *reply_po
     kdp_writemem_req_t *rq = &pkt->writemem_req;
     size_t plen = *len;
     kdp_writemem_reply_t *rp = &pkt->writemem_reply;
-    mach_vm_size_t cnt;
 
     if (plen < sizeof(*rq))
         return (FALSE);
@@ -396,7 +395,7 @@ static boolean_t kdp_writemem(kdp_pkt_t *pkt, int *len, unsigned short *reply_po
     else {
         dprintf(("kdp_writemem addr %x size %d\n", rq->address, rq->nbytes));
 
-        cnt = kdp_machine_vm_write((caddr_t)rq->data, (mach_vm_address_t)rq->address, rq->nbytes);
+        kdp_machine_vm_write((caddr_t)rq->data, (mach_vm_address_t)rq->address, rq->nbytes);
         rp->error = KDPERR_NO_ERROR;
     }
 
@@ -414,7 +413,6 @@ static boolean_t kdp_writemem64(kdp_pkt_t *pkt, int *len, unsigned short *reply_
     kdp_writemem64_req_t *rq = &pkt->writemem64_req;
     size_t plen = *len;
     kdp_writemem64_reply_t *rp = &pkt->writemem64_reply;
-    mach_vm_size_t cnt;
 
     if (plen < sizeof(*rq))
         return (FALSE);
@@ -424,8 +422,8 @@ static boolean_t kdp_writemem64(kdp_pkt_t *pkt, int *len, unsigned short *reply_
     else {
         dprintf(("kdp_writemem64 addr %llx size %d\n", rq->address, rq->nbytes));
 
-        cnt = kdp_machine_vm_write((caddr_t)rq->data, (mach_vm_address_t)rq->address,
-                                   (mach_vm_size_t)rq->nbytes);
+        kdp_machine_vm_write((caddr_t)rq->data, (mach_vm_address_t)rq->address,
+                             (mach_vm_size_t)rq->nbytes);
         rp->error = KDPERR_NO_ERROR;
     }
 
@@ -797,23 +795,23 @@ boolean_t kdp_breakpoint64_remove(kdp_pkt_t *pkt, int *len, unsigned short *repl
 
 kdp_error_t kdp_set_breakpoint_internal(mach_vm_address_t address)
 {
-
-    uint8_t breakinstr[MAX_BREAKINSN_BYTES], oldinstr[MAX_BREAKINSN_BYTES];
+    uint8_t breakinstr[MAX_BREAKINSN_BYTES] = {0};
+    uint8_t oldinstr[MAX_BREAKINSN_BYTES] = {0};
     uint32_t breakinstrsize = sizeof(breakinstr);
-    mach_vm_size_t cnt;
     int i;
 
     kdp_machine_get_breakinsn(breakinstr, &breakinstrsize);
 
     if (breakpoints_initialized == 0) {
-        for (i = 0; (i < MAX_BREAKPOINTS); breakpoint_list[i].address = 0, i++)
-            ;
-        breakpoints_initialized++;
+        for (i = 0; i < MAX_BREAKPOINTS; i++) {
+            breakpoint_list[i].address = 0;
+        }
+        breakpoints_initialized = 1;
     }
 
-    cnt = kdp_machine_vm_read(address, (caddr_t)&oldinstr, (mach_vm_size_t)breakinstrsize);
+    kdp_machine_vm_read(address, (caddr_t)oldinstr, (mach_vm_size_t)breakinstrsize);
 
-    if (0 == memcmp(oldinstr, breakinstr, breakinstrsize)) {
+    if (breakinstrsize > 0 && memcmp(oldinstr, breakinstr, breakinstrsize) == 0) {
         printf("A trap was already set at that address, not setting new breakpoint\n");
 
         return KDPERR_BREAKPOINT_ALREADY_SET;
@@ -830,28 +828,30 @@ kdp_error_t kdp_set_breakpoint_internal(mach_vm_address_t address)
     memcpy(breakpoint_list[i].oldbytes, oldinstr, breakinstrsize);
     breakpoint_list[i].bytesused = breakinstrsize;
 
-    cnt = kdp_machine_vm_write((caddr_t)&breakinstr, address, breakinstrsize);
+    kdp_machine_vm_write((caddr_t)breakinstr, address, breakinstrsize);
 
     return KDPERR_NO_ERROR;
 }
 
 kdp_error_t kdp_remove_breakpoint_internal(mach_vm_address_t address)
 {
-    mach_vm_size_t cnt;
     int i;
 
-    for (i = 0; (i < MAX_BREAKPOINTS) && (breakpoint_list[i].address != address); i++)
-        ;
-
-    if (i == MAX_BREAKPOINTS) {
+    if (address == 0) {
         return KDPERR_BREAKPOINT_NOT_FOUND;
     }
 
-    breakpoint_list[i].address = 0;
-    cnt = kdp_machine_vm_write((caddr_t)&breakpoint_list[i].oldbytes, address,
-                               breakpoint_list[i].bytesused);
+    for (i = 0; i < MAX_BREAKPOINTS; i++) {
+        if (breakpoint_list[i].address == address) {
+            kdp_machine_vm_write((caddr_t)breakpoint_list[i].oldbytes, address,
+                                 breakpoint_list[i].bytesused);
+            breakpoint_list[i].address = 0;
+            breakpoint_list[i].bytesused = 0;
+            return KDPERR_NO_ERROR;
+        }
+    }
 
-    return KDPERR_NO_ERROR;
+    return KDPERR_BREAKPOINT_NOT_FOUND;
 }
 
 boolean_t kdp_remove_all_breakpoints(void)
@@ -1327,6 +1327,8 @@ static boolean_t kdp_dumpinfo(kdp_pkt_t *pkt, int *len, unsigned short *reply_po
     kdp_dumpinfo_req_t *rq = &pkt->dumpinfo_req;
     kdp_dumpinfo_reply_t *rp = &pkt->dumpinfo_reply;
     size_t plen = *len;
+    kdp_dumpinfo_t type = 0;
+    uint32_t port = 0;
 
     if (plen < sizeof(*rq))
         return (FALSE);
@@ -1340,7 +1342,9 @@ static boolean_t kdp_dumpinfo(kdp_pkt_t *pkt, int *len, unsigned short *reply_po
     }
 
     /* gather some stats for reply */
-    kdp_get_dump_info(&rp->type, rp->name, rp->destip, rp->routerip, &rp->port);
+    kdp_get_dump_info(&type, rp->name, rp->destip, rp->routerip, &port);
+    rp->type = type;
+    rp->port = port;
 
     *reply_port = kdp.reply_port;
     *len = rp->hdr.len;

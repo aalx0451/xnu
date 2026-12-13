@@ -716,7 +716,7 @@ kern_return_t vnode_pager_data_request(memory_object_t mem_obj, memory_object_of
 void vnode_pager_reference(memory_object_t mem_obj)
 {
     register vnode_pager_t vnode_object;
-    unsigned int new_ref_count;
+    __assert_only unsigned int new_ref_count;
 
     vnode_object = vnode_pager_lookup(mem_obj);
     new_ref_count = hw_atomic_add(&vnode_object->ref_count, 1);

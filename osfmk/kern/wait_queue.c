@@ -1550,7 +1550,7 @@ __private_extern__ thread_t wait_queue_wakeup64_identity_locked(wait_queue_t wq,
                                                                 wait_result_t result,
                                                                 boolean_t unlock)
 {
-    kern_return_t res;
+    __assert_only kern_return_t res;
     thread_t thread;
 
     assert(wait_queue_held(wq));

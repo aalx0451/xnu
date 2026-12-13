@@ -119,7 +119,7 @@ struct x86_kernel_state {
 /*
  * Maps state flavor to number of words in the state:
  */
-__private_extern__ unsigned int _MachineStateCount[];
+extern __attribute__((visibility("hidden"))) unsigned int _MachineStateCount[];
 
 /*
  * The machine-dependent thread state - registers and all platform-dependent

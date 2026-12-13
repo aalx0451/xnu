@@ -628,7 +628,7 @@ pmap_classify_pagetable_corruption(pmap_t pmap, vm_map_offset_t vaddr, ppnum_t *
 {
     pmap_pagetable_corruption_action_t action = PMAP_ACTION_ASSERT;
     pmap_pagetable_corruption_t suppress_reason = PTE_VALID;
-    ppnum_t suppress_ppn = 0;
+    __unused ppnum_t suppress_ppn = 0;
     pt_entry_t cpte = *ptep;
     ppnum_t cpn = pa_index(pte_to_pa(cpte));
     ppnum_t ppn = *ppnp;

@@ -438,7 +438,8 @@ void acpi_idle_kernel(acpi_sleep_callback func, void *refcon)
     cpu_datap(master_cpu)->cpu_running = TRUE;
 
     KERNEL_DEBUG_CONSTANT(MACHDBG_CODE(DBG_MACH_SCHED, MACH_DEEP_IDLE) | DBG_FUNC_END,
-                          acpi_wake_abstime, acpi_wake_abstime - acpi_idle_abstime, 0, 0, 0);
+                          (uintptr_t)acpi_wake_abstime,
+                          (uintptr_t)(acpi_wake_abstime - acpi_idle_abstime), 0, 0, 0);
 
     /* Like S3 sleep, turn on tracing if trace_wake boot-arg is present */
     if (kdebug_enable == 0) {

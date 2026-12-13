@@ -496,7 +496,7 @@ void ml_set_maxintdelay(uint64_t mdelay)
         earlyMaxIntDelay = mdelay;
 }
 
-boolean_t ml_get_interrupt_prewake_applicable()
+boolean_t ml_get_interrupt_prewake_applicable(void)
 {
     boolean_t applicable = FALSE;
 

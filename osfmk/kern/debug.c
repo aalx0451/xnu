@@ -535,7 +535,7 @@ extern long long alloc_ptepages_count;
 
 extern boolean_t panic_include_zprint;
 
-__private_extern__ void panic_display_zprint()
+__private_extern__ void panic_display_zprint(void)
 {
     if (panic_include_zprint == TRUE) {
 

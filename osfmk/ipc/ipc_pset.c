@@ -356,7 +356,7 @@ static int filt_machport(struct knote *kn, __unused long hint)
 {
     mach_port_name_t name = (mach_port_name_t)kn->kn_kevent.ident;
     ipc_pset_t pset = IPS_NULL;
-    wait_result_t wresult;
+    __assert_only wait_result_t wresult;
     thread_t self = current_thread();
     kern_return_t kr;
     mach_msg_option_t option;

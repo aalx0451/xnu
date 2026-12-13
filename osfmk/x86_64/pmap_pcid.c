@@ -174,7 +174,7 @@ pcid_t pmap_pcid_allocate_pcid(int ccpu)
     pcid_ref_t cur_min = 0xFF;
     uint32_t cur_min_index = ~1;
     pcid_ref_t *cpu_pcid_refcounts = &cpu_datap(ccpu)->cpu_pcid_refcounts[0];
-    pcid_ref_t old_count;
+    __unused pcid_ref_t old_count;
 
     if ((i = cpu_datap(ccpu)->cpu_pcid_free_hint) != 0) {
         if (cpu_pcid_refcounts[i] == 0) {

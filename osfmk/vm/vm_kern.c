@@ -935,13 +935,11 @@ kern_return_t vm_conflict_check(vm_map_t map, vm_map_offset_t off, vm_map_size_t
     vm_object_offset_t obj_off;
     vm_map_t base_map;
     vm_map_offset_t base_offset;
-    vm_map_offset_t original_offset;
     kern_return_t kr;
     vm_map_size_t local_len;
 
     base_map = map;
     base_offset = off;
-    original_offset = off;
     kr = KERN_SUCCESS;
     vm_map_lock(map);
     while (vm_map_lookup_entry(map, off, &entry)) {

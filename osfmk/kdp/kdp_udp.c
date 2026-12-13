@@ -977,17 +977,18 @@ static void kdp_handler(void *saved_state)
         }
 
         /* This is a manual side-channel to the main KDP protocol.
-	 * A client like GDB/kgmacros can manually construct 
-	 * a request, set the input flag, issue a dummy KDP request,
-	 * and then manually collect the result
-	 */
+     * A client like GDB/kgmacros can manually construct
+     * a request, set the input flag, issue a dummy KDP request,
+     * and then manually collect the result
+     */
         if (manual_pkt.input) {
             kdp_hdr_t *manual_hdr = (kdp_hdr_t *)&manual_pkt.data;
             unsigned short manual_port_unused = 0;
             if (!manual_hdr->is_reply) {
                 /* process */
-                kdp_packet((unsigned char *)&manual_pkt.data, (int *)&manual_pkt.len,
-                           &manual_port_unused);
+                int manual_len = (int)manual_pkt.len;
+                kdp_packet((unsigned char *)&manual_pkt.data, &manual_len, &manual_port_unused);
+                manual_pkt.len = (__typeof__(manual_pkt.len))manual_len;
             }
             manual_pkt.input = 0;
         }
@@ -996,7 +997,7 @@ static void kdp_handler(void *saved_state)
                        (unsigned short *)&reply_port)) {
             boolean_t sideband = FALSE;
 
-            /* if it's an already connected error message, 
+            /* if it's an already connected error message,
              * send a sideband reply for that. for successful connects,
              * make sure the sequence number is correct. */
             if (hdr->request == KDP_CONNECT) {

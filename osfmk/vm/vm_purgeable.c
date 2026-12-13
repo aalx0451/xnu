@@ -396,7 +396,7 @@ void vm_purgeable_token_delete_last(purgeable_q_t queue)
 }
 
 /* Call with page queue locked. */
-void vm_purgeable_q_advance_all()
+void vm_purgeable_q_advance_all(void)
 {
 #if MACH_ASSERT
     lck_mtx_assert(&vm_page_queue_lock, LCK_MTX_ASSERT_OWNED);
