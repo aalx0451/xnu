@@ -18,7 +18,7 @@ EXPINC_SUBDIRS_I386    = \
 
 EXPINC_SUBDIRS_X86_64  = \
 
-DATAFILES = \
+DATAFILES              = \
 	mac.h \
 	mac_policy.h
 

@@ -28,7 +28,7 @@ KERNELFILES = \
 # Only in the private kernel framework
 PRIVATE_KERNELFILES = \
 
-INSTALL_MI_LIST = ${DATAFILES}
+INSTALL_MI_LIST     = ${DATAFILES}
 
 INSTALL_MI_DIR = uuid
 

@@ -12,11 +12,11 @@ INSTINC_SUBDIRS_I386   = \
 
 INSTINC_SUBDIRS_X86_64 = \
 
-EXPINC_SUBDIRS        = \
+EXPINC_SUBDIRS         = \
 
-EXPINC_SUBDIRS_I386   = \
+EXPINC_SUBDIRS_I386    = \
 
-EXPINC_SUBDIRS_X86_64 = \
+EXPINC_SUBDIRS_X86_64  = \
 
 # uuid.h is now installed by bsd/uuid/Makefile
 DATAFILES       = \
