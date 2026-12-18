@@ -124,7 +124,7 @@ const OSSymbol *gIOConsoleSessionScreenLockedTimeKey;
 
 clock_sec_t gIOConsoleLockTime;
 static bool gIOConsoleLoggedIn;
-static uint32_t gIOScreenLockState;
+static __unused uint32_t gIOScreenLockState;
 static IORegistryEntry *gIOChosenEntry;
 
 static int gIOResourceGenerationCount;

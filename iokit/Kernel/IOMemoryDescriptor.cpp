@@ -1855,7 +1855,7 @@ IOReturn IOMemoryDescriptor::performOperation(IOOptionBits options, IOByteCount 
     return (remaining ? kIOReturnUnderrun : kIOReturnSuccess);
 }
 
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__i386__) || defined(__x86_64__) || defined(__arm__)
 extern vm_offset_t first_avail;
     #define io_kernel_static_end first_avail
 #else
