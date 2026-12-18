@@ -595,8 +595,8 @@ struct user64_extern_proc {
  * We use process IDs <= PID_MAX; PID_MAX + 1 must also fit in a pid_t,
  * as it is used to represent "no process group".
  */
-extern int nprocs, maxproc;          /* Current and max number of procs. */
-extern int maxprocperuid;            /* Current number of procs per uid */
+extern int nprocs, maxproc; /* Current and max number of procs. */
+extern int maxprocperuid;   /* Current number of procs per uid */
 extern __attribute__((visibility("hidden"))) int hard_maxproc; /* hard limit */
 extern unsigned int proc_shutdown_exitcount;
 

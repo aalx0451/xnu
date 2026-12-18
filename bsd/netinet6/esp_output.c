@@ -336,8 +336,8 @@ struct secasvar *sav;
 #if INET6
         struct ip6_hdr *ip6 = NULL;
 #endif
-        size_t esplen;   /* sizeof(struct esp/newesp) */
-        size_t esphlen;  /* sizeof(struct esp/newesp) + ivlen */
+        size_t esplen;            /* sizeof(struct esp/newesp) */
+        size_t esphlen;           /* sizeof(struct esp/newesp) + ivlen */
         size_t hlen __unused = 0; /* ip header len */
 
         if (sav->flags & SADB_X_EXT_OLD) {
