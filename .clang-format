@@ -41,6 +41,7 @@ StatementMacros:
   - OSDefineMetaClassAndFinalStructors
   - OSDefineMetaClassAndStructorsWithInit
   - OSDefineAbstractStructors
+  - DOIT
   - SYSINIT
 
 ForEachMacros:
