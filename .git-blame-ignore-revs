@@ -1,2 +1,8 @@
 # style: format everything
 b67b579ef784ff291a0eecc1cfc1c788dd50786b
+
+# style(makefile): run mbake
+eb617866806766ab51abae4a4f098a080d0d5184
+
+# style: run clang-format
+2d9b884cbd90231b721ab8f0d6dc210ca26771b1
