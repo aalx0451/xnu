@@ -81,7 +81,7 @@ typedef struct {
 extern const mach_trap_t mach_trap_table[];
 extern int mach_trap_count;
 
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__i386__) || defined(__x86_64__) || defined(__arm__)
     #if !MACH_ASSERT
         #define MACH_TRAP(name, arg_count, munge32, munge64) \
             {(arg_count), (kern_return_t (*)(void *))(name)}

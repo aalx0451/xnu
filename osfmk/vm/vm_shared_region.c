@@ -1437,7 +1437,7 @@ vm_map_t commpage_text64_map = VM_MAP_NULL;
 user32_addr_t commpage_text32_location = (user32_addr_t)_COMM_PAGE32_TEXT_START;
 user64_addr_t commpage_text64_location = (user64_addr_t)_COMM_PAGE64_TEXT_START;
 
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__i386__) || defined(__x86_64__) || defined(__arm__)
 /*
  * Create a memory entry, VM submap and pmap for one commpage.
  */
@@ -1492,9 +1492,15 @@ void vm_commpage_text_init(void)
     commpage_text64_location = (user64_addr_t)(_COMM_PAGE64_TEXT_START + offset);
 
     commpage_text_populate();
+#elif defined(__arm__)
+    _vm_commpage_init(&commpage_text32_handle, _COMM_PAGE_TEXT_AREA_LENGTH);
+    commpage_text32_entry = (vm_named_entry_t)commpage_text32_handle->ip_kobject;
+    commpage_text32_map = commpage_text32_entry->backing.map;
+    commpage_text32_location = (user32_addr_t)_COMM_PAGE32_TEXT_START;
+    commpage_text_populate();
 #else
     #error Unknown architecture.
-#endif /* __i386__ || __x86_64__ */
+#endif /* __i386__ || __x86_64__ || __arm__ */
     /* populate the routines in here */
     SHARED_REGION_TRACE_DEBUG(("commpage text: init() <-\n"));
 }
@@ -1506,11 +1512,13 @@ void vm_commpage_init(void)
 {
     SHARED_REGION_TRACE_DEBUG(("commpage: -> init()\n"));
 
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__i386__) || defined(__x86_64__) || defined(__arm__)
     /* create the 32-bit comm page */
     _vm_commpage_init(&commpage32_handle, _COMM_PAGE32_AREA_LENGTH);
     commpage32_entry = (vm_named_entry_t)commpage32_handle->ip_kobject;
     commpage32_map = commpage32_entry->backing.map;
+#endif
+#if defined(__i386__) || defined(__x86_64__)
 
     /* XXX if (cpu_is_64bit_capable()) ? */
     /* create the 64-bit comm page */

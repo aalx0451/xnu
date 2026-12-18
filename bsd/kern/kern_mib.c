@@ -115,6 +115,8 @@ extern vm_map_t bsd_pageable_map;
 
 #if defined(__i386__) || defined(__x86_64__)
     #include <i386/cpuid.h> /* for cpuid_info() */
+#elif defined(__arm__)
+    #include <arm/cpuid.h>
 #endif
 
 #ifndef MAX
@@ -443,7 +445,7 @@ SYSCTL_PROC(_hw, HW_L3SETTINGS, l3settings,
 SYSCTL_INT(_hw, OID_AUTO, cputhreadtype,
            CTLFLAG_RD | CTLFLAG_NOAUTO | CTLFLAG_KERN | CTLFLAG_LOCKED, &cputhreadtype, 0, "");
 
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__i386__) || defined(__x86_64__) || defined(__arm__)
 static int sysctl_cpu_capability(__unused struct sysctl_oid *oidp, void *arg1, __unused int arg2,
                                  struct sysctl_req *req)
 {
@@ -452,7 +454,9 @@ static int sysctl_cpu_capability(__unused struct sysctl_oid *oidp, void *arg1, _
 
     return SYSCTL_OUT(req, &is_capable, sizeof(is_capable));
 }
+#endif
 
+#if defined(__i386__) || defined(__x86_64__)
 SYSCTL_PROC(_hw_optional, OID_AUTO, mmx, CTLFLAG_RD | CTLFLAG_KERN | CTLFLAG_LOCKED,
             (void *)kHasMMX, 0, sysctl_cpu_capability, "I", "");
 SYSCTL_PROC(_hw_optional, OID_AUTO, sse, CTLFLAG_RD | CTLFLAG_KERN | CTLFLAG_LOCKED,
@@ -493,6 +497,13 @@ SYSCTL_PROC(_hw_optional, OID_AUTO, rtm, CTLFLAG_RD | CTLFLAG_KERN | CTLFLAG_LOC
             (void *)kHasRTM, 0, sysctl_cpu_capability, "I", "");
 SYSCTL_PROC(_hw_optional, OID_AUTO, hle, CTLFLAG_RD | CTLFLAG_KERN | CTLFLAG_LOCKED,
             (void *)kHasHLE, 0, sysctl_cpu_capability, "I", "");
+#elif defined(__arm__)
+SYSCTL_PROC(_hw_optional, OID_AUTO, vfp, CTLFLAG_RD | CTLFLAG_KERN | CTLFLAG_LOCKED,
+            (void *)kHasVFP, 0, sysctl_cpu_capability, "I", "");
+SYSCTL_PROC(_hw_optional, OID_AUTO, neon, CTLFLAG_RD | CTLFLAG_KERN | CTLFLAG_LOCKED,
+            (void *)kHasNEON, 0, sysctl_cpu_capability, "I", "");
+SYSCTL_PROC(_hw_optional, OID_AUTO, neon_hpfp, CTLFLAG_RD | CTLFLAG_KERN | CTLFLAG_LOCKED,
+            (void *)kHasNEON_HPFP, 0, sysctl_cpu_capability, "I", "");
 #else
     #error Unsupported arch
 #endif /* !__i386__ && !__x86_64 && !__arm__ */
@@ -536,6 +547,8 @@ void sysctl_mib_init(void)
     cputhreadtype = cpu_threadtype();
 #if defined(__i386__) || defined(__x86_64__)
     cpu64bit = (_get_cpu_capabilities() & k64Bit) == k64Bit;
+#elif defined(__arm__)
+    cpu64bit = 0;
 #else
     #error Unsupported arch
 #endif
@@ -574,6 +587,21 @@ void sysctl_mib_init(void)
     packages =
         roundup(ml_cpu_cache_sharing(0), cpuid_info()->thread_count) / cpuid_info()->thread_count;
 
+#elif defined(__arm__)
+    cpufamily = cpuid_cpufamily();
+    cacheconfig[0] = ml_cpu_cache_sharing(0);
+    cacheconfig[1] = ml_cpu_cache_sharing(1);
+    cacheconfig[2] = ml_cpu_cache_sharing(2);
+    cacheconfig[3] = ml_cpu_cache_sharing(3);
+    cacheconfig[4] = 0;
+
+    cachesize[0] = ml_cpu_cache_size(0);
+    cachesize[1] = ml_cpu_cache_size(1);
+    cachesize[2] = ml_cpu_cache_size(2);
+    cachesize[3] = ml_cpu_cache_size(3);
+    cachesize[4] = 0;
+
+    packages = 1;
 #else
     #error unknown architecture
 #endif /* !__i386__ && !__x86_64 && !__arm__ */

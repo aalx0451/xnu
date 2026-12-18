@@ -309,7 +309,7 @@ static boolean_t timer_call_enter_internal(timer_call_t call, timer_call_param_t
         deadline += slop;
     }
 
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__i386__) || defined(__x86_64__) || defined(__arm__)
     uint64_t ctime = mach_absolute_time();
     if (__improbable(deadline < ctime)) {
         uint64_t delta = (ctime - deadline);

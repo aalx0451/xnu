@@ -7598,6 +7598,8 @@ vm_map_t vm_map_fork(ledger_t ledger, vm_map_t old_map)
     new_pmap = pmap_create(ledger, (vm_map_size_t)0,
 #if defined(__i386__) || defined(__x86_64__)
                            old_map->pmap->pm_task_map != TASK_MAP_32BIT
+#elif defined(__arm__)
+                           FALSE
 #else
     #error Unknown architecture.
 #endif

@@ -2401,6 +2401,9 @@ extern int (*dtrace_return_probe_ptr)(struct regs *);
             #if defined(__i386__) || defined(__x86_64__)
 extern int (*dtrace_pid_probe_ptr)(x86_saved_state_t *regs);
 extern int (*dtrace_return_probe_ptr)(x86_saved_state_t *regs);
+            #elif defined(__arm__)
+extern int (*dtrace_pid_probe_ptr)(arm_saved_state_t *regs);
+extern int (*dtrace_return_probe_ptr)(arm_saved_state_t *regs);
             #else
                 #error architecture not supported
             #endif

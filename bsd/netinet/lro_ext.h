@@ -49,6 +49,7 @@ void tcp_lro_init(void);
 struct mbuf *tcp_lro(struct mbuf *m, unsigned int hlen);
 
 /* TCP calls this to start coalescing a flow */
+struct tcphdr;
 int tcp_start_coalescing(struct ip *, struct tcphdr *, int tlen);
 
 /* TCP calls this to stop coalescing a flow */

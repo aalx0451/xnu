@@ -77,6 +77,13 @@ mythread_state_flavor_t thread_flavor_array[] = {
     {x86_EXCEPTION_STATE, x86_EXCEPTION_STATE_COUNT},
 };
 int mynum_flavors = 3;
+#elif defined(__arm__)
+mythread_state_flavor_t thread_flavor_array[] = {
+    {ARM_THREAD_STATE, ARM_THREAD_STATE_COUNT},
+    {ARM_VFP_STATE, ARM_VFP_STATE_COUNT},
+    {ARM_EXCEPTION_STATE, ARM_EXCEPTION_STATE_COUNT},
+};
+int mynum_flavors = 3;
 #else
     #error architecture not supported
 #endif
@@ -119,6 +126,9 @@ static cpu_type_t process_cpu_type(proc_t core_proc)
     } else {
         what_we_think = CPU_TYPE_I386;
     }
+#elif defined(__arm__)
+    (void)core_proc;
+    what_we_think = CPU_TYPE_ARM;
 #endif
     return what_we_think;
 }
@@ -132,6 +142,9 @@ static cpu_type_t process_cpu_subtype(proc_t core_proc)
     } else {
         what_we_think = CPU_SUBTYPE_I386_ALL;
     }
+#elif defined(__arm__)
+    (void)core_proc;
+    what_we_think = CPU_SUBTYPE_ARM_V7;
 #endif
     return what_we_think;
 }

@@ -1,3 +1,4 @@
+#include <kern/misc_protos.h>
 /*
  * Copyright (c) 2000 Apple Computer, Inc. All rights reserved.
  *
@@ -87,7 +88,7 @@
  */
 void setbit(int bitno, int *s)
 {
-    for (; INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
+    for (; (int)INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
         ;
     *s |= 1 << bitno;
 }
@@ -97,7 +98,7 @@ void setbit(int bitno, int *s)
  */
 void clrbit(int bitno, int *s)
 {
-    for (; INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
+    for (; (int)INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
         ;
     *s &= ~(1 << bitno);
 }
@@ -125,7 +126,7 @@ int ffsbit(int *s)
  */
 int testbit(int bitno, int *s)
 {
-    for (; INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
+    for (; (int)INT_SIZE <= bitno; bitno -= INT_SIZE, ++s)
         ;
     return (*s & (1 << bitno));
 }

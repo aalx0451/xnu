@@ -222,6 +222,8 @@ int bsdthread_create(__unused struct proc *p, struct bsdthread_create_args *uap,
 
 #if defined(__i386__) || defined(__x86_64__)
     stackaddr = 0xB0000000;
+#elif defined(__arm__)
+    stackaddr = 0x2FE00000;
 #else
     #error Need to define a stack address hint for this architecture
 #endif
@@ -331,6 +333,20 @@ int bsdthread_create(__unused struct proc *p, struct bsdthread_create_args *uap,
 
             thread_set_wq_state64(th, (thread_state_t)ts64);
         }
+    }
+#elif defined(__arm__)
+    {
+        arm_thread_state_t state;
+        bzero(&state, sizeof(state));
+        state.pc = (uint32_t)p->p_threadstart;
+        state.r[0] = (uint32_t)th_pthread;
+        state.r[1] = (uint32_t)th_thport;
+        state.r[2] = (uint32_t)user_func;
+        state.r[3] = (uint32_t)user_funcarg;
+        state.r[4] = (uint32_t)user_stacksize;
+        state.r[5] = (uint32_t)uap->flags;
+        state.sp = (uint32_t)th_stack;
+        thread_set_wq_state32(th, (thread_state_t)&state);
     }
 #else
     #error bsdthread_create  not defined for this architecture
@@ -1012,6 +1028,8 @@ static boolean_t workqueue_addnewthread(struct workqueue *wq, boolean_t oc_threa
 
 #if defined(__i386__) || defined(__x86_64__)
     stackaddr = 0xB0000000;
+#elif defined(__arm__)
+    stackaddr = 0x2FE00000;
 #else
     #error Need to define a stack address hint for this architecture
 #endif
@@ -2223,6 +2241,20 @@ int setup_wqthread(proc_t p, thread_t th, boolean_t overcommit, uint32_t priorit
                                C_64_REDZONE_LEN);
 
         thread_set_wq_state64(th, (thread_state_t)ts64);
+    }
+#elif defined(__arm__)
+    {
+        arm_thread_state_t state;
+        bzero(&state, sizeof(state));
+        state.pc = (uint32_t)p->p_wqthread;
+        state.r[0] = (uint32_t)(tl->th_stackaddr + PTH_DEFAULT_STACKSIZE + PTH_DEFAULT_GUARDSIZE);
+        state.r[1] = (uint32_t)tl->th_thport;
+        state.r[2] = (uint32_t)(tl->th_stackaddr + PTH_DEFAULT_GUARDSIZE);
+        state.r[3] = 0;
+        state.r[4] = (uint32_t)flags;
+        state.r[5] = 0;
+        state.sp = state.r[0];
+        thread_set_wq_state32(th, (thread_state_t)&state);
     }
 #else
     #error setup_wqthread  not defined for this architecture

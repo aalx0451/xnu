@@ -78,6 +78,7 @@
 #include <sys/socket.h>
 #include <sys/socketvar.h>
 #include <kern/locks.h>
+#include <kern/zalloc.h>
 #include <sys/sysctl.h>
 #include <sys/mcache.h>
 

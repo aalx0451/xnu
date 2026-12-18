@@ -1082,6 +1082,10 @@ static void pmc_internal_reservation_broadcast(pmc_reservation_t reservation,
                 mask = CPUMASK_ALL;
             }
             mp_cpus_call(mask, ASYNC, action_func, reservation);
+    #elif defined(__arm__)
+            (void)cores;
+            (void)core_cnt;
+            action_func(reservation);
     #else
         #error pmc_reservation_interrupt needs an inter-processor method invocation mechanism for this architecture
     #endif

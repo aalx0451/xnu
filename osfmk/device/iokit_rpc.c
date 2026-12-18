@@ -554,6 +554,9 @@ ppnum_t IOGetLastPageNumber(void)
             highest = lastPage;
     }
     return (highest);
+#elif defined(__arm__)
+    extern vm_offset_t avail_end;
+    return arm_btop(avail_end) - 1;
 #else
     #error unknown arch
 #endif
