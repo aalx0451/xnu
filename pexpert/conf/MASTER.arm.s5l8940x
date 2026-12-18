@@ -1,0 +1,18 @@
+######################################################################
+#  EMBEDDED    = [ arm mach mach_pe panic_info config_embedded no_nested_pmap ]
+#  DEVELOPMENT = [ EMBEDDED mach_assert ]
+#  RELEASE     = [ EMBEDDED ]
+#  DEBUG       = [ DEVELOPMENT debug ]
+#  PROFILE     = [ RELEASE profile ]
+######################################################################
+
+machine		"arm"					# <arm>
+cpu		"arm"					# <arm>
+
+options		NO_NESTED_PMAP				# <no_nested_pmap>
+
+options		BOARD_CONFIG_S5L8940X
+options		S5L8940X
+options		ARM_AIC
+options		ARM_CORTEX_A9
+options		__ARM_SMP__

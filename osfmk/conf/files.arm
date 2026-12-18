@@ -1,0 +1,59 @@
+OPTIONS/debug			optional debug
+OPTIONS/gprof			optional gprof
+OPTIONS/show_space		optional show_space
+OPTIONS/gdb			optional gdb
+OPTIONS/iplmeas			optional iplmeas
+OPTIONS/fb			optional fb
+OPTIONS/board_config_s5l8940x	optional board_config_s5l8940x
+OPTIONS/s5l8940x		optional s5l8940x
+OPTIONS/arm_aic			optional arm_aic
+OPTIONS/arm_cortex_a9		optional arm_cortex_a9
+OPTIONS/__arm_smp__		optional __arm_smp__
+OPTIONS/no_nested_pmap		optional no_nested_pmap
+
+osfmk/vm/vm_apple_protect.c	standard
+osfmk/kern/bits.c		standard
+
+osfmk/arm/start.s		standard
+osfmk/arm/locore.s		standard
+osfmk/arm/cswitch.s		standard
+osfmk/arm/_setjmp.s		standard
+osfmk/arm/bcopy.s		standard
+osfmk/arm/bzero.s		standard
+osfmk/arm/caches_asm.s		standard
+osfmk/arm/copyio.s		standard
+osfmk/arm/locks_asm.s		standard
+
+osfmk/arm/arm_init.c		standard
+osfmk/arm/arm_vm_init.c		standard
+osfmk/arm/bsd_arm.c		optional mach_bsd
+osfmk/arm/caches.c		standard
+osfmk/arm/cpu.c			standard
+osfmk/arm/cpuid.c		standard
+osfmk/arm/etimer.c		standard
+osfmk/arm/io_map.c		standard
+osfmk/arm/locks_arm.c		standard
+osfmk/arm/loose_ends.c		standard
+osfmk/arm/machine_routines.c	standard
+osfmk/arm/machine_task.c	standard
+osfmk/arm/model_dep.c		standard
+osfmk/arm/pcb.c			standard
+osfmk/arm/phys.c		standard
+osfmk/arm/pmap.c		standard
+osfmk/arm/rtclock.c		standard
+osfmk/arm/sleh.c		standard
+osfmk/arm/status.c		standard
+
+osfmk/arm/commpage/commpage.c	standard
+
+osfmk/console/panic_dialog.c		optional vc device-driver
+osfmk/console/video_console.c		optional vc device-driver
+osfmk/console/arm/serial_console.c	optional com device-driver
+osfmk/console/arm/video_scroll.c	optional vc device-driver
+
+osfmk/kdp/ml/arm/kdp_machdep.c	optional mach_kdp
+osfmk/kdp/ml/arm/kdp_vm.c	optional mach_kdp
+
+osfmk/chud/arm/chud_osfmk_callback_arm.c	standard
+osfmk/chud/arm/chud_cpu_arm.c			standard
+osfmk/chud/arm/chud_thread_arm.c		standard

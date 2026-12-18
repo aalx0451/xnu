@@ -1,0 +1,33 @@
+######################################################################
+#  EMBEDDED_BASE    = [ arm mach bsmall vol pst gdb kernobjc fixpri simple_clock mdebug kernserv driverkit uxpr kernstack ipc_compat ipc_debug sysv_sem sysv_msg sysv_shm audit panic_info config_imageboot config_workqueue psynch config_embedded memorystatus no_nested_pmap ]
+#  EMBEDDED_FILESYS = [ devfs hfs journaling hfs_compression config_fse fdesc fifo ]
+#  EMBEDDED_NET     = [ inet inet6 compat_oldsock tcpdrop_synfin bpfilter traffic_mgt ipsec ipsec_esp ]
+#  EMBEDDED         = [ EMBEDDED_BASE EMBEDDED_NET VPN EMBEDDED_FILESYS libdriver no_printf_str no_kprintf_str no_kdebug ]
+#  DEVELOPMENT      = [ EMBEDDED_BASE EMBEDDED_NET NFS VPN EMBEDDED_FILESYS libdriver mach_assert ]
+#  RELEASE          = [ EMBEDDED_BASE EMBEDDED_NET NFS VPN EMBEDDED_FILESYS libdriver ]
+#  DEBUG            = [ DEVELOPMENT debug xpr_debug ]
+#  PROFILE          = [ RELEASE profile ]
+######################################################################
+
+machine		"arm"						# <arm>
+cpu		"arm"						# <arm>
+
+makeoptions	CCONFIGFLAGS = "-g -O2"				# <gdb>
+makeoptions	CCONFIGFLAGS = "-O2"				# <!gdb>
+
+options		GDB						# <gdb>
+options		DEBUG						# <debug>
+options		SHOW_SPACE					# <debug>
+options		EVENTMETER					# <debug>
+options		UXPR						# <uxpr>
+config		mach_kernel	swap generic			# <mach>
+options		EVENT						# <event>
+options		NO_NESTED_PMAP					# <no_nested_pmap>
+
+options		CONFIG_MACF
+options		CONFIG_MACF_SOCKET_SUBSET
+options		CONFIG_AUDIT
+options		CONFIG_APP_PROFILE=0
+options		CONFIG_CODE_DECRYPTION
+
+pseudo-device	iplmeas						# <iplmeas>

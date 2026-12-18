@@ -85,7 +85,9 @@ def fast_split(line):
         if '"' not in line:
             return line.split()
         if line.count('"') % 2 == 0:
-            return [t.replace('"', "") if '"' in t else t for t in _DQ_TOK_RE.findall(line)]
+            return [
+                t.replace('"', "") if '"' in t else t for t in _DQ_TOK_RE.findall(line)
+            ]
     try:
         return shlex.split(line)
     except ValueError:
@@ -326,7 +328,13 @@ def prepare_and_query(srcroot, objpath, kcfg, acfg, make_args, env, workers):
     )
     if need_export:
         print("  MAKE    exporthdrs", flush=True)
-        run(["make", "-C", srcroot] + j_args + make_args + ["exporthdrs"], env=env)
+        run(
+            ["make", "-C", srcroot]
+            + j_args
+            + make_args
+            + ["INSTALL_TYPE=" + kcfg, "exporthdrs"],
+            env=env,
+        )
         os.makedirs(exp_dir, exist_ok=True)
         with open(exp_stamp, "w") as fp:
             fp.write("%s\n" % acfg)
@@ -468,7 +476,9 @@ def scan_mig_subdir(srcroot, osfmk_rel, make_args, env, sub):
     return mig_rules, mig_hdrs
 
 
-def scan_component(srcroot, objpath, kcfg, make_args, env, base_incs_str, comp, mig_c_outs=()):
+def scan_component(
+    srcroot, objpath, kcfg, make_args, env, base_incs_str, comp, mig_c_outs=()
+):
     "scan a single component for syscall, assym, and compile rules"
     comp_dir = os.path.join(objpath, comp, kcfg)
     if not os.path.exists(os.path.join(comp_dir, "Makefile")):
@@ -817,7 +827,7 @@ rule makesyscalls
   description = $label
 
 rule assym
-  command = sed -e '/#DEFINITION#/!d' -e 's/^.*#DEFINITION#//' -e 's/\$$//' -e 'p' -e 's/#//2' -e 's/[^A-Za-z0-9_]*\([A-Za-z0-9_]*\)/ \1_NUM/2' $in > $out
+  command = sed -e '/[@#]DEFINITION#/!d' -e 's/^.*[@#]DEFINITION#//' -e 's/\$$//' -e 'p' -e 's/#//2' -e 's/[^A-Za-z0-9_]*\([A-Za-z0-9_]*\)/ \1_NUM/2' $in > $out
   description = $label
 
 rule cc
@@ -840,6 +850,10 @@ rule as
 
 rule vers
   command = cp %s/config/version.c $out && SRCROOT=%s OBJROOT=%s %s/config/newvers.pl $out > /dev/null
+  description = $label
+
+rule kernel_kpi_exp
+  command = %s/config/generate_linker_exports.sh $out $in
   description = $label
 
 rule ld
@@ -875,6 +889,7 @@ rule symbolset
             src_e,
             src_e,
             obj_e,
+            src_e,
             src_e,
             escape_ninja(make_vars.get("LD", "clang++ -nostdlib")),
             escape_ninja(make_vars.get("LDFLAGS_KERNEL", "")),
@@ -965,13 +980,39 @@ rule symbolset
     last_c_p, last_o_p = ninja_path(last_c), ninja_path(last_o)
     all_objs_str = " ".join(ninja_path(o) for o in all_objs)
 
+    kpi_rule_s = ""
+    kpi_order_dep = ""
+    if cfg_tag.split("_", 1)[0] == "RELEASE" and acfg == "ARM":
+        kpi_exp = os.path.join(objpath, "kernel-kpi.exp")
+        exp_inputs = []
+        for sname in (
+            "BSDKernel",
+            "IOKit",
+            "Libkern",
+            "MACFramework",
+            "Mach",
+            "Private",
+            "Unsupported",
+        ):
+            for suffix in (".exports", ".%s.exports" % acfg.lower()):
+                ep = os.path.join(srcroot, "config", sname + suffix)
+                if os.path.exists(ep):
+                    exp_inputs.append(ninja_path(ep))
+        kpi_rule_s = "build %s: kernel_kpi_exp %s\n  label = kernel-kpi.exp\n\n" % (
+            ninja_path(kpi_exp),
+            " ".join(exp_inputs),
+        )
+        kpi_order_dep = " || " + ninja_path(kpi_exp)
+
     chunks.append(
+        "%s"
         "build %s: vers %s/config/version.c %s/config/MasterVersion\n  label = version.c\n\n"
         "build %s: cc %s || mig_headers\n  cmd = %s -MD -MF %s.d -MT %s -o %s %s\n  label = version.o\n\n"
         "build %s: cc %s || mig_headers\n  cmd = %s -MD -MF %s.d -MT %s -o %s %s\n  label = lastkernelconstructor.o\n\n"
-        "build %s: ld %s %s %s\n  label = mach_kernel.sys\n\n"
+        "build %s: ld %s %s %s%s\n  label = mach_kernel.sys\n\n"
         "build %s: strip %s\n  label = mach_kernel\n\n"
         % (
+            kpi_rule_s,
             ver_c_p,
             src_e,
             src_e,
@@ -993,6 +1034,7 @@ rule symbolset
             all_objs_str,
             ver_o_p,
             last_o_p,
+            kpi_order_dep,
             ninja_path(out_bin),
             ninja_path(sys_bin),
         )
@@ -1089,6 +1131,9 @@ def main():
         "%s_%s" % (kcfg, acfg) if mcfg == "DEFAULT" else "%s_%s_%s" % (kcfg, acfg, mcfg)
     )
     objpath = os.path.join(objroot, cfg_tag)
+
+    if acfg == "ARM" and "PLATFORM" not in cli_vars and "PLATFORM" not in os.environ:
+        env["PLATFORM"] = "iPhoneOS"
 
     env.update(
         {

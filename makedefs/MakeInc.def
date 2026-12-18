@@ -71,6 +71,16 @@ export INSTALL_ARCH_DEFAULT := $(firstword $(INSTALL_ARCHS))
 
 export ARCH_CONFIG ?= $(INSTALL_ARCH_DEFAULT)
 
+export DEFAULT_ARM_MACHINE_CONFIG := S5L8940X
+
+ifeq ($(ARCH_CONFIG),ARM)
+  ifeq ($(origin PLATFORM),file)
+    override PLATFORM := iPhoneOS
+  else ifeq ($(origin PLATFORM),default)
+    override PLATFORM := iPhoneOS
+  endif
+endif
+
 ifneq ($(MACHINE_CONFIG), DEFAULT)
   export OBJPATH = $(OBJROOT)/$(KERNEL_CONFIG)_$(ARCH_CONFIG)_$(MACHINE_CONFIG)
 else
@@ -94,20 +104,19 @@ export DEFINES = -DAPPLE -DKERNEL -DKERNEL_PRIVATE -DXNU_KERNEL_PRIVATE \
 KCC  := $(CC)
 KC++ := $(CXX)
 
-# Strict warnings (restored from Apple XNU defaults)
 CWARNFLAGS_STD := \
 	-Wall -Werror -Wno-format-y2k -Wextra -Wstrict-prototypes \
 	-Wmissing-prototypes -Wpointer-arith -Wreturn-type -Wcast-qual \
 	-Wwrite-strings -Wswitch -Wshadow -Wno-cast-align -Wchar-subscripts \
-	-Winline -Wnested-externs -Wredundant-decls -Wextra-tokens \
-	-Wno-deprecated-non-prototype
+	-Winline -Wnested-externs -Wredundant-decls -Wextra-tokens -Wno-unused-but-set-variable \
+	-Wno-unused-but-set-parameter -Wno-deprecated-non-prototype -Wno-unused-label -Wno-unused-const-variable
 
 export CWARNFLAGS ?= $(CWARNFLAGS_STD)
 
 CXXWARNFLAGS_STD := \
 	-Wall -Werror -Wno-format-y2k -Wextra -Wpointer-arith -Wreturn-type \
 	-Wcast-qual -Wwrite-strings -Wswitch -Wno-cast-align -Wchar-subscripts \
-	-Wredundant-decls -Wextra-tokens
+	-Wredundant-decls -Wextra-tokens -Wno-unused-but-set-variable -Wno-unused-but-set-parameter
 
 export CXXWARNFLAGS ?= $(CXXWARNFLAGS_STD)
 
@@ -260,9 +269,10 @@ export LDFLAGS_KERNEL_DEBUGX86_64       = $(LDFLAGS_KERNEL_RELEASEX86_64)
 export LDFLAGS_KERNEL_DEVELOPMENTX86_64 = $(LDFLAGS_KERNEL_RELEASEX86_64)
 export LDFLAGS_KERNEL_PROFILEX86_64     = $(LDFLAGS_KERNEL_RELEASEX86_64)
 
-export LDFLAGS_KERNEL_DEVELOPMENTARM = -Wl,-pie -Wl,-static -Wl,-image_base,0x80001000
+export LDFLAGS_KERNEL_DEVELOPMENTARM = -Wl,-static -Wl,-image_base,0x80001000
 export LDFLAGS_KERNEL_RELEASEARM     = $(LDFLAGS_KERNEL_DEVELOPMENTARM) -Wl,-exported_symbols_list,$(TARGET)/kernel-kpi.exp
 export LDFLAGS_KERNEL_DEBUGARM       = $(LDFLAGS_KERNEL_DEVELOPMENTARM)
+export LDFLAGS_KERNEL_PROFILEARM     = $(LDFLAGS_KERNEL_DEVELOPMENTARM)
 
 export LDFLAGS_KERNEL = $(LDFLAGS_KERNEL_GEN) \
 	$($(addsuffix $(MACHINE_CONFIG),MACHINE_FLAGS_)) \
@@ -336,6 +346,7 @@ export STRIP_FLAGS             = $($(addsuffix $(KERNEL_CONFIG),STRIP_FLAGS_))
 
 export DSYMUTIL_FLAGS_I386   := --arch=i386
 export DSYMUTIL_FLAGS_X86_64 := --arch=x86_64
+export DSYMUTIL_FLAGS_ARM    := --arch=armv7
 export DSYMUTIL_FLAGS        = $($(addsuffix $(ARCH_CONFIG),DSYMUTIL_FLAGS_))
 
 MANDIR               := usr/share/man

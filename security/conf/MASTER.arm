@@ -1,0 +1,20 @@
+######################################################################
+#  EMBEDDED    = [ arm mach libkerncpp audit config_embedded no_nested_pmap ]
+#  DEVELOPMENT = [ EMBEDDED ]
+#  RELEASE     = [ EMBEDDED ]
+#  DEBUG       = [ DEVELOPMENT debug ]
+#  PROFILE     = [ RELEASE profile ]
+######################################################################
+
+machine		"arm"					# <arm>
+cpu		"arm"					# <arm>
+
+options		CONFIG_MACF
+options		CONFIG_MACF_SOCKET_SUBSET
+options		CONFIG_FSE
+options		CONFIG_TRIGGERS
+options		CONFIG_VFS_FUNNEL
+options		CONFIG_EXT_RESOLVER
+options		CONFIG_AUDIT
+
+options		NO_NESTED_PMAP				# <no_nested_pmap>

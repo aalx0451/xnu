@@ -1,0 +1,13 @@
+######################################################################
+#  EMBEDDED    = [ arm mach iokitcpp no_kextd bsmall crypto config_embedded no_nested_pmap ]
+#  DEVELOPMENT = [ EMBEDDED development ]
+#  RELEASE     = [ EMBEDDED ]
+#  DEBUG       = [ DEVELOPMENT debug ]
+#  PROFILE     = [ RELEASE profile ]
+######################################################################
+
+machine		"arm"					# <arm>
+cpu		"arm"					# <arm>
+
+options		NO_KEXTD				# <no_kextd>
+options		NO_NESTED_PMAP				# <no_nested_pmap>

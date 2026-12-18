@@ -1,0 +1,16 @@
+OPTIONS/gprof			optional gprof
+OPTIONS/board_config_s5l8940x	optional board_config_s5l8940x
+OPTIONS/s5l8940x		optional s5l8940x
+OPTIONS/arm_aic			optional arm_aic
+OPTIONS/arm_cortex_a9		optional arm_cortex_a9
+OPTIONS/__arm_smp__		optional __arm_smp__
+
+pexpert/arm/pe_init.c			standard
+pexpert/arm/pe_bootargs.c		standard
+pexpert/arm/pe_identify_machine.c	standard
+pexpert/arm/pe_kprintf.c		standard
+pexpert/arm/pe_interrupt.c		standard
+pexpert/arm/pe_serial.c			standard
+pexpert/arm/pe_soc.c			standard
+pexpert/arm/soc/s5l8940x.c		optional board_config_s5l8940x
+pexpert/arm/soc/s5l8940x_timer.s	optional board_config_s5l8940x

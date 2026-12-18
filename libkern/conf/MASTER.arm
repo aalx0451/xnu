@@ -1,0 +1,12 @@
+######################################################################
+#  EMBEDDED    = [ arm mach libkerncpp networking crypto zlib config_embedded no_nested_pmap ]
+#  DEVELOPMENT = [ EMBEDDED config_kxld ]
+#  RELEASE     = [ EMBEDDED config_kxld ]
+#  DEBUG       = [ DEVELOPMENT debug ]
+#  PROFILE     = [ RELEASE profile ]
+######################################################################
+
+machine		"arm"					# <arm>
+cpu		"arm"					# <arm>
+
+options		NO_NESTED_PMAP				# <no_nested_pmap>
