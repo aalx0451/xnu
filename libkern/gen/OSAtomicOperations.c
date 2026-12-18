@@ -51,8 +51,8 @@ enum { false = 0, true = 1 };
  * Like standards, there are a lot of atomic ops to choose from!
  */
 
-#if defined(__i386__) || defined(__x86_64__)
-/* Implemented in assembly for i386 and x86_64 */
+#if defined(__i386__) || defined(__x86_64__) || defined(__arm__)
+/* Implemented in assembly for i386, x86_64 and arm */
 #else
     #error Unsupported arch
 #endif

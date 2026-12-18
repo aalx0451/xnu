@@ -96,7 +96,7 @@ static void *GetAppleTEXTHashForKext(OSKext *theKext, OSDictionary *theInfoDict)
  * not work on ARM.  To get around that, we must free prelinked kext
  * executables with ml_static_mfree() instead of kext_free().
  */
-#if __i386__ || __x86_64__
+#if __i386__ || __x86_64__ || __arm__
     #define VM_MAPPED_KEXTS 1
     #define KASLR_KEXT_DEBUG 0
     #define KASLR_IOREG_DEBUG 0
@@ -743,8 +743,8 @@ OSReturn OSKext::removeKextBootstrap(void)
         OSRuntimeUnloadCPPForSegment(seg_to_remove);
     }
 
-#if __i386__ || __x86_64__
-    /* On x86, use the mapping data from the segment load command to
+#if __i386__ || __x86_64__ || __arm__
+    /* Use the mapping data from the segment load command to
     * unload KLD directly.
     * This may invalidate any assumptions about  "avail_start"
     * defining the lower bound for valid physical addresses.
@@ -3606,6 +3606,8 @@ finish:
     #define ARCHNAME "i386"
 #elif defined(__x86_64__)
     #define ARCHNAME "x86_64"
+#elif defined(__arm__)
+    #define ARCHNAME "arm"
 #else
     #error architecture not supported
 #endif

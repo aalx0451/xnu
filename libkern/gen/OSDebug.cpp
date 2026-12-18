@@ -273,6 +273,10 @@ pad:
 
     for (; frame_index < maxAddrs; frame_index++)
         bt[frame_index] = (void *)0;
+#elif defined(__arm__)
+    for (unsigned i = 0; i < maxAddrs; i++)
+        bt[i] = (void *)0;
+    frame = 0;
 #else
     #error arch
 #endif

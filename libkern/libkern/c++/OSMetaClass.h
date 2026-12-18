@@ -76,7 +76,7 @@ class OSOrderedSet;
 
 #endif /* XNU_KERNEL_PRIVATE */
 
-#if defined(__LP64__)
+#if defined(__LP64__) || defined(__arm__)
     /*! @parseOnly */
     #define APPLE_KEXT_LEGACY_ABI 0
 #else
@@ -367,6 +367,33 @@ class OSMetaClassBase
         } else {
             // Not virtual, i.e. plain member func
             return map.fPFN;
+        }
+    }
+
+    #elif defined(__arm__)
+
+    static inline _ptf_t _ptmf2ptf(const OSMetaClassBase *self, void (OSMetaClassBase::*func)(void))
+    {
+        union {
+            void (OSMetaClassBase::*fIn)(void);
+            struct {
+                uintptr_t fPFN;
+                uintptr_t fAdj;
+            } fEABI;
+        } map;
+
+        map.fIn = func;
+
+        if (map.fEABI.fAdj & 1) {
+            union {
+                const OSMetaClassBase *fObj;
+                _ptf_t **vtablep;
+            } u;
+            u.fObj = self;
+
+            return *(_ptf_t *)(((uintptr_t)*u.vtablep) + map.fEABI.fPFN);
+        } else {
+            return (_ptf_t)map.fEABI.fPFN;
         }
     }
 

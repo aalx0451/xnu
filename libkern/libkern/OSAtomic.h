@@ -589,6 +589,11 @@ static inline void OSMemoryBarrier(void)
 {
     __asm__ volatile("mfence" ::: "memory");
 }
+    #elif defined(__arm__)
+static inline void OSMemoryBarrier(void)
+{
+    __asm__ volatile("dmb sy" ::: "memory");
+}
     #endif
 #endif /*XNU_KERNEL_PRIVATE */
 #if defined(__cplusplus)

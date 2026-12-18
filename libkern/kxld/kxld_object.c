@@ -323,6 +323,10 @@ kern_return_t get_target_machine_info(KXLDObject *object, cpu_type_t cputype __u
     object->cputype = CPU_TYPE_X86_64;
     object->cpusubtype = CPU_SUBTYPE_X86_64_ALL;
     return KERN_SUCCESS;
+    #elif defined(__arm__)
+    object->cputype = CPU_TYPE_ARM;
+    object->cpusubtype = CPU_SUBTYPE_ARM_V7;
+    return KERN_SUCCESS;
     #else
     kxld_log(kKxldLogLinking, kKxldLogErr, kKxldLogArchNotSupported, _mh_execute_header->cputype);
     return KERN_NOT_SUPPORTED;
