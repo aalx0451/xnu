@@ -61,6 +61,8 @@
 
     #if defined(__i386__) || defined(__x86_64__)
         #include <libkern/i386/_OSByteOrder.h>
+    #elif defined(__arm__)
+        #include <libkern/arm/_OSByteOrder.h>
     #endif
 
     #define __DARWIN_OSSwapInt16(x) \

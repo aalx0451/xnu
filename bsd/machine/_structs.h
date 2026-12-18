@@ -27,6 +27,8 @@
  */
 #if defined(__i386__) || defined(__x86_64__)
     #include "i386/_structs.h"
+#elif defined(__arm__)
+    #include "arm/_structs.h"
 #else
     #error architecture not supported
 #endif

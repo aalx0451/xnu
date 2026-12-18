@@ -30,6 +30,8 @@
 
 #if defined(__i386__) || defined(__x86_64__)
     #include "i386/ast_types.h"
+#elif defined(__arm__)
+    #include "arm/ast_types.h"
 #else
     #error architecture not supported
 #endif

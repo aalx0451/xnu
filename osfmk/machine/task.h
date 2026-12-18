@@ -30,6 +30,8 @@
 
 #if defined(__i386__) || defined(__x86_64__)
     #include "i386/task.h"
+#elif defined(__arm__)
+    #include "arm/task.h"
 #else
     #error architecture not supported
 #endif

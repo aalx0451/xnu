@@ -30,7 +30,11 @@
     #ifndef _MACHINE_CPUID_H
         #define _MACHINE_CPUID_H
 
-        #error architecture not supported
+        #if defined(__arm__)
+            #include "arm/machine_cpuid.h"
+        #else
+            #error architecture not supported
+        #endif
 
     #endif /* _MACHINE_CPUID_H */
 
